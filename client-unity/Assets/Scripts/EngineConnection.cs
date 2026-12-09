@@ -133,6 +133,14 @@ namespace Planes
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
+                // Give the engine its own settings folder, so it never touches the settings of a
+                // regular Forge installation on this PC (Forge keeps them under %APPDATA%\Forge).
+                string appData = Environment.GetEnvironmentVariable("APPDATA");
+                string localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+                if (!string.IsNullOrEmpty(appData))
+                    psi.EnvironmentVariables["APPDATA"] = Path.Combine(appData, "BattleForThePlanes", "engine");
+                if (!string.IsNullOrEmpty(localAppData))
+                    psi.EnvironmentVariables["LOCALAPPDATA"] = Path.Combine(localAppData, "BattleForThePlanes", "engine");
                 process = Process.Start(psi);
                 process.OutputDataReceived += (s, e) => { if (e.Data != null && e.Data.StartsWith("[planes]")) Debug.Log("[engine] " + e.Data); };
                 process.ErrorDataReceived += (s, e) => { if (e.Data != null && e.Data.Contains("Exception")) Debug.LogWarning("[engine] " + e.Data); };

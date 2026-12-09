@@ -59,6 +59,9 @@ public final class PlanesServer {
             prefs.setPref(FPref.PLAYER_NAME, "You");
             // Mark playable cards ("actionable") so the client can make them glow.
             prefs.setPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS, "true");
+            // The Unity client does all audio; the engine must stay silent.
+            prefs.setPref(FPref.UI_ENABLE_SOUNDS, "false");
+            prefs.setPref(FPref.UI_ENABLE_MUSIC, "false");
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");

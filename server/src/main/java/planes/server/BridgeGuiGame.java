@@ -87,8 +87,30 @@ public final class BridgeGuiGame extends AbstractGuiGame {
 
     // ------------------------------------------------------------------ incoming from the client
 
-    /** Handles {"type":"action", ...}. Runs on the network thread. */
+    /**
+     * Player clicks run on their own thread. A click can make Forge ask a question right away
+     * (e.g. which color a dual land should make), and that question waits for an "answer" message:
+     * the network thread must stay free to read it, or the game would wait forever.
+     */
+    private final java.util.concurrent.ExecutorService actionRunner = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "planes-actions");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Handles {"type":"action", ...}. Called on the network thread; the work happens on actionRunner. */
     void onAction(JsonObject msg) {
+        actionRunner.execute(() -> {
+            try {
+                runAction(msg);
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+                conn.send(Messages.error("Action failed: " + ex));
+            }
+        });
+    }
+
+    private void runAction(JsonObject msg) {
         IGameController ctl = getGameController();
         if (ctl == null) {
             conn.send(Messages.error("No game in progress"));
@@ -150,6 +172,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
         pending.clear();
         scheduler.shutdownNow();
+        actionRunner.shutdown();
     }
 
     private void setStops(JsonObject msg) {

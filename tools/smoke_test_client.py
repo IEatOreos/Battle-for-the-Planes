@@ -36,6 +36,7 @@ counts = {}
 last_seq_acted = -1
 started = False
 turn = 0
+tapped = set()  # lands we tapped by hand this turn
 tried = set()  # cards we already tried to play this turn (some turn out to be unaffordable)
 while time.time() - start < MAX_SECONDS:
     m = recv()
@@ -49,7 +50,7 @@ while time.time() - start < MAX_SECONDS:
         if t == "state":
             g = m["game"]
             if g["turn"] != turn:
-                turn = g["turn"]; tried.clear()
+                turn = g["turn"]; tried.clear(); tapped.clear()
                 lives = {pl["name"]: pl["life"] for pl in g["players"]}
                 print(f"turn {turn} phase {g['phase']} lives {lives}")
             latest_state = m
@@ -106,6 +107,13 @@ while time.time() - start < MAX_SECONDS:
             print(f"  playing {c['name']} ({c['manaCost']})")
             send({"type": "action", "action": "select_card", "cardId": c["id"]})
             tried.add(c["id"]); continue
+        # While paying, tap lands by hand (exercises "which color?" questions) instead of auto-paying.
+        if "--tap-lands" in sys.argv and "pay" in msg.lower():
+            lands = [c for c in field if c.get("actionable") and not c.get("tapped") and c["id"] not in tapped]
+            if lands:
+                tapped.add(lands[0]["id"])
+                print(f"  tapping {lands[0]['name']} by hand")
+                send({"type": "action", "action": "select_card", "cardId": lands[0]["id"]}); continue
         sel = [c for pl in g["players"] for z in pl["zones"].values() for c in z if c.get("selectable") and not c.get("chosen")]
         if sel and p["selectMax"] > 0 and not p["ok"]["enabled"]:
             send({"type": "action", "action": "select_card", "cardId": sel[0]["id"]}); continue

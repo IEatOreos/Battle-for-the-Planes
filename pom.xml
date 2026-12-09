@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Build entry point. Builds only the parts of Forge (the git submodule in ./forge) that the
+      engine server needs, then the server itself:
+
+          mvnw -pl server -am package -DskipTests        (Windows: mvnw.cmd ...)
+
+      Result: server/target/planes-server.jar
+    -->
+    <groupId>planes</groupId>
+    <artifactId>planes-build</artifactId>
+    <version>0.1.0</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>forge/forge-core</module>
+        <module>forge/forge-game</module>
+        <module>forge/forge-ai</module>
+        <module>forge/forge-gui</module>
+        <module>forge/forge-gui-desktop</module>
+        <module>server</module>
+    </modules>
+</project>

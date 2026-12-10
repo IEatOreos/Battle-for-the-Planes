@@ -39,6 +39,7 @@ namespace Planes
         // menu
         MainMenu menu;
         string yourDeckName;
+        string[] constructedFormats;      // the 60-card formats the engine offers
 
         // game
         Board board;
@@ -112,8 +113,9 @@ namespace Planes
             nextConnectTry = Time.time + 1f;
             if (engine.TryConnect())
             {
-                engine.Send(new { type = "hello", protocol = "0.2", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
                 engine.Send(new { type = "list_decks" });
+                CardImages.Ask = m => engine.Send(m);
                 screen = AppScreen.Menu;
                 SetStatus("Loading decks...", false);
                 return;
@@ -153,16 +155,30 @@ namespace Planes
             {
                 case "welcome":
                     Debug.Log("Connected: " + msg.Value<string>("server"));
+                    if (msg["constructedFormats"] is JArray formats) constructedFormats = formats.Select(f => (string)f).ToArray();
                     break;
                 case "decks":
-                    if (menu == null) menu = new MainMenu(menuLayer, m => engine.Send(m), ShowToast);
+                    if (menu == null)
+                    {
+                        menu = new MainMenu(menuLayer, m => engine.Send(m), ShowToast);
+                        menu.SetFormats(constructedFormats);
+                        CardImages.Instance?.ResumeDownloadAll();   // "download all" carries on where it stopped
+                    }
                     menu.SetDecks((JArray)msg["decks"]);
                     break;
                 case "deck":
                 case "deck_saved":
                 case "deck_deleted":
                 case "deck_error":
+                case "editor":          // the deck editor: the deck as the engine holds it
+                case "cards":           // ... a page of the card collection
+                case "printings":
+                case "sets":
+                case "editor_text":
                     menu?.OnMessage(msg);
+                    break;
+                case "card_pictures":   // every card, for "download all card pictures"
+                    CardImages.Instance?.OnAllCards(msg);
                     break;
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
@@ -197,7 +213,8 @@ namespace Planes
                     break;
                 case "error":
                     Debug.LogWarning("Engine error: " + msg.Value<string>("message"));
-                    if (screen != AppScreen.Game && menu != null && menu.StartingGame)
+                    if (screen != AppScreen.Game && menu != null && menu.BuilderOpen) menu.OnMessage(msg);
+                    else if (screen != AppScreen.Game && menu != null && menu.StartingGame)
                     {
                         menu.StartFailed();
                         ShowToast(msg.Value<string>("message"), Theme.Danger);

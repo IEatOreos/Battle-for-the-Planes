@@ -1,7 +1,7 @@
 // Battle for the Planes - small helpers that build the interface from code, so the project
 // needs no hand-made scenes or prefabs. Also holds the game's own color theme, its fonts and the
 // loader for the interface art in Resources/UI (frames, buttons, icons, the card back, the emblem).
-// All of that art is original, drawn by tools/ui/make_ui.py.
+// All of that art is original, drawn by the scripts in tools/ui.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -120,6 +120,14 @@ namespace Planes
             { "shadow", new Vector2(50, 128) }, { "frame_glow", new Vector2(50, 128) },
         };
 
+        // The deck editor's art ("ed_", drawn by tools/ui/make_editor.py) is twice as fine: 2 pixels per layout
+        // unit. Slice borders in source pixels: left, bottom, right, top.
+        static readonly Dictionary<string, Vector4> EdBorders = new Dictionary<string, Vector4>
+        {
+            { "ed_bevel", new Vector4(16, 16, 16, 16) }, { "ed_plate", new Vector4(12, 12, 12, 12) }, { "ed_inset", new Vector4(16, 16, 16, 16) },
+            { "ed_card", new Vector4(26, 26, 26, 26) }, { "ed_curvecol", new Vector4(0, 8, 0, 12) },
+        };
+
         public static Texture2D Texture(string path)
         {
             if (textures.TryGetValue(path, out var t)) return t;
@@ -143,7 +151,9 @@ namespace Planes
                 if (name == "button_primary") py = b.x * tex.height / 96f;
                 border = new Vector4(px, py, px, py);
             }
-            s = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0,
+            bool fine = name.StartsWith("ed_");
+            if (EdBorders.TryGetValue(name, out var eb)) border = eb;
+            s = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), fine ? 200 : 100, 0,
                 SpriteMeshType.FullRect, border);
             sprites[name] = s;
             return s;

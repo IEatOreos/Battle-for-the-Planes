@@ -4,6 +4,7 @@
 //                 3D board models import without materials, cameras or lights (Playmats.cs builds those)
 //   Backgrounds/  the full-screen menu pictures stay sharp at 4K
 //   UI/           frames, buttons and icons stay crisp: no resizing, no compression artifacts
+//                 (the deck editor's marble and running ornaments, ed_marble/ed_dentils/ed_meander, repeat)
 //                 (the board-piece frames, piece_*, also get mipmaps: they are drawn small on the table)
 using UnityEditor;
 using UnityEngine;
@@ -56,9 +57,12 @@ namespace Planes.EditorTools
                 ti.sRGBTexture = true;
                 ti.alphaIsTransparency = true;
                 ti.npotScale = TextureImporterNPOTScale.None;
-                bool piece = System.IO.Path.GetFileName(assetPath).StartsWith("piece_");
+                string file = System.IO.Path.GetFileName(assetPath);
+                bool piece = file.StartsWith("piece_");
+                // the deck editor's marble and its running ornaments repeat across long bars
+                bool tiles = file == "ed_marble.png" || file == "ed_dentils.png" || file == "ed_meander.png";
                 ti.mipmapEnabled = piece;
-                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = piece ? FilterMode.Trilinear : FilterMode.Bilinear;
                 ti.maxTextureSize = 2048;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;

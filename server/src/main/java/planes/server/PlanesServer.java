@@ -137,6 +137,7 @@ public final class PlanesServer {
                         case "card_search" -> cardSearch(msg);
                         case "card_printings" -> cardPrintings(msg);
                         case "card_sets" -> cardSets();
+                        case "card_pictures" -> cardPictures();
                         case "editor_open" -> editorOpen(msg);
                         case "editor_op" -> editorOp(msg);
                         case "editor_save" -> editorSave(msg);
@@ -304,6 +305,13 @@ public final class PlanesServer {
             JsonObject o = Messages.of("printings");
             o.addProperty("name", name);
             o.add("printings", CardCatalog.printings(name));
+            conn.send(o);
+        }
+
+        /** Every card in the collection as [name, set, picture path], for "Download all card pictures". */
+        private void cardPictures() {
+            JsonObject o = Messages.of("card_pictures");
+            o.add("cards", CardCatalog.pictures());
             conn.send(o);
         }
 
@@ -511,6 +519,8 @@ public final class PlanesServer {
                 JsonObject o = new JsonObject();
                 o.addProperty("name", c.getName());
                 o.addProperty("set", c.getEdition());
+                String img = CardCatalog.imagePath(c);
+                if (img != null) o.addProperty("img", img);
                 a.add(o);
             }
             return a;

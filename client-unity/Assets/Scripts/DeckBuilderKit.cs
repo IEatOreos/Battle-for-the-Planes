@@ -384,7 +384,7 @@ namespace Planes
             return true;
         }
 
-        /// <summary>Asks for the picture of the card that is shown (by its name; slower than a batch).</summary>
+        /// <summary>Asks for the picture of the card that is shown.</summary>
         public void Request(bool urgent = false)
         {
             if (Root == null || current == null || hasPicture || asked || CardImages.Instance == null) return;
@@ -406,6 +406,7 @@ namespace Planes
         {
             string key = card.Value<string>("name") + "|" + card.Value<string>("set");
             if (key == shown) return false;
+            CardImages.Learn(card);
             shown = key;
             current = card;
             hasPicture = false;

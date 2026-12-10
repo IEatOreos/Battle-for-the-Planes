@@ -411,6 +411,19 @@ static class Shots
         Check("a ready-made deck opens in the editor as my own copy", Exists("DeckName") && TextOf("DeckName").EndsWith("(my copy)"));
         Click(All(One("DeckBuilder"), "Back").First());
         Check("and closes again without saving anything", !Exists("DeckCount") && !decks.OfType<JObject>().Any(d => d.Value<string>("name").EndsWith("(my copy)")));
+
+        Console.WriteLine("== the Settings page: getting every card picture");
+        Click("NavSettings");
+        Stage.Advance(1f);
+        Check("Settings shows the saved card pictures with Get all and Clear", Exists("GetAllArt") && Exists("ClearArt"));
+        Shot("21-settings");
+        Click("GetAllArt");
+        Stage.Advance(1f);
+        Check("Get all starts the download and turns into Stop", CardImages.Instance.DownloadingAll && All(One("GetAllArt"), "Label").Any(l => l.GetComponent<Text>().text == "Stop"));
+        Check("and the row shows how far it has got", All(canvas, "RowLabel").Any(l => l.GetComponent<Text>().text.Contains("12,480 of 33,730")));
+        Shot("22-settings-getting-all-pictures");
+        Click("GetAllArt");
+        Check("Stop stops it", !CardImages.Instance.DownloadingAll);
         menu = null;
     }
 }

@@ -96,6 +96,8 @@ namespace UnityEngine
         public static int Min(int a, int b) => a < b ? a : b;
         public static float Abs(float a) => Math.Abs(a);
         public static int RoundToInt(float f) => (int)Math.Round(f);
+        public static float Round(float f) => (float)Math.Round(f);
+        public static int CeilToInt(float f) => (int)Math.Ceiling(f);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float Exp(float f) => (float)Math.Exp(f);
         public static float SmoothStep(float a, float b, float t)
@@ -523,9 +525,20 @@ namespace UnityEngine
         public static bool runInBackground;
         public static string persistentDataPath = ".";
         public static string version = "0.1", unityVersion = "uishot";
+        public static bool isEditor = false;
+        public static int targetFrameRate = -1;
         public static void Quit() { }
         public static void OpenURL(string url) { }
     }
+
+    public enum FullScreenMode { ExclusiveFullScreen, FullScreenWindow, MaximizedWindow, Windowed }
+    public static class Screen
+    {
+        public static bool fullScreen = true;
+        public static void SetResolution(int w, int h, FullScreenMode mode) { fullScreen = mode != FullScreenMode.Windowed; }
+    }
+    public class Display { public int systemWidth = 1920, systemHeight = 1080; public static Display main = new Display(); }
+    public static class QualitySettings { public static int vSyncCount = 1; }
 
     public class Camera : Behaviour { public CameraClearFlags clearFlags; public Color backgroundColor; public bool orthographic; }
     public class Canvas : Behaviour { public RenderMode renderMode; }

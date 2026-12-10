@@ -38,6 +38,7 @@ the current game.
 | `card_search` | see [Deck editor](#deck-editor-03) | Searches the card collection. Answers `cards`. (0.3) |
 | `card_printings` | `name` | Answers `printings`: every printing of one card. (0.3) |
 | `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
+| `card_pictures` | — | Answers `card_pictures`: every card in the collection with its picture path, for "download all card pictures". (0.3) |
 | `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
 | `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
@@ -104,11 +105,12 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `deck_deleted` | `id` |
 | `deck_error` | `message`, `warnings` |
 | `cards` | `tag` (echoed from the search), `total`, `offset`, `limit`, `cards` (0.3) |
-| `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year }]`, newest first (0.3) |
+| `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year, img? }]`, newest first (0.3) |
+| `card_pictures` | `cards`: `[[name, set, img or null], ...]`, one entry per card in its default printing (0.3) |
 | `sets` | `sets`: `[{ code, name, year, cards }]` (0.3) |
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
-| `game_starting` | `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set }`, so the client can fetch card art before the game is shown |
+| `game_starting` | `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown |
 | `game_started` | `youId` |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |
@@ -287,7 +289,10 @@ draws what comes back. One deck is open at a time per connection.
 | `offset`, `limit` | paging |
 
 Each card in `cards` is `{ name, set, manaCost, mv, typeLine, group, colors, identity, rarity, text,
-power?, toughness?, loyalty?, basic? }`. While a deck is open they also carry `inMain`, `inSide`,
+power?, toughness?, loyalty?, basic?, img? }`. `img` is where Scryfall keeps that printing's picture,
+after `https://api.scryfall.com/cards/`: `set/number/lang?format=image&version=normal` (plus `&face=front`
+for cards with two faces), built the way Forge builds its own download links. Asking Scryfall by set and
+number is allowed 10 times a second; asking by name only 2. While a deck is open they also carry `inMain`, `inSide`,
 `isCommander`, `max` (copies allowed; 99 = any number), `issue` (why it isn't allowed, if so) and
 `canCommand`.
 

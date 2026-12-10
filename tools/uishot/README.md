@@ -10,7 +10,7 @@ for looking at the game in Unity: the stand-in lays things out the way Unity's U
 |------|------------|
 | `UnityStub.cs` | The stand-in: `GameObject`, `RectTransform` (anchors, pivots, sizes), `Image`, `RawImage`, `Text`, `Button`, `InputField`, `ScrollRect`, the grid layout, masks, `Resources`, `PlayerPrefs`, a clock, and `Stage.Dump`, which writes the screen out as JSON. |
 | `FakeCardImages.cs` | Stands in for `CardImages.cs` (no downloads). Point `CARD_ART` at a folder of card pictures named like the game's own cache to see real cards; without it every card shows the editor's own stand-in face. |
-| `MenuStubs.cs` | Empty stand-ins for what the main menu touches but the pictures don't need (battlefield catalogue, settings page). |
+| `MenuStubs.cs` | Empty stand-ins for what the main menu touches but the pictures don't need (the battlefield catalogue). The Settings page is the real one. |
 | `Shots.cs` | The script: four walks (a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, and the menu's Decks page with its New deck window), with checks and named screens. |
 | `render.html` | Draws one dumped screen on a canvas: 9-sliced sprites, tints, repeating textures, masks, and text in the game's fonts with wrapping, best fit and rich text. |
 | `shoot.js` | Opens `render.html` for every dumped screen in a headless Chromium (Playwright) and saves the PNGs. |

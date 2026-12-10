@@ -49,6 +49,26 @@ namespace Planes
             if (t != null) onReady(t);
         }
 
+        public static void Learn(Newtonsoft.Json.Linq.JToken t) { }
+
+        public void Prefetch(IEnumerable<(string name, string set)> cards, string version = "normal") { }
+
+        public float CacheMegabytes(out int files) { files = Files; return Files * 0.09f; }
+        public int ClearCache() { int n = Files; Files = 0; return n; }
+
+        // "download all": the pictures set these to show the Settings page while it runs
+        public static Action<object> Ask = m => { };
+        public static int Files = 2140;
+        public bool DownloadingAll { get; set; }
+        public int AllDone { get; set; }
+        public int AllTotal { get; set; }
+        public int AllFailed { get; set; }
+        public int AllMinutesLeft() => DownloadingAll && AllTotal > 0 ? (AllTotal - AllDone) / 540 + 1 : -1;
+        public void DownloadAll() { DownloadingAll = true; AllTotal = 33730; AllDone = 12480; }
+        public void StopDownloadAll() { DownloadingAll = false; }
+        public void ResumeDownloadAll() { }
+        public void OnAllCards(Newtonsoft.Json.Linq.JObject msg) { }
+
         public void Preload(IEnumerable<(string name, string set)> cards, Action<int, int> progress, Action done, string[] versions = null)
         {
             if (done != null) done();

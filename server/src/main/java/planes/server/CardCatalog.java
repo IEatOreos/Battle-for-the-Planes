@@ -10,8 +10,10 @@ import forge.card.CardRules;
 import forge.card.CardType;
 import forge.card.ColorSet;
 import forge.card.mana.ManaCost;
+import forge.item.IPaperCard;
 import forge.item.PaperCard;
 import forge.model.FModel;
+import forge.util.ImageUtil;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -220,6 +222,8 @@ final class CardCatalog {
         JsonObject o = new JsonObject();
         o.addProperty("name", pc.getName());
         o.addProperty("set", pc.getEdition());
+        String img = imagePath(pc);
+        if (img != null) o.addProperty("img", img);
         ManaCost cost = r.getManaCost();
         o.addProperty("manaCost", cost == null || cost.isNoCost() ? "" : cost.getSimpleString());
         o.addProperty("mv", cost == null ? 0 : Math.max(0, cost.getCMC()));
@@ -241,6 +245,42 @@ final class CardCatalog {
             o.addProperty("basic", true);
         }
         return o;
+    }
+
+    /**
+     * Where Scryfall keeps this exact printing's picture, after "https://api.scryfall.com/cards/":
+     * "set/number/lang?format=image&version=normal", built the way Forge builds its own download links
+     * (Forge's set codes and Scryfall's differ, and some cards need a face). Fetched by set and number,
+     * a picture costs one call at Scryfall's 10-a-second rate instead of a name lookup at 2 a second.
+     * Null when the printing has no collector number.
+     */
+    static String imagePath(PaperCard pc) {
+        try {
+            String number = pc.getCollectorNumber();
+            if (number == null || number.isEmpty() || IPaperCard.NO_COLLECTOR_NUMBER.equals(number)) return null;
+            CardEdition ed = FModel.getMagicDb().getEditions().get(pc.getEdition());
+            if (ed == null) return null;
+            String set = ed.getScryfallCode();
+            if (set == null || set.isEmpty()) return null;
+            String lang = ed.getCardsLangCode();
+            if (lang == null || lang.isEmpty()) lang = "en";
+            return ImageUtil.getScryfallDownloadUrl(pc, "", set, lang, false);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Every card the editor shows, in its default printing: [name, set, picture path or null]. */
+    static JsonArray pictures() {
+        JsonArray a = new JsonArray();
+        for (Item it : items()) {
+            JsonArray c = new JsonArray();
+            c.add(it.card.getName());
+            c.add(it.card.getEdition());
+            c.add(imagePath(it.card));
+            a.add(c);
+        }
+        return a;
     }
 
     // ------------------------------------------------------------------ search
@@ -530,6 +570,8 @@ final class CardCatalog {
             o.addProperty("set", p.getEdition());
             o.addProperty("setName", ed == null ? p.getEdition() : ed.getName());
             o.addProperty("number", p.getCollectorNumber());
+            String img = imagePath(p);
+            if (img != null) o.addProperty("img", img);
             o.addProperty("rarity", rarityLetter(p.getRarity()));
             if (ed != null && ed.getDate() != null) {
                 Calendar c = Calendar.getInstance();

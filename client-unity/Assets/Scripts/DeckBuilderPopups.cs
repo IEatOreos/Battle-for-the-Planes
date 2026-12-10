@@ -581,6 +581,7 @@ namespace Planes
                 var card = (JObject)e.DeepClone();
                 card["set"] = set;
                 card["rarity"] = p.Value<string>("rarity");
+                if (p["img"] != null) card["img"] = p["img"]; else card.Remove("img");
                 card.Remove("issue");
                 float x = -620 + pitchX * (i % perRow + 0.5f), top = 12 + (i / perRow) * pitchY;
                 var slot = UIKit.Rect("Printing", content);
@@ -613,17 +614,11 @@ namespace Planes
         }
 
         /// <summary>Shows many cards: the ones whose pictures are on this PC at once, the rest as their
-        /// pictures arrive (one request for all the links, then the pictures a few at a time).</summary>
+        /// pictures arrive, in order, a few at a time.</summary>
         void FetchFaces(List<KeyValuePair<CardFace, JObject>> faces)
         {
-            var pending = new List<KeyValuePair<CardFace, JObject>>();
             foreach (var f in faces)
-                if (!f.Key.ShowIfCached(f.Value)) pending.Add(f);
-            if (pending.Count == 0 || CardImages.Instance == null) return;
-            CardImages.Instance.Preload(pending.Select(f => (f.Value.Value<string>("name"), f.Value.Value<string>("set"))),
-                (done, all) => { foreach (var f in pending) f.Key.ShowIfCached(null); },
-                () => { foreach (var f in pending) f.Key.Request(); },
-                new[] { "normal" });
+                if (!f.Key.ShowIfCached(f.Value)) f.Key.Request();
         }
 
         // ================================================================== the table view: piles by mana value

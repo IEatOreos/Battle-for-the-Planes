@@ -168,12 +168,19 @@ namespace Planes
         public bool OnMessage(JObject msg)
         {
             if (root == null) return false;
+            CardImages.Learn(msg);                                              // where each card's picture is
             switch (msg.Value<string>("type"))
             {
                 case "editor":
                     OnEditor(msg);
                     return true;
                 case "cards":
+                    if (msg.Value<int?>("tag") == -searchTag)                   // the page after this one: fetch its pictures ahead
+                    {
+                        CardImages.Instance?.Prefetch(((msg["cards"] as JArray) ?? new JArray()).OfType<JObject>()
+                            .Select(c => (c.Value<string>("name"), c.Value<string>("set"))));
+                        return true;
+                    }
                     if (msg.Value<int?>("tag") != searchTag) return true;       // an answer to an older search
                     results = msg["cards"] as JArray ?? new JArray();
                     total = msg.Value<int>("total");
@@ -564,6 +571,19 @@ namespace Planes
             };
             if (setCode != null) m["set"] = setCode;
             send(m);
+            lastSearch = m;
+        }
+
+        JObject lastSearch;
+
+        /// <summary>Asks for the page after the one shown, only to fetch its pictures while this page is looked at.</summary>
+        void SearchAhead()
+        {
+            if (lastSearch == null || tableView || offset + cols * rows >= total) return;
+            var m = (JObject)lastSearch.DeepClone();
+            m["tag"] = -searchTag;
+            m["offset"] = offset + cols * rows;
+            send(m);
         }
 
         void Page(int delta)
@@ -629,6 +649,7 @@ namespace Planes
                 faces.Add(new KeyValuePair<CardFace, JObject>(cell.Face, card));
             }
             FetchFaces(faces);
+            SearchAhead();
         }
 
         Cell BuildCell(JObject card, float x, float y, float w, float h)

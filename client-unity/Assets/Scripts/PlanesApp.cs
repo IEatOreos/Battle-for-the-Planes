@@ -115,6 +115,7 @@ namespace Planes
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
                 engine.Send(new { type = "list_decks" });
+                CardImages.Ask = m => engine.Send(m);
                 screen = AppScreen.Menu;
                 SetStatus("Loading decks...", false);
                 return;
@@ -161,6 +162,7 @@ namespace Planes
                     {
                         menu = new MainMenu(menuLayer, m => engine.Send(m), ShowToast);
                         menu.SetFormats(constructedFormats);
+                        CardImages.Instance?.ResumeDownloadAll();   // "download all" carries on where it stopped
                     }
                     menu.SetDecks((JArray)msg["decks"]);
                     break;
@@ -174,6 +176,9 @@ namespace Planes
                 case "sets":
                 case "editor_text":
                     menu?.OnMessage(msg);
+                    break;
+                case "card_pictures":   // every card, for "download all card pictures"
+                    CardImages.Instance?.OnAllCards(msg);
                     break;
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");

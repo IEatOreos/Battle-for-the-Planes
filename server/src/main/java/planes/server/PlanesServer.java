@@ -31,7 +31,7 @@ import java.util.Random;
  * Usage: java -jar planes-server.jar [--port 7777] [--forge-dir path/to/forge/forge-gui]
  */
 public final class PlanesServer {
-    public static final String PROTOCOL_VERSION = "0.1";
+    public static final String PROTOCOL_VERSION = "0.2";
     public static final String DISCLAIMER = "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. "
             + "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. "
             + "©Wizards of the Coast LLC.";

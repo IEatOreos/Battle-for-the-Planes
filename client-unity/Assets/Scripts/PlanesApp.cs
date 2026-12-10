@@ -101,7 +101,7 @@ namespace Planes
             nextConnectTry = Time.time + 1f;
             if (engine.TryConnect())
             {
-                engine.Send(new { type = "hello", protocol = "0.1", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "hello", protocol = "0.2", client = "Battle for the Planes Unity client" });
                 engine.Send(new { type = "list_decks" });
                 screen = AppScreen.Menu;
                 statusText.text = "Loading decks...";
@@ -179,6 +179,7 @@ namespace Planes
                     }
                     break;
                 case "game_over":
+                    board?.ClearDecisions();
                     ShowGameOver(msg.Value<bool?>("youWon") == true, msg.Value<string>("winner"));
                     break;
             }

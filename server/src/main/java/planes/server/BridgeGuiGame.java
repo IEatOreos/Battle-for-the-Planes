@@ -8,6 +8,8 @@ import forge.LobbyPlayer;
 import forge.deck.CardPool;
 import forge.game.GameEntityView;
 import forge.game.GameView;
+import forge.card.MagicColor;
+import forge.game.card.CardFaceView;
 import forge.game.card.CardView;
 import forge.game.event.GameEvent;
 import forge.game.event.GameEventGameFinished;
@@ -76,6 +78,8 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     private volatile boolean okEnabled = false;
     private volatile boolean cancelEnabled = false;
     private volatile boolean subscribed = false;
+    /** The card Forge last pointed at (setCard / setPanelSelection): shown beside the next question. */
+    private volatile CardView focusCard = null;
 
     /** Steps where the human gets a chance to act. Everything else is passed automatically. */
     private final Set<PhaseType> myTurnStops = EnumSet.of(PhaseType.MAIN1, PhaseType.MAIN2);
@@ -225,6 +229,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 prompt.add("cancel", cancel);
                 prompt.addProperty("selectMin", sel.min());
                 prompt.addProperty("selectMax", sel.max());
+                prompt.add("pickable", pickableCards(sel));
                 state.add("prompt", prompt);
                 conn.send(state);
                 return;
@@ -237,6 +242,27 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 }
             }
         }
+    }
+
+    /**
+     * Cards the current prompt wants clicked that have no widget on the table: cards in a graveyard,
+     * exile, a library or the opponent's hand (a reanimation target, a card to exile for an Escape cost...).
+     * The client shows them in a tray so they can be clicked like any other card.
+     */
+    private JsonArray pickableCards(Selection sel) {
+        JsonArray arr = new JsonArray();
+        if (sel == null || sel.cards() == null) {
+            return arr;
+        }
+        for (CardView c : sel.cards()) {
+            ZoneType z = c.getZone();
+            boolean onTable = z == ZoneType.Battlefield
+                    || (z == ZoneType.Hand && me != null && c.getController() != null && c.getController().getId() == me.getId());
+            if (!onTable) {
+                arr.add(serializer.card(c, sel));
+            }
+        }
+        return arr;
     }
 
     /** Forge's game events, subscribed directly on the game's event bus. */
@@ -277,16 +303,29 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         body.addProperty("type", "request");
         body.addProperty("requestId", id);
         body.addProperty("kind", kind);
+        CardView focus = focusCard;
+        if (!body.has("sourceCard") && focus != null) {
+            try {
+                body.add("sourceCard", serializer.card(focus, null));
+            } catch (RuntimeException ignored) {
+            }
+        }
         conn.send(body);
         if (!conn.isOpen()) {
             pending.remove(id);
             return null;
         }
+        JsonObject answer;
         try {
-            return f.get();
+            answer = f.get();
         } catch (Exception ex) {
             return null;
         }
+        // {"auto": true} = "let the game decide": every caller treats null as "use the safe default"
+        if (answer != null && answer.has("auto") && answer.get("auto").getAsBoolean()) {
+            return null;
+        }
+        return answer;
     }
 
     private <T> JsonArray describeOptions(List<T> items, FSerializableFunction<T, String> display) {
@@ -301,9 +340,40 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 } catch (RuntimeException ignored) {
                 }
             }
+            if (item instanceof CardView cv) {
+                try {
+                    o.add("card", serializer.card(cv, null));
+                } catch (RuntimeException ignored) {
+                }
+            } else if (item instanceof CardFaceView face) {
+                o.addProperty("cardName", face.name());
+                o.addProperty("name", face.displayName() == null ? face.name() : face.displayName());
+            } else if (item instanceof MagicColor.Color color) {
+                o.addProperty("symbol", color.getShortName());
+            } else if (item instanceof Integer n) {
+                o.addProperty("number", n);
+            }
             arr.add(o);
         }
         return arr;
+    }
+
+    /** A hint for the client about which screen fits these options best. */
+    private static String styleOf(List<?> items) {
+        boolean cards = true, players = true, colors = true, numbers = true, names = true;
+        for (Object o : items) {
+            cards &= o instanceof CardView;
+            players &= o instanceof PlayerView;
+            colors &= o instanceof MagicColor.Color;
+            numbers &= o instanceof Integer;
+            names &= o instanceof CardFaceView;
+        }
+        if (cards) return "cards";
+        if (players) return "players";
+        if (colors) return "colors";
+        if (numbers) return "numbers";
+        if (names) return "cardNames";
+        return "list";
     }
 
     private static List<Integer> indices(JsonObject answer) {
@@ -327,6 +397,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         body.addProperty("min", min);
         body.addProperty("max", max);
         body.addProperty("revealOnly", min < 0 && max < 0);
+        body.addProperty("style", styleOf(choices));
         body.add("options", describeOptions(choices, display));
         JsonObject answer = ask("choose", body);
         if (min < 0 && max < 0) {
@@ -351,35 +422,92 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         return result;
     }
 
+    /**
+     * Forge's "dual list": items start in sourceChoices (not picked) and destChoices (already picked, in
+     * order); the result is the final picked list, in order. remainingObjectsMin/Max say how many items
+     * may stay unpicked (-1 = no limit), so "order all of these" is (0, 0) and "choose up to 2 of 5 to put
+     * on the bottom" is (3, 5).
+     */
     @Override
     public <T> IGuiGame.OrderResult<T> order(String title, String top, int remainingObjectsMin, int remainingObjectsMax,
                                              List<T> sourceChoices, List<T> destChoices, CardView referenceCard,
                                              boolean sideboardingMode, boolean showRememberCheckbox) {
-        if (sourceChoices == null || sourceChoices.size() <= 1) {
-            return new IGuiGame.OrderResult<>(sourceChoices == null ? new ArrayList<>() : new ArrayList<>(sourceChoices), false);
+        List<T> all = new ArrayList<>();
+        if (sourceChoices != null) all.addAll(sourceChoices);
+        if (destChoices != null) for (T t : destChoices) if (!all.contains(t)) all.add(t);
+        int n = all.size();
+        int pickMin = remainingObjectsMax < 0 ? 0 : Math.max(0, n - remainingObjectsMax);
+        int pickMax = remainingObjectsMin < 0 ? n : Math.max(0, n - remainingObjectsMin);
+        pickMin = Math.min(pickMin, pickMax);
+        List<T> preselected = new ArrayList<>(destChoices == null ? List.of() : destChoices);
+        if (n == 0 || (n == 1 && pickMin == 1)) {
+            return new IGuiGame.OrderResult<>(new ArrayList<>(all), false);
         }
         JsonObject body = new JsonObject();
         body.addProperty("title", title);
         body.addProperty("caption", top);
-        body.addProperty("min", remainingObjectsMin <= 0 ? sourceChoices.size() : sourceChoices.size() - remainingObjectsMax);
-        body.addProperty("max", sourceChoices.size() - Math.max(0, remainingObjectsMin));
-        body.add("options", describeOptions(sourceChoices, null));
+        body.addProperty("min", pickMin);
+        body.addProperty("max", pickMax);
+        body.addProperty("style", styleOf(all));
+        body.add("options", describeOptions(all, null));
+        JsonArray pre = new JsonArray();
+        for (T t : preselected) pre.add(all.indexOf(t));
+        body.add("preselected", pre);
+        if (referenceCard != null) body.add("sourceCard", serializer.card(referenceCard, null));
         JsonObject answer = ask("order", body);
         List<T> result = new ArrayList<>();
+        if (answer == null) {
+            // let the game decide: keep what was already picked, then the rest in their original order
+            result.addAll(preselected);
+            for (T t : all) {
+                if (result.size() >= Math.max(pickMin, preselected.size())) break;
+                if (!result.contains(t)) result.add(t);
+            }
+            return new IGuiGame.OrderResult<>(result, false);
+        }
         for (int i : indices(answer)) {
-            if (i >= 0 && i < sourceChoices.size() && !result.contains(sourceChoices.get(i))) {
-                result.add(sourceChoices.get(i));
-            }
+            if (i >= 0 && i < n && !result.contains(all.get(i))) result.add(all.get(i));
         }
-        if (answer == null || (remainingObjectsMin <= 0 && result.size() != sourceChoices.size())) {
-            // a full ordering was required: keep the client's order and append anything missing
-            for (T t : sourceChoices) {
-                if (!result.contains(t)) {
-                    result.add(t);
-                }
-            }
+        for (int i = 0; result.size() < pickMin && i < n; i++) {
+            if (!result.contains(all.get(i))) result.add(all.get(i));
         }
+        while (result.size() > pickMax) result.remove(result.size() - 1);
         return new IGuiGame.OrderResult<>(result, false);
+    }
+
+    /** "Choose a number": X values, "how many", life to pay... Replaces Forge's list of 100 numbers. */
+    @Override
+    public Integer getInteger(String message, int min, int max, boolean sortDesc) {
+        return askNumber(message, min, max);
+    }
+
+    @Override
+    public Integer getInteger(String message, int min, int max, int cutoff) {
+        return askNumber(message, min, max);
+    }
+
+    private Integer askNumber(String message, int min, int max) {
+        if (max <= min) {
+            return min;
+        }
+        JsonObject body = new JsonObject();
+        body.addProperty("title", message);
+        body.addProperty("min", min);
+        if (max != Integer.MAX_VALUE) body.addProperty("max", max);
+        body.addProperty("initial", min);
+        JsonObject answer = ask("number", body);
+        if (answer == null) {
+            return min;
+        }
+        if (!answer.has("value") || answer.get("value").isJsonNull()) {
+            return null; // cancelled
+        }
+        try {
+            int v = answer.get("value").getAsInt();
+            return Math.max(min, Math.min(max, v));
+        } catch (RuntimeException ex) {
+            return min;
+        }
     }
 
     @Override
@@ -467,13 +595,62 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     }
 
     /**
-     * Combat damage split between several blockers. Not interactive yet (protocol v0.1):
-     * lethal damage to each blocker in order, the rest to the last blocker, or to the player
-     * when Forge passes a defender (trample).
+     * Combat damage split between several blockers (and the defender, with trample). The player
+     * divides it on the client; anything invalid falls back to the automatic split.
      */
     @Override
     public Map<CardView, Integer> assignCombatDamage(CardView attacker, List<CardView> blockers, int damage,
                                                      GameEntityView defender, boolean overrideOrder, boolean maySkip) {
+        JsonObject body = new JsonObject();
+        body.addProperty("title", "Assign " + damage + " combat damage from " + attacker.getCurrentState().getName());
+        body.add("sourceCard", serializer.card(attacker, null));
+        body.addProperty("amount", damage);
+        body.addProperty("label", "damage");
+        body.addProperty("combat", true);
+        body.addProperty("atLeastOne", false);
+        body.addProperty("maySkip", maySkip);
+        body.addProperty("lethalFirst", !overrideOrder);
+        JsonArray targets = new JsonArray();
+        for (int i = 0; i < blockers.size(); i++) {
+            CardView b = blockers.get(i);
+            JsonObject t = serializer.ref(b);
+            t.addProperty("index", i);
+            t.add("card", serializer.card(b, null));
+            t.addProperty("lethal", Math.max(0, b.getLethalDamage()));
+            t.addProperty("max", damage);
+            targets.add(t);
+        }
+        if (defender != null) {
+            JsonObject t = serializer.ref(defender);
+            t.addProperty("index", blockers.size());
+            t.addProperty("defender", true);
+            t.addProperty("max", damage);
+            targets.add(t);
+        }
+        body.add("targets", targets);
+        JsonObject answer = ask("assign", body);
+        if (answer != null && maySkip && answer.has("skip") && answer.get("skip").getAsBoolean()) {
+            return null;
+        }
+        List<Integer> amounts = amounts(answer, targets.size());
+        if (amounts != null && amounts.stream().mapToInt(Integer::intValue).sum() == damage) {
+            boolean lethalToAll = true;
+            for (int i = 0; i < blockers.size(); i++) {
+                lethalToAll &= amounts.get(i) >= Math.max(0, blockers.get(i).getLethalDamage());
+            }
+            boolean toDefender = defender != null && amounts.get(blockers.size()) > 0;
+            if (!toDefender || lethalToAll || overrideOrder) {
+                Map<CardView, Integer> result = new LinkedHashMap<>();
+                for (int i = 0; i < blockers.size(); i++) result.put(blockers.get(i), amounts.get(i));
+                if (defender != null && amounts.get(blockers.size()) > 0) result.put(null, amounts.get(blockers.size()));
+                return result;
+            }
+        }
+        return autoCombatDamage(blockers, damage, defender);
+    }
+
+    /** Lethal damage to each blocker in order, the rest to the last blocker or to the defender. */
+    private static Map<CardView, Integer> autoCombatDamage(List<CardView> blockers, int damage, GameEntityView defender) {
         Map<CardView, Integer> result = new LinkedHashMap<>();
         int left = damage;
         for (int i = 0; i < blockers.size(); i++) {
@@ -490,19 +667,87 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         return result;
     }
 
-    /** "Divide X among any number of targets": not interactive yet, spread as evenly as allowed. */
+    /** Reads {"amounts":[...]} with exactly n non-negative numbers, or null. */
+    private static List<Integer> amounts(JsonObject answer, int n) {
+        if (answer == null || !answer.has("amounts") || !answer.get("amounts").isJsonArray()) return null;
+        List<Integer> out = new ArrayList<>();
+        for (JsonElement e : answer.getAsJsonArray("amounts")) {
+            int v = e.getAsInt();
+            if (v < 0) return null;
+            out.add(v);
+        }
+        return out.size() == n ? out : null;
+    }
+
+    /**
+     * "Divide N among ...": damage or counters among targets, prevention shields, or mana among colors.
+     * The map's values are the most each entry may get.
+     */
     @Override
     public Map<Object, Integer> assignGenericAmount(CardView effectSource, Map<Object, Integer> target, int amount,
                                                     boolean atLeastOne, String amountLabel) {
-        Map<Object, Integer> result = new LinkedHashMap<>();
         List<Object> keys = new ArrayList<>(target.keySet());
         if (keys.isEmpty()) {
-            return result;
+            return new LinkedHashMap<>();
         }
-        int each = amount / keys.size();
-        int extra = amount % keys.size();
+        JsonObject body = new JsonObject();
+        String label = amountLabel == null ? "" : amountLabel;
+        String src = effectSource == null ? "" : " from " + effectSource.getCurrentState().getName();
+        body.addProperty("title", "Divide " + amount + " " + label + src);
+        if (effectSource != null) body.add("sourceCard", serializer.card(effectSource, null));
+        body.addProperty("amount", amount);
+        body.addProperty("label", label);
+        body.addProperty("combat", false);
+        body.addProperty("atLeastOne", atLeastOne);
+        body.addProperty("maySkip", false);
+        JsonArray targets = new JsonArray();
         for (int i = 0; i < keys.size(); i++) {
-            result.put(keys.get(i), each + (i < extra ? 1 : 0));
+            Object k = keys.get(i);
+            JsonObject t = serializer.ref(k);
+            t.addProperty("index", i);
+            if (k instanceof CardView cv) t.add("card", serializer.card(cv, null));
+            if (k instanceof MagicColor.Color c) {
+                t.addProperty("symbol", c.getShortName());
+                t.addProperty("name", c.getTranslatedName());
+            }
+            Integer cap = target.get(k);
+            t.addProperty("max", cap == null ? amount : Math.min(cap, amount));
+            targets.add(t);
+        }
+        body.add("targets", targets);
+        List<Integer> chosen = amounts(ask("assign", body), keys.size());
+        if (chosen != null && chosen.stream().mapToInt(Integer::intValue).sum() == amount) {
+            boolean ok = true;
+            for (int i = 0; i < keys.size(); i++) {
+                Integer cap = target.get(keys.get(i));
+                ok &= (cap == null || chosen.get(i) <= cap) && (!atLeastOne || chosen.get(i) >= 1);
+            }
+            if (ok) {
+                Map<Object, Integer> result = new LinkedHashMap<>();
+                for (int i = 0; i < keys.size(); i++) result.put(keys.get(i), chosen.get(i));
+                return result;
+            }
+        }
+        return autoGenericAmount(keys, target, amount);
+    }
+
+    /** Spread as evenly as the caps allow. */
+    private static Map<Object, Integer> autoGenericAmount(List<Object> keys, Map<Object, Integer> caps, int amount) {
+        Map<Object, Integer> result = new LinkedHashMap<>();
+        for (Object k : keys) result.put(k, 0);
+        int left = amount;
+        boolean progress = true;
+        while (left > 0 && progress) {
+            progress = false;
+            for (Object k : keys) {
+                if (left == 0) break;
+                Integer cap = caps.get(k);
+                if (cap == null || result.get(k) < cap) {
+                    result.put(k, result.get(k) + 1);
+                    left--;
+                    progress = true;
+                }
+            }
         }
         return result;
     }
@@ -510,9 +755,10 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     @Override
     public List<CardView> manipulateCardList(String title, Iterable<CardView> cards, Iterable<CardView> manipulable,
                                              ZoneType secondPile) {
-        List<CardView> result = new ArrayList<>();
-        cards.forEach(result::add);
-        return result;
+        List<CardView> all = new ArrayList<>();
+        cards.forEach(all::add);
+        List<CardView> ordered = order(title, "Top", 0, 0, all, null, null, false, false).ordered();
+        return ordered.size() == all.size() ? ordered : all;
     }
 
     @Override
@@ -604,8 +850,8 @@ public final class BridgeGuiGame extends AbstractGuiGame {
 
     @Override protected void updateCurrentPlayer(PlayerView player) { }
     @Override public void alertUser() { }
-    @Override public void setPanelSelection(CardView hostCard) { }
-    @Override public void setCard(CardView card) { }
+    @Override public void setPanelSelection(CardView hostCard) { focusCard = hostCard; }
+    @Override public void setCard(CardView card) { focusCard = card; }
     @Override public void setPlayerAvatar(LobbyPlayer player, IHasIcon ihi) { }
 
     // ------------------------------------------------------------------ helpers

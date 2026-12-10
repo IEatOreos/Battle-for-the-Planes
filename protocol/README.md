@@ -1,4 +1,4 @@
-# Battle for the Planes engine protocol — version 0.1
+# Battle for the Planes engine protocol — version 0.2
 
 This is the contract between the **engine server** (Java, `server/`, wraps the Forge rules engine) and the
 **client** (Unity, `client-unity/`). Both sides depend on it, so any change goes here first and bumps the
@@ -125,7 +125,10 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
     "cardId": null,                // card the prompt is about, if any
     "ok":     { "label": "OK",     "enabled": true },
     "cancel": { "label": "Cancel", "enabled": false },
-    "selectMin": 0, "selectMax": 0 // how many cards the prompt wants picked, when it is a card selection
+    "selectMin": 0, "selectMax": 0, // how many cards the prompt wants picked, when it is a card selection
+    "pickable": [ Card, ... ]       // (0.2) selectable cards with no widget on the table: graveyards, exile,
+                                    // a library, the opponent's hand. Show them in a tray; clicking one
+                                    // sends select_card as usual (reanimation targets, Escape/Delve costs...).
   }
 }
 ```
@@ -207,25 +210,46 @@ kinds and missing fields as harmless.
 The game thread waits until the client sends an `answer` with the same `requestId`. If the client
 disconnects, the server answers with safe defaults so the engine never hangs.
 
+Every request may carry `sourceCard` (a Card): the card the question is about, when Forge says which.
+Any request can be answered with `{ "auto": true }` ("let the game decide"): the server then uses the same
+safe default it uses on disconnect. Clients must show *something* for every kind, including kinds they
+don't know, and offer that answer, so a game can never get stuck.
+
 | kind | fields | answer |
 |------|--------|--------|
-| `choose` | `title`, `min`, `max`, `revealOnly`, `options: [Ref + index]` | `{ "choices": [indices] }` — between `min` and `max` items (`max` ≥ 0). When `revealOnly` is true it is just a list to show; answer `choices: []`. |
-| `order` | `title`, `caption`, `min`, `max`, `options` | `{ "choices": [indices in order] }` — first = first/top. Missing items are appended in original order. |
+| `choose` | `title`, `min`, `max`, `revealOnly`, `style`, `options` | `{ "choices": [indices] }` — between `min` and `max` items (`max` < 0 = no limit). When `revealOnly` is true it is just a list to show; answer `choices: []`. |
+| `order` | `title`, `caption`, `min`, `max`, `style`, `options`, `preselected` | `{ "choices": [indices in order] }` — pick between `min` and `max` of the options and put them in order (first = the end named by `caption`, e.g. "Closest to top"). `min` = number of options means "put all of them in order". `preselected` lists options already picked, in order. |
+| `number` | `title`, `min`, `max` (absent = no upper limit), `initial` | `{ "value": n }`, or `{ "value": null }` to cancel. (0.2) |
+| `assign` | `title`, `amount`, `label`, `combat`, `atLeastOne`, `maySkip`, `lethalFirst`, `targets` | `{ "amounts": [n per target] }` adding up to exactly `amount`, each ≤ the target's `max` (and ≥ 1 with `atLeastOne`). With `combat` and `lethalFirst`, damage may go to the `defender` target (trample) only once every blocker has its `lethal` amount. `{ "skip": true }` when `maySkip`. (0.2) |
 | `confirm` | `title`, `card` (Ref or null), `labels: [yes, no]`, `defaultYes` | `{ "value": true/false }` |
 | `text` | `title`, `message`, `initial`, `numeric` | `{ "value": "text" }` (or `null` to cancel) |
 
-Covered by `choose`: picking abilities ("which ability of this card?"), modes, colors, card names,
-numbers, "choose a card from your library", single and multiple entity choices, option dialogs.
+**Options** are Refs with `index`, plus, depending on what they are: `card` (a full Card, for cards,
+including cards in a library while you search it), `cardName` (a card name, for "name a card"),
+`symbol` (`W` `U` `B` `R` `G` `C`, for colors) or `number`.
 
-### Not interactive yet (v0.1)
+**`style`** says which screen fits: `cards` (card picker with images), `players`, `colors`, `numbers`,
+`cardNames` (every card name in the game, ~35,000: needs a search box), or `list` (modes, abilities,
+creature types, piles, anything else).
 
-Forge answers these automatically for now; making them interactive is a later protocol version:
+**`assign` targets** are Refs with `index`, `max`, and optionally `card`, `lethal` (combat: damage that is
+lethal to that blocker), `defender: true` (the player or planeswalker behind the blockers), `symbol`
+(dividing mana among colors).
 
-- Dividing combat damage among several blockers / trample: lethal to each blocker in order, rest to the
-  last blocker or to the player.
-- "Divide X among targets" effects: split as evenly as possible.
-- Rearranging cards (e.g. some "look at the top N and put them back in any order" effects).
-- Sideboarding.
+What uses which:
+
+- `choose`: search your library / graveyard / exile, discard from a revealed hand, choose modes, an
+  ability of a card, kicker and other optional costs, colors, creature types, card names, piles, players,
+  revealed cards (`revealOnly`), split / adventure / MDFC faces.
+- `order`: simultaneous triggers, replacement effects, cards going to the top or bottom of a library,
+  scry and surveil ("choose cards to put on the bottom", then their order), cost payment order.
+- `number`: X, "how many", life to pay, counters.
+- `assign`: combat damage among several blockers and trample, "divide N damage among any number of
+  targets", prevention shields, mana of several colors.
+- `confirm`: optional triggers ("you may"), the commander going to the command zone, optional costs.
+
+Mulligans, attacking, blocking, targets on the table, and paying mana are not requests: they use the
+prompt's buttons and clicks on cards and players (`action` messages).
 
 ## Versioning
 

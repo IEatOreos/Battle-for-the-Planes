@@ -1,4 +1,4 @@
-// Battle for the Planes - the whole client: starts the engine, shows the main menu (deck pick),
+// Battle for the Planes - the whole client: starts the engine, shows the main menu (MainMenu.cs),
 // draws the table from the engine's "state" messages, and answers its questions.
 //
 // You do not need to add this to a scene: it creates itself when you press Play in Unity.
@@ -37,9 +37,8 @@ namespace Planes
         Text statusText;
 
         // menu
-        JArray decks;
-        string chosenDeck, chosenOpponent;
-        Text deckLabel, opponentLabel;
+        MainMenu menu;
+        string yourDeckName;
 
         // game
         Board board;
@@ -52,9 +51,7 @@ namespace Planes
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
-            var mat = UIKit.Panel("Playmat", root, Color.white, Theme.Playmat);
-            mat.rectTransform.Fill();
-            mat.raycastTarget = false;
+            Playmats.Init(root, FindAnyObjectByType<Camera>());
 
             menuLayer = UIKit.Rect("Menu", root).Fill();
             gameLayer = UIKit.Rect("Game", root).Fill();
@@ -89,6 +86,12 @@ namespace Planes
                 UIKit.Clear(overlayLayer);
                 board = null;
                 engine = new EngineConnection();
+                // The menu is rebuilt from scratch once the engine is back.
+                menu = null;
+                UIKit.Clear(menuLayer);
+                menuLayer.gameObject.SetActive(true);
+                statusText = UIKit.Label("Status", menuLayer, "Reconnecting...", 28, Theme.TextDim);
+                statusText.rectTransform.Place(0, 0, 1400, 300);
             }
         }
 
@@ -134,10 +137,18 @@ namespace Planes
                     Debug.Log("Connected: " + msg.Value<string>("server"));
                     break;
                 case "decks":
-                    decks = (JArray)msg["decks"];
-                    BuildMenu();
+                    if (menu == null) menu = new MainMenu(menuLayer, m => engine.Send(m), ShowToast);
+                    menu.SetDecks((JArray)msg["decks"]);
+                    break;
+                case "deck":
+                case "deck_saved":
+                case "deck_deleted":
+                case "deck_error":
+                    menu?.OnMessage(msg);
                     break;
                 case "game_starting":
+                    yourDeckName = msg.Value<string>("yourDeck");
+                    menu?.SetStartStatus("Shuffling up...");
                     ShowToast("Shuffling up: " + msg.Value<string>("yourDeck") + "  vs  " + msg.Value<string>("opponentDeck"), Theme.Brass);
                     break;
                 case "game_started":
@@ -161,6 +172,11 @@ namespace Planes
                     break;
                 case "error":
                     Debug.LogWarning("Engine error: " + msg.Value<string>("message"));
+                    if (screen != AppScreen.Game && menu != null && menu.StartingGame)
+                    {
+                        menu.StartFailed();
+                        ShowToast(msg.Value<string>("message"), Theme.Danger);
+                    }
                     break;
                 case "game_over":
                     ShowGameOver(msg.Value<bool?>("youWon") == true, msg.Value<string>("winner"));
@@ -169,69 +185,7 @@ namespace Planes
         }
 
         // ------------------------------------------------------------------ main menu
-
-        void BuildMenu()
-        {
-            UIKit.Clear(menuLayer);
-            menuLayer.gameObject.SetActive(true);
-
-            var title = UIKit.Label("Title", menuLayer, "BATTLE FOR THE PLANES", 72, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.rectTransform.Place(0, 400, 1600, 110);
-            title.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
-            var sub = UIKit.Label("Subtitle", menuLayer, "Commander  •  You vs the AI", 28, Theme.Aether);
-            sub.rectTransform.Place(0, 330, 1000, 40);
-
-            // deck list
-            var list = UIKit.ScrollList("Decks", menuLayer, out _);
-            ((RectTransform)list.parent.parent).Place(-330, -20, 760, 560);
-            var listTitle = UIKit.Label("DeckTitle", menuLayer, "Pick your deck (Commander precons)", 24, Theme.Text);
-            listTitle.rectTransform.Place(-330, 285, 760, 34);
-            foreach (var d in decks)
-            {
-                string name = d.Value<string>("name");
-                var cmd = string.Join(", ", d["commanders"].Select(c => (string)c));
-                var b = UIKit.Button("Deck", list, name + "\n<size=16><color=#A0A0BE>" + cmd + "</color></size>", () =>
-                {
-                    chosenDeck = name;
-                    deckLabel.text = "Your deck: " + name;
-                }, null, 20);
-                b.GetComponentInChildren<Text>().supportRichText = true;
-                UIKit.Height(b, 62);
-            }
-
-            var side = UIKit.Panel("Side", menuLayer, Theme.Panel);
-            side.rectTransform.Place(420, -20, 620, 560);
-            deckLabel = UIKit.Label("DeckLabel", side.transform, "Your deck: random", 24, Theme.Text);
-            deckLabel.rectTransform.Place(0, 200, 580, 90);
-            opponentLabel = UIKit.Label("OppLabel", side.transform, "Opponent deck: random", 24, Theme.TextDim);
-            opponentLabel.rectTransform.Place(0, 100, 580, 90);
-            var oppRandom = UIKit.Button("OppRandom", side.transform, "Opponent: random deck", () =>
-            {
-                chosenOpponent = null;
-                opponentLabel.text = "Opponent deck: random";
-            });
-            oppRandom.GetComponent<RectTransform>().Place(0, 20, 420, 56);
-            var oppSame = UIKit.Button("OppPick", side.transform, "Opponent: same as mine", () =>
-            {
-                chosenOpponent = chosenDeck;
-                opponentLabel.text = "Opponent deck: " + (chosenDeck ?? "random");
-            });
-            oppSame.GetComponent<RectTransform>().Place(0, -50, 420, 56);
-            var start = UIKit.Button("Start", side.transform, "START GAME", StartGame, (Color)new Color32(30, 110, 100, 255), 34);
-            start.GetComponent<RectTransform>().Place(0, -180, 420, 90);
-
-            var footer = UIKit.Label("Disclaimer", menuLayer, Disclaimer +
-                "\nCard images courtesy of Scryfall (scryfall.com). Rules engine: Forge (GPL-3.0). This game is free and always will be.",
-                16, Theme.TextDim);
-            footer.rectTransform.Place(0, -470, 1700, 80);
-        }
-
-        void StartGame()
-        {
-            engine.Send(new { type = "start_game", deck = chosenDeck, opponentDeck = chosenOpponent });
-            statusText = UIKit.Label("Status", menuLayer, "Starting game...", 26, Theme.Aether);
-            statusText.rectTransform.Place(420, -330, 600, 40);
-        }
+        // The menu itself (Home, Decks, About, Play and the game-mode picker) lives in MainMenu.cs.
 
         void ShowGameOver(bool won, string winner)
         {
@@ -242,13 +196,14 @@ namespace Planes
             t.rectTransform.Place(0, 80, 1200, 160);
             var w = UIKit.Label("Winner", shade.transform, (winner ?? "?") + " wins", 30, Theme.Text);
             w.rectTransform.Place(0, -20, 1000, 50);
+            menu?.RecordResult(won, yourDeckName);
             var b = UIKit.Button("Back", shade.transform, "Back to menu", () =>
             {
                 UIKit.Clear(overlayLayer);
                 UIKit.Clear(gameLayer);
                 board = null;
                 screen = AppScreen.Menu;
-                BuildMenu();
+                menu?.Show();
             }, null, 28);
             b.GetComponent<RectTransform>().Place(0, -130, 340, 70);
         }

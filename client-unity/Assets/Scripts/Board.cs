@@ -16,7 +16,7 @@ namespace Planes
     public class Board
     {
         readonly EngineConnection engine;
-        readonly RectTransform layer, overlay, cardsLayer;
+        readonly RectTransform layer, overlay, cardsLayer, shadowsLayer;
         readonly Dictionary<int, CardWidget> widgets = new Dictionary<int, CardWidget>();
         readonly Dictionary<int, PlayerHud> huds = new Dictionary<int, PlayerHud>();
         readonly List<string> log = new List<string>();
@@ -34,6 +34,8 @@ namespace Planes
         static readonly Vector2 FieldSize = new Vector2(110, 154);
         static readonly Vector2 LandSize = new Vector2(92, 129);
         static readonly Vector2 HandSize = new Vector2(150, 210);
+        // how high each zone's cards sit above the table, in metres
+        const float HandLift = 1f, CombatLift = 0.2f;
         const float FieldCenterX = -60, FieldWidth = 1220;
 
         public Board(RectTransform layer, RectTransform overlay, EngineConnection engine)
@@ -42,7 +44,8 @@ namespace Planes
             this.overlay = overlay;
             this.engine = engine;
             BuildStatic();
-            cardsLayer = UIKit.Rect("Cards", layer).Fill();
+            // cards lie on the table in perspective (see TableView); the panels stay flat on screen
+            cardsLayer = TableView.CreateCardCanvas(layer, out shadowsLayer);
             BuildPreview();
         }
 
@@ -226,14 +229,15 @@ namespace Planes
             Row(lands, isYou ? -235 : 395, LandSize, FieldWidth, FieldCenterX, 10, seen);
             Row(others, isYou ? -60 : 215, FieldSize, FieldWidth, FieldCenterX, 20, seen, sign);
             var hand = zones["Hand"].Cast<JObject>().ToList();
-            if (isYou) Row(hand, -435, HandSize, 1100, -90, 40, seen);
+            // your hand is held up toward you, above the near edge of the table
+            if (isYou) Row(hand, -418, HandSize * 0.94f, 1100, -90, 40, seen, 0, HandLift);
             else Row(hand, 505, new Vector2(56, 78), 500, FieldCenterX, 40, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
             Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
         }
 
         void Row(List<JObject> cards, float y, Vector2 size, float width, float centerX, int order,
-                 HashSet<int> seen, float attackDir = 0)
+                 HashSet<int> seen, float attackDir = 0, float lift = 0)
         {
             int n = cards.Count;
             if (n == 0) return;
@@ -246,20 +250,25 @@ namespace Planes
                 seen.Add(id);
                 if (!widgets.TryGetValue(id, out var w))
                 {
-                    w = CardWidget.Create(cardsLayer, id);
+                    w = CardWidget.Create(cardsLayer, id, shadowsLayer);
                     w.Clicked = OnCardClicked;
                     w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
                     widgets[id] = w;
                 }
                 w.Apply(c);
-                float yy = y;
-                // creatures in combat step toward the middle of the table
+                float yy = y, ll = lift;
+                // creatures in combat step toward the middle of the table and rise a little off it
                 if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
+                {
                     yy += -attackDir * 40;
+                    ll += CombatLift;
+                }
                 w.TargetPos = new Vector2(start + step * i, yy);
                 w.TargetSize = size;
                 w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : 0;
                 w.TargetOrder = order * 1000 + i;
+                w.TargetLift = ll;
+                w.HoverLift = lift > 0 ? 0.3f : 0.12f;
             }
         }
 

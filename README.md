@@ -131,6 +131,10 @@ then double-click `build-server.bat` again.
 The goal is the *feel* of a polished digital card game: a rich playmat, smooth card motion, glows,
 satisfying feedback. The *look* is our own, though: the "aether night" theme (deep indigo, teal and brass),
 the playmat and the card back are all original, drawn by code in `client-unity/Assets/Scripts/UIKit.cs`.
+You can pick the playmat from the main menu: the code-drawn "Aether Night", two painted-style images
+(Sandstone Medallion, River Valley) and two 3D boards (Overgrown Courtyard, Jungle Sun Temple) that are lit
+in-engine behind the cards. All of them are original and CC0; how they were made is in
+`client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.
 
@@ -200,3 +204,4 @@ and the licenses we build on. None of this is legal advice.
 - [Forge](https://github.com/Card-Forge/forge) and its many contributors: rules engine, card scripts, AI,
   Commander precon decklists.
 - [Scryfall](https://scryfall.com): card images and data.
+- Playmat art: original, made for this project with Blender and Python, CC0 (see `tools/playmats/`).

@@ -948,10 +948,20 @@ namespace Planes
                 : opp != null ? "The AI plays " + DisplayName(opp.Value<string>("name")) + " (" + Commanders(opp) + ")."
                 : "Click \"Pick a deck\" to choose the AI's deck.";
             var oppInfo = UIKit.Label("OppInfo", setup.transform, oppText, 18, Theme.Text, TextAnchor.UpperLeft);
-            oppInfo.rectTransform.Place(0, -60, 520, 60);
+            oppInfo.rectTransform.Place(0, -60, 520, 50);
+
+            var pl = UIKit.Label("PlaymatLabel", setup.transform, "PLAYMAT", 16, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+            pl.rectTransform.Place(0, -108, 520, 24);
+            Button matBtn = null;
+            matBtn = MenuKit.Btn("Playmat", setup.transform, Playmats.Current.Name + "   (click to change)", () =>
+            {
+                Playmats.Next();
+                UIKit.SetButtonText(matBtn, Playmats.Current.Name + "   (click to change)");
+            }, 19);
+            matBtn.GetComponent<RectTransform>().Place(0, -148, 520, 46);
 
             startStatus = UIKit.Label("StartStatus", setup.transform, "", 18, Theme.Aether);
-            startStatus.rectTransform.Place(0, -200, 520, 30);
+            startStatus.rectTransform.Place(0, -195, 520, 28);
             startBtn = MenuKit.Btn("Start", setup.transform, "START GAME", StartGame, 34, MenuKit.Teal, true);
             startBtn.GetComponent<RectTransform>().Place(0, -275, 520, 90);
 

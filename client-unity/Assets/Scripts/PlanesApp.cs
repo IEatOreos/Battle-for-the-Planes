@@ -51,9 +51,7 @@ namespace Planes
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
-            var mat = UIKit.Panel("Playmat", root, Color.white, Theme.Playmat);
-            mat.rectTransform.Fill();
-            mat.raycastTarget = false;
+            Playmats.Init(root, FindAnyObjectByType<Camera>());
 
             menuLayer = UIKit.Rect("Menu", root).Fill();
             gameLayer = UIKit.Rect("Game", root).Fill();

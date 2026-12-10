@@ -4,13 +4,13 @@
 // the panels. The ends follow the cards as they glide, and the arcs are alive (see below), so the mesh
 // is rebuilt every frame while any arrow is shown.
 //
-// Each arc is drawn to look like a strand of light hanging in the air above the table:
+// Each arc is drawn as a stream of plasma hanging in the air above the table:
 //   - it bows away from the straight line between its ends, and casts a faint shadow along that line
 //   - it is thicker at the top of the bow (nearer the eye) and thin where it leaves and lands
-//   - two fine strands wind round its core, brighter as they pass in front, so it seems to turn
-//   - ripples of width and brightness run along it from its source to its target
-//   - sparks drift along it and twinkle, and two bright beads race down it
-//   - rings spread out on the table where it lands
+//   - its core wavers, and three thin filaments drift round it like the tendrils in a plasma globe
+//   - short jagged threads of static jump out of the core and back, a few at a time, many times a second
+//   - its glow flickers a little, and ripples of width run along it from its source to its target
+//   - faint rings spread out on the table where it lands
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -37,9 +37,8 @@ namespace Planes
         /// <summary>How far before its end the band stops, where the arrow head takes over.</summary>
         const float HeadRoom = 30f;
 
-        // the brushes share one texture: a strip that is soft across its width (left), a soft round dot (right)
+        // the brush: a strip that is soft across its width (the left part of the texture)
         const float StripU = 0.125f;
-        const float DotU0 = 0.5f, DotU1 = 1f;
 
         // one arc, sampled: where it runs, which way is "across" it, how far along, how near the eye
         static readonly Vector2[] at = new Vector2[Steps + 1], across = new Vector2[Steps + 1];
@@ -47,6 +46,9 @@ namespace Planes
         // one band along that arc: how far off the centre line, how wide, what color at each sample
         static readonly float[] shift = new float[Steps + 1], half = new float[Steps + 1];
         static readonly Color[] paint = new Color[Steps + 1];
+        // one thread of static: a short jagged line
+        const int Kinks = 9;
+        static readonly Vector2[] thread = new Vector2[Kinks];
 
         public static ArrowLayer Create(Transform parent)
         {
@@ -67,22 +69,15 @@ namespace Planes
             get
             {
                 if (brushes != null) return brushes;
-                const int w = 64, h = 32;
+                const int w = 32, h = 32;
                 brushes = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 var px = new Color[w * h];
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
                     {
-                        float a = 0f;
-                        if (x < 16)
-                            a = Mathf.SmoothStep(0, 1, 1f - Mathf.Abs((y + 0.5f) / h * 2f - 1f));
-                        else if (x >= 32)
-                        {
-                            float dx = (x + 0.5f - 48f) / 16f, dy = (y + 0.5f - 16f) / 16f;
-                            float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                            a = d * d * (3f - 2f * d);
-                        }
-                        px[y * w + x] = new Color(1, 1, 1, a);      // white throughout, so soft edges never darken
+                        // white throughout, so soft edges never darken
+                        float a = Mathf.SmoothStep(0, 1, 1f - Mathf.Abs((y + 0.5f) / h * 2f - 1f));
+                        px[y * w + x] = new Color(1, 1, 1, a);
                     }
                 brushes.SetPixels(px);
                 brushes.Apply();
@@ -164,69 +159,71 @@ namespace Planes
                 {
                     float t = along[i], ripple = Mathf.Sin(now * 6.5f - t * 17f);
                     shift[i] = 0;
-                    half[i] = 17f * near[i] * (1f + 0.26f * ripple);
-                    paint[i] = Alpha(tint, 0.66f * s * Lead(t) * (0.74f + 0.26f * Mathf.Sin(now * 6.5f - t * 17f + 0.9f)));
+                    // the glow is lumpy, and the lumps flow toward the target
+                    half[i] = 17f * near[i] * (1f + 0.16f * ripple) * (1f + 0.30f * Noise(t * length / 45f - now * 3f, now * 2f + index * 2.9f));
+                    float crackle = 0.84f + 0.16f * Noise(t * length / 60f - now * 2.5f, now * 7f + index);
+                    paint[i] = Alpha(tint, 0.62f * s * Lead(t) * crackle * (0.8f + 0.2f * Mathf.Sin(now * 6.5f - t * 17f + 0.9f)));
                 }
                 Band(vh);
 
-                // ---- two fine strands winding round the core; a strand is wider and brighter while it
-                // passes in front, which is what makes the arc look round and turning
-                float winds = Mathf.Max(2f, length / 170f);
-                for (int strand = 0; strand < 2; strand++)
+                // ---- three thin filaments that drift round the core, like the tendrils in a plasma globe;
+                // on top of the slow drift each one shivers, a new shiver twenty times a second
+                float grain = length / 55f;
+                int shiver = Mathf.FloorToInt(now * 20f);
+                for (int f = 0; f < 3; f++)
                 {
                     for (int i = 0; i <= Steps; i++)
                     {
-                        float t = along[i], angle = t * winds * 2f * Mathf.PI - now * 4.2f + strand * Mathf.PI;
-                        float front = Mathf.Cos(angle), taper = Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / Mathf.Max(0.01f, tEnd)))));
-                        shift[i] = Mathf.Sin(angle) * 8.5f * near[i] * taper;
-                        half[i] = 2.6f * near[i] * (1f + 0.45f * front);
-                        paint[i] = Alpha(Color.Lerp(tint, Color.white, 0.45f + 0.3f * front), s * Lead(t) * (0.5f + 0.4f * front));
+                        float t = along[i], taper = Taper(t, tEnd);
+                        float drift = Noise(t * grain + f * 31.7f, now * 1.5f + index * 7.1f) * 0.65f
+                                    + Noise(t * grain * 2.4f + f * 13.3f, now * 3.2f + index * 3.3f) * 0.35f;
+                        float jolt = Hash((uint)(index * 7919 + f * 31337 + i * 613 + shiver * 1299709)) - 0.5f;
+                        shift[i] = (drift * 20f + jolt * 5f) * near[i] * taper;
+                        half[i] = 1.9f * near[i];
+                        float flicker = 0.5f + 0.5f * Noise(t * grain * 3f + f * 5.1f, now * 6f);
+                        paint[i] = Alpha(pale, s * Lead(t) * (0.30f + 0.42f * flicker));
                     }
                     Band(vh);
                 }
 
-                // ---- the bright core
+                // ---- the core: it wavers a little and its light is never quite steady
+                float unsteady = 0.86f + 0.14f * Noise(now * 11f, index * 5.7f);
                 for (int i = 0; i <= Steps; i++)
                 {
                     float t = along[i];
-                    shift[i] = 0;
-                    half[i] = 4.2f * near[i];
-                    paint[i] = Alpha(pale, 0.95f * s * Lead(t) * (0.84f + 0.16f * Mathf.Sin(now * 6.5f - t * 17f)));
+                    shift[i] = Noise(t * grain * 1.4f + 9.2f, now * 2.6f + index) * 4f * near[i] * Taper(t, tEnd);
+                    half[i] = 3.8f * near[i];
+                    paint[i] = Alpha(pale, 0.92f * s * Lead(t) * unsteady * (0.86f + 0.14f * Mathf.Sin(now * 6.5f - t * 17f)));
                 }
                 Band(vh);
 
-                // ---- two beads of light racing from the source to the target
-                for (int bead = 0; bead < 2; bead++)
+                // ---- static: short jagged threads that leave the core and return to it. Each lives for
+                // one tick (a fourteenth of a second), and only some ticks have one
+                int threads = Mathf.Clamp((int)(length / 90f), 3, 9);
+                for (int j = 0; j < threads; j++)
                 {
-                    float t = Mathf.Repeat(now * 0.55f + bead * 0.5f + index * 0.31f, 1f) * tEnd;
-                    Vector2 p = Bezier(p0, p1, p2, t), dir = Tangent(p0, p1, p2, t);
-                    float size = 0.72f + 0.5f * Mathf.Sin(Mathf.PI * t), show = s * Mathf.Clamp01(Mathf.Min(t, tEnd - t) * 14f);
-                    Dot(vh, p, dir * 30f * size, new Vector2(-dir.y, dir.x) * 8f * size, Alpha(Color.white, 0.85f * show));
-                    Star(vh, p, 17f * size, now * 1.3f + bead, Alpha(Color.white, 0.9f * show));
+                    int tick = Mathf.FloorToInt(now * 14f + j * 0.37f);
+                    uint seed = (uint)(index * 7919 + j * 104729 + tick * 1299709 + 17);
+                    if (Hash(seed) > 0.72f) continue;
+                    float span = (0.10f + 0.16f * Hash(seed + 1u)) * tEnd, t0 = Hash(seed + 2u) * (tEnd - span);
+                    float side = Hash(seed + 3u) < 0.5f ? -1f : 1f;
+                    for (int m = 0; m < Kinks; m++)
+                    {
+                        float u = (float)m / (Kinks - 1), t = t0 + span * u;
+                        Vector2 dir = Tangent(p0, p1, p2, t);
+                        // pinned to the core at both ends, thrown furthest out in the middle, mostly to one side
+                        float reachOut = Mathf.Sin(Mathf.PI * u) * (0.72f + 0.5f * Mathf.Sin(Mathf.PI * t));
+                        float kink = (Hash(seed + 10u + (uint)m) - 0.5f) * 2f * 0.6f + side * 0.55f;
+                        thread[m] = Bezier(p0, p1, p2, t) + new Vector2(-dir.y, dir.x) * (kink * 21f * reachOut);
+                    }
+                    Thread(vh, 1.6f, Alpha(Color.Lerp(tint, Color.white, 0.8f), (0.5f + 0.4f * Hash(seed + 4u)) * s));
                 }
 
-                // ---- sparks: each drifts along the arc at its own pace, a little to one side, and twinkles
-                int sparks = Mathf.Clamp((int)(length / 42f), 6, 22);
-                for (int j = 0; j < sparks; j++)
-                {
-                    uint seed = (uint)(index * 7919 + j * 104729 + 17);
-                    float h1 = Hash(seed), h2 = Hash(seed + 1u), h3 = Hash(seed + 2u), h4 = Hash(seed + 3u);
-                    float twinkle = Mathf.Max(0f, Mathf.Sin(now * (4.5f + 6f * h2) + h1 * 40f));
-                    twinkle *= twinkle * twinkle;
-                    if (twinkle < 0.04f) continue;
-                    float t = Mathf.Repeat(h1 + now * (0.07f + 0.09f * h2), 1f) * tEnd;
-                    Vector2 dir = Tangent(p0, p1, p2, t);
-                    float size = 0.72f + 0.5f * Mathf.Sin(Mathf.PI * t);
-                    Vector2 p = Bezier(p0, p1, p2, t) + new Vector2(-dir.y, dir.x) * ((h3 - 0.5f) * 30f * size);
-                    var c = Alpha(Color.Lerp(tint, Color.white, 0.6f + 0.4f * h4), s * twinkle * Mathf.Clamp01(Mathf.Min(t, tEnd - t) * 10f));
-                    Star(vh, p, (5f + 11f * h4) * size * (0.5f + 0.5f * twinkle), h3 * 1.6f + now * 0.6f, c);
-                }
-
-                // ---- rings spreading on the table where the arc lands (wider than tall: they lie flat)
+                // ---- faint rings spreading on the table where the arc lands (wider than tall: they lie flat)
                 for (int ring = 0; ring < 2; ring++)
                 {
                     float age = Mathf.Repeat(now * 0.85f + ring * 0.5f + index * 0.17f, 1f);
-                    Ring(vh, p2, Mathf.Lerp(12f, 50f, age), 3.2f + 2.4f * age, Alpha(pale, 0.7f * s * (1f - age) * (1f - age)));
+                    Ring(vh, p2, Mathf.Lerp(12f, 46f, age), 2.6f + 2f * age, Alpha(pale, 0.42f * s * (1f - age) * (1f - age)));
                 }
 
                 // ---- the arrow head
@@ -263,6 +260,45 @@ namespace Planes
             }
         }
 
+        /// <summary>Smooth noise from -1 to 1: the same place and time always give the same value, and
+        /// nearby ones give nearby values (what makes the filaments drift instead of jumping).</summary>
+        static float Noise(float x, float y)
+        {
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+            float fx = x - xi, fy = y - yi;
+            fx = fx * fx * (3f - 2f * fx);
+            fy = fy * fy * (3f - 2f * fy);
+            float a = Corner(xi, yi), b = Corner(xi + 1, yi), c = Corner(xi, yi + 1), d = Corner(xi + 1, yi + 1);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy) * 2f - 1f;
+        }
+
+        static float Corner(int x, int y) { unchecked { return Hash((uint)(x * 374761393 + y * 668265263)); } }
+
+        /// <summary>0 at both ends of the arc, 1 along most of it: what moves round the core stays on it at the ends.</summary>
+        static float Taper(float t, float tEnd)
+        {
+            return Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / Mathf.Max(0.01f, tEnd)))));
+        }
+
+        /// <summary>The jagged line in the thread buffer as a thin soft band, fading out at both ends.</summary>
+        static void Thread(VertexHelper vh, float halfWidth, Color color)
+        {
+            int start = vh.currentVertCount;
+            for (int m = 0; m < Kinks; m++)
+            {
+                Vector2 dir = (thread[Mathf.Min(m + 1, Kinks - 1)] - thread[Mathf.Max(m - 1, 0)]).normalized;
+                var n = new Vector2(-dir.y, dir.x) * halfWidth;
+                var c = color;
+                c.a *= Mathf.Sin(Mathf.PI * m / (Kinks - 1));
+                vh.AddVert(thread[m] + n, c, new Vector2(StripU, 0f));
+                vh.AddVert(thread[m] - n, c, new Vector2(StripU, 1f));
+                if (m == 0) continue;
+                int k = start + m * 2;
+                vh.AddTriangle(k - 2, k - 1, k);
+                vh.AddTriangle(k - 1, k + 1, k);
+            }
+        }
+
         /// <summary>One soft-edged band along the sampled arc, from the shift / half / paint buffers.</summary>
         static void Band(VertexHelper vh)
         {
@@ -277,28 +313,6 @@ namespace Planes
                 vh.AddTriangle(k - 2, k - 1, k);
                 vh.AddTriangle(k - 1, k + 1, k);
             }
-        }
-
-        /// <summary>A soft dot stretched to <paramref name="x"/> and <paramref name="y"/> either side of its centre.</summary>
-        static void Dot(VertexHelper vh, Vector2 centre, Vector2 x, Vector2 y, Color color)
-        {
-            int k = vh.currentVertCount;
-            vh.AddVert(centre - x - y, color, new Vector2(DotU0, 0f));
-            vh.AddVert(centre - x + y, color, new Vector2(DotU0, 1f));
-            vh.AddVert(centre + x + y, color, new Vector2(DotU1, 1f));
-            vh.AddVert(centre + x - y, color, new Vector2(DotU1, 0f));
-            vh.AddTriangle(k, k + 1, k + 2);
-            vh.AddTriangle(k, k + 2, k + 3);
-        }
-
-        /// <summary>A four-pointed glint: two thin crossed streaks and a bright middle.</summary>
-        static void Star(VertexHelper vh, Vector2 centre, float size, float turn, Color color)
-        {
-            var u = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
-            var v = new Vector2(-u.y, u.x);
-            Dot(vh, centre, u * size, v * size * 0.2f, color);
-            Dot(vh, centre, v * size, u * size * 0.2f, color);
-            Dot(vh, centre, u * size * 0.42f, v * size * 0.42f, color);
         }
 
         /// <summary>A ring lying on the table: half as tall as it is wide.</summary>

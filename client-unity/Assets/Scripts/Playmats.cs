@@ -1,15 +1,14 @@
-// Battle for the Planes - selectable playmats (table backgrounds).
+// Battle for the Planes - selectable playmats (the table the cards are played on).
 //
-// Three kinds:
-//   * the original code-drawn "aether night" mat (Theme.Playmat),
-//   * flat images from Resources/Playmats/<name>.jpg, shown behind the UI,
-//   * 3D boards: a model from Resources/Playmats/<name>/board.fbx, lit in-engine and seen by a
-//     tilted perspective camera, with the card UI drawn on top.
+// Every playmat lies on the same 16 x 9 m table seen by the tilted table camera (TableView), so
+// cards sit on all of them in the same perspective:
+//   * the original code-drawn "aether night" mat (Theme.Playmat) and flat images from
+//     Resources/Playmats/<name>.jpg are shown on a flat quad lying on the table,
+//   * 3D boards are models from Resources/Playmats/<name>/board.fbx, lit by a matching sun.
 //
 // All playmat art is original (see client-unity/Assets/Resources/Playmats/CREDITS.md).
 // The choice is remembered between runs (PlayerPrefs "playmat").
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Planes
 {
@@ -20,46 +19,40 @@ namespace Planes
         public class Option
         {
             public string Id, Name; public Kind Kind;
-            // 3D boards: direction toward the sun (x right, y up, z far side) and its colour
+            // direction toward the sun (x right, y up, z far side), its colour, and the fill light
             public Vector3 ToSun = new Vector3(-0.55f, 0.56f, 0.62f);
             public Color SunColor = new Color(1f, 0.95f, 0.86f);
             public Color Ambient = new Color(0.42f, 0.46f, 0.52f);
+            // multiplied into card art so cards pick up the table's light
+            public Color CardTint = new Color(0.97f, 0.96f, 0.93f);
             public Option(string id, string name, Kind kind) { Id = id; Name = name; Kind = kind; }
         }
 
         public static readonly Option[] All =
         {
-            new Option("courtyard3d", "Overgrown Courtyard (3D)", Kind.Board3D),
+            new Option("courtyard3d", "Overgrown Courtyard (3D)", Kind.Board3D) { CardTint = new Color(0.95f, 0.95f, 0.91f) },
             new Option("suntemple3d", "Jungle Sun Temple (3D)", Kind.Board3D)
             {
                 ToSun = new Vector3(-0.60f, 0.55f, 0.58f),
                 SunColor = new Color(1f, 0.86f, 0.66f),
                 Ambient = new Color(0.50f, 0.46f, 0.42f),
+                CardTint = new Color(1f, 0.94f, 0.85f),
             },
-            new Option("sandstone-medallion", "Sandstone Medallion", Kind.Image),
-            new Option("river-valley", "River Valley", Kind.Image),
-            new Option("aether", "Aether Night", Kind.CodeDrawn),
+            new Option("sandstone-medallion", "Sandstone Medallion", Kind.Image) { CardTint = new Color(1f, 0.95f, 0.88f) },
+            new Option("river-valley", "River Valley", Kind.Image) { CardTint = new Color(0.97f, 0.97f, 0.93f) },
+            new Option("aether", "Aether Night", Kind.CodeDrawn) { ToSun = new Vector3(-0.3f, 0.8f, 0.5f), CardTint = new Color(0.92f, 0.93f, 1f) },
         };
 
-        // Board camera: looks down at the board's centre from DIST metres, tilted TILT degrees toward the
-        // player, framing a 16 x 9 m area (the board models are 17.6 x 9.9 m so the edges never show).
-        const float TILT = 12f, DIST = 20f, HALF_W = 8f, HALF_H = 4.5f;
-
-        static Image matImage;
-        static Camera cam;
-        static GameObject board, sun;
+        static GameObject board, sun, flat;
         static int current = -1;
 
         public static Option Current => All[Mathf.Clamp(current, 0, All.Length - 1)];
+        public static event System.Action Changed;
 
-        /// <summary>Creates the background behind the UI. Call once, right after the root canvas exists.</summary>
+        /// <summary>Sets up the table camera and the saved playmat. Call once at start-up.</summary>
         public static void Init(RectTransform root, Camera camera)
         {
-            cam = camera;
-            matImage = UIKit.Panel("Playmat", root, Color.white, Theme.Playmat);
-            matImage.rectTransform.Fill();
-            matImage.raycastTarget = false;
-            matImage.preserveAspect = false;
+            TableView.Setup(camera);
             string saved = PlayerPrefs.GetString("playmat", All[0].Id);
             int idx = System.Array.FindIndex(All, o => o.Id == saved);
             Select(idx < 0 ? 0 : idx);
@@ -70,51 +63,54 @@ namespace Planes
         public static void Select(int index)
         {
             var opt = All[index];
-            bool ok = true;
             ClearBoard();
+            bool ok;
             switch (opt.Kind)
             {
-                case Kind.CodeDrawn:
-                    ShowSprite(Theme.Playmat);
-                    break;
                 case Kind.Image:
-                    var tex = Resources.Load<Texture2D>("Playmats/" + opt.Id);
-                    if (tex == null) { ok = false; break; }
-                    ShowSprite(Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)));
+                    ok = ShowFlat(Resources.Load<Texture2D>("Playmats/" + opt.Id));
                     break;
                 case Kind.Board3D:
                     ok = ShowBoard(opt);
+                    break;
+                default:
+                    ok = ShowFlat(Theme.Playmat.texture);
                     break;
             }
             if (!ok)
             {
                 Debug.LogWarning("Playmat '" + opt.Id + "' is missing from Resources/Playmats; using Aether Night.");
                 ClearBoard();
-                ShowSprite(Theme.Playmat);
+                ShowFlat(Theme.Playmat.texture);
             }
             current = index;
             PlayerPrefs.SetString("playmat", opt.Id);
+            Changed?.Invoke();
         }
 
-        static void ShowSprite(Sprite s)
+        /// <summary>A flat picture lying on the table, unlit so its colours stay as painted.</summary>
+        static bool ShowFlat(Texture tex)
         {
-            matImage.enabled = true;
-            matImage.sprite = s;
-            // fill the screen without stretching: an envelope fit on the image's own aspect
-            var fitter = matImage.GetComponent<AspectRatioFitter>();
-            if (fitter == null) fitter = matImage.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            fitter.aspectRatio = s.rect.width / s.rect.height;
-            cam.orthographic = true;
+            if (tex == null) return false;
+            flat = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            flat.name = "PlaymatFlat";
+            Object.Destroy(flat.GetComponent<Collider>());
+            flat.transform.rotation = Quaternion.Euler(90f, 0, 0);      // face up
+            // the picture spans the 16 x 9 m view; stretch 10% so the tilted view never sees its edge
+            flat.transform.localScale = new Vector3(16f * 1.1f, 9f * 1.1f, 1f);
+            var shader = Shader.Find("Unlit/Texture") ?? Shader.Find("Standard");
+            var m = new Material(shader) { mainTexture = tex };
+            flat.GetComponent<Renderer>().sharedMaterial = m;
+            flat.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return true;
         }
 
         static void ClearBoard()
         {
             if (board != null) Object.Destroy(board);
             if (sun != null) Object.Destroy(sun);
-            board = null; sun = null;
-            var updater = cam != null ? cam.GetComponent<BoardCamera>() : null;
-            if (updater != null) Object.Destroy(updater);
+            if (flat != null) Object.Destroy(flat);
+            board = null; sun = null; flat = null;
         }
 
         static bool ShowBoard(Option opt)
@@ -127,7 +123,6 @@ namespace Planes
             NormaliseBoard(board);
             ApplyMaterials(board, "Playmats/" + id + "/");
 
-            // light: warm sun from the upper-left (far-left) corner, soft shadows, cool fill
             sun = new GameObject("PlaymatSun");
             var l = sun.AddComponent<Light>();
             l.type = LightType.Directional;
@@ -135,18 +130,11 @@ namespace Planes
             l.intensity = 1.25f;
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.8f;
+            l.cullingMask = ~(1 << TableView.CardLayer);
             sun.transform.rotation = Quaternion.LookRotation(-opt.ToSun.normalized);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = opt.Ambient;
             QualitySettings.shadowDistance = Mathf.Max(QualitySettings.shadowDistance, 45f);
-
-            matImage.enabled = false;
-            cam.orthographic = false;
-            cam.nearClipPlane = 1f; cam.farClipPlane = 60f;
-            float t = TILT * Mathf.Deg2Rad;
-            cam.transform.position = new Vector3(0, DIST * Mathf.Cos(t), -DIST * Mathf.Sin(t));
-            cam.transform.rotation = Quaternion.Euler(90f - TILT, 0, 0);
-            cam.gameObject.AddComponent<BoardCamera>();
             return true;
         }
 
@@ -238,22 +226,6 @@ namespace Planes
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", gloss);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             return m;
-        }
-
-        /// <summary>Keeps the 16 x 9 m board area filling the screen at any window shape.</summary>
-        class BoardCamera : MonoBehaviour
-        {
-            Camera c;
-            void Awake() { c = GetComponent<Camera>(); }
-            void LateUpdate()
-            {
-                if (c == null || c.orthographic) return;
-                // cover the screen: the narrower of "fit the width" and "fit the height"
-                float hfov = 2f * Mathf.Atan(HALF_W / DIST) * Mathf.Rad2Deg;
-                float fromWidth = Camera.HorizontalToVerticalFieldOfView(hfov, c.aspect);
-                float fromHeight = 2f * Mathf.Atan(HALF_H / DIST) * Mathf.Rad2Deg;
-                c.fieldOfView = Mathf.Min(fromWidth, fromHeight);
-            }
         }
     }
 }

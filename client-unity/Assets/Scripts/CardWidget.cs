@@ -1,5 +1,7 @@
-// Battle for the Planes - one card on the table. Glides to its target position, tilts when tapped,
+// Battle for the Planes - one card on the table. Glides to its target position, turns when tapped,
 // glows when it can be played or chosen, and shows a large preview on hover.
+// On the table (TableView) a card can be lifted toward the camera: it tilts to face the player and
+// its soft shadow slides away from the playmat's sun, so it reads as a real card above the board.
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -18,6 +20,10 @@ namespace Planes
         public Vector2 TargetSize;
         public float TargetRotation;
         public int TargetOrder;
+        /// <summary>Height above the table in metres (0 = lying on it; hand cards hover about 1 m up).</summary>
+        public float TargetLift;
+        /// <summary>Extra lift while the pointer is over the card.</summary>
+        public float HoverLift = 0.25f;
 
         RectTransform rt;
         Image frame;
@@ -29,15 +35,46 @@ namespace Planes
         string artKey;
         bool hasArt;
         float spawnTime;
-        bool placed;
+        bool placed, hovered;
+        float lift, rotation;
+        int siblingBefore = -1;
+        Image shadow;
+        Color tint = Color.white;
 
-        public static CardWidget Create(Transform parent, int id)
+        /// <summary>Creates a card. Pass <paramref name="shadows"/> (a layer drawn beneath the cards) to give it a
+        /// contact shadow on the table.</summary>
+        public static CardWidget Create(Transform parent, int id, Transform shadows = null)
         {
             var rt = UIKit.Rect("Card " + id, parent);
             var w = rt.gameObject.AddComponent<CardWidget>();
             w.Id = id;
             w.Build();
+            if (shadows != null)
+            {
+                w.shadow = UIKit.Rect("Shadow " + id, shadows).gameObject.AddComponent<Image>();
+                w.shadow.sprite = TableView.ShadowSprite;
+                w.shadow.type = Image.Type.Sliced;
+                w.shadow.raycastTarget = false;
+                w.shadow.color = new Color(0, 0, 0, 0);
+                w.shadow.gameObject.layer = shadows.gameObject.layer;
+            }
+            if (parent.gameObject.layer == TableView.CardLayer) TableView.SetLayer(w.gameObject);
             return w;
+        }
+
+        void OnDestroy()
+        {
+            if (shadow != null) Destroy(shadow.gameObject);
+        }
+
+        void OnDisable()
+        {
+            if (shadow != null) shadow.enabled = false;
+        }
+
+        void OnEnable()
+        {
+            if (shadow != null) shadow.enabled = true;
         }
 
         void Build()
@@ -96,7 +133,8 @@ namespace Planes
                 return;
             }
             string name = card.Value<string>("name") ?? "";
-            frame.color = Theme.CardFrame(card.Value<string>("colors"));
+            tint = Playmats.Current.CardTint;
+            frame.color = Theme.CardFrame(card.Value<string>("colors")) * tint;
             nameText.text = name;
             costText.text = FormatCost(card.Value<string>("manaCost"));
             typeText.text = card.Value<string>("typeLine");
@@ -145,6 +183,7 @@ namespace Planes
                     {
                         if (this == null || artKey != key) return;
                         art.texture = tex;
+                        art.color = tint;
                         art.enabled = true;
                         hasArt = true;
                         nameText.enabled = costText.enabled = typeText.enabled = false;
@@ -170,8 +209,19 @@ namespace Planes
             }
             rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, TargetPos, k);
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
-            float z = Mathf.LerpAngle(rt.localEulerAngles.z, TargetRotation, k);
-            rt.localEulerAngles = new Vector3(0, 0, z);
+            rotation = Mathf.LerpAngle(rotation, TargetRotation, k);
+            lift = Mathf.Lerp(lift, TargetLift + (hovered ? HoverLift : 0f), k);
+            if (shadow == null)
+                rt.localEulerAngles = new Vector3(0, 0, rotation);
+            else
+            {
+                // on the table: raise toward the camera and tilt the top edge back to face the player
+                float tilt = -12f * Mathf.Clamp01(lift);
+                rt.localEulerAngles = new Vector3(tilt, 0, rotation);
+                var lp = rt.localPosition;
+                rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
+                UpdateShadow();
+            }
             if (glow.enabled)
             {
                 var c = glow.effectColor;
@@ -183,8 +233,35 @@ namespace Planes
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);
         }
 
+        void UpdateShadow()
+        {
+            var srt = shadow.rectTransform;
+            srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
+            srt.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
+            // higher cards cast larger, softer, fainter shadows
+            float grow = 24f + 50f * lift;
+            srt.sizeDelta = rt.sizeDelta * rt.localScale.x + new Vector2(grow, grow);
+            srt.localEulerAngles = new Vector3(0, 0, rotation);
+            float a = Mathf.Lerp(0.62f, 0.32f, Mathf.Clamp01(lift));
+            shadow.color = new Color(0, 0, 0, a * Mathf.Min(1f, (Time.time - spawnTime) * 4f));
+        }
+
         public void OnPointerClick(PointerEventData e) => Clicked?.Invoke(this);
-        public void OnPointerEnter(PointerEventData e) => Hovered?.Invoke(this, true);
-        public void OnPointerExit(PointerEventData e) => Hovered?.Invoke(this, false);
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            hovered = true;
+            // a raised card comes to the front of its neighbours
+            if (shadow != null) { siblingBefore = transform.GetSiblingIndex(); transform.SetAsLastSibling(); }
+            Hovered?.Invoke(this, true);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            hovered = false;
+            if (siblingBefore >= 0 && siblingBefore < transform.parent.childCount) transform.SetSiblingIndex(siblingBefore);
+            siblingBefore = -1;
+            Hovered?.Invoke(this, false);
+        }
     }
 }

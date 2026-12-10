@@ -31,7 +31,7 @@ import java.util.Random;
  * Usage: java -jar planes-server.jar [--port 7777] [--forge-dir path/to/forge/forge-gui]
  */
 public final class PlanesServer {
-    public static final String PROTOCOL_VERSION = "0.2";
+    public static final String PROTOCOL_VERSION = "0.3";
     public static final String DISCLAIMER = "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. "
             + "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. "
             + "©Wizards of the Coast LLC.";
@@ -116,6 +116,7 @@ public final class PlanesServer {
         private final Connection conn;
         private BridgeGuiGame gui;
         private HostedMatch match;
+        private DeckEditor editor; // the deck open in the deck editor, if any
 
         Session(Connection conn) {
             this.conn = conn;
@@ -133,6 +134,14 @@ public final class PlanesServer {
                         case "save_deck" -> saveDeck(msg);
                         case "clone_deck" -> cloneDeck(msg);
                         case "delete_deck" -> deleteDeck(msg);
+                        case "card_search" -> cardSearch(msg);
+                        case "card_printings" -> cardPrintings(msg);
+                        case "card_sets" -> cardSets();
+                        case "editor_open" -> editorOpen(msg);
+                        case "editor_op" -> editorOp(msg);
+                        case "editor_save" -> editorSave(msg);
+                        case "editor_text" -> editorText();
+                        case "editor_close" -> editor = null;
                         case "start_game" -> startGame(msg);
                         case "action" -> {
                             if (gui != null) gui.onAction(msg);
@@ -157,6 +166,9 @@ public final class PlanesServer {
             o.addProperty("protocol", PROTOCOL_VERSION);
             o.addProperty("server", "Battle for the Planes engine (Forge " + forge.util.BuildInfo.getVersionString() + ")");
             o.addProperty("disclaimer", DISCLAIMER);
+            JsonArray formats = new JsonArray();
+            DeckLibrary.constructedFormats().forEach(formats::add);
+            o.add("constructedFormats", formats);
             conn.send(o);
         }
 
@@ -189,26 +201,35 @@ public final class PlanesServer {
                 return;
             }
             JsonObject o = Messages.of("deck");
-            o.add("deck", DeckLibrary.details(id, d, id.startsWith(DeckLibrary.MINE) ? "custom" : "precon"));
+            o.add("deck", DeckLibrary.details(id, d, DeckLibrary.isMine(id) ? "custom" : "precon"));
             conn.send(o);
         }
 
-        /** Creates or updates one of my decks from decklist text. "id" (optional) is the deck being edited. */
+        /** Creates or updates one of my decks from decklist text. "id" (optional) is the deck being edited;
+         *  "kind" (optional, "commander" or "constructed") and "format" say what a new deck is. */
         private void saveDeck(JsonObject msg) {
             String oldId = str(msg, "id");
-            String oldName = oldId != null && oldId.startsWith(DeckLibrary.MINE) ? oldId.substring(DeckLibrary.MINE.length()) : null;
-            DeckLibrary.ParseResult r = DeckLibrary.parse(str(msg, "name"), str(msg, "text"));
+            boolean replacing = DeckLibrary.isMine(oldId);
+            String kind = replacing ? DeckLibrary.kindOf(oldId)
+                    : DeckLibrary.CONSTRUCTED.equals(str(msg, "kind")) ? DeckLibrary.CONSTRUCTED : DeckLibrary.COMMANDER;
+            String oldName = replacing ? DeckLibrary.nameOf(oldId) : null;
+            DeckLibrary.ParseResult r = DeckLibrary.parse(str(msg, "name"), str(msg, "text"), kind);
             if (r.deck == null) {
                 deckError(r.error, r.warnings);
                 return;
             }
-            String name = DeckLibrary.freeName(r.deck.getName(), oldName);
+            String name = DeckLibrary.freeName(r.deck.getName(), oldName, kind);
             Deck d = new Deck(r.deck, name);
-            if (oldName != null && !oldName.equals(name)) {
-                DeckLibrary.delete(oldName);
+            if (DeckLibrary.CONSTRUCTED.equals(kind)) {
+                Deck old = replacing ? DeckLibrary.find(oldId) : null;
+                String format = str(msg, "format");
+                DeckLibrary.setFormat(d, format != null ? format : old != null ? DeckLibrary.formatOf(old, kind) : null);
             }
-            DeckLibrary.save(d);
-            sendSaved(DeckLibrary.MINE + name, d, r.warnings);
+            if (oldName != null && !oldName.equals(name)) {
+                DeckLibrary.deleteById(oldId);
+            }
+            DeckLibrary.save(d, kind);
+            sendSaved(DeckLibrary.prefix(kind) + name, d, r.warnings);
         }
 
         private void cloneDeck(JsonObject msg) {
@@ -218,24 +239,169 @@ public final class PlanesServer {
                 deckError("Deck not found: " + id, null);
                 return;
             }
+            String kind = DeckLibrary.kindOf(id);
             String wanted = str(msg, "name");
-            String name = DeckLibrary.freeName(wanted != null ? wanted : src.getName() + " (copy)", null);
+            String name = DeckLibrary.freeName(wanted != null ? wanted : src.getName() + " (copy)", null, kind);
             Deck d = new Deck(src, name);
-            DeckLibrary.save(d);
-            sendSaved(DeckLibrary.MINE + name, d, List.of());
+            DeckLibrary.save(d, kind);
+            sendSaved(DeckLibrary.prefix(kind) + name, d, List.of());
         }
 
         private void deleteDeck(JsonObject msg) {
             String id = str(msg, "id");
-            if (id == null || !id.startsWith(DeckLibrary.MINE)) {
+            if (!DeckLibrary.isMine(id)) {
                 deckError("Only your own decks can be deleted.", null);
                 return;
             }
-            DeckLibrary.delete(id.substring(DeckLibrary.MINE.length()));
+            DeckLibrary.deleteById(id);
             JsonObject o = Messages.of("deck_deleted");
             o.addProperty("id", id);
             conn.send(o);
             listDecks();
+        }
+
+        // ------------------------------------------------------------ deck editor
+
+        /** Searches the card collection. With a deck open in the editor, each card says how many copies
+         *  the deck holds and whether it fits; "legalOnly" (the default) leaves out cards that don't. */
+        private void cardSearch(JsonObject msg) {
+            CardCatalog.Query q = CardCatalog.Query.from(msg);
+            final DeckEditor ed = editor;
+            if (ed != null) {
+                q.commanderTest = it -> ed.canCommand(it.rules);
+                if (CardCatalog.bool(msg, "legalOnly", true)) {
+                    q.deckFilter = ed.legalFilter();
+                }
+            }
+            List<CardCatalog.Item> found = CardCatalog.search(q);
+            int offset = Math.max(0, CardCatalog.integer(msg, "offset", 0));
+            int limit = Math.max(1, Math.min(200, CardCatalog.integer(msg, "limit", 18)));
+            if (offset >= found.size()) {
+                offset = found.isEmpty() ? 0 : ((found.size() - 1) / limit) * limit; // past the end: the last page
+            }
+            JsonArray cards = new JsonArray();
+            for (int i = offset; i < Math.min(found.size(), offset + limit); i++) {
+                forge.item.PaperCard pc = found.get(i).card;
+                JsonObject c = CardCatalog.json(pc);
+                if (ed != null) {
+                    ed.annotate(c, pc);
+                }
+                cards.add(c);
+            }
+            JsonObject o = Messages.of("cards");
+            if (msg.has("tag")) {
+                o.add("tag", msg.get("tag"));
+            }
+            o.addProperty("total", found.size());
+            o.addProperty("offset", offset);
+            o.addProperty("limit", limit);
+            o.add("cards", cards);
+            conn.send(o);
+        }
+
+        private void cardPrintings(JsonObject msg) {
+            String name = str(msg, "name");
+            JsonObject o = Messages.of("printings");
+            o.addProperty("name", name);
+            o.add("printings", CardCatalog.printings(name));
+            conn.send(o);
+        }
+
+        private void cardSets() {
+            JsonObject o = Messages.of("sets");
+            o.add("sets", CardCatalog.sets());
+            conn.send(o);
+        }
+
+        /** Opens a deck in the editor: "id" for a saved deck (a ready-made deck opens as your own copy),
+         *  otherwise a new deck of "kind" ("commander" or "constructed"), "format" and "name"; "text"
+         *  (optional) fills it from a pasted list. */
+        private void editorOpen(JsonObject msg) {
+            String id = str(msg, "id");
+            DeckEditor ed;
+            if (id != null) {
+                ed = DeckEditor.open(id);
+                if (ed == null) {
+                    deckError("Deck not found: " + id, null);
+                    return;
+                }
+            } else {
+                ed = DeckEditor.create(str(msg, "kind"), str(msg, "format"), str(msg, "name"));
+            }
+            List<String> warnings = List.of();
+            String text = str(msg, "text");
+            if (text != null && !text.isBlank()) {
+                warnings = ed.importText(text);
+            }
+            editor = ed;
+            sendEditor(warnings);
+        }
+
+        private void sendEditor(List<String> warnings) {
+            JsonObject o = editor.state();
+            if (warnings != null && !warnings.isEmpty()) {
+                JsonArray w = new JsonArray();
+                warnings.forEach(w::add);
+                o.add("warnings", w);
+            }
+            conn.send(o);
+        }
+
+        private void editorOp(JsonObject msg) {
+            if (editor == null) {
+                conn.send(Messages.error("No deck is open in the editor"));
+                return;
+            }
+            String op = CardCatalog.str(msg, "op", "");
+            String card = str(msg, "card"), set = str(msg, "set");
+            String section = CardCatalog.str(msg, "section", DeckEditor.MAIN);
+            int count = CardCatalog.integer(msg, "count", 1);
+            List<String> warnings = null;
+            switch (op) {
+                case "add" -> editor.add(card, set, section, Math.max(1, count));
+                case "remove" -> editor.remove(card, set, section, count);
+                case "set" -> editor.setCount(card, set, section, Math.max(0, count));
+                case "move" -> editor.move(card, set, section, str(msg, "to"), count);
+                case "commander" -> editor.setCommander(card, set);
+                case "uncommander" -> editor.unsetCommander(card);
+                case "rename" -> editor.rename(str(msg, "name"));
+                case "format" -> editor.setFormat(str(msg, "format"));
+                case "printing" -> editor.setPrinting(card, section, set, str(msg, "newSet"));
+                case "clear" -> editor.clear(str(msg, "section"));
+                case "import" -> warnings = editor.importText(str(msg, "text"));
+                case "lands" -> editor.addBasicLands();
+                case "undo" -> editor.undo();
+                case "redo" -> editor.redo();
+                default -> {
+                    conn.send(Messages.error("Unknown editor op: " + op));
+                    return;
+                }
+            }
+            sendEditor(warnings);
+        }
+
+        /** Saves the deck in the editor ("as": under a new name, leaving the original untouched). */
+        private void editorSave(JsonObject msg) {
+            if (editor == null) {
+                conn.send(Messages.error("No deck is open in the editor"));
+                return;
+            }
+            String as = str(msg, "as");
+            String id = as != null ? editor.saveAs(as) : editor.save();
+            JsonObject o = editor.state();
+            o.addProperty("saved", id);
+            conn.send(o);
+            listDecks();
+        }
+
+        private void editorText() {
+            if (editor == null) {
+                conn.send(Messages.error("No deck is open in the editor"));
+                return;
+            }
+            JsonObject o = Messages.of("editor_text");
+            o.addProperty("text", editor.text());
+            conn.send(o);
         }
 
         private void sendSaved(String id, Deck d, List<String> warnings) {
@@ -258,35 +424,70 @@ public final class PlanesServer {
             return decks.get(names.get(rnd.nextInt(names.size())));
         }
 
+        /** A deck for the AI in a 60-card game: a random two- or three-color deck Forge builds from the
+         *  cards of your deck's format. */
+        private Deck randomConstructed(Deck yours) {
+            forge.game.GameFormat gf = DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+            Deck d = null;
+            try {
+                d = forge.deck.DeckgenUtil.getRandomColorDeck(gf == null ? null : gf.getFilterPrinted(), true);
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            }
+            if (d == null || d.getMain().countAll() < 40) {
+                try {
+                    d = forge.deck.DeckgenUtil.getRandomColorDeck(true);
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            return d != null ? d : yours;
+        }
+
         private void startGame(JsonObject msg) {
             endGame();
             Random rnd = new Random();
             String yourDeckName = msg.has("deck") && !msg.get("deck").isJsonNull() ? msg.get("deck").getAsString() : null;
             String aiDeckName = msg.has("opponentDeck") && !msg.get("opponentDeck").isJsonNull() ? msg.get("opponentDeck").getAsString() : null;
-            Deck yours = pickDeck(yourDeckName, rnd);
-            Deck theirs = pickDeck(aiDeckName, rnd);
-
-            RegisteredPlayer human = RegisteredPlayer.forCommander(yours);
+            // A 60-card deck plays a 60-card game (20 life, no commander); anything else is Commander.
+            boolean constructed = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) && DeckLibrary.find(yourDeckName) != null;
+            final GameType gameType = constructed ? GameType.Constructed : GameType.Commander;
+            Deck yours, theirs;
+            RegisteredPlayer human, ai;
+            if (constructed) {
+                yours = DeckLibrary.find(yourDeckName);
+                Deck picked = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? DeckLibrary.find(aiDeckName) : null;
+                theirs = picked != null ? picked : randomConstructed(yours);
+                human = new RegisteredPlayer(yours);
+                ai = new RegisteredPlayer(theirs);
+            } else {
+                yours = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) ? null : yourDeckName, rnd);
+                theirs = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? null : aiDeckName, rnd);
+                human = RegisteredPlayer.forCommander(yours);
+                ai = RegisteredPlayer.forCommander(theirs);
+            }
             human.setPlayer(GamePlayerUtil.getGuiPlayer());
-            RegisteredPlayer ai = RegisteredPlayer.forCommander(theirs);
             LobbyPlayer aiPlayer = GamePlayerUtil.createAiPlayer("Forge AI");
             ai.setPlayer(aiPlayer);
 
             gui = new BridgeGuiGame(conn);
             match = GuiBase.getInterface().hostMatch();
-            log("Starting Commander: " + yours.getName() + " (you) vs " + theirs.getName() + " (AI)");
+            log("Starting " + gameType + ": " + yours.getName() + " (you) vs " + theirs.getName() + " (AI)");
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
+            starting.addProperty("gameType", gameType.toString());
             // every card (name + printing) in both decks, so the client can fetch their art before play
             starting.add("yourCards", cardList(yours));
             starting.add("opponentCards", cardList(theirs));
             conn.send(starting);
             final BridgeGuiGame g = gui;
             final HostedMatch m = match;
+            final RegisteredPlayer h = human;
+            final List<RegisteredPlayer> players = List.of(human, ai);
             Thread t = new Thread(() -> {
                 try {
-                    m.startMatch(GameType.Commander, null, List.of(human, ai), human, g);
+                    m.startMatch(gameType, null, players, h, g);
                 } catch (RuntimeException ex) {
                     ex.printStackTrace();
                     conn.send(Messages.error("Could not start the game: " + ex));

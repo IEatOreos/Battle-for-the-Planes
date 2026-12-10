@@ -231,7 +231,7 @@ def play_game(deck):
                     if c.get("actionable") and c["id"] not in tried and not (c["zone"] == "Battlefield" and c.get("isLand"))]
         if "declare" in msg and "attack" in msg:
             for c in field:
-                if c.get("selectable") and c.get("isCreature") and not c.get("tapped") and rnd.random() < 0.8:
+                if c.get("selectable") and c.get("isCreature") and not c.get("tapped") and not c.get("chosen") and rnd.random() < 0.8:
                     send({"type": "action", "action": "select_card", "cardId": c["id"]})
             send({"type": "action", "action": "ok"})
             continue

@@ -7,9 +7,11 @@
 //                  On the battlefield cards are board pieces (Pieces.cs): creatures and planeswalkers in the
 //                  front row, lands and the other permanents behind them. Identical tokens and lands share
 //                  a stack with a count, and auras and equipment tuck in behind what they are attached to.
-//   right column : no boxes. Menu button; the turn (whose turn, and a row of dots for its steps); the last
-//                  few lines of the game log, which fade away; and the big colored buttons (OK, End turn /
-//                  Cancel, Pass until my turn) with what the game is asking written just above them.
+//   right column : no boxes. Menu button; the last few lines of the game log, which fade away; what the
+//                  game is asking; whose turn it is with a dot for each step; and the turn buttons: a glowing
+//                  pill that names the next step ("Next / To Combat", blue "End Turn" when it ends your turn),
+//                  a small pill under it for the second choice, and a round skip button (pass until my turn).
+//                  While the opponent acts, a bronze bar with an hourglass stands in for them.
 //   the stack    : no panel. Spells and abilities waiting to resolve lie on the table as cards, to the
 //                  right of the battlefield, with a line beneath saying what resolves next.
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
@@ -36,6 +38,9 @@ namespace Planes
         readonly Image[] stepDots = new Image[PhaseNames.Length];
         Image stepLine;
         Button okButton, cancelButton, passButton;
+        Text okSubtitle, waitText;
+        string nextSubtitle = "";
+        GameObject waitBar;
         /// <summary>The log lines on screen (newest last) and when each was written: they fade away.</summary>
         readonly Text[] logLines = new Text[LogShown];
         readonly List<float> logTimes = new List<float>();
@@ -43,8 +48,9 @@ namespace Planes
         const float LogLife = 14f;
         /// <summary>Where the right-column parts sit (screen units, 0,0 = centre); the column's left edge.</summary>
         const float ColumnLeft = 628, ColumnCentre = 786;
-        static readonly Color ButtonGo = new Color32(30, 196, 158, 255), ButtonStop = new Color32(236, 124, 44, 255),
-                              ButtonPass = new Color32(132, 86, 226, 255);
+        /// <summary>The turn buttons' colors: go on (orange), end your turn (blue), the second choice (indigo glass).</summary>
+        static readonly Color PillNext = new Color32(255, 122, 28, 255), PillEnd = new Color32(36, 132, 255, 255),
+                              PillQuiet = new Color32(70, 78, 140, 255), WaitBronze = new Color32(150, 112, 66, 255);
         RectTransform logPanel;
         RectTransform previewPanel, previewCard, previewTextBox;
         RawImage previewArt;
@@ -141,15 +147,12 @@ namespace Planes
 
             // a soft shade with no edge behind the words on the right, so they read on any playmat
             var shade = UIKit.Sliced("ColumnShade", layer, "shadow", new Color(0, 0, 0, 0.95f));
-            shade.rectTransform.Place(ColumnCentre, -28, 420, 300);
+            shade.rectTransform.Place(ColumnCentre, -96, 420, 340);
             shade.raycastTarget = false;
-            var askShade = UIKit.Sliced("AskShade", layer, "shadow", new Color(0, 0, 0, 0.9f));
-            askShade.rectTransform.Place(ColumnCentre, -196, 420, 150);
-            askShade.raycastTarget = false;
 
             // ---- whose turn it is, and where in the turn: one line of words and a row of dots, no box
             var turn = UIKit.Rect("Turn", layer);
-            turn.Place(ColumnCentre, 34, 340, 70);
+            turn.Place(ColumnCentre, -190, 340, 70);
             turnText = UIKit.Label("Who", turn, "", 17, Theme.Text, TextAnchor.MiddleLeft);
             turnText.supportRichText = true;
             turnText.rectTransform.Place(ColumnLeft - ColumnCentre + 150, 16, 300, 26);
@@ -169,7 +172,7 @@ namespace Planes
 
             // ---- the game log: its last few lines, no box; each line fades away after a while
             logPanel = UIKit.Rect("Log", layer);
-            logPanel.Place(ColumnCentre, -62, 340, LogShown * 21);
+            logPanel.Place(ColumnCentre, -10, 340, LogShown * 21);
             for (int i = 0; i < LogShown; i++)
             {
                 logLines[i] = UIKit.Label("Line" + i, logPanel, "", 14, Theme.Text, TextAnchor.MiddleLeft);
@@ -182,18 +185,67 @@ namespace Planes
             logPanel.gameObject.AddComponent<Ticker>().Tick = FadeLog;
             logPanel.gameObject.SetActive(Settings.ShowLog);
 
-            // ---- the buttons, big and colored, with what the game is asking written just above them
+            // ---- what the game is asking (only when it is more than "your move": the buttons say that)
             promptText = UIKit.Label("Asking", layer, "", 17, Theme.Text, TextAnchor.LowerLeft);
-            promptText.rectTransform.Place(ColumnCentre, -178, 310, 72);
+            promptText.rectTransform.Place(ColumnCentre, -110, 310, 72);
             promptText.raycastTarget = false;
             MenuKit.Shadowed(promptText, 0.95f);
-            okButton = MenuKit.ActionBtn("OK", layer, "OK", () => engine.Send(new { type = "action", action = "ok" }), ButtonGo, 26);
-            okButton.GetComponent<RectTransform>().Place(ColumnCentre, -258, 300, 68);
-            cancelButton = MenuKit.ActionBtn("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), ButtonStop, 21);
-            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre, -336, 300, 54);
-            passButton = MenuKit.ActionBtn("PassTurn", layer, "Pass until my turn", () =>
-                engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), ButtonPass, 17);
-            passButton.GetComponent<RectTransform>().Place(ColumnCentre, -400, 300, 42);
+
+            // ---- the turn buttons
+            okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 21);
+            okButton.GetComponent<RectTransform>().Place(ColumnCentre, -262, 184, 46);
+            okSubtitle = UIKit.Label("Next", layer, "", 15, Theme.Text, TextAnchor.MiddleCenter);
+            okSubtitle.rectTransform.Place(ColumnCentre, -297, 184, 22);
+            okSubtitle.raycastTarget = false;
+            MenuKit.Shadowed(okSubtitle, 0.95f);
+            passButton = MenuKit.GlowPill("PassTurn", layer, "", () =>
+                engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), PillNext, 12);
+            passButton.GetComponent<RectTransform>().Place(ColumnCentre + 124, -297, 34, 34);
+            var skip = UIKit.Icon("Icon", passButton.transform, "skip", Color.white, 20);
+            skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            skip.rectTransform.anchoredPosition = Vector2.zero;
+            // the skip button has no words: while the pointer is on it, the line under Next says what it does
+            passButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
+                okSubtitle.text = on ? "Pass until my turn" : nextSubtitle;
+            cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 15);
+            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre, -336, 140, 28);
+            MenuKit.SetPillGlow(cancelButton, false);
+
+            // ---- while the opponent acts: a bronze bar with an hourglass, and whose move it is under it
+            var bar = UIKit.Rect("Waiting", layer);
+            bar.Place(ColumnCentre, -262, 210, 32);
+            UIKit.Sliced("Fill", bar, "action_fill", WaitBronze).rectTransform.Fill();
+            UIKit.Sliced("Rim", bar, "action_rim", Color.white).rectTransform.Fill();
+            var glass = UIKit.Icon("Hourglass", bar, "hourglass", new Color32(40, 26, 12, 255), 22);
+            glass.rectTransform.anchorMin = glass.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            glass.rectTransform.anchoredPosition = Vector2.zero;
+            glass.gameObject.AddComponent<Throb>().Low = 0.35f;
+            foreach (var g in bar.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            waitBar = bar.gameObject;
+            waitText = UIKit.Label("WaitingFor", layer, "", 15, Theme.TextDim, TextAnchor.MiddleCenter);
+            waitText.rectTransform.Place(ColumnCentre, -297, 260, 22);
+            waitText.raycastTarget = false;
+            MenuKit.Shadowed(waitText, 0.95f);
+        }
+
+        /// <summary>The step after this one, for the subtitle under the Next button ("To Combat").</summary>
+        static string NextStep(string phase)
+        {
+            switch (phase)
+            {
+                case "UNTAP":
+                case "UPKEEP": return "Draw";
+                case "DRAW": return "Main 1";
+                case "MAIN1": return "Combat";
+                case "COMBAT_BEGIN": return "Attackers";
+                case "COMBAT_DECLARE_ATTACKERS": return "Blockers";
+                case "COMBAT_DECLARE_BLOCKERS":
+                case "COMBAT_FIRST_STRIKE_DAMAGE": return "Damage";
+                case "MAIN2": return "End";
+                case "END_OF_TURN":
+                case "CLEANUP": return "Next turn";
+                default: return phase != null && phase.StartsWith("COMBAT") ? "Main 2" : "";
+            }
         }
 
         /// <summary>Fades the log lines with age (newest at the bottom, fully lit for a while).</summary>
@@ -400,14 +452,45 @@ namespace Planes
             stepText.text = step < 0 ? "" : step == 4 ? CombatStep(phase) : PhaseNames[step];
             stepText.color = turnColor;
 
-            // what the game is asking, and the buttons
+            // what the game is asking, and the turn buttons
             var prompt = (JObject)msg["prompt"];
-            ApplyButton(okButton, (JObject)prompt["ok"]);
-            ApplyButton(cancelButton, (JObject)prompt["cancel"]);
-            bool yourMove = prompt["ok"].Value<bool>("enabled");
-            promptText.text = CleanPrompt(prompt.Value<string>("message"), yourMove);
-            passButton.interactable = yourMove;
-            MenuKit.SetActionGlow(okButton, yourMove);
+            var okInfo = (JObject)prompt["ok"];
+            var cancelInfo = (JObject)prompt["cancel"];
+            bool yourMove = okInfo.Value<bool>("enabled");
+            string message = prompt.Value<string>("message");
+            bool priority = message != null && message.StartsWith("Priority:");
+            promptText.text = CleanPrompt(message);
+
+            okButton.gameObject.SetActive(yourMove);
+            okSubtitle.gameObject.SetActive(yourMove);
+            passButton.gameObject.SetActive(yourMove && priority);
+            waitBar.SetActive(!yourMove);
+            waitText.gameObject.SetActive(!yourMove);
+            string mainLabel = okInfo.Value<string>("label");
+            if (yourMove && priority)
+            {
+                // with nothing else to do, the button names where pressing it takes the game
+                bool ending = yourTurn && (step == 5 || step == 6);
+                mainLabel = ending ? "End Turn" : yourTurn ? "Next" : "Pass";
+                MenuKit.SetPill(okButton, mainLabel, ending ? PillEnd : PillNext);
+                string next = NextStep(phase);
+                nextSubtitle = ending || next.Length == 0 ? "" : "To " + next;
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(mainLabel)) mainLabel = "OK";
+                MenuKit.SetPill(okButton, mainLabel, PillNext);
+                nextSubtitle = "";
+            }
+            okSubtitle.text = nextSubtitle;
+            okButton.interactable = yourMove;
+            MenuKit.SetPillGlow(okButton, yourMove);
+            string second = cancelInfo.Value<string>("label");
+            bool showSecond = cancelInfo.Value<bool>("enabled") && !string.IsNullOrEmpty(second) && second != mainLabel;
+            cancelButton.gameObject.SetActive(showSecond);
+            if (showSecond) UIKit.SetButtonText(cancelButton, second);
+            var waitingOn = yourTurn ? null : active;
+            waitText.text = waitingOn != null ? waitingOn.Value<string>("name") + "'s move" : "Waiting…";
             decisions.UpdateTray(prompt);
 
             var seen = new HashSet<int>();
@@ -428,22 +511,11 @@ namespace Planes
             BuildArrows(game);
         }
 
-        /// <summary>Sets a button's words; a button the game has no use for right now (no words, switched off)
-        /// is hidden instead of shown greyed out.</summary>
-        static void ApplyButton(Button b, JObject info)
-        {
-            string label = info.Value<string>("label");
-            bool enabled = info.Value<bool>("enabled");
-            UIKit.SetButtonText(b, label);
-            b.interactable = enabled;
-            b.gameObject.SetActive(enabled || !string.IsNullOrEmpty(label));
-        }
-
-        static string CleanPrompt(string s, bool yourMove)
+        static string CleanPrompt(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
-            // Forge's priority prompt repeats the turn and step that the tracker already shows
-            if (s.StartsWith("Priority:")) return yourMove ? "<b>Your move.</b>  Play a card, or press OK to pass." : "";
+            // Forge's priority prompt repeats the turn and step that the tracker and the buttons already show
+            if (s.StartsWith("Priority:")) return "";
             return s;
         }
 

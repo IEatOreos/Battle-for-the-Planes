@@ -95,7 +95,7 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
 | `deck_deleted` | `id` |
 | `deck_error` | `message`, `warnings` |
-| `game_starting` | `yourDeck`, `opponentDeck` |
+| `game_starting` | `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set }`, so the client can fetch card art before the game is shown |
 | `game_started` | `youId` |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |

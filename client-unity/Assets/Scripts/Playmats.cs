@@ -22,6 +22,7 @@ namespace Planes
             // direction toward the sun (x right, y up, z far side), its colour, and the fill light
             public Vector3 ToSun = new Vector3(-0.55f, 0.56f, 0.62f);
             public Color SunColor = new Color(1f, 0.95f, 0.86f);
+            public float SunIntensity = 1.1f;
             public Color Ambient = new Color(0.42f, 0.46f, 0.52f);
             // multiplied into card art so cards pick up the table's light
             public Color CardTint = new Color(0.97f, 0.96f, 0.93f);
@@ -34,8 +35,10 @@ namespace Planes
             new Option("suntemple3d", "Jungle Sun Temple (3D)", Kind.Board3D)
             {
                 ToSun = new Vector3(-0.60f, 0.55f, 0.58f),
-                SunColor = new Color(1f, 0.86f, 0.66f),
-                Ambient = new Color(0.50f, 0.46f, 0.42f),
+                // pale sandstone: a softer sun and fill so it doesn't wash out (Unity has no tone mapping here)
+                SunColor = new Color(1f, 0.88f, 0.70f),
+                SunIntensity = 0.78f,
+                Ambient = new Color(0.30f, 0.28f, 0.26f),
                 CardTint = new Color(1f, 0.94f, 0.85f),
             },
             new Option("sandstone-medallion", "Sandstone Medallion", Kind.Image) { CardTint = new Color(1f, 0.95f, 0.88f) },
@@ -127,7 +130,7 @@ namespace Planes
             var l = sun.AddComponent<Light>();
             l.type = LightType.Directional;
             l.color = opt.SunColor;
-            l.intensity = 1.25f;
+            l.intensity = opt.SunIntensity;
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.8f;
             l.cullingMask = ~(1 << TableView.CardLayer);

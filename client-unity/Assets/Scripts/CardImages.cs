@@ -6,6 +6,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -62,7 +65,7 @@ namespace Planes
                 string[] parts = key.Split('|');
                 string name = parts[0], set = parts.Length > 1 ? parts[1] : "";
                 string version = parts.Length > 2 ? parts[2] : "normal";
-                string file = Path.Combine(cacheDir, SafeFileName(key) + ".jpg");
+                string file = FileFor(key);
 
                 Texture2D tex = null;
                 if (File.Exists(file))
@@ -105,6 +108,145 @@ namespace Planes
                     if (tex != null) foreach (var cb in list) cb(tex);
                 }
             }
+        }
+
+        string FileFor(string key) => Path.Combine(cacheDir, SafeFileName(key) + ".jpg");
+
+        /// <summary>How many of these cards (name, set) have no art on disk yet.</summary>
+        public int Missing(IEnumerable<(string name, string set)> cards)
+        {
+            var keys = new HashSet<string>();
+            foreach (var c in cards)
+            {
+                string key = Key(c.name, c.set, "normal");
+                if (!string.IsNullOrEmpty(c.name) && !memory.ContainsKey(key) && !File.Exists(FileFor(key))) keys.Add(key);
+            }
+            return keys.Count;
+        }
+
+        /// <summary>Downloads the art of many cards to the disk cache (e.g. both decks before a game), then calls
+        /// <paramref name="done"/>. Scryfall's collection endpoint gives the image links 75 cards per request
+        /// (well under its rate limit); the images themselves come from its image servers, a few at a time.</summary>
+        public void Preload(IEnumerable<(string name, string set)> cards, Action<int, int> progress, Action done)
+        {
+            StartCoroutine(PreloadRoutine(new List<(string name, string set)>(cards), progress, done));
+        }
+
+        IEnumerator PreloadRoutine(List<(string name, string set)> cards, Action<int, int> progress, Action done)
+        {
+            var todo = new List<(string name, string set)>();
+            var keys = new HashSet<string>();
+            foreach (var c in cards)
+            {
+                string key = Key(c.name, c.set, "normal");
+                if (string.IsNullOrEmpty(c.name) || memory.ContainsKey(key) || File.Exists(FileFor(key)) || !keys.Add(key)) continue;
+                todo.Add(c);
+            }
+            int total = todo.Count, finished = 0, running = 0;
+            progress?.Invoke(0, total);
+
+            // 1. image links: first the exact printing, then any printing for the cards not found that way
+            var urls = new Dictionary<string, string>();
+            var retry = new List<(string name, string set)>();
+            for (int i = 0; i < todo.Count; i += 75)
+            {
+                yield return Collection(todo.GetRange(i, Math.Min(75, todo.Count - i)), true, urls, retry);
+                yield return new WaitForSeconds(0.12f);
+            }
+            var unknown = new List<(string name, string set)>();
+            for (int i = 0; i < retry.Count; i += 75)
+            {
+                yield return Collection(retry.GetRange(i, Math.Min(75, retry.Count - i)), false, urls, unknown);
+                yield return new WaitForSeconds(0.12f);
+            }
+
+            // 2. the images, six at a time
+            foreach (var c in todo)
+            {
+                string key = Key(c.name, c.set, "normal");
+                if (!urls.TryGetValue(key, out var url))
+                {
+                    finished++;
+                    progress?.Invoke(finished, total);
+                    continue;
+                }
+                while (running >= 6) yield return null;
+                running++;
+                StartCoroutine(Download(url, FileFor(key), () =>
+                {
+                    running--;
+                    finished++;
+                    progress?.Invoke(finished, total);
+                }));
+            }
+            while (running > 0) yield return null;
+            done?.Invoke();
+        }
+
+        IEnumerator Collection(List<(string name, string set)> batch, bool withSet, Dictionary<string, string> urls,
+                               List<(string name, string set)> notFound)
+        {
+            var ids = new JArray();
+            foreach (var c in batch)
+            {
+                var o = new JObject { ["name"] = c.name };
+                if (withSet && !string.IsNullOrEmpty(c.set)) o["set"] = c.set.ToLowerInvariant();
+                ids.Add(o);
+            }
+            byte[] body = Encoding.UTF8.GetBytes(new JObject { ["identifiers"] = ids }.ToString(Formatting.None));
+            var found = new HashSet<string>();
+            using (var req = new UnityWebRequest("https://api.scryfall.com/cards/collection", "POST"))
+            {
+                req.uploadHandler = new UploadHandlerRaw(body);
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/json");
+                req.SetRequestHeader("Accept", "application/json");
+                req.SetRequestHeader("User-Agent", "BattleForThePlanes/0.1 (free fan project)");
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    JArray data = null;
+                    try { data = JObject.Parse(req.downloadHandler.text)["data"] as JArray; } catch (Exception) { }
+                    if (data != null)
+                        foreach (var token in data)
+                        {
+                            if (!(token is JObject card)) continue;
+                            string img = (string)card["image_uris"]?["normal"];
+                            if (img == null && card["card_faces"] is JArray faces && faces.Count > 0)
+                                img = (string)faces[0]["image_uris"]?["normal"];
+                            if (img == null) continue;
+                            string cname = (string)card["name"] ?? "", cset = (string)card["set"] ?? "";
+                            foreach (var c in batch)
+                            {
+                                if (!NameMatches(c.name, cname)) continue;
+                                if (withSet && !string.Equals(c.set ?? "", cset, StringComparison.OrdinalIgnoreCase)) continue;
+                                string key = Key(c.name, c.set, "normal");
+                                urls[key] = img;
+                                found.Add(key);
+                            }
+                        }
+                }
+            }
+            foreach (var c in batch)
+                if (!found.Contains(Key(c.name, c.set, "normal"))) notFound.Add(c);
+        }
+
+        // Forge names one face of a double-faced or split card; Scryfall names the whole card "A // B".
+        static bool NameMatches(string forge, string scryfall) =>
+            string.Equals(forge, scryfall, StringComparison.OrdinalIgnoreCase) ||
+            scryfall.StartsWith(forge + " // ", StringComparison.OrdinalIgnoreCase) ||
+            scryfall.EndsWith(" // " + forge, StringComparison.OrdinalIgnoreCase);
+
+        IEnumerator Download(string url, string file, Action finished)
+        {
+            using (var req = UnityWebRequest.Get(url))
+            {
+                req.SetRequestHeader("User-Agent", "BattleForThePlanes/0.1 (free fan project)");
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success)
+                    try { File.WriteAllBytes(file, req.downloadHandler.data); } catch (Exception) { }
+            }
+            finished();
         }
 
         static IEnumerable<string> Urls(string name, string set, string version)

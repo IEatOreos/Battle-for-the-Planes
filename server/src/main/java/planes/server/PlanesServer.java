@@ -278,6 +278,9 @@ public final class PlanesServer {
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
+            // every card (name + printing) in both decks, so the client can fetch their art before play
+            starting.add("yourCards", cardList(yours));
+            starting.add("opponentCards", cardList(theirs));
             conn.send(starting);
             final BridgeGuiGame g = gui;
             final HostedMatch m = match;
@@ -291,6 +294,25 @@ public final class PlanesServer {
             }, "planes-match-start");
             t.setDaemon(true);
             t.start();
+        }
+
+        private JsonArray cardList(Deck d) {
+            JsonArray a = new JsonArray();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            List<forge.item.PaperCard> cards = new ArrayList<>(DeckLibrary.commanders(d));
+            for (java.util.Map.Entry<forge.item.PaperCard, Integer> e : d.getMain()) {
+                cards.add(e.getKey());
+            }
+            for (forge.item.PaperCard c : cards) {
+                if (!seen.add(c.getName() + "|" + c.getEdition())) {
+                    continue;
+                }
+                JsonObject o = new JsonObject();
+                o.addProperty("name", c.getName());
+                o.addProperty("set", c.getEdition());
+                a.add(o);
+            }
+            return a;
         }
 
         private void endGame() {

@@ -264,7 +264,8 @@ namespace Planes
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            // the whole 1920 x 1080 layout always fits on screen, matching the table camera (TableView)
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             go.AddComponent<GraphicRaycaster>();
 
             if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() == null)

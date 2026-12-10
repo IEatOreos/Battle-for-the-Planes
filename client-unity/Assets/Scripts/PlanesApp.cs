@@ -43,6 +43,9 @@ namespace Planes
         // game
         Board board;
         JObject lastState;
+        // while the decks' card art downloads, the engine's messages wait here
+        ArtPreload preload;
+        readonly Queue<JObject> held = new Queue<JObject>();
 
         void Start()
         {
@@ -76,7 +79,13 @@ namespace Planes
             if (screen == AppScreen.Connecting) UpdateConnecting();
             JObject msg;
             int handled = 0;
-            while (handled++ < 200 && (msg = engine.Poll()) != null) Handle(msg);
+            if (preload != null && preload.Done) preload = null;
+            while (handled < 200 && preload == null && held.Count > 0) { handled++; Handle(held.Dequeue()); }
+            while (handled++ < 200 && (msg = engine.Poll()) != null)
+            {
+                if (preload != null) held.Enqueue(msg); // the game waits behind the loading screen
+                else Handle(msg);
+            }
             if (screen != AppScreen.Connecting && !engine.Connected)
             {
                 ShowToast("Lost connection to the rules engine. Reconnecting...", Theme.Danger);
@@ -85,6 +94,8 @@ namespace Planes
                 UIKit.Clear(gameLayer);
                 UIKit.Clear(overlayLayer);
                 board = null;
+                preload = null;
+                held.Clear();
                 engine = new EngineConnection();
                 // The menu is rebuilt from scratch once the engine is back.
                 menu = null;
@@ -150,6 +161,9 @@ namespace Planes
                     yourDeckName = msg.Value<string>("yourDeck");
                     menu?.SetStartStatus("Shuffling up...");
                     ShowToast("Shuffling up: " + msg.Value<string>("yourDeck") + "  vs  " + msg.Value<string>("opponentDeck"), Theme.Brass);
+                    preload = ArtPreload.Begin(toastLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
+                        msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"));
+                    if (preload.Done) preload = null;
                     break;
                 case "game_started":
                     screen = AppScreen.Game;

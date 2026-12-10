@@ -31,12 +31,12 @@ namespace Planes
         {
             // the game creates its own camera ("Camera", see UIKit.CreateRootCanvas); prefer it over a
             // scene's default "Main Camera", and switch any other camera off so only the table view draws
-            foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach (var c in Camera.allCameras)
                 if (c.name == "Camera" && c.transform.parent == null) camera = c;
             if (camera == null) camera = Camera.main;
             if (camera == null) return;
             main = camera;
-            foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach (var c in Camera.allCameras)
                 if (c != main && c != cards) c.enabled = false;
             main.orthographic = false;
             main.nearClipPlane = 1f;
@@ -140,11 +140,12 @@ namespace Planes
             void LateUpdate()
             {
                 if (c == null || c.orthographic) return;
-                // cover the screen: the narrower of "fit the width" and "fit the height"
+                // keep the whole 16 x 9 m play area on screen at any window shape (the wider of "fit the
+                // width" and "fit the height"), like the UI canvas's Expand mode, so cards and panels line up
                 float hfov = 2f * Mathf.Atan(HALF_W / DIST) * Mathf.Rad2Deg;
                 float fromWidth = Camera.HorizontalToVerticalFieldOfView(hfov, c.aspect);
                 float fromHeight = 2f * Mathf.Atan(HALF_H / DIST) * Mathf.Rad2Deg;
-                c.fieldOfView = Mathf.Min(fromWidth, fromHeight);
+                c.fieldOfView = Mathf.Max(fromWidth, fromHeight);
                 if (cards != null) cards.fieldOfView = c.fieldOfView;
             }
         }

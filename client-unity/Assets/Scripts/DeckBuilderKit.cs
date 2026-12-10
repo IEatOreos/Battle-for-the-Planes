@@ -277,13 +277,6 @@ namespace Planes
         }
     }
 
-    /// <summary>Runs an action every frame (the deck editor is a plain class; this gives it a heartbeat).</summary>
-    public class Ticker : MonoBehaviour
-    {
-        public Action Tick;
-        void Update() { if (Tick != null) Tick(); }
-    }
-
     /// <summary>Small labels that appear under an element while the mouse rests on it.</summary>
     public static class Tips
     {

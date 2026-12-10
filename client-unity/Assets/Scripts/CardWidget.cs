@@ -68,6 +68,12 @@ namespace Planes
         float shade = 1f, shadeShown = -1f;
         /// <summary>How dark a tapped piece is drawn (1 = as bright as an untapped one).</summary>
         const float TappedShade = 0.52f;
+        /// <summary>How far an attacker rears up toward its enemy, in degrees. It is sprung: when the attack
+        /// is declared the card rocks past this angle and settles back to it. The same moment gives the
+        /// card a push sideways (sway), so it swings into its attacking tilt (Board.AttackLean) and back.</summary>
+        const float AttackTilt = 11f;
+        bool charging;
+        float lean, leanSpeed, sway, swaySpeed;
 
         /// <summary>Creates a card. Pass <paramref name="shadows"/> (a layer drawn beneath the cards) to give it a
         /// contact shadow on the table.</summary>
@@ -177,6 +183,14 @@ namespace Planes
             SetKind(kind);
             back.gameObject.SetActive(hidden);
             tapped = card.Value<bool?>("tapped") == true;
+            bool charge = !hidden && card.Value<bool?>("attacking") == true;
+            if (charge && !charging)
+            {
+                // declared this moment: a push into the lean and into the tilt
+                leanSpeed += 70f;
+                swaySpeed -= 85f;
+            }
+            charging = charge;
             if (hidden)
             {
                 glow.gameObject.SetActive(false);
@@ -526,6 +540,15 @@ namespace Planes
             if (target.GetComponent<Flash>() == null) target.AddComponent<Flash>().Color = Theme.Danger;
         }
 
+        /// <summary>Makes a new card appear at a place of its own choosing (the copy of a permanent that goes
+        /// on the stack for its ability comes out of that permanent) and glide to its target from there.</summary>
+        public void StartAt(Vector2 position, Vector2 size)
+        {
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+            placed = true;
+        }
+
         public static string FormatCost(string cost)
         {
             if (string.IsNullOrEmpty(cost) || cost == "no cost") return "";
@@ -545,13 +568,21 @@ namespace Planes
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
             rotation = Mathf.LerpAngle(rotation, TargetRotation, k);
             lift = Mathf.Lerp(lift, TargetLift + (hovered ? HoverLift : 0f), k);
+            // the two springs of an attack: the sideways swing dies away, the rearing-up stays while it attacks
+            float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            swaySpeed += (-sway * 140f - swaySpeed * 11f) * dt;
+            sway += swaySpeed * dt;
+            leanSpeed += (((charging ? AttackTilt : 0f) - lean) * 140f - leanSpeed * 11f) * dt;
+            lean += leanSpeed * dt;
+            float turn = rotation + sway;
             if (shadow == null)
-                rt.localEulerAngles = new Vector3(0, 0, rotation);
+                rt.localEulerAngles = new Vector3(0, 0, turn);
             else
             {
+                // an attacker rears up: the edge that faces its enemy lifts off the table
                 // on the table: raise toward the camera and tilt the top edge back to face the player
-                float tilt = -12f * Mathf.Clamp01(lift);
-                rt.localEulerAngles = new Vector3(tilt, 0, rotation);
+                float tilt = -12f * Mathf.Clamp01(lift) - lean * Facing;
+                rt.localEulerAngles = new Vector3(tilt, 0, turn);
                 var lp = rt.localPosition;
                 rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
                 UpdateShadow();
@@ -580,7 +611,7 @@ namespace Planes
             var srt = shadow.rectTransform;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
-            srt.localEulerAngles = new Vector3(0, 0, rotation);
+            srt.localEulerAngles = new Vector3(0, 0, rotation + sway);
             float fade = Mathf.Min(1f, (Time.time - spawnTime) * 4f);
             if (Kind != PieceKind.Card)
             {

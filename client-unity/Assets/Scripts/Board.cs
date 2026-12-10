@@ -7,7 +7,9 @@
 //                  On the battlefield cards are board pieces (Pieces.cs): creatures and planeswalkers in the
 //                  front row, lands and the other permanents behind them. Identical tokens and lands share
 //                  a stack with a count, and auras and equipment tuck in behind what they are attached to.
-//   right column : menu button, stack, game log, prompt with the OK / Cancel buttons
+//   right column : menu button, game log, prompt with the OK / Cancel buttons
+//   the stack    : no panel. Spells and abilities waiting to resolve lie on the table as cards, to the
+//                  right of the battlefield, with a line beneath saying what resolves next.
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
 using System;
 using System.Collections.Generic;
@@ -28,11 +30,11 @@ namespace Planes
         readonly Dictionary<int, PlayerHud> huds = new Dictionary<int, PlayerHud>();
         readonly List<string> log = new List<string>();
 
-        Text turnText, promptText, logText, stackEmpty;
+        Text turnText, promptText, logText;
         readonly Text[] phaseLabels = new Text[PhaseNames.Length];
         Image phaseMarker, promptHalo;
         Button okButton, cancelButton, passButton;
-        RectTransform stackList, logPanel;
+        RectTransform logPanel;
         RectTransform previewPanel, previewCard, previewTextBox;
         RawImage previewArt;
         Text previewText;
@@ -57,6 +59,9 @@ namespace Planes
         const int StackShown = 4;
         /// <summary>How far a tapped piece leans over, in degrees (it also dims and shows an arrow chip).</summary>
         const float TappedLean = -13f;
+        /// <summary>The slight tilt of a declared attacker that is not tapped (yet, or ever: vigilance). The card
+        /// swings into it when the attack is declared (CardWidget).</summary>
+        const float AttackLean = -6f;
         static readonly Vector2 FaceDownSize = new Vector2(118, 166);
         /// <summary>Permanents that carry an aura or equipment (they never join a stack), and the cards attached to them.</summary>
         readonly HashSet<int> hosts = new HashSet<int>();
@@ -64,7 +69,22 @@ namespace Planes
         bool piecesShown;
         /// <summary>The arcs from spells to their targets and from blockers to attackers (Arrows.cs).</summary>
         readonly ArrowLayer arrows;
-        readonly Dictionary<int, RectTransform> stackRows = new Dictionary<int, RectTransform>();
+        // ---- the stack on the table
+        /// <summary>The card that stands for each item on the stack, by stack id.</summary>
+        readonly Dictionary<int, CardWidget> stackWidgets = new Dictionary<int, CardWidget>();
+        /// <summary>Cards made only for the stack, by stack id: an ability of a permanent that stays where it is
+        /// (a spell uses its own card, see BuildStack).</summary>
+        readonly Dictionary<int, CardWidget> stackCopies = new Dictionary<int, CardWidget>();
+        readonly Dictionary<CardWidget, JObject> stackItems = new Dictionary<CardWidget, JObject>();
+        JArray stackNow;
+        JObject stackHover;
+        RectTransform stackSign;
+        Text stackText;
+        Image stackHalo;
+        /// <summary>The middle of the pile, the size of its cards, how far each older one peeks out from
+        /// under the one in front, and how high the pile floats above the table (metres).</summary>
+        static readonly Vector2 StackCentre = new Vector2(780, 356), StackCardSize = new Vector2(134, 188);
+        const float StackPeek = 38, StackLift = 0.3f;
         static readonly Color SpellBlue = new Color32(96, 200, 255, 255);
 
         /// <summary>One place in a row: a single piece, or a stack of identical ones.</summary>
@@ -90,6 +110,7 @@ namespace Planes
             arrows = ArrowLayer.Create(layer);
             // cards lie on the table in perspective (see TableView); the panels stay flat on screen
             cardsLayer = TableView.CreateCardCanvas(layer, out shadowsLayer);
+            BuildStackZone();
             BuildPreview();
             decisions = new Decisions(overlay, engine, ShowPreview, CardFromRef);
             // lives on a child of the game layer, so it goes away with the game
@@ -122,16 +143,6 @@ namespace Planes
             menuHint.rectTransform.Place(820, 510, 140, 24);
             MenuKit.Shadowed(menuHint);
 
-            var stackPanel = MenuKit.Window("StackPanel", layer, 0.93f);
-            stackPanel.Place(780, 320, 330, 316);
-            var stackTitle = UIKit.Label("StackTitle", stackPanel, "THE STACK", 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            stackTitle.rectTransform.Place(0, 134, 300, 24);
-            ScrollRect unused;
-            stackList = UIKit.ScrollList("StackList", stackPanel, out unused);
-            ((RectTransform)stackList.parent.parent).Place(0, -14, 302, 262);
-            stackEmpty = UIKit.Label("Empty", stackPanel, "Nothing is waiting to resolve.", 15, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
-            stackEmpty.rectTransform.Place(0, -14, 280, 60);
-
             logPanel = MenuKit.Window("LogPanel", layer, 0.90f);
             logPanel.Place(780, 60, 330, 184);
             logText = UIKit.Label("Log", logPanel, "", 15, Theme.TextDim, TextAnchor.LowerLeft);
@@ -152,6 +163,33 @@ namespace Planes
             passButton = MenuKit.Btn("PassTurn", prompt, "Pass until my turn", () =>
                 engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), 17, (Color)new Color32(64, 46, 104, 255));
             passButton.GetComponent<RectTransform>().Place(0, -176, 290, 32);
+        }
+
+        /// <summary>The stack has no panel of its own: its cards lie on the playmat like every other card.
+        /// All that is added is a glow on the table beneath them, in the playmat's own light, and a few
+        /// words under the pile. Both show only while something is waiting to resolve.</summary>
+        void BuildStackZone()
+        {
+            var mote = Playmats.Current.MoteColor;
+            stackHalo = UIKit.Panel("StackHalo", shadowsLayer, new Color(mote.r, mote.g, mote.b, 0.34f), Skin.Sprite("glow"));
+            stackHalo.raycastTarget = false;
+            stackHalo.rectTransform.Place(StackCentre.x, StackCentre.y, 400, 360);
+            stackHalo.gameObject.AddComponent<Throb>().Speed = 2.2f;
+
+            stackSign = UIKit.Rect("StackSign", cardsLayer);
+            stackSign.Place(StackCentre.x, StackCentre.y - 156, 320, 72);
+            // a soft shade (no edge, no frame) so the words read on a bright playmat too
+            UIKit.Sliced("Shade", stackSign, "shadow", new Color(0, 0, 0, 0.62f)).rectTransform.Fill(-20);
+            stackText = UIKit.Label("Text", stackSign, "", 15, Theme.Text, TextAnchor.UpperCenter);
+            stackText.supportRichText = true;
+            stackText.rectTransform.Fill(2);
+            MenuKit.Shadowed(stackText);
+            foreach (var g in stackSign.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+
+            TableView.SetLayer(stackHalo.gameObject);
+            TableView.SetLayer(stackSign.gameObject);
+            stackHalo.gameObject.SetActive(false);
+            stackSign.gameObject.SetActive(false);
         }
 
         static float PhaseX(int i) { return -150 + i * 116; }
@@ -333,15 +371,15 @@ namespace Planes
             if (opp != null) LayoutPlayer(opp, false, seen);
             if (you != null) LayoutPlayer(you, true, seen);
             PlaceAttachments(seen);
+            BuildStack(game["stack"] as JArray, seen);
 
             foreach (var id in widgets.Keys.Where(k => !seen.Contains(k)).ToList())
             {
                 Object.Destroy(widgets[id].gameObject);
                 widgets.Remove(id);
             }
-            foreach (var w in widgets.Values.OrderBy(w => w.TargetOrder)) w.transform.SetAsLastSibling();
+            foreach (var w in widgets.Values.Concat(stackCopies.Values).OrderBy(w => w.TargetOrder)) w.transform.SetAsLastSibling();
 
-            BuildStack((JArray)game["stack"]);
             BuildArrows(game);
         }
 
@@ -398,7 +436,7 @@ namespace Planes
             {
                 w = CardWidget.Create(cardsLayer, id, shadowsLayer);
                 w.Clicked = OnCardClicked;
-                w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null, (RectTransform)cw.transform);
+                w.Hovered = OnCardHovered;
                 widgets[id] = w;
             }
             return w;
@@ -416,6 +454,7 @@ namespace Planes
             {
                 var c = cards[i];
                 var w = Widget(c, seen);
+                w.Facing = attackDir > 0 ? -1f : 1f;
                 w.Apply(c);
                 float yy = y, ll = lift;
                 // creatures in combat step toward the middle of the table and rise a little off it
@@ -426,7 +465,7 @@ namespace Planes
                 }
                 w.TargetPos = new Vector2(start + step * i, yy);
                 w.TargetSize = size;
-                w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : 0;
+                w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : attackDir != 0 && c.Value<bool?>("attacking") == true ? AttackLean : 0;
                 w.TargetOrder = order * 1000 + i;
                 w.TargetLift = ll;
                 w.HoverLift = lift > 0 ? 0.3f : 0.12f;
@@ -568,7 +607,8 @@ namespace Planes
                     w.TargetPos = new Vector2(sx + depth * StackStepX, yy);
                     w.TargetSize = slot.Size;
                     // a tapped piece leans over and dims (CardWidget) instead of turning on its side
-                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : TappedLean) : 0;
+                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : TappedLean)
+                                     : attackDir != 0 && c.Value<bool?>("attacking") == true ? AttackLean : 0;
                     w.TargetOrder = order * 1000 + i * 20 + 10 + (9 - Mathf.Min(k, 9));
                     w.TargetLift = ll;
                     w.HoverLift = k == 0 ? 0.12f : 0f;
@@ -611,33 +651,122 @@ namespace Planes
         void OnCardClicked(CardWidget w)
         {
             if (dialog != null || pause != null) return;
+            JObject item;
+            if (stackItems.TryGetValue(w, out item))
+            {
+                // a card on the stack stands for a spell or ability, which is chosen as such
+                if (item.Value<bool?>("selectable") == true)
+                    engine.Send(new { type = "action", action = "select_stack_item", stackId = item.Value<int>("id") });
+                return;
+            }
             engine.Send(new { type = "action", action = "select_card", cardId = w.Id });
         }
 
-        void BuildStack(JArray stack)
+        void OnCardHovered(CardWidget w, bool on)
         {
-            UIKit.Clear(stackList);
-            stackRows.Clear();
-            stackEmpty.gameObject.SetActive(stack == null || stack.Count == 0);
-            if (stack == null) return;
-            foreach (JObject si in stack)
+            ShowPreview(on ? w.Data : null, (RectTransform)w.transform);
+            JObject item;
+            stackHover = on && stackItems.TryGetValue(w, out item) ? item : null;
+            WriteStackSign();
+        }
+
+        // ------------------------------------------------------------------ the stack
+
+        /// <summary>Lays the stack on the table as a loose pile of cards: what resolves next in front, the
+        /// older ones peeking out behind it. A spell is its own card, so it glides here from the hand and
+        /// on to the battlefield when it resolves; an ability gets a copy of its permanent's card, which
+        /// comes out of that permanent.</summary>
+        void BuildStack(JArray stack, HashSet<int> seen)
+        {
+            stackNow = stack;
+            stackHover = null;
+            stackWidgets.Clear();
+            stackItems.Clear();
+            int n = stack != null ? stack.Count : 0;
+            var kept = new HashSet<int>();
+            float peek = n > 1 ? Mathf.Min(StackPeek, 104f / (n - 1)) : 0;
+            for (int i = 0; i < n; i++)
             {
-                int sid = si.Value<int>("id");
-                bool selectable = si.Value<bool?>("selectable") == true;
-                var b = MenuKit.Flat(MenuKit.Btn("StackItem", stackList, si.Value<string>("text"), () =>
+                var item = stack[i] as JObject;
+                if (item == null) continue;
+                int sid = item.Value<int>("id");
+                var src = item["sourceCard"] as JObject;
+                int? cardId = IntOrNull(item["sourceCardId"]);
+                // the face it shows: the source card as it is printed (not tapped, not marked as an attacker),
+                // lit when the item itself can be chosen
+                var face = src != null ? (JObject)src.DeepClone() : new JObject();
+                if (src == null) face["name"] = Shorten(item.Value<string>("text"), 40);
+                face["selectable"] = item.Value<bool?>("selectable") == true;
+                face["chosen"] = false;
+                face["actionable"] = false;
+                face["tapped"] = false;
+                face["attacking"] = false;
+                face["blocking"] = false;
+
+                CardWidget w;
+                if (src != null && cardId != null && !seen.Contains(cardId.Value))
                 {
-                    if (selectable) engine.Send(new { type = "action", action = "select_stack_item", stackId = sid });
-                }, 14, selectable ? (Color)new Color32(132, 88, 30, 255) : Theme.PanelLight));
-                var t = b.GetComponentInChildren<Text>();
-                t.alignment = TextAnchor.MiddleLeft;
-                t.font = Theme.Font;
-                t.rectTransform.offsetMin = new Vector2(12, 4);
-                UIKit.Height(b, 70);
-                var src = si["sourceCard"] as JObject;
-                var hover = b.gameObject.AddComponent<HoverRelay>();
-                hover.OnHover = on => ShowPreview(on ? src : null);
-                stackRows[sid] = (RectTransform)b.transform;
+                    face["id"] = cardId.Value;
+                    w = Widget(face, seen);
+                }
+                else
+                {
+                    if (!stackCopies.TryGetValue(sid, out w) || w == null)
+                    {
+                        w = CardWidget.Create(cardsLayer, cardId ?? -1, shadowsLayer);
+                        w.Clicked = OnCardClicked;
+                        w.Hovered = OnCardHovered;
+                        CardWidget source;
+                        if (cardId != null && widgets.TryGetValue(cardId.Value, out source) && source != null)
+                        {
+                            var from = (RectTransform)source.transform;
+                            w.StartAt(from.anchoredPosition, from.sizeDelta);
+                        }
+                        stackCopies[sid] = w;
+                    }
+                    kept.Add(sid);
+                }
+                w.Facing = 1f;
+                w.Apply(face);
+                float k = i - (n - 1) / 2f;
+                w.TargetPos = StackCentre + new Vector2(k * peek, k * peek * 0.45f);
+                w.TargetSize = StackCardSize;
+                // a loose pile: each card lies a little askew, always the same way for the same item
+                w.TargetRotation = ((sid * 37 % 7 + 7) % 7 - 3) * 0.9f;
+                w.TargetOrder = 50000 + (n - i) * 2;
+                w.TargetLift = StackLift;
+                w.HoverLift = 0.15f;
+                w.RaiseOnHover = true;
+                stackWidgets[sid] = w;
+                stackItems[w] = item;
             }
+            foreach (int sid in stackCopies.Keys.Where(id => !kept.Contains(id)).ToList())
+            {
+                if (stackCopies[sid] != null) Object.Destroy(stackCopies[sid].gameObject);
+                stackCopies.Remove(sid);
+            }
+
+            stackHalo.gameObject.SetActive(n > 0);
+            stackSign.gameObject.SetActive(n > 0);
+            if (n > 0)
+            {
+                // the glow takes the color of the light in the air of this playmat (its alpha is breathing)
+                var mote = Playmats.Current.MoteColor;
+                stackHalo.color = new Color(mote.r, mote.g, mote.b, stackHalo.color.a);
+            }
+            WriteStackSign();
+        }
+
+        /// <summary>The words under the pile: what resolves next, or the item under the pointer.</summary>
+        void WriteStackSign()
+        {
+            if (stackText == null) return;
+            int n = stackNow != null ? stackNow.Count : 0;
+            if (n == 0) return;
+            var item = stackHover ?? stackNow[0] as JObject;
+            string head = stackHover != null && stackHover != stackNow[0] ? "ON THE STACK" : n > 1 ? "RESOLVES NEXT  ·  " + n + " WAITING" : "RESOLVES NEXT";
+            stackText.text = "<color=#DEB868><size=13><b>" + head + "</b></size></color>\n" +
+                             Shorten(item != null ? item.Value<string>("text") : "", 96);
         }
 
         // ------------------------------------------------------------------ arrows (targets and blocks)
@@ -658,10 +787,10 @@ namespace Planes
                     var item = stack[i] as JObject;
                     var targets = item != null ? item["targets"] as JArray : null;
                     if (targets == null || targets.Count == 0) continue;
-                    int? source = IntOrNull(item["sourceCardId"]);
                     var color = IntOrNull(item["controllerId"]) == youId ? SpellBlue : Theme.Ember;
-                    // an ability starts at its permanent on the table; a spell at its line in the stack panel
-                    var from = source != null && widgets.ContainsKey(source.Value) ? CardPoint(source.Value) : StackRowPoint(item.Value<int>("id"));
+                    // the arc starts at the card that stands for this item in the pile
+                    int sid = item.Value<int>("id");
+                    var from = WidgetPoint(() => { CardWidget sw; return stackWidgets.TryGetValue(sid, out sw) ? sw : null; });
                     foreach (var t in targets.OfType<JObject>())
                     {
                         int? id = IntOrNull(t["id"]);
@@ -669,7 +798,6 @@ namespace Planes
                         Func<Vector2?> to = null;
                         if (t.Value<string>("kind") == "card")
                         {
-                            if (id == source) continue;
                             to = CardPoint(id.Value);
                             if (!targeted.ContainsKey(id.Value)) targeted[id.Value] = color;
                         }
@@ -707,11 +835,16 @@ namespace Planes
         /// <summary>The middle of a card on the table, in the arrow layer's coordinates (null while it has no widget).</summary>
         Func<Vector2?> CardPoint(int id)
         {
+            return WidgetPoint(() => { CardWidget w; return widgets.TryGetValue(id, out w) ? w : null; });
+        }
+
+        Func<Vector2?> WidgetPoint(Func<CardWidget> which)
+        {
             return () =>
             {
-                CardWidget w;
+                var w = which();
                 var cam = TableView.CardCamera;
-                if (cam == null || !widgets.TryGetValue(id, out w) || w == null) return null;
+                if (cam == null || w == null) return null;
                 Vector3 screen = cam.WorldToScreenPoint(w.transform.position);
                 Vector2 local;
                 if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(arrows.rectTransform, screen, null, out local)) return null;
@@ -732,20 +865,6 @@ namespace Planes
                 PlayerHud hud;
                 if (!huds.TryGetValue(playerId, out hud) || hud.Orb == null) return null;
                 return PanelPoint(hud.Orb, 0.5f, 0.5f);
-            };
-        }
-
-        /// <summary>The left end of an item's line in the stack panel (kept inside the panel when the list is scrolled).</summary>
-        Func<Vector2?> StackRowPoint(int stackId)
-        {
-            return () =>
-            {
-                RectTransform row;
-                if (!stackRows.TryGetValue(stackId, out row) || row == null) return null;
-                var p = PanelPoint(row, 0f, 0.5f);
-                var view = stackList.parent as RectTransform;
-                if (view != null) p.y = Mathf.Clamp(p.y, PanelPoint(view, 0f, 0f).y, PanelPoint(view, 0f, 1f).y);
-                return p;
             };
         }
 

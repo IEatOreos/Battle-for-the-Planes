@@ -51,6 +51,13 @@ namespace Planes
             set { Set("ambience", value); Playmats.Refresh(); }
         }
 
+        /// <summary>Show cards on the battlefield as board pieces (art in a frame) instead of whole cards.</summary>
+        public static bool ArtPieces
+        {
+            get { return Get("artPieces", true); }
+            set { Set("artPieces", value); if (Changed != null) Changed(); }
+        }
+
         /// <summary>How fast cards glide across the table: index into SpeedNames.</summary>
         public static int CardSpeed
         {
@@ -104,7 +111,7 @@ namespace Planes
 
         public static void ResetToDefaults()
         {
-            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "waitForArt", "confirmConcede", "showLog" })
+            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog" })
                 PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
             Apply();

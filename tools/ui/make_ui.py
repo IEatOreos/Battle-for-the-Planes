@@ -360,5 +360,6 @@ def cardback():
             im = over(im, BRASS, aa(sd_seg(x, y, w / 2 + s * 30, cy, w / 2 + s * 130, cy) - 1.1) * 0.8)
     save(im, 'cardback.png', (0.035, 0.03, 0.06))
 
-panel(); soft('panel_soft.png', 14, 1.0, 0.86, 0.22); soft('button.png', 12, 1.10, 0.80, 0.55, 0.30)
-soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()
+if __name__ == '__main__':      # make_pieces.py imports the drawing helpers above without redrawing all of this
+    panel(); soft('panel_soft.png', 14, 1.0, 0.86, 0.22); soft('button.png', 12, 1.10, 0.80, 0.55, 0.30)
+    soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()

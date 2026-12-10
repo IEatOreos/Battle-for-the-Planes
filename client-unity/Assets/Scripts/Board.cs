@@ -4,6 +4,9 @@
 // Layout (1920x1080 reference, 0,0 = screen center):
 //   left column  : player panels (life, counts, mana) and command zones
 //   middle       : opponent lands / opponent creatures / phase tracker / your creatures / your lands / your hand
+//                  On the battlefield cards are board pieces (Pieces.cs): creatures and planeswalkers in the
+//                  front row, lands and the other permanents behind them. Identical tokens and lands share
+//                  a stack with a count, and auras and equipment tuck in behind what they are attached to.
 //   right column : menu button, stack, game log, prompt with the OK / Cancel buttons
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
 using System;
@@ -44,6 +47,26 @@ namespace Planes
         // how high each zone's cards sit above the table, in metres
         const float HandLift = 1f, CombatLift = 0.2f;
         const float FieldCenterX = -60, FieldWidth = 1220;
+        // board pieces: the space between neighbours and between the two halves of a row, how far each
+        // piece of a stack peeks out from under the one in front, and how many of them show
+        const float PieceGap = 12, SectionGap = 34, StackStepX = 9, StackStepY = 7, AttachPeek = 20;
+        const int StackShown = 4;
+        static readonly Vector2 FaceDownSize = new Vector2(118, 166);
+        /// <summary>Permanents that carry an aura or equipment (they never join a stack), and the cards attached to them.</summary>
+        readonly HashSet<int> hosts = new HashSet<int>();
+        readonly List<JObject> attachments = new List<JObject>();
+        bool piecesShown;
+
+        /// <summary>One place in a row: a single piece, or a stack of identical ones.</summary>
+        class Slot
+        {
+            public List<JObject> Cards;
+            public PieceKind Kind;
+            public Vector2 Size;
+            public bool GapBefore;
+            public float X;
+            public float Width { get { return Size.x + (Mathf.Min(Cards.Count, StackShown) - 1) * StackStepX; } }
+        }
         static readonly string[] PhaseNames = { "Untap", "Upkeep", "Draw", "Main 1", "Combat", "Main 2", "End" };
         static readonly Color Glass = new Color(1, 1, 1, 0.93f);
 
@@ -192,7 +215,7 @@ namespace Planes
                 previewArt.enabled = true;
                 previewText.rectTransform.Place(0, -256, 344, 110);
                 previewText.text = card.Value<string>("oracleText");
-            });
+            }, "normal", true, card.Value<bool?>("token") == true);
         }
 
         // ------------------------------------------------------------------ state
@@ -233,8 +256,11 @@ namespace Planes
             decisions.UpdateTray(prompt);
 
             var seen = new HashSet<int>();
+            piecesShown = Settings.ArtPieces;
+            FindAttachments(opp, you);
             if (opp != null) LayoutPlayer(opp, false, seen);
             if (you != null) LayoutPlayer(you, true, seen);
+            PlaceAttachments(seen);
 
             foreach (var id in widgets.Keys.Where(k => !seen.Contains(k)).ToList())
             {
@@ -273,12 +299,14 @@ namespace Planes
 
             var zones = (JObject)p["zones"];
             var field = zones["Battlefield"].Cast<JObject>().ToList();
-            var lands = field.Where(c => c.Value<bool?>("isLand") == true).ToList();
-            var others = field.Where(c => c.Value<bool?>("isLand") != true).ToList();
-            float sign = isYou ? -1 : 1;
-
-            Row(lands, isYou ? -235 : 395, LandSize, FieldWidth, FieldCenterX, 10, seen);
-            Row(others, isYou ? -60 : 215, FieldSize, FieldWidth, FieldCenterX, 20, seen, sign);
+            if (piecesShown) LayoutPieces(field, isYou, seen);
+            else
+            {
+                var lands = field.Where(c => c.Value<bool?>("isLand") == true).ToList();
+                var others = field.Where(c => c.Value<bool?>("isLand") != true).ToList();
+                Row(lands, isYou ? -235 : 395, LandSize, FieldWidth, FieldCenterX, 10, seen);
+                Row(others, isYou ? -60 : 215, FieldSize, FieldWidth, FieldCenterX, 20, seen, isYou ? -1 : 1);
+            }
             var hand = zones["Hand"].Cast<JObject>().ToList();
             // your hand is held up toward you, above the near edge of the table
             if (isYou) Row(hand, -418, HandSize * 0.94f, 1100, -90, 40, seen, 0, HandLift);
@@ -287,6 +315,23 @@ namespace Planes
             Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
         }
 
+        /// <summary>The widget of a card, made the first time the card is seen.</summary>
+        CardWidget Widget(JObject c, HashSet<int> seen)
+        {
+            int id = c.Value<int>("id");
+            seen.Add(id);
+            CardWidget w;
+            if (!widgets.TryGetValue(id, out w))
+            {
+                w = CardWidget.Create(cardsLayer, id, shadowsLayer);
+                w.Clicked = OnCardClicked;
+                w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
+                widgets[id] = w;
+            }
+            return w;
+        }
+
+        /// <summary>A row of whole cards (hands, command zones, and the battlefield when board pieces are switched off).</summary>
         void Row(List<JObject> cards, float y, Vector2 size, float width, float centerX, int order,
                  HashSet<int> seen, float attackDir = 0, float lift = 0)
         {
@@ -297,16 +342,7 @@ namespace Planes
             for (int i = 0; i < n; i++)
             {
                 var c = cards[i];
-                int id = c.Value<int>("id");
-                seen.Add(id);
-                CardWidget w;
-                if (!widgets.TryGetValue(id, out w))
-                {
-                    w = CardWidget.Create(cardsLayer, id, shadowsLayer);
-                    w.Clicked = OnCardClicked;
-                    w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
-                    widgets[id] = w;
-                }
+                var w = Widget(c, seen);
                 w.Apply(c);
                 float yy = y, ll = lift;
                 // creatures in combat step toward the middle of the table and rise a little off it
@@ -321,6 +357,180 @@ namespace Planes
                 w.TargetOrder = order * 1000 + i;
                 w.TargetLift = ll;
                 w.HoverLift = lift > 0 ? 0.3f : 0.12f;
+                w.RaiseOnHover = true;
+            }
+        }
+
+        // ------------------------------------------------------------------ board pieces
+
+        static int? AttachedTo(JObject c)
+        {
+            var t = c["attachedToId"];
+            return t == null || t.Type == JTokenType.Null ? (int?)null : (int)t;
+        }
+
+        /// <summary>Notes which permanents carry an aura or equipment, so they are laid out first and the
+        /// attached cards are tucked in behind them afterwards.</summary>
+        void FindAttachments(params JObject[] players)
+        {
+            hosts.Clear();
+            attachments.Clear();
+            if (!piecesShown) return;
+            var fields = new List<JObject>();
+            foreach (var p in players)
+                if (p != null) fields.AddRange(p["zones"]["Battlefield"].Cast<JObject>());
+            var onField = new HashSet<int>(fields.Select(c => c.Value<int>("id")));
+            foreach (var c in fields)
+            {
+                int? host = AttachedTo(c);
+                if (host == null || host.Value == c.Value<int>("id") || !onField.Contains(host.Value)) continue;
+                hosts.Add(host.Value);
+                attachments.Add(c);
+            }
+        }
+
+        bool IsAttachment(JObject c)
+        {
+            int? host = AttachedTo(c);
+            return host != null && hosts.Contains(host.Value) && host.Value != c.Value<int>("id");
+        }
+
+        /// <summary>One player's battlefield as board pieces: creatures then planeswalkers in the front row,
+        /// lands then every other permanent in the back row.</summary>
+        void LayoutPieces(List<JObject> field, bool isYou, HashSet<int> seen)
+        {
+            var creatures = new List<JObject>();
+            var walkers = new List<JObject>();
+            var lands = new List<JObject>();
+            var others = new List<JObject>();
+            foreach (var c in field)
+            {
+                if (IsAttachment(c)) continue;
+                switch (Pieces.KindOf(c))
+                {
+                    case PieceKind.Card:       // face-down and unknown: it stands with the creatures
+                    case PieceKind.Creature:
+                    case PieceKind.Token: creatures.Add(c); break;
+                    case PieceKind.Walker: walkers.Add(c); break;
+                    case PieceKind.Land: lands.Add(c); break;
+                    default: others.Add(c); break;
+                }
+            }
+            PieceRow(creatures, walkers, isYou ? -56 : 215, 20, seen, isYou ? -1 : 1);
+            PieceRow(lands, others, isYou ? -210 : 362, 10, seen, 0);
+        }
+
+        /// <summary>Turns cards into slots. Identical ones (see Pieces.StackKey) share a slot; the untapped and
+        /// the tapped ones of a kind sit side by side, so tapping a land moves it one stack over.</summary>
+        void AddSlots(List<Slot> slots, List<JObject> cards, bool newSection)
+        {
+            var order = new List<string>();
+            var groups = new Dictionary<string, List<JObject>[]>();
+            foreach (var c in cards)
+            {
+                int id = c.Value<int>("id");
+                string key = Pieces.StackKey(c, hosts.Contains(id)) ?? "#" + id;
+                List<JObject>[] g;
+                if (!groups.TryGetValue(key, out g))
+                {
+                    g = new[] { new List<JObject>(), new List<JObject>() };
+                    groups[key] = g;
+                    order.Add(key);
+                }
+                g[c.Value<bool?>("tapped") == true ? 1 : 0].Add(c);
+            }
+            bool first = true;
+            foreach (string key in order)
+                foreach (var half in groups[key])
+                {
+                    if (half.Count == 0) continue;
+                    var kind = Pieces.KindOf(half[0]);
+                    slots.Add(new Slot
+                    {
+                        Cards = half, Kind = kind, Size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size,
+                        GapBefore = newSection && first && slots.Count > 0,
+                    });
+                    first = false;
+                }
+        }
+
+        /// <summary>Lays one row of pieces, centred on the field; a row too long for the table is squeezed so
+        /// the pieces overlap instead of running off it.</summary>
+        void PieceRow(List<JObject> first, List<JObject> second, float y, int order, HashSet<int> seen, float attackDir)
+        {
+            var slots = new List<Slot>();
+            AddSlots(slots, first, false);
+            AddSlots(slots, second, true);
+            if (slots.Count == 0) return;
+            float x = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (i > 0) x += slots[i].GapBefore ? SectionGap : PieceGap;
+                slots[i].X = x;
+                x += slots[i].Width;
+            }
+            float total = x, last = slots[slots.Count - 1].Width, squeeze = 1f;
+            if (total > FieldWidth && total > last) squeeze = (FieldWidth - last) / (total - last);
+            float left = FieldCenterX - Mathf.Min(total, FieldWidth) / 2f;
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                float sx = left + slot.X * squeeze + slot.Size.x / 2f;
+                for (int k = 0; k < slot.Cards.Count; k++)
+                {
+                    var c = slot.Cards[k];
+                    var w = Widget(c, seen);
+                    // the first piece of a stack lies in front and carries the count
+                    w.Apply(c, slot.Kind, k == 0 ? slot.Cards.Count : 0);
+                    int depth = Mathf.Min(k, StackShown - 1);
+                    float yy = y + depth * StackStepY, ll = 0;
+                    // creatures in combat step toward the middle of the table and rise a little off it
+                    if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
+                    {
+                        yy += -attackDir * 30;
+                        ll += CombatLift;
+                    }
+                    w.TargetPos = new Vector2(sx + depth * StackStepX, yy);
+                    w.TargetSize = slot.Size;
+                    // a tapped piece leans over and dims (CardWidget) instead of turning on its side
+                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : -8) : 0;
+                    w.TargetOrder = order * 1000 + i * 20 + 10 + (9 - Mathf.Min(k, 9));
+                    w.TargetLift = ll;
+                    w.HoverLift = k == 0 ? 0.12f : 0f;
+                    w.RaiseOnHover = k == 0;
+                }
+            }
+        }
+
+        /// <summary>Auras and equipment sit behind the permanent they are attached to, peeking out above it.</summary>
+        void PlaceAttachments(HashSet<int> seen)
+        {
+            if (attachments.Count == 0) return;
+            // twice, so an aura on an equipped equipment finds its host already in place
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var count = new Dictionary<int, int>();
+                foreach (var c in attachments)
+                {
+                    int host = AttachedTo(c).Value;
+                    var kind = Pieces.KindOf(c);
+                    var size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size;
+                    var w = Widget(c, seen);
+                    if (pass == 0) w.Apply(c, kind, 0);
+                    CardWidget hw;
+                    if (!widgets.TryGetValue(host, out hw)) continue;
+                    int n;
+                    count.TryGetValue(host, out n);
+                    count[host] = n + 1;
+                    w.TargetPos = new Vector2(hw.TargetPos.x, hw.TargetPos.y + hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * (n + 1));
+                    w.TargetSize = size;
+                    w.TargetRotation = hw.TargetRotation;
+                    w.TargetOrder = hw.TargetOrder - 1 - Mathf.Min(n, 8);
+                    w.TargetLift = hw.TargetLift;
+                    w.HoverLift = 0.12f;
+                    w.RaiseOnHover = true;       // hovering the sliver that shows brings the whole piece forward
+                }
             }
         }
 
@@ -388,7 +598,7 @@ namespace Planes
                     var card = data["card"];
                     int cid = card != null && card.Type != JTokenType.Null ? card.Value<int>("id") : -1;
                     CardWidget w;
-                    if (widgets.TryGetValue(cid, out w)) w.gameObject.AddComponent<Flash>().Color = Theme.Danger;
+                    if (widgets.TryGetValue(cid, out w)) w.FlashDamage();
                     break;
                 }
                 case "CardSacrificed":
@@ -496,6 +706,7 @@ namespace Planes
             pause = null;
             // settings may have changed while the menu was open
             if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog);
+            if (state != null && piecesShown != Settings.ArtPieces) ApplyState(state);
         }
 
         /// <summary>Starts a pause screen: the veil that holds it (clicking outside goes back to the game).</summary>

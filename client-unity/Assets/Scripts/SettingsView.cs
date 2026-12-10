@@ -37,6 +37,10 @@ namespace Planes
                     Settings.Fullscreen, v => Settings.Fullscreen = v, RowW), y);
             }
 
+            y -= 76;
+            PutRow(MenuKit.Toggle("ArtPieces", display, Hint("Board pieces", "Cards on the battlefield become framed art. Off shows whole cards."),
+                Settings.ArtPieces, v => Settings.ArtPieces = v, RowW), y);
+
             // ---------------------------------------------------------------- battlefield
             var field = Section(parent, "Battlefield", 420, 204, 392);
             var current = Playmats.Current;

@@ -139,6 +139,50 @@ namespace Planes
             return btn;
         }
 
+        /// <summary>One of the big in-game buttons: a glossy capsule in <paramref name="color"/> with a brass rim
+        /// and a soft glow of its own color behind it (shown with SetActionGlow). The label is white.</summary>
+        public static Button ActionBtn(string name, Transform parent, string text, Action onClick, Color color, int fontSize = 22)
+        {
+            var root = UIKit.Rect(name, parent);
+            var glow = UIKit.Sliced("Glow", root, "frame_glow", new Color(color.r, color.g, color.b, 0.85f));
+            glow.raycastTarget = false;
+            glow.rectTransform.Fill(-22);
+            glow.gameObject.AddComponent<Throb>();
+            glow.gameObject.SetActive(false);
+            var fill = UIKit.Sliced("Fill", root, "action_fill", color);
+            fill.rectTransform.Fill();
+            var rim = UIKit.Sliced("Rim", root, "action_rim", Color.white);
+            rim.raycastTarget = false;
+            rim.rectTransform.Fill();
+            var btn = root.gameObject.AddComponent<Button>();
+            btn.targetGraphic = fill;
+            var colors = btn.colors;
+            colors.normalColor = new Color(0.92f, 0.92f, 0.92f, 1);
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1);
+            colors.selectedColor = colors.normalColor;
+            colors.pressedColor = new Color(0.70f, 0.70f, 0.70f, 1);
+            colors.disabledColor = new Color(0.36f, 0.36f, 0.42f, 0.75f);
+            colors.colorMultiplier = 1.2f;
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
+            var label = UIKit.Label("Label", root, text, fontSize, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            label.rectTransform.Fill(8);
+            label.raycastTarget = false;
+            var sh = label.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.55f);
+            sh.effectDistance = new Vector2(1.5f, -1.5f);
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            root.gameObject.AddComponent<HoverPop>();
+            return btn;
+        }
+
+        /// <summary>Lights or puts out the breathing glow behind an ActionBtn.</summary>
+        public static void SetActionGlow(Button b, bool on)
+        {
+            var g = b.transform.Find("Glow");
+            if (g != null && g.gameObject.activeSelf != on) g.gameObject.SetActive(on);
+        }
+
         /// <summary>Stops a button from growing under the mouse (for rows in a list). Returns the same button.</summary>
         public static Button Flat(Button b)
         {

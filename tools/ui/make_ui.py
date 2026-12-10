@@ -116,6 +116,24 @@ def button_primary():
     im = over(im, BRASS_HI, aa(np.abs(d + 0.8) - 0.4) * 0.5 * np.clip(1.2 - y / h * 1.6, 0, 1))
     save(im, 'button_primary.png', (0.1, 0.4, 0.38))
 
+def action_button():
+    """the big in-game buttons (OK, End turn, Pass): a glossy capsule in two layers. The fill is white
+    and shaded, so the game tints it any colour; the rim is brass and is drawn over it untinted."""
+    w = h = 96; x, y = grid(w, h)
+    d = sd_rrect(x, y, w / 2, h / 2, w / 2 - 2, h / 2 - 2, 44)
+    t = (y / h)[..., None]
+    im = blank(w, h)
+    im = over(im, np.repeat(1.0 - 0.42 * t ** 1.1, 3, -1), aa(d))                                   # lit from above
+    im = over(im, (1, 1, 1), aa(d + 6) * np.clip(1 - y / (h * 0.46), 0, 1) ** 1.6 * 0.42)           # glassy top
+    im = over(im, (0, 0, 0), aa(d + 3) * np.clip((y - h * 0.58) / (h * 0.42), 0, 1) ** 1.4 * 0.30)  # shade below
+    im = over(im, (1, 1, 1), aa(np.abs(d + 5.5) - 0.7) * np.clip((y - h * 0.7) / (h * 0.3), 0, 1) * 0.45)  # light bouncing up
+    save(im, 'action_fill.png', (1, 1, 1))
+    im = blank(w, h, BRASS)
+    im = over(im, (0.02, 0.03, 0.06), aa(np.abs(d + 3.9) - 0.6) * 0.55)
+    im = over(im, brass_grad(x, y, w, h), aa(np.abs(d + 1.6) - 1.4))
+    im = over(im, BRASS_HI, aa(np.abs(d + 0.7) - 0.4) * 0.6 * np.clip(1.2 - y / h * 1.6, 0, 1))
+    save(im, 'action_rim.png', BRASS)
+
 def frame():
     w = h = 96; x, y = grid(w, h)
     im = blank(w, h, BRASS)
@@ -362,4 +380,4 @@ def cardback():
 
 if __name__ == '__main__':      # make_pieces.py imports the drawing helpers above without redrawing all of this
     panel(); soft('panel_soft.png', 14, 1.0, 0.86, 0.22); soft('button.png', 12, 1.10, 0.80, 0.55, 0.30)
-    soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()
+    soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); action_button(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()

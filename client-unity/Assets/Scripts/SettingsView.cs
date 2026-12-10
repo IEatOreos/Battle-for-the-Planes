@@ -78,19 +78,48 @@ namespace Planes
             // ---------------------------------------------------------------- data
             var data = Section(parent, "Saved data", 420, -200, 388);
             y = 100;
+            var images = CardImages.Instance;
             int files = 0;
-            float mb = CardImages.Instance != null ? CardImages.Instance.CacheMegabytes(out files) : 0f;
-            MenuKit.RowLabel(data, "Card pictures on this PC",
-                files == 0 ? "None yet. They download from Scryfall as you play."
-                           : files + " pictures, " + mb.ToString("0") + " MB. They download again when needed.", -RowW / 2, y, 500);
-            var clear = MenuKit.Btn("ClearArt", data, "Clear", () =>
+            float mb = images != null ? images.CacheMegabytes(out files) : 0f;
+            var artLabel = MenuKit.RowLabel(data, "Card pictures on this PC", ArtHint(files, mb), -RowW / 2, y, 420);
+            Button getAll = null, clear = null;
+            getAll = MenuKit.Btn("GetAllArt", data, images != null && images.DownloadingAll ? "Stop" : "Get all", () =>
             {
-                int n = CardImages.Instance != null ? CardImages.Instance.ClearCache() : 0;
+                if (images == null) return;
+                if (images.DownloadingAll)
+                {
+                    images.StopDownloadAll();
+                    toast("Stopped. The pictures saved so far stay on this PC.", Theme.Aether);
+                }
+                else
+                {
+                    images.DownloadAll();
+                    toast("Downloading every card picture in the background. You can keep playing.", Theme.Aether);
+                }
+                rebuild();
+            }, 20);
+            getAll.GetComponent<RectTransform>().Place(RowW / 2 - 230, y, 140, 48);
+            getAll.interactable = images != null && (images.DownloadingAll || CardImages.Ask != null);
+            clear = MenuKit.Btn("ClearArt", data, "Clear", () =>
+            {
+                if (images != null && images.DownloadingAll) images.StopDownloadAll();
+                int n = images != null ? images.ClearCache() : 0;
                 toast("Removed " + n + " saved card pictures.", Theme.Aether);
                 rebuild();
             }, 20);
-            clear.GetComponent<RectTransform>().Place(RowW / 2 - 90, y, 180, 48);
+            clear.GetComponent<RectTransform>().Place(RowW / 2 - 70, y, 140, 48);
             clear.interactable = files > 0;
+            // while "get all" runs, its progress updates on this row
+            float nextTick = 0;
+            bool wasRunning = images != null && images.DownloadingAll;
+            artLabel.gameObject.AddComponent<Ticker>().Tick = () =>
+            {
+                if (images == null || Time.unscaledTime < nextTick) return;
+                nextTick = Time.unscaledTime + 0.5f;
+                if (images.DownloadingAll) artLabel.text = "Card pictures on this PC\n<size=16><color=#A0A2C0>" + AllHint(images) + "</color></size>";
+                else if (wasRunning) rebuild();     // finished: show the new totals
+                wasRunning = images.DownloadingAll;
+            };
             y -= 76;
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
             MenuKit.RowLabel(data, "Your record against the AI", wins + (wins == 1 ? " win, " : " wins, ") + losses + (losses == 1 ? " loss." : " losses."), -RowW / 2, y, 500);
@@ -117,6 +146,23 @@ namespace Planes
             y -= 70;
             var where = UIKit.Label("Where", data, "Decks you make are saved by the rules engine in the game folder.", 16, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
             where.rectTransform.Place(0, y, RowW, 30);
+        }
+
+        static string ArtHint(int files, float mb)
+        {
+            var images = CardImages.Instance;
+            if (images != null && images.DownloadingAll) return AllHint(images);
+            return files == 0 ? "None yet. They download as you play. Get all: about 3 GB."
+                : files.ToString("N0") + " saved, " + (mb >= 1024 ? (mb / 1024).ToString("0.0") + " GB" : mb.ToString("0") + " MB") +
+                  ". Get all: about 3 GB.";
+        }
+
+        static string AllHint(CardImages images)
+        {
+            if (images.AllTotal == 0) return "Getting the list of every card...";
+            int min = images.AllMinutesLeft();
+            return "Getting all: " + images.AllDone.ToString("N0") + " of " + images.AllTotal.ToString("N0") +
+                   (min < 0 ? "" : min <= 1 ? ", about a minute left" : ", about " + (min >= 90 ? (min / 60f).ToString("0.#") + " hours" : min + " min") + " left") + ".";
         }
 
         static string Hint(string label, string hint)

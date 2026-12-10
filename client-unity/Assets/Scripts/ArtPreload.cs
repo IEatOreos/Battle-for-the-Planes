@@ -23,6 +23,8 @@ namespace Planes
         public static ArtPreload Begin(RectTransform parent, JArray yourCards, JArray opponentCards, string yourDeck, string opponentDeck)
         {
             var p = new ArtPreload();
+            CardImages.Learn(yourCards);
+            CardImages.Learn(opponentCards);
             var cards = Cards(yourCards).Concat(Cards(opponentCards)).ToList();
             var images = CardImages.Instance;
             if (images == null || cards.Count == 0 || images.Missing(cards) == 0)

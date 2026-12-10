@@ -44,16 +44,9 @@ namespace Planes
         Text countLabel, selectedLabel;
         Button useBtn, viewBtn, cloneBtn, deleteBtn, exportBtn;
 
-        // deck viewer / editor
-        RectTransform editor;
-        string editorId;           // deck being shown (null = new deck)
-        bool editing;
-        JObject editorDeck;
-        InputField nameInput, textInput;
-        Text editorStatus;
-        RawImage editorArt;
-        RectTransform cardList, editorGems;
-        Button saveBtn;
+        // the deck editor (DeckBuilder.cs), opened over the whole menu
+        DeckBuilder builder;
+        string[] formats = { "Freeform", "Standard", "Pioneer", "Modern", "Legacy", "Vintage", "Pauper" };
         string pendingClipboardDeck; // export: copy once the list arrives
 
         // battle setup
@@ -79,9 +72,19 @@ namespace Planes
             if (selectedId != null && Find(selectedId) == null) selectedId = null;
             if (first || pageHolder == null) Show();
             else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
-            else if (page == Page.Home && editor == null) ShowPage(Page.Home);
+            else if (page == Page.Home && !BuilderOpen) ShowPage(Page.Home);
             UpdatePlaySub();
         }
+
+        /// <summary>The 60-card formats the engine offers (from its welcome message).</summary>
+        public void SetFormats(IEnumerable<string> list)
+        {
+            var f = list != null ? list.ToArray() : null;
+            if (f != null && f.Length > 0) formats = f;
+        }
+
+        /// <summary>True while the deck editor covers the menu.</summary>
+        public bool BuilderOpen { get { return builder != null && builder.IsOpen; } }
 
         /// <summary>Builds the whole menu again, on the current page (after a game, for example).</summary>
         public void Show()
@@ -90,7 +93,7 @@ namespace Planes
             layer.gameObject.SetActive(true);
             UIKit.Clear(layer);
             navButtons.Clear();
-            editor = null;
+            builder = null;
             BuildFrame();
             ShowPage(page);
         }
@@ -98,6 +101,7 @@ namespace Planes
         /// <summary>Messages from the engine about decks.</summary>
         public void OnMessage(JObject msg)
         {
+            if (BuilderOpen && builder.OnMessage(msg)) return;
             switch (msg.Value<string>("type"))
             {
                 case "deck":
@@ -109,7 +113,6 @@ namespace Planes
                         toast("Decklist copied. Paste it anywhere with Ctrl+V.", Theme.Aether);
                         pendingClipboardDeck = null;
                     }
-                    if (editor != null && d.Value<string>("id") == editorId) FillEditor(d);
                     break;
                 }
                 case "deck_saved":
@@ -120,15 +123,6 @@ namespace Planes
                     var warnings = msg["warnings"] as JArray;
                     string extra = warnings != null && warnings.Count > 0 ? " (" + warnings.Count + " note" + (warnings.Count > 1 ? "s" : "") + ")" : "";
                     toast("Saved \"" + d.Value<string>("name") + "\"" + extra, Theme.Aether);
-                    if (editor != null)
-                    {
-                        editorId = id;
-                        editing = false;
-                        BuildEditorBody();
-                        FillEditor(d);
-                        if (warnings != null && warnings.Count > 0)
-                            SetEditorStatus(string.Join("\n", warnings.Select(w => (string)w)), Theme.Ember);
-                    }
                     break;
                 }
                 case "deck_deleted":
@@ -139,9 +133,7 @@ namespace Planes
                     string text = msg.Value<string>("message");
                     var warnings = msg["warnings"] as JArray;
                     if (warnings != null && warnings.Count > 0) text += "\n" + string.Join("\n", warnings.Select(w => (string)w));
-                    if (editor != null) SetEditorStatus(text, Theme.Danger);
-                    else toast(text, Theme.Danger);
-                    if (saveBtn != null) saveBtn.interactable = true;
+                    toast(text, Theme.Danger);
                     break;
                 }
             }
@@ -200,6 +192,19 @@ namespace Planes
             var a = d != null ? d["commanders"] as JArray : null;
             return a != null && a.Count > 0 ? string.Join(" & ", a.Select(c => (string)c)) : "No commander";
         }
+
+        /// <summary>A 60-card deck (the rest are Commander decks).</summary>
+        static bool IsConstructed(JObject d) { return d != null && d.Value<string>("kind") == "constructed"; }
+
+        /// <summary>The line under a deck's name: who leads it, or which 60-card format it is built for.</summary>
+        static string Subtitle(JObject d)
+        {
+            if (!IsConstructed(d)) return Commanders(d);
+            string f = d.Value<string>("format");
+            return (string.IsNullOrEmpty(f) || f == "Freeform" ? "60-card deck" : f + "  ·  60-card deck");
+        }
+
+        static string GameLine(JObject d) { return IsConstructed(d) ? "60-card Duel" : "Commander Duel"; }
 
         // ================================================================== frame: backdrop, rail, pages
 
@@ -306,7 +311,7 @@ namespace Planes
         {
             if (playSub == null) return;
             var d = Find(PlayDeckId);
-            playSub.text = "Commander Duel  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck");
+            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck");
         }
 
         void ShowPage(Page p)
@@ -315,7 +320,7 @@ namespace Planes
             if (pageHolder == null) return;
             UIKit.Clear(pageHolder);
             UIKit.Clear(overlay);
-            editor = null;
+            builder = null;
             grid = null;
             playSub = null;
             useBtn = null;
@@ -348,7 +353,8 @@ namespace Planes
         {
             "In a game, hover a card to see it large. Glowing cards can be played.",
             "Have a list from another site? Use Import on the Decks page and paste it in.",
-            "Clone any ready-made deck to make your own version, then edit its list.",
+            "Open any ready-made deck in the editor to get your own copy of it, then change what you like.",
+            "In the deck editor, type t:dragon or o:flying in the search box to look in types and rules text.",
             "Press Esc during a game for the pause menu: settings, battlefield and concede.",
             "Each battlefield lights the cards its own way. Try a few and keep your favorite.",
             "Card pictures download once and are kept on your PC, so later games start faster.",
@@ -387,7 +393,7 @@ namespace Planes
                 .rectTransform.sizeDelta = new Vector2(150, 34);
 
             string title = d != null ? DisplayName(d.Value<string>("name")) : "Random deck";
-            string line2 = d != null ? Commanders(d) : "A different ready-made deck each game. Choose one on the Decks page.";
+            string line2 = d != null ? Subtitle(d) : "A different ready-made deck each game. Choose one on the Decks page.";
             var name = UIKit.Title("DeckName", hero, title, 46, Theme.Text, TextAnchor.MiddleLeft);
             name.rectTransform.Place(-110, -150, 800, 62);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -416,7 +422,7 @@ namespace Planes
             change.GetComponent<RectTransform>().Place(400, -238, 210, 56);
             if (d != null)
             {
-                var view = MenuKit.Btn("ViewDeck", hero, "View list", () => OpenEditor(d.Value<string>("id"), false), 22);
+                var view = MenuKit.Btn("ViewDeck", hero, IsMine(d) ? "Edit deck" : "Open a copy", () => OpenBuilder(d.Value<string>("id")), 22);
                 view.GetComponent<RectTransform>().Place(400, -172, 210, 56);
             }
 
@@ -508,7 +514,7 @@ namespace Planes
         {
             MenuKit.Heading(content, "Decks", -790, 468, 240, 44);
 
-            var searchBox = MenuKit.Input("Search", content, "Search name or commander", 20);
+            var searchBox = MenuKit.Input("Search", content, "Search name, commander or format", 20);
             searchBox.GetComponent<RectTransform>().Place(-380, 468, 400, 52);
             searchBox.text = search;
             searchBox.onValueChanged.AddListener(v => { search = v ?? ""; RebuildGrid(); });
@@ -552,11 +558,11 @@ namespace Planes
             bar.Place(0, -428, 1660, 96);
             selectedLabel = UIKit.Label("Selected", bar, "", 22, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             selectedLabel.rectTransform.Place(-540, 0, 520, 60);
-            ActionButton(bar, "Import", () => OpenEditor(null, true), -130, 130, false);
+            ActionButton(bar, "Import", () => NewDeckDialog(), -130, 130, false);
             exportBtn = ActionButton(bar, "Export", ExportSelected, 15, 130, false);
             cloneBtn = ActionButton(bar, "Clone", CloneSelected, 160, 130, false);
             deleteBtn = ActionButton(bar, "Delete", ConfirmDelete, 305, 130, false);
-            viewBtn = ActionButton(bar, "View / Edit", () => OpenEditor(selectedId, false), 470, 170, false);
+            viewBtn = ActionButton(bar, "Edit deck", () => OpenBuilder(selectedId), 470, 170, false);
             useBtn = ActionButton(bar, "Use this deck", UseSelected, 690, 230, true);
 
             RebuildGrid();
@@ -598,7 +604,7 @@ namespace Planes
                 }
                 if (q.Length > 0)
                 {
-                    string hay = (d.Value<string>("name") + " " + Commanders(d)).ToLowerInvariant();
+                    string hay = (d.Value<string>("name") + " " + Subtitle(d)).ToLowerInvariant();
                     if (!hay.Contains(q)) continue;
                 }
                 yield return d;
@@ -616,10 +622,10 @@ namespace Planes
             var add = MenuKit.RoundPanel("NewDeck", grid, idle);
             var addBtn = add.gameObject.AddComponent<Button>();
             addBtn.transition = Selectable.Transition.None;
-            addBtn.onClick.AddListener(() => OpenEditor(null, true));
+            addBtn.onClick.AddListener(() => NewDeckDialog());
             var plus = UIKit.Title("Plus", add.transform, "+", 110, Theme.Aether);
             plus.rectTransform.Place(0, 34, 200, 130);
-            var addText = UIKit.Label("Text", add.transform, "New deck\n<size=16><color=#A0A2C0>paste or import a list</color></size>", 22, Theme.Text);
+            var addText = UIKit.Label("Text", add.transform, "New deck\n<size=16><color=#A0A2C0>build one or paste a list</color></size>", 22, Theme.Text);
             addText.supportRichText = true;
             addText.rectTransform.Place(0, -76, 290, 60);
             MenuKit.OnHover(add, () => { if (add != null) add.color = MenuKit.CardHover; }, () => { if (add != null) add.color = idle; });
@@ -645,7 +651,7 @@ namespace Planes
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() =>
             {
-                if (selectedId == id) { OpenEditor(id, false); return; } // second click opens the list
+                if (selectedId == id) { OpenBuilder(id); return; } // second click opens the deck editor
                 selectedId = id;
                 RebuildGrid();
                 UpdateActions();
@@ -678,7 +684,7 @@ namespace Planes
 
             var name = UIKit.Label("Name", tile.transform, DisplayName(d.Value<string>("name")), 20, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             name.rectTransform.Place(0, -71, 296, 30);
-            var cmd = UIKit.Label("Commander", tile.transform, Commanders(d), 15, Theme.TextDim);
+            var cmd = UIKit.Label("Commander", tile.transform, Subtitle(d), 15, Theme.TextDim);
             cmd.rectTransform.Place(0, -99, 296, 22);
         }
 
@@ -686,7 +692,7 @@ namespace Planes
         {
             var d = Find(selectedId);
             if (selectedLabel != null)
-                selectedLabel.text = d == null ? "Select a deck (click it again to see its list)" : DisplayName(d.Value<string>("name"));
+                selectedLabel.text = d == null ? "Select a deck (click it again to open it)" : DisplayName(d.Value<string>("name"));
             if (useBtn == null) return;
             useBtn.interactable = d != null;
             viewBtn.interactable = d != null;
@@ -694,6 +700,7 @@ namespace Planes
             exportBtn.interactable = d != null;
             deleteBtn.interactable = IsMine(d);
             UIKit.SetButtonText(useBtn, d != null && d.Value<string>("id") == PlayDeckId ? "In use for Play" : "Use this deck");
+            UIKit.SetButtonText(viewBtn, d == null || IsMine(d) ? "Edit deck" : "Open a copy");
         }
 
         void UseSelected()
@@ -736,202 +743,85 @@ namespace Planes
             }, true);
         }
 
-        // ================================================================== deck viewer / editor
+        // ================================================================== the deck editor
+        // The editor itself is DeckBuilder.cs; the menu opens it over everything and hears when it closes.
 
-        /// <summary>Opens a deck's list (id), or an empty editor for a new/imported deck (id null).</summary>
-        void OpenEditor(string id, bool edit)
+        DeckBuilder NewBuilder()
         {
             UIKit.Clear(overlay);
-            editorId = id;
-            editing = edit || id == null;
-            editorDeck = null;
-            MenuKit.Veil(overlay);
-            var win = MenuKit.Window("DeckEditor", overlay);
-            win.Place(0, 0, 1760, 1000);
-            editor = UIKit.Rect("Body", win).Fill();
-            MenuKit.FadeIn(win, 0.18f, 10f);
-            BuildEditorBody();
-            if (id != null)
-            {
-                SetEditorStatus("Loading the list...", Theme.TextDim);
-                send(new { type = "get_deck", id });
-            }
+            builder = new DeckBuilder(overlay, send, toast, OnBuilderClosed);
+            builder.SetFormats(formats);
+            return builder;
         }
 
-        void CloseEditor()
+        /// <summary>Opens a deck in the editor. One of your decks is edited in place; a ready-made deck opens as your own copy.</summary>
+        void OpenBuilder(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            NewBuilder().Open(id);
+        }
+
+        void OnBuilderClosed(string savedId)
+        {
+            builder = null;
+            if (!string.IsNullOrEmpty(savedId)) selectedId = savedId;
+            ShowPage(Page.Decks);
+        }
+
+        /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>
+        void NewDeckDialog(string name = null, int kind = 0, string format = null)
         {
             UIKit.Clear(overlay);
-            editor = null;
-            editorDeck = null;
-            if (page == Page.Home) ShowPage(Page.Home);
-            else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
-        }
+            MenuKit.Veil(overlay, CloseOverlay, 0.72f);
+            var win = MenuKit.Window("NewDeck", overlay);
+            win.Place(0, 0, 980, 640);
+            MenuKit.FadeIn(win, 0.16f, 8f);
+            MenuKit.Heading(win, "New deck", -430, 256, 600, 40);
+            var close = MenuKit.IconBtn("Close", win, "close", CloseOverlay, 46);
+            close.GetComponent<RectTransform>().Place(432, 256, 46, 46);
+            MenuKit.Divider(win, 0, 208, 880);
 
-        void BuildEditorBody()
-        {
-            UIKit.Clear(editor);
-            cardList = null;
-            editorGems = null;
-            var known = Find(editorId);
-            bool mine = editorId == null || IsMine(known) || (editorDeck != null && editorDeck.Value<string>("source") == "custom");
+            Caption(win, "NAME", -430, 170, 300);
+            var box = MenuKit.Input("Name", win, "Deck name", 24);
+            box.GetComponent<RectTransform>().Place(0, 122, 860, 56);
+            box.text = name ?? "New deck";
+            box.characterLimit = 60;
 
-            // Left column: art, name, facts.
-            var artFrame = MenuKit.RoundPanel("ArtFrame", editor, new Color32(8, 10, 24, 255));
-            artFrame.rectTransform.Place(-600, 150, 440, 614);
-            editorArt = MenuKit.Art("Art", artFrame.transform);
-            editorArt.rectTransform.Fill(8);
-            if (known != null) MenuKit.LoadArt(editorArt, known.Value<string>("artCard"), known.Value<string>("artSet"), "normal", 1f, 0.5f, true);
-
-            nameInput = MenuKit.Input("Name", editor, "Deck name", 26);
-            nameInput.GetComponent<RectTransform>().Place(-600, -200, 440, 56);
-            string deckName = editorDeck != null ? editorDeck.Value<string>("name") : null;
-            if (deckName == null && known != null) deckName = known.Value<string>("name");
-            nameInput.text = deckName ?? "Imported deck";
-            nameInput.interactable = editing;
-
-            editorStatus = UIKit.Label("Status", editor, "", 18, Theme.TextDim, TextAnchor.UpperLeft);
-            editorStatus.rectTransform.Place(-600, -330, 440, 150);
-
-            // Right column: the list (view) or a text box (edit).
-            if (editing)
+            Caption(win, "KIND OF DECK", -430, 62, 300);
+            var seg = MenuKit.Segmented("Kind", win, new[] { "Commander  ·  100 cards", "60-card deck" }, kind,
+                i => NewDeckDialog(box.text, i, format), 860, 52, 20);
+            seg.anchoredPosition = new Vector2(0, 18);
+            string chosen = format ?? formats[0];
+            string about;
+            if (kind == 0)
             {
-                var hint = UIKit.Label("Hint", editor,
-                    "Paste a decklist (Ctrl+V). One card per line, like \"1 Sol Ring\". Put your commander under a line that says \"Commander\".\n" +
-                    "Lists exported from most deck websites work as they are. Unknown cards are skipped and listed on the left.",
-                    18, Theme.TextDim, TextAnchor.UpperLeft);
-                hint.rectTransform.Place(250, 438, 1140, 60);
-                textInput = MenuKit.Input("List", editor, "Commander\n1 Your Commander\n\nDeck\n1 Sol Ring\n1 Command Tower\n...", 19, true);
-                textInput.GetComponent<RectTransform>().Place(250, 30, 1140, 740);
-                textInput.text = editorDeck != null ? (editorDeck.Value<string>("text") ?? "") : "";
-                if (editorId == null) textInput.Select();
+                about = "One legendary commander and 99 other cards, one copy of each (any number of basic lands), all inside your " +
+                        "commander's colors. You start at 40 life.";
             }
             else
             {
-                ScrollRect unused;
-                cardList = UIKit.ScrollList("Cards", editor, out unused);
-                ((RectTransform)cardList.parent.parent).Place(250, 44, 1140, 830);
-                cardList.GetComponent<VerticalLayoutGroup>().spacing = 2;
-                if (editorDeck != null) FillCardList(cardList);
+                Caption(win, "FORMAT", -430, -42, 300);
+                int index = Mathf.Max(0, Array.IndexOf(formats, chosen));
+                var fseg = MenuKit.Segmented("Format", win, formats, index, i => NewDeckDialog(box.text, 1, formats[i]), 860, 46, formats.Length > 7 ? 15 : 17);
+                fseg.anchoredPosition = new Vector2(0, -82);
+                about = "At least 60 cards, up to four copies of each, with a sideboard of up to 15. You start at 20 life. " +
+                        (chosen == "Freeform" ? "Freeform allows every card." : chosen + " decides which cards are allowed.");
             }
+            var info = UIKit.Label("About", win, about, 19, Theme.TextDim, TextAnchor.UpperLeft);
+            info.rectTransform.Place(0, kind == 0 ? -70 : -158, 860, 70);
 
-            // Bottom buttons, laid out from the right.
-            float x = 820;
-            saveBtn = null;
-            if (editing)
+            Action<bool> start = paste =>
             {
-                saveBtn = Bottom(ref x, "Save deck", SaveEditor, 220, true);
-                Bottom(ref x, "Paste from clipboard", () => { textInput.text = GUIUtility.systemCopyBuffer; }, 260, false);
-                Bottom(ref x, "Cancel", () =>
-                {
-                    if (editorId == null) CloseEditor();
-                    else { editing = false; BuildEditorBody(); if (editorDeck != null) FillEditor(editorDeck); }
-                }, 160, false);
-            }
-            else
-            {
-                Bottom(ref x, "Close", CloseEditor, 160, false);
-                Bottom(ref x, "Use for Play", () => { selectedId = editorId; UseSelected(); }, 200, true);
-                if (mine) Bottom(ref x, "Edit list", () => { editing = true; BuildEditorBody(); if (editorDeck != null) FillEditor(editorDeck); }, 170, false);
-                else Bottom(ref x, "Make an editable copy", () => { selectedId = editorId; CloneSelected(); CloseEditor(); }, 270, false);
-                Bottom(ref x, "Copy list", () =>
-                {
-                    if (editorDeck == null) return;
-                    GUIUtility.systemCopyBuffer = editorDeck.Value<string>("text");
-                    toast("Decklist copied.", Theme.Aether);
-                }, 160, false);
-            }
-        }
-
-        Button Bottom(ref float x, string text, Action a, float w, bool primary)
-        {
-            var b = MenuKit.Btn(text, editor, text, a, 21, null, primary);
-            b.GetComponent<RectTransform>().Place(x - w / 2, -432, w, 60);
-            x -= w + 16;
-            return b;
-        }
-
-        void FillEditor(JObject d)
-        {
-            editorDeck = d;
-            if (editor == null) return;
-            if (nameInput != null) nameInput.text = d.Value<string>("name");
-            if (editing && textInput != null) textInput.text = d.Value<string>("text");
-            if (editorArt != null && editorArt.texture == null)
-                MenuKit.LoadArt(editorArt, d.Value<string>("artCard"), d.Value<string>("artSet"), "normal", 1f, 0.5f, true);
-            if (!editing)
-            {
-                if (cardList != null) FillCardList(cardList);
-            }
-            string facts = d.Value<int>("cards") + " cards  ·  " + Commanders(d);
-            string problem = d.Value<string>("problem");
-            SetEditorStatus(facts + (string.IsNullOrEmpty(problem) ? "\nReady to play." : "\nNot legal for Commander yet: " + problem),
-                string.IsNullOrEmpty(problem) ? Theme.TextDim : Theme.Ember);
-            if (editorGems != null) UnityEngine.Object.Destroy(editorGems.gameObject);
-            editorGems = MenuKit.Gems(editor, d.Value<string>("colors"), -600, -248, 28);
-        }
-
-        /// <summary>Shows the deck's list grouped by type; hovering a card shows it on the left.</summary>
-        void FillCardList(RectTransform list)
-        {
-            UIKit.Clear(list);
-            var scroll = list.GetComponentInParent<ScrollRect>();
-            string text = editorDeck != null ? (editorDeck.Value<string>("text") ?? "") : "";
-            foreach (var raw in text.Split('\n'))
-            {
-                string line = raw.Trim();
-                if (line.Length == 0) continue;
-                if (line == "Commander" || line == "Deck" || line.StartsWith("//"))
-                {
-                    string header = line.StartsWith("//") ? line.Substring(2).Trim() : line;
-                    var h = UIKit.Label("Header", list, header, 22, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
-                    UIKit.Height(h, line == "Deck" ? 8 : 40);
-                    if (line == "Deck") h.text = "";
-                    continue;
-                }
-                // "3 Card Name (SET)"
-                int sp = line.IndexOf(' ');
-                string count = sp > 0 ? line.Substring(0, sp) : "1";
-                string rest = sp > 0 ? line.Substring(sp + 1) : line;
-                string set = null;
-                if (rest.EndsWith(")") && rest.LastIndexOf(" (", StringComparison.Ordinal) > 0)
-                {
-                    int p = rest.LastIndexOf(" (", StringComparison.Ordinal);
-                    set = rest.Substring(p + 2, rest.Length - p - 3);
-                    rest = rest.Substring(0, p);
-                }
-                string cardName = rest, cardSet = set;
-                var row = UIKit.Panel("Row", list, new Color(1, 1, 1, 0.03f));
-                UIKit.Height(row, 34);
-                var t = UIKit.Label("Text", row.transform, count + "   " + cardName, 20, Theme.Text, TextAnchor.MiddleLeft);
-                t.rectTransform.Fill(0);
-                t.rectTransform.offsetMin = new Vector2(16, 0);
-                MenuKit.OnHover(row, () =>
-                {
-                    if (row != null) row.color = new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.15f);
-                    MenuKit.LoadArt(editorArt, cardName, cardSet, "normal", 1f, 0.5f, true);
-                }, () => { if (row != null) row.color = new Color(1, 1, 1, 0.03f); });
-                MenuKit.PassScroll(row, scroll);
-            }
-        }
-
-        void SetEditorStatus(string text, Color color)
-        {
-            if (editorStatus == null) return;
-            editorStatus.text = text;
-            editorStatus.color = color;
-        }
-
-        void SaveEditor()
-        {
-            if (textInput == null) return;
-            if (string.IsNullOrWhiteSpace(textInput.text))
-            {
-                SetEditorStatus("Paste a decklist first.", Theme.Danger);
-                return;
-            }
-            SetEditorStatus("Saving...", Theme.TextDim);
-            if (saveBtn != null) saveBtn.interactable = false;
-            send(new { type = "save_deck", id = editorId, name = nameInput.text, text = textInput.text });
+                string deckName = string.IsNullOrWhiteSpace(box.text) ? "New deck" : box.text.Trim();
+                var b = NewBuilder();
+                b.OpenNew(kind == 0 ? "commander" : "constructed", kind == 0 ? null : chosen, deckName, null, paste);
+            };
+            var go = MenuKit.Btn("Start", win, "Start building", () => start(false), 24, null, true);
+            go.GetComponent<RectTransform>().Place(280, -256, 300, 66);
+            var pasteBtn = MenuKit.Btn("Paste", win, "Paste a decklist", () => start(true), 21);
+            pasteBtn.GetComponent<RectTransform>().Place(-10, -256, 250, 60);
+            var cancel = MenuKit.Btn("Cancel", win, "Cancel", CloseOverlay, 21);
+            cancel.GetComponent<RectTransform>().Place(-330, -256, 200, 60);
         }
 
         // ================================================================== Settings
@@ -992,7 +882,6 @@ namespace Planes
         {
             if (decks == null || StartingGame) return;
             UIKit.Clear(overlay);
-            editor = null;
             if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuKit.Veil(overlay, CloseOverlay, 0.62f);
             var win = MenuKit.Window("BattleSetup", overlay);
@@ -1000,7 +889,10 @@ namespace Planes
             MenuKit.FadeIn(win, 0.18f, 10f);
 
             MenuKit.Heading(win, "Battle setup", -720, 396, 700, 40);
-            var facts = UIKit.Label("Facts", win, "Commander Duel   ·   you against one AI opponent   ·   40 life, 100-card decks", 20, Theme.TextDim, TextAnchor.MiddleLeft);
+            var yours = Find(PlayDeckId);
+            bool sixty = IsConstructed(yours);
+            var facts = UIKit.Label("Facts", win, sixty ? "60-card Duel   ·   you against one AI opponent   ·   20 life, 60-card decks"
+                : "Commander Duel   ·   you against one AI opponent   ·   40 life, 100-card decks", 20, Theme.TextDim, TextAnchor.MiddleLeft);
             facts.rectTransform.Place(-220, 352, 1000, 28);
             var close = MenuKit.IconBtn("Close", win, "close", CloseOverlay, 48);
             close.GetComponent<RectTransform>().Place(716, 396, 48, 48);
@@ -1008,7 +900,6 @@ namespace Planes
 
             // ---- left: your deck, the opponent, Start
             Caption(win, "YOUR DECK", -720, 290, 300);
-            var yours = Find(PlayDeckId);
             var deckBox = MenuKit.RoundPanel("YourDeck", win, MenuKit.Card);
             deckBox.rectTransform.Place(-400, 180, 640, 180);
             var mask = UIKit.Rect("ArtMask", deckBox.transform).Fill(4);
@@ -1019,7 +910,7 @@ namespace Planes
             var yn = UIKit.Title("Name", deckBox.transform, yours != null ? DisplayName(yours.Value<string>("name")) : "Random ready-made deck", 26, Theme.Text, TextAnchor.MiddleLeft);
             yn.rectTransform.Place(-10, 34, 580, 40);
             MenuKit.Shadowed(yn, 1f);
-            var yc = UIKit.Label("Cmd", deckBox.transform, yours != null ? Commanders(yours) : "A different deck each game", 19, Theme.Aether, TextAnchor.MiddleLeft);
+            var yc = UIKit.Label("Cmd", deckBox.transform, yours != null ? Subtitle(yours) : "A different deck each game", 19, Theme.Aether, TextAnchor.MiddleLeft);
             yc.rectTransform.Place(-10, -4, 580, 28);
             MenuKit.Shadowed(yc, 1f);
             if (yours != null)
@@ -1036,14 +927,16 @@ namespace Planes
             {
                 PlayerPrefs.SetInt(PrefOppMode, i);
                 PlayerPrefs.Save();
-                if ((Opponent)i == Opponent.Chosen && Find(PlayerPrefs.GetString(PrefOppDeck, "")) == null) OpenOpponentList();
+                var picked = Find(PlayerPrefs.GetString(PrefOppDeck, ""));
+                if ((Opponent)i == Opponent.Chosen && (picked == null || IsConstructed(picked) != sixty)) OpenOpponentList();
                 else OpenBattleSetup();
             }, 640, 50, 19);
             seg.anchoredPosition = new Vector2(-400, 4);
             var opp = Find(PlayerPrefs.GetString(PrefOppDeck, ""));
-            string oppText = mode == Opponent.Random ? "The AI gets a random ready-made deck."
+            if (opp != null && IsConstructed(opp) != sixty) opp = null;      // the AI needs a deck for the same kind of game
+            string oppText = mode == Opponent.Random ? (sixty ? "The AI gets a deck in the colors it likes best that day." : "The AI gets a random ready-made deck.")
                 : mode == Opponent.Mirror ? (yours != null ? "The AI plays a copy of your deck." : "The AI plays the same random deck as you.")
-                : opp != null ? "The AI plays " + DisplayName(opp.Value<string>("name")) + " (" + Commanders(opp) + ")."
+                : opp != null ? "The AI plays " + DisplayName(opp.Value<string>("name")) + " (" + Subtitle(opp) + ")."
                 : "No deck picked for the AI yet.";
             var oppInfo = UIKit.Label("OppInfo", win, oppText, 19, Theme.Text, TextAnchor.UpperLeft);
             oppInfo.rectTransform.Place(-400, -72, 640, 56);
@@ -1089,7 +982,6 @@ namespace Planes
         void OpenBattlefields()
         {
             UIKit.Clear(overlay);
-            editor = null;
             MenuKit.Veil(overlay, CloseBattlefields, 0.72f);
             var win = MenuKit.Window("Battlefields", overlay);
             win.Place(0, 0, 1500, 900);
@@ -1134,13 +1026,15 @@ namespace Planes
             {
                 UIKit.Clear(list);
                 q = (q ?? "").Trim().ToLowerInvariant();
+                bool sixty = IsConstructed(Find(PlayDeckId));
                 foreach (var d in decks.OfType<JObject>())
                 {
-                    string hay = (d.Value<string>("name") + " " + Commanders(d)).ToLowerInvariant();
+                    if (IsConstructed(d) != sixty) continue;          // only decks for the same kind of game
+                    string hay = (d.Value<string>("name") + " " + Subtitle(d)).ToLowerInvariant();
                     if (q.Length > 0 && !hay.Contains(q)) continue;
                     string id = d.Value<string>("id");
                     var b = MenuKit.Btn("Deck", list, DisplayName(d.Value<string>("name")) +
-                        "\n<size=15><color=#A0A2C0>" + Commanders(d) + (IsMine(d) ? "  ·  mine" : "") + "</color></size>", () =>
+                        "\n<size=15><color=#A0A2C0>" + Subtitle(d) + (IsMine(d) ? "  ·  mine" : "") + "</color></size>", () =>
                     {
                         PlayerPrefs.SetString(PrefOppDeck, id);
                         PlayerPrefs.SetInt(PrefOppMode, (int)Opponent.Chosen);
@@ -1158,7 +1052,7 @@ namespace Planes
         void CloseOverlay()
         {
             UIKit.Clear(overlay);
-            editor = null;
+            builder = null;
             startBtn = null;
             startStatus = null;
             if (backdrop != null) backdrop.Show(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
@@ -1171,6 +1065,8 @@ namespace Planes
             string opp = mode == Opponent.Mirror ? deck
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;
+            var oppDeck = Find(opp);
+            if (mode == Opponent.Chosen && oppDeck != null && IsConstructed(oppDeck) != IsConstructed(Find(deck))) opp = null;
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");

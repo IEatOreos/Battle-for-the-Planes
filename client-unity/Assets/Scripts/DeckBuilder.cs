@@ -1,0 +1,1198 @@
+// Battle for the Planes - the deck editor. The card collection fills the left of the screen under a
+// marble frieze that holds the search box and the filters; the deck stands on the right between two
+// columns: its name and mana curve on top, the commander in an arched niche, the list below, and the
+// buttons on the plinth. Every change is sent to the rules engine, which keeps the deck, applies
+// Forge's deck rules and sends the whole state back (protocol 0.3: card_search, editor_open,
+// editor_op, editor_save). Nothing here decides what is legal.
+//
+// This file: opening and closing, the frame, the collection and the deck panel.
+// DeckBuilderPopups.cs: the filter drawer, menus, dialogs, statistics, printings and the table view.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Planes
+{
+    public partial class DeckBuilder
+    {
+        // ----- the plan of the screen, in the 1920 x 1080 layout (0, 0 = middle)
+        const float PanelX = 710, PanelW = 500, PanelLeft = 460;          // the deck, on the right
+        const float LeftX = -250, LeftW = 1420;                           // the collection, on the left
+        const float BarY = 488, GridTop = 424, GridBottom = -496, GridW = 1264;
+        const float ListX = 710, ListW = 404, ListBottom = -394;
+
+        const string PrefSize = "planes.deckEditor.cardSize";
+
+        readonly RectTransform layer;
+        readonly Action<object> send;
+        readonly Action<string, Color> toast;
+        readonly Action<string> onClosed;
+        string[] formats = { "Freeform", "Standard", "Pioneer", "Modern", "Legacy", "Vintage", "Pauper" };
+
+        RectTransform root, grid, tableHolder, panel, notices, popups, tipLayer, drawer;
+        Text countLabel, pageLabel, hintLabel, waitLabel;
+        Button prevBtn, nextBtn, filterBtn, gridViewBtn, tableViewBtn;
+        InputField searchBox;
+        Ticker ticker;
+
+        // the deck, as the engine last described it
+        JObject deck;
+        string savedId;
+        bool closeWhenSaved, opened, pasted, pasteOnOpen;
+        string tab = "main";
+        bool tableView;
+        float listScrollY;
+
+        // what the collection shows
+        string query = "";
+        readonly HashSet<char> colors = new HashSet<char>();
+        readonly HashSet<string> types = new HashSet<string>();
+        readonly HashSet<int> manaValues = new HashSet<int>();
+        readonly HashSet<string> rarities = new HashSet<string>();
+        string setCode, setName;
+        string sort = "name";
+        bool descending, legalOnly = true, commandersOnly, inName = true, inType = true, inText = true;
+        int offset, total, cols = 6, rows = 3, searchTag;
+        float searchAt = -1f, noticeUntil = -1f;
+        JArray results;
+        readonly List<Cell> cells = new List<Cell>();
+        readonly Dictionary<char, Image> colorMarks = new Dictionary<char, Image>();
+        readonly Dictionary<string, Image> typeMarks = new Dictionary<string, Image>();
+        JArray allSets;
+
+        // the large card beside the mouse
+        CardFace preview;
+        RectTransform previewNote;
+        JObject previewCard;
+        RectTransform previewOver;
+        float previewAt = -1f;
+        bool keysWork = true;
+
+        class Cell
+        {
+            public RectTransform Root, Studs, Controls;
+            public CardFace Face;
+            public JObject Card;
+            public Image Glow;
+            public Text CountText;
+            public Button Crown;
+            public float Width, Height;
+        }
+
+        public bool IsOpen { get { return root != null; } }
+
+        public DeckBuilder(RectTransform layer, Action<object> send, Action<string, Color> toast, Action<string> onClosed)
+        {
+            this.layer = layer;
+            this.send = send;
+            this.toast = toast;
+            this.onClosed = onClosed;
+        }
+
+        /// <summary>The 60-card formats the engine knows (from its welcome message).</summary>
+        public void SetFormats(IEnumerable<string> list)
+        {
+            var f = list != null ? list.ToArray() : null;
+            if (f != null && f.Length > 0) formats = f;
+        }
+
+        // ================================================================== opening and closing
+
+        /// <summary>Opens a saved deck. A ready-made deck opens as your own copy of it.</summary>
+        public void Open(string id)
+        {
+            Begin();
+            send(new JObject { ["type"] = "editor_open", ["id"] = id });
+        }
+
+        /// <summary>Starts a new deck: kind "commander" or "constructed" (with a format); text (optional) is a pasted list.</summary>
+        public void OpenNew(string kind, string format, string name, string text, bool pasteFirst = false)
+        {
+            Begin();
+            pasteOnOpen = pasteFirst;
+            pasted = !string.IsNullOrEmpty(text);           // a pasted list is worth asking about before leaving
+            var m = new JObject { ["type"] = "editor_open", ["kind"] = kind, ["name"] = name };
+            if (!string.IsNullOrEmpty(format)) m["format"] = format;
+            if (!string.IsNullOrEmpty(text)) m["text"] = text;
+            send(m);
+        }
+
+        void Begin()
+        {
+            if (root != null) UnityEngine.Object.Destroy(root.gameObject);
+            deck = null;
+            savedId = null;
+            closeWhenSaved = false;
+            opened = false;
+            pasted = false;
+            pasteOnOpen = false;
+            tab = "main";
+            tableView = false;
+            listScrollY = 0;
+            query = "";
+            colors.Clear(); types.Clear(); manaValues.Clear(); rarities.Clear();
+            setCode = setName = null;
+            sort = "name";
+            descending = false; legalOnly = true; commandersOnly = false; inName = inType = inText = true;
+            offset = 0; total = 0; results = null;
+            SetSize(PlayerPrefs.GetInt(PrefSize, 1));
+            BuildFrame();
+        }
+
+        void SetSize(int size)
+        {
+            switch (size)
+            {
+                case 0: cols = 5; rows = 2; break;      // large
+                case 2: cols = 8; rows = 4; break;      // small
+                default: cols = 6; rows = 3; break;
+            }
+        }
+
+        /// <summary>Leaves the editor. id = the deck that was saved last (null if none).</summary>
+        void Close()
+        {
+            send(new JObject { ["type"] = "editor_close" });
+            Tips.Use(null);
+            if (root != null) UnityEngine.Object.Destroy(root.gameObject);
+            root = null;
+            deck = null;
+            if (onClosed != null) onClosed(savedId);
+        }
+
+        /// <summary>Messages from the engine while the editor is open. Returns true when the message was for the editor.</summary>
+        public bool OnMessage(JObject msg)
+        {
+            if (root == null) return false;
+            CardImages.Learn(msg);                                              // where each card's picture is
+            switch (msg.Value<string>("type"))
+            {
+                case "editor":
+                    OnEditor(msg);
+                    return true;
+                case "cards":
+                    if (msg.Value<int?>("tag") == -searchTag)                   // the page after this one: fetch its pictures ahead
+                    {
+                        CardImages.Instance?.Prefetch(((msg["cards"] as JArray) ?? new JArray()).OfType<JObject>()
+                            .Select(c => (c.Value<string>("name"), c.Value<string>("set"))));
+                        return true;
+                    }
+                    if (msg.Value<int?>("tag") != searchTag) return true;       // an answer to an older search
+                    results = msg["cards"] as JArray ?? new JArray();
+                    total = msg.Value<int>("total");
+                    offset = msg.Value<int>("offset");
+                    ShowResults();
+                    return true;
+                case "printings":
+                    ShowPrintings(msg);
+                    return true;
+                case "sets":
+                    allSets = msg["sets"] as JArray;
+                    return true;
+                case "editor_text":
+                    GUIUtility.systemCopyBuffer = msg.Value<string>("text") ?? "";
+                    Notice("Decklist copied. Paste it anywhere with Ctrl+V.", Theme.Aether);
+                    return true;
+                case "deck_error":
+                case "error":
+                    closeWhenSaved = false;
+                    if (opened) Notice(msg.Value<string>("message"), Theme.Danger);
+                    else toast(msg.Value<string>("message"), Theme.Danger);
+                    if (!opened) Close();                                       // the deck could not be opened
+                    return true;
+            }
+            return false;
+        }
+
+        void OnEditor(JObject msg)
+        {
+            var d = msg["deck"] as JObject;
+            if (d == null) return;
+            bool first = !opened;
+            bool hadCommander = deck != null && Commanders().Count > 0;
+            deck = d;
+            opened = true;
+            if (first)
+            {
+                if (waitLabel != null) UnityEngine.Object.Destroy(waitLabel.gameObject);
+                // a new Commander deck starts with choosing who leads it
+                commandersOnly = IsCommander && Commanders().Count == 0 && CountOf("total") == 0;
+                send(new JObject { ["type"] = "card_sets" });
+            }
+            else if (IsCommander && !hadCommander && Commanders().Count > 0 && commandersOnly)
+            {
+                commandersOnly = false;                                         // the commander is chosen: show every card again
+                offset = 0;
+            }
+
+            string note = msg.Value<string>("note");
+            if (!string.IsNullOrEmpty(note))
+            {
+                string level = msg.Value<string>("noteLevel");
+                Notice(note, level == "error" ? Theme.Danger : level == "warning" ? Theme.Ember : Theme.Aether);
+            }
+            var warnings = msg["warnings"] as JArray;
+            if (warnings != null && warnings.Count > 0) ShowNotes("Notes from the list", warnings.Select(w => (string)w).ToList());
+
+            string saved = msg.Value<string>("saved");
+            if (saved != null)
+            {
+                savedId = saved;
+                if (closeWhenSaved) { Close(); return; }
+                Notice("Saved \"" + deck.Value<string>("name") + "\"", Theme.Aether);
+            }
+
+            RefreshPanel();
+            UpdateFilterMarks();
+            if (tableView) BuildTable();
+            Search();                // the collection marks what is in the deck: ask again
+            if (first && pasteOnOpen) ImportPopup();
+        }
+
+        // ================================================================== deck facts
+
+        bool IsCommander { get { return deck != null && deck.Value<string>("kind") == "commander"; } }
+
+        int CountOf(string what)
+        {
+            var c = deck != null ? deck["counts"] as JObject : null;
+            return c != null ? (c.Value<int?>(what) ?? 0) : 0;
+        }
+
+        List<string> Commanders()
+        {
+            var a = deck != null ? deck["commanders"] as JArray : null;
+            return a != null ? a.Select(c => (string)c).ToList() : new List<string>();
+        }
+
+        IEnumerable<JObject> Section(string name)
+        {
+            var s = deck != null ? deck["sections"] as JObject : null;
+            var a = s != null ? s[name] as JArray : null;
+            return a != null ? a.OfType<JObject>() : Enumerable.Empty<JObject>();
+        }
+
+        void Op(string op, JObject card = null, string section = null, Action<JObject> more = null)
+        {
+            var m = new JObject { ["type"] = "editor_op", ["op"] = op };
+            if (card != null)
+            {
+                m["card"] = card.Value<string>("name");
+                m["set"] = card.Value<string>("set");
+            }
+            if (section != null) m["section"] = section;
+            if (more != null) more(m);
+            send(m);
+        }
+
+        /// <summary>Is there something to lose by leaving? A ready-made deck that was only looked at, a new deck
+        /// nothing was put in, or one whose every change was undone again, is not worth asking about.</summary>
+        bool Unsaved
+        {
+            get
+            {
+                if (deck == null || deck.Value<bool?>("dirty") != true) return false;
+                return pasted || deck.Value<bool?>("canUndo") == true || !string.IsNullOrEmpty(deck.Value<string>("id"));
+            }
+        }
+
+        void Add(JObject card, string section = null) { Op("add", card, section ?? tab); }
+
+        /// <summary>Takes one copy out: from the tab that is showing if it holds one, else from the other.</summary>
+        void RemoveFromDeck(JObject card)
+        {
+            int inMain = card.Value<int?>("inMain") ?? 0, inSide = card.Value<int?>("inSide") ?? 0;
+            string from = tab == "sideboard" ? (inSide > 0 ? "sideboard" : "main") : (inMain > 0 ? "main" : "sideboard");
+            if (inMain + inSide == 0)
+            {
+                if (card.Value<bool?>("isCommander") == true) Op("uncommander", card);
+                return;
+            }
+            Op("remove", card, from);
+        }
+
+        // ================================================================== the frame
+
+        void BuildFrame()
+        {
+            root = UIKit.Rect("DeckBuilder", layer).Fill();
+            var night = UIKit.Panel("Night", root, new Color32(8, 10, 24, 255));
+            night.rectTransform.Fill();
+            if (Skin.Has("vignette"))
+            {
+                var v = UIKit.Panel("Vignette", root, new Color(1, 1, 1, 0.8f), Skin.Sprite("vignette"));
+                v.raycastTarget = false;
+                v.rectTransform.Fill();
+            }
+            var glow = UIKit.Panel("Moonlight", root, new Color(0.45f, 0.62f, 0.95f, 0.10f), Skin.Sprite("glow"));
+            glow.raycastTarget = false;
+            glow.rectTransform.Place(LeftX, 120, 1900, 1300);
+
+            grid = UIKit.Rect("Collection", root).Fill();
+            tableHolder = UIKit.Rect("Table", root).Fill();
+            tableHolder.gameObject.SetActive(false);
+
+            // page arrows: marble bosses left and right of the cards
+            prevBtn = PageArrow("Previous", -922, "back", () => Page(-1));
+            nextBtn = PageArrow("Next", 422, "next", () => Page(1));
+            pageLabel = UIKit.Label("Page", root, "", 16, Theme.TextDim);
+            pageLabel.rectTransform.Place(LeftX, -520, 500, 24);
+            hintLabel = UIKit.Label("Hint", root, "", 15, new Color(0.65f, 0.66f, 0.78f, 0.75f), TextAnchor.MiddleLeft, FontStyle.Italic);
+            hintLabel.rectTransform.Place(-560, -520, 720, 24);
+
+            BuildBar();
+
+            // the deck's wall, and the entablature over the whole screen
+            var wall = UIKit.Panel("Wall", root, Stone.Deep);
+            wall.rectTransform.Place(PanelX, 0, PanelW, 1080);
+            var seam = UIKit.Panel("Seam", root, new Color(0, 0, 0, 0.55f), MenuKit.FadeUp);
+            seam.raycastTarget = false;
+            seam.rectTransform.Place(PanelLeft - 12, -40, 992, 24);
+            seam.rectTransform.localEulerAngles = new Vector3(0, 0, 90);        // a shadow the wall casts to its left
+            Stone.Slab("Header", root, PanelX, 445, PanelW, 150, 0.31f);
+            Stone.Moulding("HeaderFillet", root, "ed_fillet", PanelX, 368, PanelW, 4);
+            Stone.Band("Meander", root, "ed_meander", PanelX, 360, PanelW, 12, 20);
+            Stone.Slab("Plinth", root, PanelX, -470, PanelW, 140, 0.62f);
+            Stone.Moulding("PlinthFillet", root, "ed_fillet", PanelX, -400, PanelW, 4);
+            Stone.Column(root, PanelLeft + 26, 352, -398);
+            Stone.Column(root, PanelLeft + PanelW - 26, 352, -398);
+            Stone.Moulding("Cornice", root, "ed_cornice", 0, 527, 1920, 26);
+
+            panel = UIKit.Rect("Deck", root).Fill();
+            notices = UIKit.Rect("Notices", root).Fill();
+            popups = UIKit.Rect("Popups", root).Fill();
+            tipLayer = UIKit.Rect("Tips", root).Fill();
+            Tips.Use(tipLayer);
+
+            waitLabel = UIKit.Label("Opening", root, "Opening the deck...", 24, Theme.Text);
+            waitLabel.rectTransform.Place(LeftX, 0, 800, 40);
+
+            ticker = root.gameObject.AddComponent<Ticker>();
+            ticker.Tick = Tick;
+            MenuKit.FadeIn(root, 0.20f, 0f);
+        }
+
+        /// <summary>A short message over the foot of the collection. (The app's own messages appear at the top
+        /// of the screen, where they would cover the search bar.)</summary>
+        void Notice(string text, Color color)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            if (notices == null) { toast(text, color); return; }
+            UIKit.Clear(notices);
+            var p = Stone.Plate("Notice", notices, new Color32(10, 12, 30, 248));
+            p.raycastTarget = false;
+            p.rectTransform.Place(LeftX, -458, Mathf.Clamp(84 + text.Length * 9.2f, 300, 1040), 46);
+            var bar = MenuKit.RoundPanel("Accent", p.transform, color);
+            bar.raycastTarget = false;
+            bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = new Vector2(0, 0.5f);
+            bar.rectTransform.sizeDelta = new Vector2(6, 26);
+            bar.rectTransform.anchoredPosition = new Vector2(16, 0);
+            var t = UIKit.Label("Text", p.transform, text, 18, Theme.Text);
+            t.rectTransform.Fill(6);
+            t.rectTransform.offsetMin = new Vector2(30, 4);
+            t.rectTransform.offsetMax = new Vector2(-18, -4);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 13;
+            t.resizeTextMaxSize = 18;
+            MenuKit.FadeIn(p, 0.16f, -8f);
+            noticeUntil = Time.unscaledTime + 4.5f;
+        }
+
+        Button PageArrow(string name, float x, string icon, Action onClick)
+        {
+            var img = UIKit.Panel(name, root, Color.white, Skin.Sprite("ed_medallion"));
+            img.rectTransform.Place(x, -36, 64, 64);
+            var b = img.gameObject.AddComponent<Button>();
+            var c = b.colors;
+            c.normalColor = new Color(0.92f, 0.92f, 0.92f, 1);
+            c.highlightedColor = Color.white;
+            c.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1);
+            c.disabledColor = new Color(0.5f, 0.5f, 0.55f, 0.35f);
+            b.colors = c;
+            var ic = UIKit.Icon("Icon", img.transform, icon, Stone.Ink, 26);
+            ic.rectTransform.anchoredPosition = new Vector2(icon == "back" ? -2 : 2, 0);
+            b.onClick.AddListener(() => onClick());
+            img.gameObject.AddComponent<HoverPop>().Scale = 1.08f;
+            return b;
+        }
+
+        static readonly string[] TypeNames = { "Creatures", "Planeswalkers", "Instants", "Sorceries", "Artifacts", "Enchantments", "Lands" };
+        static readonly string[] TypeIcons = { "t_creature", "t_walker", "t_instant", "t_sorcery", "t_artifact", "t_enchantment", "t_land" };
+        static readonly string[] ColorNames = { "White", "Blue", "Black", "Red", "Green", "Colorless", "Multicolor only" };
+
+        void BuildBar()
+        {
+            Stone.Slab("Frieze", root, LeftX, BarY, LeftW, 64);
+            Stone.Band("Dentils", root, "ed_dentils", LeftX, 446, LeftW, 20, 14);
+
+            Stone.IconButton("Back", root, "back", -926, BarY, 46, AskLeave, "Back to your decks");
+
+            var well = Stone.Inset("SearchWell", root, -716, BarY, 348, 46);
+            searchBox = MenuKit.Input("Search", well.transform, "Search cards   (try  t:dragon  or  o:flying)", 18);
+            searchBox.GetComponent<Image>().color = new Color(0, 0, 0, 0.001f);
+            var srt = searchBox.GetComponent<RectTransform>();
+            srt.Fill(2);
+            srt.offsetMax = new Vector2(-40, -2);
+            searchBox.onValueChanged.AddListener(v =>
+            {
+                query = v ?? "";
+                searchAt = Time.unscaledTime + 0.22f;        // wait for a pause in the typing
+            });
+            var glass = UIKit.Icon("Glass", well.transform, "search", Theme.TextDim, 22);
+            glass.rectTransform.Place(150, 0, 22, 22);
+
+            string cs = "WUBRGCM";
+            colorMarks.Clear();
+            for (int i = 0; i < cs.Length; i++)
+            {
+                char c = cs[i];
+                var socket = UIKit.Panel("Color" + c, root, Stone.Socket, Theme.Round);
+                socket.rectTransform.Place(-510 + i * 46, BarY, 42, 42);
+                Image mark;
+                if (c == 'M') mark = UIKit.Icon("Mark", socket.transform, "t_multi", Theme.Brass, 26);
+                else
+                {
+                    mark = UIKit.Panel("Mark", socket.transform, MenuKit.GemColor(c), MenuKit.Gem);
+                    mark.raycastTarget = false;
+                    mark.rectTransform.Place(0, 0, 30, 30);
+                }
+                mark.rectTransform.anchoredPosition = Vector2.zero;
+                colorMarks[c] = mark;
+                var b = socket.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() =>
+                {
+                    if (!colors.Remove(c)) colors.Add(c);
+                    UpdateFilterMarks();
+                    NewSearch();
+                });
+                Tips.Attach(socket, ColorNames[i]);
+            }
+
+            typeMarks.Clear();
+            for (int i = 0; i < TypeNames.Length; i++)
+            {
+                string t = TypeNames[i];
+                var plate = Stone.Plate("Type" + t, root, Stone.Socket);
+                plate.rectTransform.Place(-196 + i * 46, BarY, 42, 42);
+                var ic = UIKit.Icon("Icon", plate.transform, TypeIcons[i], Theme.Brass, 26);
+                ic.rectTransform.anchoredPosition = Vector2.zero;
+                typeMarks[t] = plate;
+                var b = plate.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() =>
+                {
+                    if (!types.Remove(t)) types.Add(t);
+                    UpdateFilterMarks();
+                    NewSearch();
+                });
+                Tips.Attach(plate, t);
+            }
+
+            filterBtn = Stone.TextButton("Filters", root, "Filters", 178, BarY, 128, 44, ToggleDrawer, "filter");
+            gridViewBtn = Stone.IconButton("ViewCollection", root, "grid", 276, BarY, 44, () => SetTableView(false), "The card collection");
+            tableViewBtn = Stone.IconButton("ViewTable", root, "table", 324, BarY, 44, () => SetTableView(true), "Your deck laid out by cost");
+            countLabel = UIKit.Label("Found", root, "", 15, Stone.InkDim, TextAnchor.MiddleRight, FontStyle.Bold);
+            countLabel.rectTransform.Place(400, BarY, 100, 40);
+            UpdateFilterMarks();
+        }
+
+        /// <summary>How many of the drawer's filters are in use (shown on the Filters button).</summary>
+        int ExtraFilters()
+        {
+            int n = manaValues.Count + rarities.Count;
+            if (setCode != null) n++;
+            if (!legalOnly) n++;
+            if (commandersOnly) n++;
+            if (!(inName && inType && inText)) n++;
+            return n;
+        }
+
+        void UpdateFilterMarks()
+        {
+            foreach (var kv in colorMarks)
+            {
+                if (kv.Value == null) continue;
+                bool on = colors.Contains(kv.Key);
+                var socket = kv.Value.transform.parent.GetComponent<Image>();
+                socket.color = on ? MenuKit.TealBright : Stone.Socket;
+                var col = kv.Key == 'M' ? Theme.Brass : MenuKit.GemColor(kv.Key);
+                kv.Value.color = colors.Count == 0 || on ? col : new Color(col.r, col.g, col.b, 0.38f);
+                kv.Value.transform.localScale = on ? Vector3.one * 1.12f : Vector3.one;
+            }
+            foreach (var kv in typeMarks)
+            {
+                if (kv.Value == null) continue;
+                bool on = types.Contains(kv.Key);
+                kv.Value.color = on ? MenuKit.TealBright : Stone.Socket;
+                var ic = kv.Value.transform.Find("Icon").GetComponent<Image>();
+                ic.color = on ? Color.white : types.Count == 0 ? Theme.Brass : new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.5f);
+            }
+            if (filterBtn != null)
+            {
+                int n = ExtraFilters();
+                UIKit.SetButtonText(filterBtn, n > 0 ? "Filters  ·  " + n : "Filters");
+                filterBtn.GetComponent<Image>().color = n > 0 || drawer != null ? MenuKit.Teal : Stone.Socket;
+                filterBtn.GetComponentInChildren<Text>().color = n > 0 || drawer != null ? Color.white : Theme.Brass;
+            }
+            if (gridViewBtn != null)
+            {
+                gridViewBtn.GetComponent<Image>().color = tableView ? Stone.Socket : MenuKit.Teal;
+                tableViewBtn.GetComponent<Image>().color = tableView ? MenuKit.Teal : Stone.Socket;
+            }
+        }
+
+        // ================================================================== the collection
+
+        void NewSearch()
+        {
+            offset = 0;
+            Search();
+        }
+
+        void Search()
+        {
+            if (!opened) return;
+            searchTag++;
+            var m = new JObject
+            {
+                ["type"] = "card_search", ["tag"] = searchTag, ["q"] = query,
+                ["colors"] = new string(colors.ToArray()),
+                ["types"] = new JArray(types.ToArray()),
+                ["mv"] = new JArray(manaValues.ToArray()),
+                ["rarities"] = new JArray(rarities.ToArray()),
+                ["sort"] = sort, ["desc"] = descending, ["legalOnly"] = legalOnly, ["commandersOnly"] = commandersOnly,
+                ["inName"] = inName, ["inType"] = inType, ["inText"] = inText,
+                ["offset"] = offset, ["limit"] = cols * rows,
+            };
+            if (setCode != null) m["set"] = setCode;
+            send(m);
+            lastSearch = m;
+        }
+
+        JObject lastSearch;
+
+        /// <summary>Asks for the page after the one shown, only to fetch its pictures while this page is looked at.</summary>
+        void SearchAhead()
+        {
+            if (lastSearch == null || tableView || offset + cols * rows >= total) return;
+            var m = (JObject)lastSearch.DeepClone();
+            m["tag"] = -searchTag;
+            m["offset"] = offset + cols * rows;
+            send(m);
+        }
+
+        void Page(int delta)
+        {
+            if (tableView || total == 0) return;
+            int size = cols * rows;
+            int next = Mathf.Clamp(offset + delta * size, 0, Mathf.Max(0, ((total - 1) / size) * size));
+            if (next == offset) return;
+            offset = next;
+            HidePreview();
+            Search();
+        }
+
+        void ShowResults()
+        {
+            int size = cols * rows;
+            countLabel.text = total.ToString("N0") + (total == 1 ? " card" : " cards");
+            int pages = Mathf.Max(1, (total + size - 1) / size);
+            pageLabel.text = total == 0 ? "" : "Page " + (offset / size + 1).ToString("N0") + " of " + pages.ToString("N0");
+            prevBtn.interactable = offset > 0;
+            nextBtn.interactable = offset + size < total;
+            bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
+            hintLabel.text = tableView ? "Click a card to take it out  ·  Right-click for more"
+                : pickLeader ? "Click a card to make it your commander"
+                : "Click a card to add it  ·  Right-click to take a copy out";
+
+            // the same cards as before (the deck changed, not the page): only the marks need redrawing
+            bool same = cells.Count == results.Count && cells.Count > 0;
+            for (int i = 0; same && i < cells.Count; i++)
+                same = cells[i].Root != null && cells[i].Card.Value<string>("name") == results[i].Value<string>("name")
+                       && cells[i].Card.Value<string>("set") == results[i].Value<string>("set");
+            if (same)
+            {
+                for (int i = 0; i < cells.Count; i++) { cells[i].Card = (JObject)results[i]; Mark(cells[i]); }
+                return;
+            }
+
+            UIKit.Clear(grid);
+            cells.Clear();
+            HidePreview();
+            if (results.Count == 0)
+            {
+                var none = UIKit.Label("None", grid, "No cards match.", 26, Theme.Text);
+                none.rectTransform.Place(LeftX, 30, 800, 40);
+                var why = UIKit.Label("Why", grid, legalOnly ? "Only cards this deck can use are shown. Change that under Filters, or clear the filters."
+                    : "Try fewer filters or another word.", 18, Theme.TextDim);
+                why.rectTransform.Place(LeftX, -10, 900, 30);
+                var clear = MenuKit.Btn("Clear", grid, "Clear the filters", ResetFilters, 20);
+                clear.GetComponent<RectTransform>().Place(LeftX, -70, 240, 50);
+                return;
+            }
+
+            float pitchX = GridW / cols, pitchY = (GridTop - GridBottom) / rows;
+            float w = Mathf.Min(pitchX - 20, (pitchY - 40) * 200f / 280f), h = w * 280f / 200f;
+            var faces = new List<KeyValuePair<CardFace, JObject>>();
+            for (int i = 0; i < results.Count; i++)
+            {
+                var card = (JObject)results[i];
+                float x = LeftX - GridW / 2 + pitchX * (i % cols + 0.5f);
+                float y = GridTop - pitchY * (i / cols + 0.5f);
+                var cell = BuildCell(card, x, y, w, h);
+                cells.Add(cell);
+                faces.Add(new KeyValuePair<CardFace, JObject>(cell.Face, card));
+            }
+            FetchFaces(faces);
+            SearchAhead();
+        }
+
+        Cell BuildCell(JObject card, float x, float y, float w, float h)
+        {
+            var cell = new Cell { Card = card, Width = w, Height = h };
+            cell.Root = UIKit.Rect("Card", grid).Place(x, y, w, h + 26);
+            var hit = UIKit.Panel("Hit", cell.Root, new Color(0, 0, 0, 0.001f));
+            hit.rectTransform.Fill();
+            cell.Glow = MenuKit.Halo(cell.Root, Theme.Aether, 20f);
+            cell.Glow.rectTransform.offsetMin = new Vector2(-20, 6);          // around the card, not the studs under it
+            cell.Face = new CardFace("Face", cell.Root, w);
+            cell.Face.Root.Place(0, 13, w, h);
+            cell.Studs = UIKit.Rect("Studs", cell.Root).Place(0, -h / 2 - 2, w, 18);
+
+            // what appears under the mouse: take one out, the count, add one; and the crown
+            cell.Controls = UIKit.Rect("Controls", cell.Root).Place(0, 13 - h / 2 + 24, w - 14, 36);
+            var bar = Stone.Plate("Bar", cell.Controls, new Color32(8, 10, 24, 236));
+            bar.raycastTarget = false;
+            bar.rectTransform.Fill();
+            Stone.IconButton("TakeOne", cell.Controls, "minus", -(w - 14) / 2 + 20, 0, 30, () => RemoveFromDeck(cell.Card));
+            Stone.IconButton("AddOne", cell.Controls, "plus", (w - 14) / 2 - 20, 0, 30, () => Add(cell.Card));
+            cell.CountText = UIKit.Label("InDeck", cell.Controls, "", 15, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            cell.CountText.rectTransform.Place(0, 0, w - 90, 30);
+            cell.Controls.gameObject.SetActive(false);
+            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, 13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
+            cell.Crown.gameObject.SetActive(false);
+
+            var hot = Hot.On(cell.Root);
+            hot.Left = () =>
+            {
+                bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
+                if (pickLeader && cell.Card.Value<bool?>("canCommand") == true) Op("commander", cell.Card);
+                else Add(cell.Card);
+            };
+            hot.Right = () => RemoveFromDeck(cell.Card);
+            hot.Scroll = d => Page(d > 0 ? -1 : 1);
+            hot.Enter = () =>
+            {
+                if (cell.Root == null) return;
+                cell.Root.SetAsLastSibling();
+                cell.Controls.gameObject.SetActive(true);
+                cell.Crown.gameObject.SetActive(CanCrown(cell.Card));
+                QueuePreview(cell.Card, cell.Face.Root, 0.28f);
+            };
+            hot.Exit = () =>
+            {
+                if (cell.Root == null) return;
+                cell.Controls.gameObject.SetActive(false);
+                cell.Crown.gameObject.SetActive(false);
+                HidePreview();
+            };
+            cell.Root.gameObject.AddComponent<HoverPop>().Scale = 1.045f;
+            Mark(cell);
+            return cell;
+        }
+
+        bool CanCrown(JObject card)
+        {
+            return IsCommander && card.Value<bool?>("canCommand") == true && card.Value<bool?>("isCommander") != true;
+        }
+
+        /// <summary>Draws what the deck holds of a collection card: the studs under it, its glow, its count.</summary>
+        void Mark(Cell cell)
+        {
+            var card = cell.Card;
+            int inMain = card.Value<int?>("inMain") ?? 0, inSide = card.Value<int?>("inSide") ?? 0;
+            bool leads = card.Value<bool?>("isCommander") == true;
+            int have = inMain + inSide + (leads ? 1 : 0);
+            int max = card.Value<int?>("max") ?? 4;
+            string issue = card.Value<string>("issue");
+            cell.Glow.gameObject.SetActive(have > 0);
+            cell.Glow.color = leads ? Theme.Brass : Theme.Aether;
+            cell.Face.Dim(issue != null);
+            cell.CountText.text = leads ? "Commander" : have == 0 ? (issue ?? "Not in the deck") : inSide > 0 && inMain > 0 ? inMain + " + " + inSide + " side"
+                : inSide > 0 ? inSide + " in sideboard" : inMain + " in the deck";
+            cell.CountText.color = issue != null && have == 0 ? Theme.Ember : Theme.Text;
+
+            UIKit.Clear(cell.Studs);
+            if (max <= 4)
+            {
+                float size = 15, step = 19, x0 = -(max - 1) * step / 2;
+                for (int i = 0; i < max; i++)
+                {
+                    Color c = i < (leads ? 1 : inMain) ? Theme.Brass : i < have ? Theme.Aether : (Color)new Color32(44, 49, 92, 255);
+                    if (have > max) c = Theme.Danger;
+                    var stud = UIKit.Panel("Stud", cell.Studs, c, MenuKit.Gem);
+                    stud.raycastTarget = false;
+                    stud.rectTransform.Place(x0 + i * step, 0, size, size);
+                }
+            }
+            else if (have > 0)
+            {
+                var t = UIKit.Label("Many", cell.Studs, "×" + have, 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Fill();
+            }
+        }
+
+        void ResetFilters()
+        {
+            query = "";
+            if (searchBox != null) searchBox.text = "";
+            colors.Clear(); types.Clear(); manaValues.Clear(); rarities.Clear();
+            setCode = setName = null;
+            commandersOnly = false;
+            legalOnly = true;
+            inName = inType = inText = true;
+            searchAt = -1;
+            UpdateFilterMarks();
+            if (drawer != null) BuildDrawer();
+            NewSearch();
+        }
+
+        // ================================================================== the deck panel
+
+        static readonly Color GoodInk = new Color32(14, 106, 92, 255), BadInk = new Color32(156, 40, 50, 255), WarnInk = new Color32(150, 84, 14, 255);
+
+        void RefreshPanel()
+        {
+            if (panel == null || deck == null) return;
+            var oldScroll = panel.GetComponentInChildren<ScrollRect>();
+            if (oldScroll != null && oldScroll.content != null) listScrollY = oldScroll.content.anchoredPosition.y;
+            UIKit.Clear(panel);
+            Tips.Hide();
+
+            // ---- header: art, name, format, colors, curve, count
+            var artBox = UIKit.Panel("ArtBox", panel, new Color32(10, 12, 26, 255));
+            artBox.rectTransform.Place(528, 474, 104, 76);
+            artBox.gameObject.AddComponent<RectMask2D>();
+            string artCard = deck.Value<string>("artCard");
+            string deckColors = IsCommander ? (deck.Value<string>("identity") ?? "") : PipColors();
+            Stone.Mist(artBox.transform, deckColors, deck.Value<string>("name"));
+            var em = UIKit.Panel("Emblem", artBox.transform, new Color(1, 1, 1, 0.55f), Skin.Sprite("emblem"));
+            em.raycastTarget = false;
+            em.preserveAspect = true;
+            em.rectTransform.Place(0, 0, 52, 52);
+            var art = MenuKit.Art("Art", artBox.transform);
+            art.rectTransform.Fill();
+            if (!string.IsNullOrEmpty(artCard)) MenuKit.LoadArt(art, artCard, deck.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);
+            MenuKit.Frame(artBox.transform, 2f);
+
+            var name = UIKit.Title("DeckName", panel, deck.Value<string>("name"), 22, Stone.Ink, TextAnchor.MiddleLeft);
+            name.rectTransform.Place(769, 498, 350, 32);
+            name.raycastTarget = true;
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 13;
+            name.resizeTextMaxSize = 22;
+            Hot.On(name).Left = RenamePopup;
+            Tips.Attach(name, "Click to rename");
+
+            bool cmd = IsCommander;
+            int main = CountOf("main"), target = CountOf("mainTarget"), whole = CountOf("target");
+            bool exact = deck["counts"] != null && deck["counts"].Value<bool?>("exact") == true;
+            string format = deck.Value<string>("format") ?? "";
+            string kindLine = cmd ? "Commander  ·  100 cards" : format + "  ·  " + whole + " cards or more";
+            var fl = UIKit.Label("Format", panel, kindLine, 16, Stone.InkDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+            fl.rectTransform.Place(719, 471, 250, 24);
+            if (!cmd)
+            {
+                fl.raycastTarget = true;
+                Hot.On(fl).Left = FormatPopup;
+                Tips.Attach(fl, "Click to change the format");
+            }
+            if (Unsaved)
+                MenuKit.Badge(panel, "NOT SAVED", new Color32(150, 84, 14, 255), Color.white, 898, 471, 92);
+
+            string gems = cmd ? (deck.Value<string>("identity") ?? "") : PipColors();
+            if (gems.Length > 0 || cmd)
+            {
+                var g = MenuKit.Gems(panel, gems, 0, 445, 20);
+                g.anchoredPosition = new Vector2(594 + g.sizeDelta.x / 2, 445);
+            }
+
+            // the mana curve, as a small colonnade
+            var stats = deck["stats"] as JObject;
+            var curve = stats != null ? stats["curve"] as JArray : null;
+            int tallest = 1;
+            if (curve != null) foreach (var n in curve) tallest = Mathf.Max(tallest, (int)n);
+            var curveHit = Stone.Inset("Curve", panel, 574, 400, 196, 52);
+            Hot.On(curveHit).Left = StatsPopup;
+            Tips.Attach(curveHit, "Mana curve  ·  click for the deck's statistics");
+            for (int i = 0; i < 8; i++)
+            {
+                int n = curve != null && i < curve.Count ? (int)curve[i] : 0;
+                float hgt = 10 + 30f * n / tallest;
+                var col = UIKit.Sliced("Col" + i, panel, "ed_curvecol", n > 0 ? Color.white : new Color(1, 1, 1, 0.30f));
+                col.raycastTarget = false;
+                col.rectTransform.Place(493.5f + i * 23, 379 + hgt / 2, 13, hgt);
+            }
+
+            Color countInk = exact ? (main == target ? GoodInk : main > target ? BadInk : Stone.Ink) : (main >= target ? GoodInk : Stone.Ink);
+            int shown = cmd ? CountOf("total") : main;
+            var count = UIKit.Title("DeckCount", panel, shown + "<size=17><color=#5C5E78>  / " + whole + "</color></size>", 30, countInk, TextAnchor.MiddleRight);
+            count.supportRichText = true;
+            count.rectTransform.Place(842, 398, 204, 44);
+
+            // ---- tabs
+            Tab("DECK", "main", main, 592);
+            int sideMax = CountOf("sideMax");
+            if (sideMax > 0) Tab("SIDEBOARD", "sideboard", CountOf("sideboard"), 750);
+            Stone.IconButton("Stats", panel, "stats", 886, 331, 32, StatsPopup, "Deck statistics");
+
+            // ---- the commander's niche
+            float listTop = 310;
+            if (cmd && tab == "main")
+            {
+                BuildNiche();
+                listTop = 182;
+            }
+
+            // ---- the list
+            BuildList(listTop);
+
+            // ---- the plinth: is the deck ready, and the buttons
+            var problems = deck["problems"] as JArray;
+            bool legal = deck.Value<bool?>("legal") == true;
+            string status; Color ink;
+            if (legal) { status = "Ready to play"; ink = GoodInk; }
+            else if (problems != null && problems.Count > 0)
+            {
+                status = (string)problems[0] + (problems.Count > 1 ? "   (+" + (problems.Count - 1) + " more)" : "");
+                ink = BadInk;
+            }
+            else { status = "Not ready to play yet"; ink = WarnInk; }
+            var mark = UIKit.Icon("StatusIcon", panel, legal ? "seal" : "warn", ink, 20);
+            mark.rectTransform.Place(486, -426, 20, 20);
+            var st = UIKit.Label("Status", panel, status, 16, ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            st.rectTransform.Place(724, -426, 440, 26);
+            st.resizeTextForBestFit = true;
+            st.resizeTextMinSize = 12;
+            st.resizeTextMaxSize = 16;
+            if (!legal && problems != null && problems.Count > 0)
+            {
+                st.raycastTarget = true;
+                Hot.On(st).Left = () => ShowNotes("What the deck still needs", problems.Select(p => (string)p).ToList());
+                Tips.Attach(st, "Click to see everything");
+            }
+
+            var undo = Stone.IconButton("Undo", panel, "undo", 487, -488, 46, () => Op("undo"), "Undo  (Ctrl+Z)");
+            undo.interactable = deck.Value<bool?>("canUndo") == true;
+            var redo = Stone.IconButton("Redo", panel, "redo", 539, -488, 46, () => Op("redo"), "Redo  (Ctrl+Y)");
+            redo.interactable = deck.Value<bool?>("canRedo") == true;
+            Stone.IconButton("Lands", panel, "land", 591, -488, 46, () => Op("lands"), "Add basic lands in your spells' colors");
+            Stone.IconButton("Import", panel, "import", 643, -488, 46, ImportPopup, "Paste a decklist");
+            Stone.IconButton("Export", panel, "export", 695, -488, 46, () => send(new JObject { ["type"] = "editor_text" }), "Copy the decklist");
+            Stone.IconButton("More", panel, "more", 747, -488, 46, MoreMenu, "More");
+            var done = MenuKit.Btn("Done", panel, "DONE", Done, 24, null, true);
+            done.GetComponent<RectTransform>().Place(866, -488, 164, 58);
+            done.GetComponentInChildren<Text>().font = Theme.FontTitle;
+        }
+
+        string PipColors()
+        {
+            var stats = deck["stats"] as JObject;
+            var pips = stats != null ? stats["pips"] as JObject : null;
+            string s = "";
+            if (pips != null) foreach (char c in "WUBRG") if ((pips.Value<int?>(c.ToString()) ?? 0) > 0) s += c;
+            return s;
+        }
+
+        void Tab(string label, string id, int count, float x)
+        {
+            bool on = tab == id;
+            var plate = Stone.Plate("Tab" + id, panel, on ? (Color)new Color32(236, 232, 224, 255) : Stone.ChipOff);
+            plate.rectTransform.Place(x, 331, 154, 32);
+            var t = UIKit.Label("Label", plate.transform, label + "   " + count, 15, on ? Stone.Ink : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Fill();
+            var b = plate.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() =>
+            {
+                if (tab == id) return;
+                tab = id;
+                listScrollY = 0;
+                RefreshPanel();
+                if (tableView) BuildTable();
+            });
+        }
+
+        void BuildNiche()
+        {
+            var leaders = Section("commander").ToList();
+            if (leaders.Count == 0)
+            {
+                var empty = Stone.Inset("NoCommander", panel, ListX, 248, ListW, 116);
+                var crown = UIKit.Icon("Crown", empty.transform, "crown", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.8f), 34);
+                crown.rectTransform.Place(0, 26, 34, 34);
+                var t = UIKit.Label("Text", empty.transform, "No commander yet", 19, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Place(0, -10, 380, 26);
+                var t2 = UIKit.Label("Hint", empty.transform, "Click here, then click the legendary creature to lead the deck", 15, Theme.TextDim);
+                t2.rectTransform.Place(0, -34, 380, 22);
+                var find = empty.gameObject.AddComponent<Button>();
+                find.transition = Selectable.Transition.None;
+                find.onClick.AddListener(() => { commandersOnly = true; SetTableView(false); UpdateFilterMarks(); NewSearch(); });
+                Tips.Attach(empty, "Show the cards that can lead a deck");
+                return;
+            }
+            bool two = leaders.Count > 1;
+            float w = two ? 198 : ListW;
+            for (int i = 0; i < Mathf.Min(2, leaders.Count); i++)
+            {
+                var c = leaders[i];
+                float x = two ? ListX + (i == 0 ? -103 : 103) : ListX;
+                var box = UIKit.Panel("Commander", panel, new Color32(10, 12, 26, 255));
+                box.rectTransform.Place(x, 248, w, 120);
+                var mask = UIKit.Rect("Mask", box.transform).Fill(6);
+                mask.gameObject.AddComponent<RectMask2D>();
+                Stone.Mist(mask, c.Value<string>("colors"), c.Value<string>("name"));
+                var art = MenuKit.Art("Art", mask);
+                art.rectTransform.Fill();
+                MenuKit.LoadArt(art, c.Value<string>("name"), c.Value<string>("set"), "art_crop", 1f, 0.7f, true);
+                var scrim = UIKit.Panel("Scrim", mask, new Color(0, 0, 0, 0.82f), MenuKit.FadeUp);
+                scrim.raycastTarget = false;
+                scrim.rectTransform.anchorMin = new Vector2(0, 0);
+                scrim.rectTransform.anchorMax = new Vector2(1, 0.62f);
+                scrim.rectTransform.offsetMin = scrim.rectTransform.offsetMax = Vector2.zero;
+                var arch = UIKit.Panel("Arch", box.transform, Color.white, Skin.Sprite(two ? "ed_niche_half" : "ed_niche"));
+                arch.raycastTarget = false;
+                arch.rectTransform.Fill();
+                var cap = UIKit.Label("Caption", box.transform, "COMMANDER", 12, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
+                cap.rectTransform.Place(0, -22, w - 44, 16);
+                MenuKit.Shadowed(cap, 1f);
+                var nm = UIKit.Label("Name", box.transform, c.Value<string>("name"), 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+                nm.rectTransform.Place(0, -40, w - 44, 24);
+                nm.resizeTextForBestFit = true;
+                nm.resizeTextMinSize = 11;
+                nm.resizeTextMaxSize = 18;
+                MenuKit.Shadowed(nm, 1f);
+                if (!two) Stone.Cost(box.transform, c.Value<string>("manaCost"), w / 2 - 22, -40, 18);
+                var hot = Hot.On(box);
+                hot.Enter = () => QueuePreview(c, box.rectTransform, 0f);
+                hot.Exit = HidePreview;
+                hot.Left = () => RowMenu(c, box.rectTransform);
+                hot.Right = () => RowMenu(c, box.rectTransform);
+            }
+        }
+
+        void BuildList(float top)
+        {
+            float height = top - ListBottom;
+            var well = UIKit.Panel("List", panel, new Color(0, 0, 0, 0.001f));
+            well.rectTransform.Place(ListX, (top + ListBottom) / 2, ListW, height);
+            var scroll = well.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.scrollSensitivity = 36;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            var viewport = UIKit.Rect("Viewport", well.transform).Fill();
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = UIKit.Rect("Content", viewport);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            scroll.viewport = viewport;
+            scroll.content = content;
+
+            var entries = Section(tab).ToList();
+            float y = 4;
+            if (entries.Count == 0)
+            {
+                string msg = tab == "sideboard" ? "The sideboard is empty.\n<size=15><color=#A0A2C0>With this tab open, cards you click go here.</color></size>"
+                    : "No cards yet.\n<size=15><color=#A0A2C0>Click cards on the left to add them.</color></size>";
+                var t = UIKit.Label("Empty", content, msg, 19, Theme.Text);
+                t.supportRichText = true;
+                t.rectTransform.PlaceTop(0, 60, ListW - 20, 70);
+                y = 140;
+            }
+            string group = null;
+            foreach (var e in entries)
+            {
+                string g = e.Value<string>("group");
+                if (g != group)
+                {
+                    group = g;
+                    int n = entries.Where(o => o.Value<string>("group") == g).Sum(o => o.Value<int>("count"));
+                    if (y > 6) y += 6;
+                    var hd = UIKit.Label("Group", content, Stone.GroupName(g) + "   <color=#A0A2C0>" + n + "</color>", 13, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    hd.supportRichText = true;
+                    hd.rectTransform.PlaceTop(-ListW / 2 + 110, y, 200, 22);
+                    var rule = UIKit.Panel("Rule", content, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.30f));
+                    rule.raycastTarget = false;
+                    rule.rectTransform.PlaceTop(85, y + 10.5f, ListW - 190, 1);
+                    y += 24;
+                }
+                Row(content, e, y);
+                y += 32;
+            }
+            content.sizeDelta = new Vector2(0, y + 6);
+            content.anchoredPosition = new Vector2(0, Mathf.Clamp(listScrollY, 0, Mathf.Max(0, y + 6 - height)));
+        }
+
+        void Row(RectTransform content, JObject e, float y)
+        {
+            string colorsOf = e.Value<string>("colors") ?? "";
+            bool land = e.Value<string>("group") == "Lands";
+            string issue = e.Value<string>("issue");
+            Color baseColor = Stone.RowColor(colorsOf, land);
+            var row = UIKit.Rect("Row", content);
+            row.PlaceTop(0, y, ListW - 8, 30);
+
+            var num = Stone.Plate("Copies", row, new Color32(8, 10, 24, 255));
+            num.raycastTarget = false;
+            num.rectTransform.Place(-(ListW - 8) / 2 + 16, 0, 32, 28);
+            var nt = UIKit.Label("N", num.transform, e.Value<int>("count").ToString(), 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+            nt.rectTransform.Fill();
+
+            float pw = ListW - 8 - 36;
+            var plate = Stone.Plate("Plate", row, baseColor);
+            plate.rectTransform.Place(18, 0, pw, 28);
+            float costW = Stone.Cost(plate.transform, e.Value<string>("manaCost"), pw / 2 - 6, 0, 17);
+            float left = -pw / 2 + 10;
+            if (issue != null)
+            {
+                var warn = UIKit.Icon("Warn", plate.transform, "warn", Theme.Danger, 16);
+                warn.rectTransform.Place(left + 8, 0, 16, 16);
+                left += 22;
+            }
+            float tw = pw / 2 - 8 - costW - left;
+            var nm = UIKit.Label("Name", plate.transform, e.Value<string>("name"), 16, issue != null ? (Color)new Color32(255, 196, 190, 255) : Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            nm.rectTransform.Place(left + tw / 2, 0, tw, 26);
+            nm.resizeTextForBestFit = true;
+            nm.resizeTextMinSize = 11;
+            nm.resizeTextMaxSize = 16;
+
+            var hot = Hot.On(plate);
+            hot.Left = () => Op("remove", e, e.Value<string>("section"));
+            hot.Right = () => RowMenu(e, plate.rectTransform);
+            hot.Enter = () =>
+            {
+                if (plate == null) return;
+                plate.color = Color.Lerp(baseColor, Color.white, 0.22f);
+                QueuePreview(e, plate.rectTransform, 0f);
+            };
+            hot.Exit = () =>
+            {
+                if (plate != null) plate.color = baseColor;
+                HidePreview();
+            };
+        }
+
+        // ================================================================== the large card beside the mouse
+
+        void QueuePreview(JObject card, RectTransform over, float delay)
+        {
+            previewCard = card;
+            previewOver = over;
+            previewAt = Time.unscaledTime + delay;
+            if (delay <= 0) ShowPreview();
+        }
+
+        void ShowPreview()
+        {
+            previewAt = -1f;
+            if (previewCard == null || previewOver == null || tipLayer == null) return;
+            if (preview == null || preview.Root == null)
+            {
+                preview = new CardFace("Preview", tipLayer, 340);
+                var sh = UIKit.Sliced("Shadow", preview.Root, "shadow", new Color(0, 0, 0, 0.9f));
+                sh.raycastTarget = false;
+                sh.rectTransform.Fill(-40);
+                sh.transform.SetAsFirstSibling();
+                var note = Stone.Plate("Note", tipLayer, new Color32(60, 16, 22, 246));
+                note.raycastTarget = false;
+                previewNote = note.rectTransform;
+                var nt = UIKit.Label("Text", previewNote, "", 16, new Color32(255, 214, 208, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
+                nt.rectTransform.Fill(4);
+            }
+            preview.Show(previewCard, true);
+            Vector3 p = tipLayer.InverseTransformPoint(previewOver.position);
+            float half = previewOver.rect.width / 2;
+            float x;
+            if (p.x > PanelLeft) x = PanelLeft - 190;                              // beside the deck panel
+            else x = p.x < LeftX ? p.x + half + 190 : p.x - half - 190;           // on the roomier side of the card
+            float y = Mathf.Clamp(p.y, -276, 192);                               // clear of the search bar
+            preview.Root.Place(x, y, 340, 476);
+            preview.Root.gameObject.SetActive(true);
+            preview.Root.SetAsLastSibling();
+            string issue = previewCard.Value<string>("issue");
+            previewNote.gameObject.SetActive(issue != null);
+            if (issue != null)
+            {
+                previewNote.Place(x, y - 258, 340, 30);
+                previewNote.GetComponentInChildren<Text>().text = issue;
+                previewNote.SetAsLastSibling();
+            }
+        }
+
+        void HidePreview()
+        {
+            previewAt = -1f;
+            previewCard = null;
+            if (preview != null && preview.Root != null) preview.Root.gameObject.SetActive(false);
+            if (previewNote != null) previewNote.gameObject.SetActive(false);
+        }
+
+        // ================================================================== heartbeat: typing pause, keys
+
+        void Tick()
+        {
+            if (searchAt > 0 && Time.unscaledTime >= searchAt)
+            {
+                searchAt = -1f;
+                NewSearch();
+            }
+            if (previewAt > 0 && Time.unscaledTime >= previewAt) ShowPreview();
+            if (noticeUntil > 0 && Time.unscaledTime >= noticeUntil)
+            {
+                noticeUntil = -1f;
+                if (notices != null) UIKit.Clear(notices);
+            }
+            if (!keysWork || !opened) return;
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    if (popups.childCount > 0 || drawer != null) ClosePopups();
+                    else AskLeave();
+                    return;
+                }
+                var sel = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+                if (sel != null && sel.GetComponent<InputField>() != null) return;     // typing: keys belong to the text box
+                if (popups.childCount > 0) return;
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.PageDown)) Page(1);
+                else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp)) Page(-1);
+                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                if (ctrl && Input.GetKeyDown(KeyCode.Z)) Op("undo");
+                else if (ctrl && Input.GetKeyDown(KeyCode.Y)) Op("redo");
+            }
+            catch (InvalidOperationException)
+            {
+                keysWork = false;        // the project reads input another way: the buttons still do everything
+            }
+        }
+    }
+
+    public static class DeckBuilderLayout
+    {
+        /// <summary>Places a rect in a scrolling list: x from the middle, top = distance from the top of the list.</summary>
+        public static RectTransform PlaceTop(this RectTransform rt, float x, float top, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, -top - h / 2);
+            rt.sizeDelta = new Vector2(w, h);
+            return rt;
+        }
+    }
+}

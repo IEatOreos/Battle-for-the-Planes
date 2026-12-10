@@ -20,6 +20,17 @@ rim and a soft shadow, plus the power/toughness badge and the "tapped" icon. It 
 python3 tools/ui/make_pieces.py client-unity/Assets/Resources/UI/
 ```
 
+`make_editor.py` draws the deck editor's stonework (files starting with `ed_`): a seamless white marble,
+the bevel that turns a rectangle of it into a slab, a cornice, dentils, a Greek key band, a fluted column
+with its capital and base, the small columns of the mana curve, the arched niche the commander sits in,
+tintable plates and insets, the stand-in card face and its mist, the page-arrow medallion, and the editor's
+icons. They are drawn at 2 pixels per layout unit and loaded at 200 pixels per unit, so they stay sharp on
+a 4K screen. It also reuses the helpers of `make_ui.py`.
+
+```sh
+python3 tools/ui/make_editor.py client-unity/Assets/Resources/UI/
+```
+
 `UIKit.cs` (`Skin`) loads the files by name and slices the stretchable ones; the slice borders are
 listed there and must match the sizes used in `make_ui.py`. Unity import settings for the folder are
 applied automatically by `Assets/Editor/PlaymatImportSettings.cs`.

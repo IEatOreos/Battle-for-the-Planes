@@ -33,9 +33,13 @@ namespace Planes
         Image phaseMarker, promptHalo;
         Button okButton, cancelButton, passButton;
         RectTransform stackList, logPanel;
-        RectTransform previewPanel;
+        RectTransform previewPanel, previewCard, previewTextBox;
         RawImage previewArt;
         Text previewText;
+        JObject previewOf;
+        GameObject previewShadow;
+        /// <summary>Size of the pop-up card, and where it sits when it is not beside a card on the table.</summary>
+        static readonly Vector2 PreviewSize = new Vector2(330, 460), PreviewHome = new Vector2(-640, 60);
         GameObject dialog, pause;
         readonly Decisions decisions;
         JObject state;
@@ -173,28 +177,47 @@ namespace Planes
             }
         }
 
+        /// <summary>The pop-up that shows a whole card: the card picture alone, or its text in a small
+        /// window until the picture has arrived (and for cards Scryfall has no picture of).</summary>
         void BuildPreview()
         {
-            previewPanel = MenuKit.Window("Preview", overlay);
-            previewPanel.Place(-640, 60, 388, 650);
-            foreach (var g in previewPanel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
-            previewArt = UIKit.Rect("Art", previewPanel).gameObject.AddComponent<RawImage>();
-            previewArt.rectTransform.Place(0, 62, 352, 491);
-            previewArt.raycastTarget = false;
-            previewText = UIKit.Label("Text", previewPanel, "", 18, Theme.Text, TextAnchor.UpperLeft);
-            previewText.rectTransform.Place(0, 62, 344, 490);
+            previewPanel = UIKit.Rect("Preview", overlay);
+            previewPanel.Place(PreviewHome.x, PreviewHome.y, PreviewSize.x, PreviewSize.y);
+            previewShadow = UIKit.Sliced("Shadow", previewPanel, "shadow", new Color(0, 0, 0, 0.92f)).gameObject;
+            ((RectTransform)previewShadow.transform).Fill(-34);
+
+            previewTextBox = MenuKit.Window("TextBox", previewPanel).Fill();
+            previewText = UIKit.Label("Text", previewTextBox, "", 18, Theme.Text, TextAnchor.UpperLeft);
+            previewText.rectTransform.Fill(22);
             previewText.supportRichText = true;
+
+            // the card picture, cut to a card's round corners
+            var card = UIKit.Sliced("Card", previewPanel, "panel_soft", Color.white);
+            card.pixelsPerUnitMultiplier = 0.9f;
+            card.rectTransform.Fill();
+            card.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            previewCard = card.rectTransform;
+            previewArt = UIKit.Rect("Art", previewCard).gameObject.AddComponent<RawImage>();
+            previewArt.rectTransform.Fill();
+
+            foreach (var g in previewPanel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             previewPanel.gameObject.SetActive(false);
         }
 
-        void ShowPreview(JObject card)
+        void ShowPreview(JObject card) { ShowPreview(card, null); }
+
+        /// <summary>Shows the whole card. With <paramref name="beside"/> (a card or piece on the table) the
+        /// pop-up opens right next to it; otherwise at its usual place left of the table.</summary>
+        void ShowPreview(JObject card, RectTransform beside)
         {
+            previewOf = card;
             if (card == null || card.Value<bool?>("hidden") == true)
             {
                 previewPanel.gameObject.SetActive(false);
                 return;
             }
             previewPanel.gameObject.SetActive(true);
+            previewPanel.anchoredPosition = PreviewPlace(beside);
             string name = card.Value<string>("name");
             string text = "<b><size=24>" + name + "</size></b>   " + CardWidget.FormatCost(card.Value<string>("manaCost")) +
                           "\n<color=#DEB868>" + card.Value<string>("typeLine") + "</color>\n\n" + card.Value<string>("oracleText");
@@ -204,18 +227,60 @@ namespace Planes
             if (counters != null && counters.Count > 0)
                 text += "\nCounters: " + string.Join(", ", counters.Properties().Select(p => p.Name + " x" + p.Value));
             previewText.text = text;
-            previewText.enabled = true;
-            previewArt.enabled = false;
-            previewText.rectTransform.Place(0, 62, 344, 490);
+            previewTextBox.gameObject.SetActive(true);
+            previewCard.gameObject.SetActive(false);
+            previewShadow.SetActive(false);        // the text window brings its own
             if (CardImages.Instance == null) return;
             CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
             {
-                if (previewPanel == null || !previewPanel.gameObject.activeSelf) return;
+                // the pointer may have moved on to another card while this picture was on its way
+                if (previewPanel == null || !previewPanel.gameObject.activeSelf || previewOf != card) return;
                 previewArt.texture = tex;
-                previewArt.enabled = true;
-                previewText.rectTransform.Place(0, -256, 344, 110);
-                previewText.text = card.Value<string>("oracleText");
+                previewCard.gameObject.SetActive(true);
+                previewShadow.SetActive(true);
+                previewTextBox.gameObject.SetActive(false);
             }, "normal", true, card.Value<bool?>("token") == true);
+        }
+
+        /// <summary>Where the pop-up goes: to the right of the hovered card when it fits on the table there,
+        /// otherwise to its left, level with it and kept on screen.</summary>
+        Vector2 PreviewPlace(RectTransform beside)
+        {
+            Rect r;
+            if (beside == null || !OnScreenRect(beside, out r)) return PreviewHome;
+            var area = overlay.rect;
+            float w = PreviewSize.x, h = PreviewSize.y;
+            const float gap = 16;
+            float right = r.xMax + gap + w / 2, left = r.xMin - gap - w / 2;
+            float tableRight = FieldCenterX + FieldWidth / 2 + 50, tableLeft = FieldCenterX - FieldWidth / 2 - 35;
+            float x = right + w / 2 <= tableRight ? right
+                    : left - w / 2 >= tableLeft ? left
+                    : right + w / 2 <= area.xMax - 10 ? right : left;
+            x = Mathf.Clamp(x, area.xMin + w / 2 + 10, area.xMax - w / 2 - 10);
+            float y = Mathf.Clamp(r.center.y, area.yMin + h / 2 + 10, area.yMax - h / 2 - 10);
+            return new Vector2(x, y);
+        }
+
+        static readonly Vector3[] corners = new Vector3[4];
+
+        /// <summary>The box a card on the table covers on screen, in the overlay's own units.</summary>
+        bool OnScreenRect(RectTransform card, out Rect box)
+        {
+            box = new Rect();
+            var cam = TableView.CardCamera;
+            if (cam == null || card == null) return false;
+            card.GetWorldCorners(corners);
+            float xMin = float.MaxValue, xMax = float.MinValue, yMin = float.MaxValue, yMax = float.MinValue;
+            foreach (var corner in corners)
+            {
+                Vector3 screen = cam.WorldToScreenPoint(corner);
+                Vector2 local;
+                if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(overlay, screen, null, out local)) return false;
+                xMin = Mathf.Min(xMin, local.x); xMax = Mathf.Max(xMax, local.x);
+                yMin = Mathf.Min(yMin, local.y); yMax = Mathf.Max(yMax, local.y);
+            }
+            box = Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            return true;
         }
 
         // ------------------------------------------------------------------ state
@@ -325,7 +390,7 @@ namespace Planes
             {
                 w = CardWidget.Create(cardsLayer, id, shadowsLayer);
                 w.Clicked = OnCardClicked;
-                w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
+                w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null, (RectTransform)cw.transform);
                 widgets[id] = w;
             }
             return w;

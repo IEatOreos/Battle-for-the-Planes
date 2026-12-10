@@ -61,6 +61,10 @@ public final class PlanesServer {
             // The Unity client does all audio; the engine must stay silent.
             prefs.setPref(FPref.UI_ENABLE_SOUNDS, "false");
             prefs.setPref(FPref.UI_ENABLE_MUSIC, "false");
+            // Choices from the library, graveyard, exile or command zone ("search your library for a card")
+            // come to the client as a list dialog. With this on, Forge would instead wait for a click on
+            // the card itself in that zone, which the client doesn't show, so the game would get stuck.
+            prefs.setPref(FPref.UI_SELECT_FROM_CARD_DISPLAYS, "false");
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");

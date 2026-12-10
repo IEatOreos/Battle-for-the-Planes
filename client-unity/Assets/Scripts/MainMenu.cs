@@ -208,9 +208,18 @@ namespace Planes
 
             // Navigation rail (left).
             var rail = UIKit.Panel("Rail", layer, MenuKit.Rail);
-            rail.rectTransform.Place(-860, 0, 200, 1080);
+            // Full screen height even when the window is taller than 16:9.
+            var railRt = rail.rectTransform;
+            railRt.anchorMin = new Vector2(0.5f, 0);
+            railRt.anchorMax = new Vector2(0.5f, 1);
+            railRt.pivot = new Vector2(0.5f, 0.5f);
+            railRt.anchoredPosition = new Vector2(-860, 0);
+            railRt.sizeDelta = new Vector2(200, 0);
             var edge = UIKit.Panel("RailEdge", rail.transform, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.5f));
-            edge.rectTransform.Place(99, 0, 2, 1080);
+            edge.rectTransform.anchorMin = new Vector2(1, 0);
+            edge.rectTransform.anchorMax = new Vector2(1, 1);
+            edge.rectTransform.anchoredPosition = new Vector2(-1, 0);
+            edge.rectTransform.sizeDelta = new Vector2(2, 0);
 
             var mark1 = UIKit.Label("Wordmark1", rail.transform, "BATTLE", 30, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
             mark1.rectTransform.Place(0, 470, 190, 36);

@@ -5,6 +5,8 @@
 // a power/toughness badge, and chips for counters, tapped and "there are four of these".
 // On the table (TableView) a card can be lifted toward the camera: it tilts to face the player and
 // its soft shadow slides away from the playmat's sun, so it reads as a real card above the board.
+// The board can take a drag that starts on a card (a card from your hand to the table, or the line from a
+// blocker to an attacker), and can make a card lunge at something and come back (combat damage).
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,12 +14,16 @@ using UnityEngine.UI;
 
 namespace Planes
 {
-    public class CardWidget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public class CardWidget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+                              IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public int Id;
         public JObject Data;
         public System.Action<CardWidget> Clicked;
         public System.Action<CardWidget, bool> Hovered;
+        /// <summary>A drag starts on this card: return true if the board takes it (then Dragged and DragEnded follow).</summary>
+        public System.Func<CardWidget, PointerEventData, bool> DragBegan;
+        public System.Action<CardWidget, PointerEventData> Dragged, DragEnded;
 
         public Vector2 TargetPos;
         public Vector2 TargetSize;
@@ -32,8 +38,26 @@ namespace Planes
         /// <summary>Which way this piece faces its enemy: 1 = up the table (your pieces), -1 = down it (the opponent's).
         /// The attack and block marks sit on that edge.</summary>
         public float Facing = 1f;
+        /// <summary>Drawn darker: it can't do what the game is asking for now (attack, block).</summary>
+        public bool Dimmed;
+        /// <summary>Not drawn at all (its enlarged copy is showing instead), though it still feels the pointer.</summary>
+        public bool Hidden;
+        /// <summary>Sits exactly on TargetPos instead of gliding there (it is under the pointer, being dragged).</summary>
+        public bool Follow;
+        /// <summary>Destroys itself once its lunge is over (it left the table while it was swinging).</summary>
+        public bool DestroyWhenStill;
 
         RectTransform rt;
+        CanvasGroup group;
+        bool dragging, dragged;
+        Vector2 glidePos;
+        Color? highlight;
+        // the lunge at a target (combat damage): when it starts, where it goes, what happens when it lands
+        float lungeStart = -1f;
+        Vector2 lungeTo;
+        bool lungeLanded;
+        System.Action lungeImpact;
+        const float LungeWind = 0.16f, LungeHit = 0.30f, LungeEnd = 0.64f;
         Image frame;
         RawImage art;
         Image back;
@@ -68,6 +92,8 @@ namespace Planes
         float shade = 1f, shadeShown = -1f;
         /// <summary>How dark a tapped piece is drawn (1 = as bright as an untapped one).</summary>
         const float TappedShade = 0.52f;
+        /// <summary>How dark a piece is drawn while it can't do what the game is asking (attack, block).</summary>
+        const float DimShade = 0.36f;
         /// <summary>How far an attacker rears up toward its enemy, in degrees. It is sprung: when the attack
         /// is declared the card rocks past this angle and settles back to it. The same moment gives the
         /// card a push sideways (sway), so it swings into its attacking tilt (Board.AttackLean) and back.</summary>
@@ -99,6 +125,8 @@ namespace Planes
         void OnDestroy()
         {
             if (shadow != null) Destroy(shadow.gameObject);
+            // a blow in mid-swing still lands, so the life it takes is not held back for ever
+            if (lungeStart >= 0 && !lungeLanded && lungeImpact != null) lungeImpact();
         }
 
         void OnDisable()
@@ -115,6 +143,7 @@ namespace Planes
         {
             rt = (RectTransform)transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            group = gameObject.AddComponent<CanvasGroup>();
             // the card body: a rounded rectangle in the card's color
             frame = gameObject.AddComponent<Image>();
             frame.sprite = Skin.Sprite("panel_soft");
@@ -186,11 +215,14 @@ namespace Planes
             bool charge = !hidden && card.Value<bool?>("attacking") == true;
             if (charge && !charging)
             {
-                // declared this moment: a push into the lean and into the tilt
+                // declared this moment: a push into the lean and into the tilt, and a ring of light bursts out
                 leanSpeed += 70f;
                 swaySpeed -= 85f;
+                Burst(Facing >= 0 ? BattleFx.Gold : Theme.Danger);
             }
             charging = charge;
+            bool block = !hidden && card.Value<bool?>("blocking") == true;
+            if (block && !blocking && placed) Burst(BlockBlue);
             if (hidden)
             {
                 glow.gameObject.SetActive(false);
@@ -201,8 +233,8 @@ namespace Planes
             selectable = card.Value<bool?>("selectable") == true;
             chosen = card.Value<bool?>("chosen") == true;
             actionable = card.Value<bool?>("actionable") == true;
-            attacking = kind != PieceKind.Card && card.Value<bool?>("attacking") == true;
-            blocking = kind != PieceKind.Card && card.Value<bool?>("blocking") == true;
+            attacking = card.Value<bool?>("attacking") == true;
+            blocking = card.Value<bool?>("blocking") == true;
             RefreshGlow();
 
             if (kind == PieceKind.Card) ApplyCard(card);
@@ -211,13 +243,16 @@ namespace Planes
 
         public static readonly Color BlockBlue = new Color32(110, 170, 255, 255);
 
-        /// <summary>Glow: white = chosen, the arrow's color = a spell or ability on the stack targets it,
-        /// red / blue = attacking / blocking, amber = you can choose it right now, teal = you can play or activate it.</summary>
+        /// <summary>Glow: white = chosen, the board's own highlight (a blocker whose line is out, a card dragged
+        /// onto the table), the arrow's color = a spell or ability on the stack targets it, gold / red =
+        /// your attacker / theirs, blue = blocking, amber = you can choose it right now, teal = you can play or
+        /// activate it (or attack or block with it).</summary>
         void RefreshGlow()
         {
             bool hidden = back.gameObject.activeSelf;
-            bool lit = !hidden && (selectable || chosen || actionable || attacking || blocking || targeted != null);
-            glowColor = chosen ? Color.white : targeted != null ? targeted.Value : attacking ? Theme.Danger
+            bool lit = !hidden && (selectable || chosen || actionable || attacking || blocking || targeted != null || highlight != null);
+            glowColor = chosen ? Color.white : highlight != null ? highlight.Value : targeted != null ? targeted.Value
+                      : attacking ? (Facing >= 0 ? BattleFx.Gold : Theme.Danger)
                       : blocking ? BlockBlue : selectable ? Theme.Ember : Theme.Aether;
             glow.gameObject.SetActive(lit && Kind == PieceKind.Card);
             if (pGlow != null) pGlow.gameObject.SetActive(lit && Kind != PieceKind.Card);
@@ -229,6 +264,91 @@ namespace Planes
             if (targeted == color) return;
             targeted = color;
             RefreshGlow();
+        }
+
+        /// <summary>A glow the board asks for (null = none), over the card's own.</summary>
+        public void SetHighlight(Color? color)
+        {
+            if (highlight == color) return;
+            highlight = color;
+            RefreshGlow();
+        }
+
+        /// <summary>A ring of light bursts out of the card's edge (it was just chosen as an attacker or blocker).</summary>
+        public void Burst(Color color)
+        {
+            if (Kind != PieceKind.Card && pGlow != null)
+                BattleFx.Ring(pieceFace, pGlow.sprite, false, color, -Pieces.SoftPad * 0.6f, 34f, 0.55f);
+            else
+                BattleFx.Ring(transform, Skin.Sprite("frame_glow"), true, color, -14f, 40f, 0.55f);
+        }
+
+        /// <summary>Makes the card lunge at <paramref name="target"/> (in the table's units) after <paramref name="delay"/>
+        /// seconds: it rears back and rises, dashes most of the way there, calls <paramref name="onImpact"/> as it
+        /// lands, and glides back to its place.</summary>
+        public void Lunge(Vector2 target, float delay, System.Action onImpact)
+        {
+            if (lungeStart >= 0 && !lungeLanded && lungeImpact != null)
+            {
+                // already swinging: this blow lands with that one
+                var first = lungeImpact;
+                lungeImpact = () => { first(); if (onImpact != null) onImpact(); };
+                return;
+            }
+            lungeStart = Time.time + delay;
+            lungeTo = target;
+            lungeLanded = false;
+            lungeImpact = onImpact;
+        }
+
+        public bool Lunging { get { return lungeStart >= 0; } }
+
+        /// <summary>Where the lunge has taken the card, and how much higher it is, right now.</summary>
+        Vector2 LungeOffset(out float rise)
+        {
+            rise = 0;
+            if (lungeStart < 0) return Vector2.zero;
+            float t = Time.time - lungeStart;
+            if (t < 0) return Vector2.zero;
+            Vector2 way = lungeTo - glidePos;
+            // stop short of the target, a little more for a long way
+            float reach = Mathf.Clamp01(1f - 70f / Mathf.Max(70f, way.magnitude)) * 0.95f, k;
+            if (t < LungeWind)
+            {
+                float u = t / LungeWind;
+                k = -0.07f * Mathf.Sin(u * Mathf.PI * 0.5f);
+                rise = 0.55f * u;
+            }
+            else if (t < LungeHit)
+            {
+                float u = (t - LungeWind) / (LungeHit - LungeWind);
+                k = Mathf.Lerp(-0.07f, reach, u * u);
+                rise = Mathf.Lerp(0.55f, 0.1f, u);
+            }
+            else if (t < LungeEnd)
+            {
+                Land();
+                float u = (t - LungeHit) / (LungeEnd - LungeHit), e = 1f - (1f - u) * (1f - u);
+                k = Mathf.Lerp(reach, 0f, e);
+                rise = 0.1f * (1f - e);
+            }
+            else
+            {
+                Land();
+                lungeStart = -1f;
+                if (DestroyWhenStill) Destroy(gameObject);
+                return Vector2.zero;
+            }
+            return way * k;
+        }
+
+        void Land()
+        {
+            if (lungeLanded) return;
+            lungeLanded = true;
+            var hit = lungeImpact;
+            lungeImpact = null;
+            if (hit != null) hit();
         }
 
         void ApplyCard(JObject card)
@@ -545,6 +665,7 @@ namespace Planes
         public void StartAt(Vector2 position, Vector2 size)
         {
             rt.anchoredPosition = position;
+            glidePos = position;
             rt.sizeDelta = size;
             placed = true;
         }
@@ -560,14 +681,18 @@ namespace Planes
             float k = 1f - Mathf.Exp(-Time.deltaTime * Settings.CardGlide);
             if (!placed)
             {
-                rt.anchoredPosition = TargetPos;
+                glidePos = TargetPos;
                 rt.sizeDelta = TargetSize * 0.6f;
                 placed = true;
             }
-            rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, TargetPos, k);
+            glidePos = Follow ? TargetPos : Vector2.Lerp(glidePos, TargetPos, k);
+            float rise;
+            rt.anchoredPosition = glidePos + LungeOffset(out rise);
+            if (Lunging && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
             rotation = Mathf.LerpAngle(rotation, TargetRotation, k);
-            lift = Mathf.Lerp(lift, TargetLift + (hovered ? HoverLift : 0f), k);
+            lift = Mathf.Lerp(lift, TargetLift + (hovered && !Hidden ? HoverLift : 0f), k) ;
+            float shownLift = lift + rise;
             // the two springs of an attack: the sideways swing dies away, the rearing-up stays while it attacks
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
             swaySpeed += (-sway * 140f - swaySpeed * 11f) * dt;
@@ -581,11 +706,11 @@ namespace Planes
             {
                 // an attacker rears up: the edge that faces its enemy lifts off the table
                 // on the table: raise toward the camera and tilt the top edge back to face the player
-                float tilt = -12f * Mathf.Clamp01(lift) - lean * Facing;
+                float tilt = -12f * Mathf.Clamp01(shownLift) - lean * Facing;
                 rt.localEulerAngles = new Vector3(tilt, 0, turn);
                 var lp = rt.localPosition;
-                rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
-                UpdateShadow();
+                rt.localPosition = new Vector3(lp.x, lp.y, -shownLift * TableView.UnitsPerMetre);
+                UpdateShadow(shownLift);
             }
             bool piece = Kind != PieceKind.Card;
             var halo = piece ? pGlow : glow;
@@ -597,17 +722,22 @@ namespace Planes
             }
             float scale = Mathf.Min(1f, (Time.time - spawnTime) * 5f);
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);
+            // hidden: its enlarged copy shows instead; dimmed whole cards fade back a little (pieces darken)
+            float alpha = Hidden ? 0f : Dimmed && !piece ? 0.5f : 1f;
+            group.alpha = Hidden ? 0f : Mathf.Lerp(group.alpha, alpha, k);
+            if (shadow != null && Hidden) shadow.color = new Color(0, 0, 0, 0);
             if (piece)
             {
                 pieceFace.localScale = Vector3.one * (rt.sizeDelta.x / shape.Size.x);
-                shade = Mathf.Lerp(shade, tapped ? TappedShade : 1f, k);
+                shade = Mathf.Lerp(shade, Dimmed ? DimShade : tapped ? TappedShade : 1f, k);
                 if (Mathf.Abs(shade - shadeShown) > 0.004f) PaintPiece();
             }
             else nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
         }
 
-        void UpdateShadow()
+        void UpdateShadow(float lift)
         {
+            if (Hidden) return;
             var srt = shadow.rectTransform;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
@@ -629,7 +759,38 @@ namespace Planes
             shadow.color = new Color(0, 0, 0, a * fade);
         }
 
-        public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(this); }
+        public void OnPointerClick(PointerEventData e)
+        {
+            // the end of a drag the board took is not a click
+            if (dragged) { dragged = false; return; }
+            if (Clicked != null) Clicked(this);
+        }
+
+        public void OnPointerDown(PointerEventData e) { dragged = false; }
+
+        public void OnBeginDrag(PointerEventData e)
+        {
+            dragging = DragBegan != null && DragBegan(this, e);
+            if (dragging) dragged = true;
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (dragging && Dragged != null) Dragged(this, e);
+        }
+
+        public void OnEndDrag(PointerEventData e)
+        {
+            if (!dragging) return;
+            dragging = false;
+            if (DragEnded != null) DragEnded(this, e);
+        }
+
+        /// <summary>Let the pointer through to what lies under the card (while it is carried around).</summary>
+        public bool PassThrough
+        {
+            set { if (group != null) group.blocksRaycasts = !value; }
+        }
 
         public void OnPointerEnter(PointerEventData e)
         {

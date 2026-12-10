@@ -1,4 +1,4 @@
-# Battle for the Planes engine protocol — version 0.2
+# Battle for the Planes engine protocol — version 0.3
 
 This is the contract between the **engine server** (Java, `server/`, wraps the Forge rules engine) and the
 **client** (Unity, `client-unity/`). Both sides depend on it, so any change goes here first and bumps the
@@ -35,7 +35,15 @@ the current game.
 | `save_deck` | `name`, `text` (a pasted decklist), `id` (optional: the `my:` deck being edited, which is renamed if the name changed) | Reads the list and saves it as one of the player's decks. Answers `deck_saved` then `decks`, or `deck_error`. |
 | `clone_deck` | `id`, `name` (optional) | Copies any deck (precons too) into the player's decks. Answers `deck_saved` then `decks`. |
 | `delete_deck` | `id` (must be a `my:` deck) | Deletes one of the player's decks. Answers `deck_deleted` then `decks`. |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random precon) | Starts a 1-vs-1 Commander game, you vs the Forge AI. A bare precon name also works as an id. |
+| `card_search` | see [Deck editor](#deck-editor-03) | Searches the card collection. Answers `cards`. (0.3) |
+| `card_printings` | `name` | Answers `printings`: every printing of one card. (0.3) |
+| `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
+| `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
+| `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
+| `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
+| `editor_text` | — | Answers `editor_text` with the list in the import format, for the clipboard. (0.3) |
+| `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `ping` | — | Server answers `pong`. |
@@ -89,12 +97,17 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 
 | type | fields |
 |------|--------|
-| `welcome` | `protocol`, `server`, `disclaimer` (the Wizards Fan Content Policy notice) |
-| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` or `precon:<name>`; `source` is `custom` or `precon`; `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). |
+| `welcome` | `protocol`, `server`, `disclaimer` (the Wizards Fan Content Policy notice), `constructedFormats` (the formats a 60-card deck can be built for, `Freeform` first) (0.3) |
+| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` (the player's Commander decks), `con:<name>` (the player's 60-card decks) or `precon:<name>`; `source` is `custom` or `precon`; `kind` is `commander` or `constructed` and `format` names the format (0.3); `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). |
 | `deck` | `deck`: a summary plus `text` (the list in the import format below) and `counts` (cards per type, e.g. `{ "Creatures": 31, "Lands": 38 }`) |
 | `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
 | `deck_deleted` | `id` |
 | `deck_error` | `message`, `warnings` |
+| `cards` | `tag` (echoed from the search), `total`, `offset`, `limit`, `cards` (0.3) |
+| `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year }]`, newest first (0.3) |
+| `sets` | `sets`: `[{ code, name, year, cards }]` (0.3) |
+| `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
+| `editor_text` | `text` (0.3) |
 | `game_starting` | `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set }`, so the client can fetch card art before the game is shown |
 | `game_started` | `youId` |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
@@ -250,6 +263,74 @@ What uses which:
 
 Mulligans, attacking, blocking, targets on the table, and paying mana are not requests: they use the
 prompt's buttons and clicks on cards and players (`action` messages).
+
+## Deck editor (0.3)
+
+The server holds the deck being edited and applies Forge's deck rules; the client sends small changes and
+draws what comes back. One deck is open at a time per connection.
+
+### `card_search`
+
+| field | meaning |
+|-------|---------|
+| `tag` | anything; echoed in the answer so a stale answer can be told from a fresh one |
+| `q` | words to look for. Also understands `t:dragon` (type), `o:flying` (rules text), `n:bolt` (name), `s:mh3` (set), `r:mythic`, `mv:3` / `mv>=5`, `c:wu` (color), `id:wu` (color identity), `pow>=4`, `tou<=2`, `year>=2020`, `is:legendary` / `is:commander` / `is:basic` / `is:multicolor` / `is:colorless` / `is:permanent`, quoted phrases as in `o:"draw a card"`, and `-` in front of a term to leave its matches out |
+| `colors` | letters of `WUBRG`, `C` for colorless, plus `M` for "multicolor only". Lands count by the mana they make. |
+| `types` | any of `Creatures`, `Planeswalkers`, `Instants`, `Sorceries`, `Artifacts`, `Enchantments`, `Lands` |
+| `mv` | mana values to show (7 means 7 or more) |
+| `rarities` | any of `C`, `U`, `R`, `M` |
+| `set` | a set code |
+| `inName`, `inType`, `inText` | where plain words in `q` are looked for (default all three) |
+| `commandersOnly` | only cards that can lead a Commander deck |
+| `legalOnly` | default true: only cards the open deck may hold (its format, its commander's colors, no joke cards) |
+| `sort`, `desc` | `name`, `mv`, `color`, `type`, `rarity` or `newest` |
+| `offset`, `limit` | paging |
+
+Each card in `cards` is `{ name, set, manaCost, mv, typeLine, group, colors, identity, rarity, text,
+power?, toughness?, loyalty?, basic? }`. While a deck is open they also carry `inMain`, `inSide`,
+`isCommander`, `max` (copies allowed; 99 = any number), `issue` (why it isn't allowed, if so) and
+`canCommand`.
+
+### `editor_op`
+
+| `op` | fields | what it does |
+|------|--------|--------------|
+| `add` | `card`, `set`, `section` (`main` / `sideboard`), `count` | Adds copies, up to what the format allows. |
+| `remove` | `card`, `set`, `section`, `count` (0 = all) | Takes copies out. |
+| `set` | `card`, `set`, `section`, `count` | Sets the number of copies. |
+| `move` | `card`, `section`, `to`, `count` | Moves copies between the deck and the sideboard. |
+| `commander` / `uncommander` | `card`, `set` | Seats a commander (a second one only with Partner and the like), or puts it back among the cards. |
+| `printing` | `card`, `section`, `set`, `newSet` | Swaps the copies for another printing. |
+| `rename` | `name` | |
+| `format` | `format` | Changes a 60-card deck's format. |
+| `lands` | — | Adds basic lands in the colors of the deck's spells: first up to about 4 cards in 10, pressed again up to the deck's full size. |
+| `import` | `text` | Replaces the cards with a pasted list. |
+| `clear` | `section` (or nothing for everything) | |
+| `undo` / `redo` | — | Up to 60 steps. |
+
+### The `deck` in `editor`
+
+```jsonc
+{
+  "id": "my:Dragon Hoard",        // null until first saved
+  "name": "Dragon Hoard", "kind": "commander", "format": "Commander",
+  "dirty": true,                  // differs from what is on disk (undoing back to the saved state clears it)
+  "canUndo": true, "canRedo": false,
+  "sections": {                   // cards as in `cards`, plus count, section, max, issue?, canCommand?
+    "commander": [ ... ], "main": [ ... ], "sideboard": [ ... ]
+  },
+  "counts": { "main": 99, "sideboard": 0, "commander": 1, "total": 100,
+              "target": 100, "mainTarget": 99, "exact": true, "sideMax": 10 },
+  "commanders": ["Ao, the Dawn Sky"], "identity": "W",
+  "artCard": "Ao, the Dawn Sky", "artSet": "NEO",
+  "stats": { "curve": [0,5,17,14,14,5,4,3],       // non-land cards by mana value, 0 to 7+
+             "creatureCurve": [0,3,8,8,12,4,4,2], "types": { "Creatures": 41, "Lands": 38 },
+             "pips": { "W": 32, "U": 0, "B": 15, "R": 0, "G": 29 },
+             "lands": 38, "creatures": 41, "otherSpells": 21, "avgMv": 3.35 },
+  "problems": [],                 // what stands between the deck and a game, in plain words
+  "legal": true
+}
+```
 
 ## Versioning
 

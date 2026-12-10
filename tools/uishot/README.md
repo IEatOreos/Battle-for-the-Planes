@@ -1,0 +1,43 @@
+# uishot: pictures of the deck editor without opening Unity
+
+The deck editor (`DeckBuilder*.cs`) and the main menu (`MainMenu.cs`) build their screens from code. This tool compiles that same code
+against a small stand-in for the parts of Unity it uses, runs it against a real engine server, clicks
+through it like a player would, checks what happens, and draws each screen to a PNG. It is a quick way to
+see a change and to catch a broken click, and it runs anywhere Mono and Node do. It is not a replacement
+for looking at the game in Unity: the stand-in lays things out the way Unity's UI does, but it is not Unity.
+
+| file | what it is |
+|------|------------|
+| `UnityStub.cs` | The stand-in: `GameObject`, `RectTransform` (anchors, pivots, sizes), `Image`, `RawImage`, `Text`, `Button`, `InputField`, `ScrollRect`, the grid layout, masks, `Resources`, `PlayerPrefs`, a clock, and `Stage.Dump`, which writes the screen out as JSON. |
+| `FakeCardImages.cs` | Stands in for `CardImages.cs` (no downloads). Point `CARD_ART` at a folder of card pictures named like the game's own cache to see real cards; without it every card shows the editor's own stand-in face. |
+| `MenuStubs.cs` | Empty stand-ins for what the main menu touches but the pictures don't need (battlefield catalogue, settings page). |
+| `Shots.cs` | The script: four walks (a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, and the menu's Decks page with its New deck window), with checks and named screens. |
+| `render.html` | Draws one dumped screen on a canvas: 9-sliced sprites, tints, repeating textures, masks, and text in the game's fonts with wrapping, best fit and rich text. |
+| `shoot.js` | Opens `render.html` for every dumped screen in a headless Chromium (Playwright) and saves the PNGs. |
+| `build.sh` | Compiles everything into `uishot.exe`. |
+
+## Running it
+
+Needs a C# compiler (Roslyn `csc`), Mono or .NET to run the result, a `Newtonsoft.Json.dll`, Node with
+Playwright, and the engine server listening on 127.0.0.1:7777 (`run-server.bat`, or
+`java -jar server/target/planes-server.jar`).
+
+```sh
+# from the repository folder
+NEWTONSOFT=/path/to/Newtonsoft.Json.dll OUT=/tmp/uishot bash tools/uishot/build.sh
+mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh" or "menu" for one walk
+node tools/uishot/shoot.js /tmp/shots 2           # draws every screen at 2x (3840 x 2160)
+```
+
+`uishot.exe` prints one line per check and ends with `ALL STEPS PASSED`, or says where it stopped and
+writes that screen as `zz-where-it-stopped`. It saves and deletes one test deck ("Stompy") on the way.
+
+With Mono and a `Newtonsoft.Json.dll` built for .NET Standard (the one Unity ships), also pass
+`CSC="mono /path/to/csc.exe"` and `EXTRA_REFS="-r:/usr/lib/mono/4.5/Facades/netstandard.dll"`.
+
+## When the editor changes
+
+A new Unity call in `DeckBuilder*.cs`, `MainMenu.cs`, `UIKit.cs` or `MenuKit.cs` that the stand-in doesn't know shows up
+as a compile error in `build.sh`: add it to `UnityStub.cs` (only what layout and drawing need). The script
+finds things on screen by the names the editor gives them (`"Search"`, `"DeckCount"`, `"Tabsideboard"`...),
+so renaming one means renaming it in `Shots.cs` too.

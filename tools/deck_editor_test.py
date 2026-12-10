@@ -80,6 +80,12 @@ r = search(colors="C", types=["Artifacts"], limit=50)
 check("colorless filter", r["total"] > 100 and all(c["colors"] == "" for c in r["cards"]))
 r = search(q="t:dragon mv>=7 r:mythic", limit=50)
 check("search words like t:dragon mv>=7 r:mythic", r["total"] > 0 and all("Dragon" in c["typeLine"] and c["mv"] >= 7 and c["rarity"] == "M" for c in r["cards"]), names(r)[:5])
+r = search(q="t:dragon -t:legendary -flying", limit=60)
+check("a minus leaves matches out (t:dragon -t:legendary -flying)", r["total"] > 0 and all("Dragon" in c["typeLine"] and "Legendary" not in c["typeLine"]
+      and "flying" not in (c["name"] + c["typeLine"] + c["text"]).lower() for c in r["cards"]), names(r)[:5])
+r = search(q="", limit=400, sort="newest")
+check("no joke cards or digital-only rebalanced copies among the cards a deck can use",
+      not any(c["name"].startswith("A-") for c in r["cards"]), [c["name"] for c in r["cards"] if c["name"].startswith("A-")][:5])
 r = search(q='o:"draw a card" t:instant', colors="U", mv=[1], limit=50)
 check("quoted rules text", r["total"] > 0 and all("draw a card" in c["text"].lower() for c in r["cards"]), names(r)[:5])
 r = search(q="lightning", sort="mv", limit=30)
@@ -147,7 +153,10 @@ while e["deck"]["counts"]["main"] < 62 and page < 20:
 check("filled 62 cards from search results", e["deck"]["counts"]["main"] == 62, e["deck"]["counts"])
 e = op("lands")
 d = e["deck"]
-check("basic lands fill the deck to 99", d["counts"]["main"] == 99 and "Forest" in e.get("note", ""), e.get("note"))
+check("the first press brings the lands up to a sensible 37", d["stats"]["lands"] == 37 and "Forest" in e.get("note", "") and "again" in e.get("note", ""), e.get("note"))
+e = op("lands")
+d = e["deck"]
+check("the second press fills the deck to 99", d["counts"]["main"] == 99 and "Forest" in e.get("note", ""), e.get("note"))
 check("the deck is legal now", d["legal"] and d["problems"] == [], d["problems"])
 st = d["stats"]
 check("mana curve and statistics", sum(st["curve"]) == st["creatures"] + st["otherSpells"] and st["lands"] == d["stats"]["types"].get("Lands")

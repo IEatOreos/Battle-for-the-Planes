@@ -37,7 +37,9 @@ final class DeckEditor {
     final String kind;          // DeckLibrary.COMMANDER or DeckLibrary.CONSTRUCTED
     private String format;      // "Commander", or the constructed format ("Freeform", "Modern"...)
     private String savedId;     // where it lives on disk; null until first saved
-    private boolean dirty;
+    /** How many steps of undo history stood behind the deck when it matched what is on disk; -1 when no
+     *  amount of undoing or redoing leads back there (a new deck, a copy, or history that was lost). */
+    private int cleanDepth;
     private String note;        // something to tell the player once ("Only one copy of ... is allowed")
     private String noteLevel = "info";
 
@@ -50,7 +52,7 @@ final class DeckEditor {
         this.kind = kind;
         this.format = format;
         this.savedId = savedId;
-        this.dirty = dirty;
+        this.cleanDepth = dirty ? -1 : 0;
     }
 
     /** A new, empty deck. */
@@ -149,6 +151,10 @@ final class DeckEditor {
             if (!DeckFormat.Commander.isLegalCard(pc)) {
                 return "Banned in Commander";
             }
+            CardCatalog.Item it = CardCatalog.item(pc.getName());
+            if (it != null && it.funny) {
+                return "A joke card, not legal in Commander";
+            }
             List<PaperCard> cmd = commanders();
             if (!cmd.isEmpty() && !DeckFormat.Commander.isLegalCardForCommanderPredicate(cmd).test(pc)) {
                 return "Outside your commander's colors";
@@ -168,7 +174,7 @@ final class DeckEditor {
             List<PaperCard> cmd = commanders();
             Predicate<PaperCard> identity = cmd.isEmpty() ? pc -> true
                     : DeckFormat.Commander.isLegalCardForCommanderPredicate(cmd);
-            return it -> DeckFormat.Commander.isLegalCard(it.card) && identity.test(it.card);
+            return it -> !it.funny && DeckFormat.Commander.isLegalCard(it.card) && identity.test(it.card);
         }
         GameFormat gf = gameFormat();
         if (gf == null) {
@@ -185,12 +191,17 @@ final class DeckEditor {
     // ------------------------------------------------------------------ edits
 
     private void remember() {
+        if (cleanDepth > undo.size()) {
+            cleanDepth = -1;        // the saved state was ahead, in the redo history this edit throws away
+        }
         undo.push(new Snapshot(new Deck(deck, deck.getName()), format));
         while (undo.size() > UNDO_LIMIT) {
             undo.removeLast();
+            if (cleanDepth >= 0) {
+                cleanDepth--;       // at 0 the saved state itself drops off the end: -1, out of reach
+            }
         }
         redo.clear();
-        dirty = true;
     }
 
     private void say(String text, String level) {
@@ -425,13 +436,23 @@ final class DeckEditor {
         return r.warnings;
     }
 
-    /** Fills the deck up to its size with basic lands, split by the colors of the spells in it. */
+    /** Adds basic lands, split by the colors of the spells in the deck: first up to a sensible number of
+     *  lands (about 4 cards in 10), and once the deck has that many, up to the deck's full size. */
     boolean addBasicLands() {
-        int missing = mainTarget() - count(deck.getMain());
-        if (missing <= 0) {
+        int room = mainTarget() - count(deck.getMain());
+        if (room <= 0) {
             say("The deck is already full. Remove some cards first.", "warning");
             return false;
         }
+        int landsNow = 0;
+        for (Map.Entry<PaperCard, Integer> e : deck.getMain()) {
+            if (e.getKey().getRules().getType().isLand()) {
+                landsNow += e.getValue();
+            }
+        }
+        int sensible = isCommander() ? 37 : Math.round(mainTarget() * 0.4f);
+        int missing = landsNow < sensible ? Math.min(room, sensible - landsNow) : room;
+        String more = missing < room ? " Press again to fill the rest of the deck with lands." : "";
         int allowed = 0;
         for (PaperCard c : commanders()) {
             allowed |= CardCatalog.mask(c.getRules().getColorIdentity());
@@ -461,18 +482,18 @@ final class DeckEditor {
                 }
             }
         }
-        remember();
         if (total == 0) {
             PaperCard wastes = DeckLibrary.lookup("Wastes", null);
             if (wastes == null) {
-                undo.pop();
                 say("Add some spells first, so the lands can match their colors.", "warning");
                 return false;
             }
+            remember();
             deck.getMain().add(wastes, missing);
-            say("Added " + missing + " Wastes.", "info");
+            say("Added " + missing + " Wastes." + more, "info");
             return true;
         }
+        remember();
         int[] give = new int[5];
         int given = 0;
         for (int i = 0; i < 5; i++) {
@@ -505,7 +526,7 @@ final class DeckEditor {
             sb.append(first ? "" : ", ").append(give[i]).append(' ').append(lands[i]);
             first = false;
         }
-        say(sb.append('.').toString(), "info");
+        say(sb.append('.').append(more).toString(), "info");
         return true;
     }
 
@@ -517,7 +538,6 @@ final class DeckEditor {
         Snapshot s = undo.pop();
         deck = s.deck();
         format = s.format();
-        dirty = true;
         return true;
     }
 
@@ -529,7 +549,6 @@ final class DeckEditor {
         Snapshot s = redo.pop();
         deck = s.deck();
         format = s.format();
-        dirty = true;
         return true;
     }
 
@@ -545,7 +564,7 @@ final class DeckEditor {
         DeckLibrary.save(out, kind);
         deck = new Deck(out, name);
         savedId = DeckLibrary.prefix(kind) + name;
-        dirty = false;
+        cleanDepth = undo.size();
         return savedId;
     }
 
@@ -642,7 +661,7 @@ final class DeckEditor {
         d.addProperty("name", deck.getName());
         d.addProperty("kind", kind);
         d.addProperty("format", format);
-        d.addProperty("dirty", dirty);
+        d.addProperty("dirty", cleanDepth != undo.size());
         d.addProperty("canUndo", !undo.isEmpty());
         d.addProperty("canRedo", !redo.isEmpty());
 

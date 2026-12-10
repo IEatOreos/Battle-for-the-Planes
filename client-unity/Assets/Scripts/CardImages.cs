@@ -171,6 +171,12 @@ namespace Planes
 
         bool Have(string key) => memory.ContainsKey(key) || File.Exists(FileFor(key));
 
+        /// <summary>Is this picture of the card on this PC already (so asking for it shows it at once)?</summary>
+        public bool Has(string cardName, string setCode, string version = "normal")
+        {
+            return !string.IsNullOrEmpty(cardName) && Have(Key(cardName, setCode, version));
+        }
+
         /// <summary>How many pictures of these cards (name, set) are not on disk yet.</summary>
         public int Missing(IEnumerable<(string name, string set)> cards)
         {
@@ -190,15 +196,17 @@ namespace Planes
 
         /// <summary>Downloads the art of many cards to the disk cache (e.g. both decks before a game), then calls
         /// <paramref name="done"/>. Scryfall's collection endpoint gives the image links 75 cards per request
-        /// (well under its rate limit); the images themselves come from its image servers, a few at a time.</summary>
-        public void Preload(IEnumerable<(string name, string set)> cards, Action<int, int> progress, Action done)
+        /// (well under its rate limit); the images themselves come from its image servers, a few at a time.
+        /// versions: which pictures to fetch (default: the ones a game needs); the deck editor asks for
+        /// the whole card only.</summary>
+        public void Preload(IEnumerable<(string name, string set)> cards, Action<int, int> progress, Action done,
+                            string[] versions = null)
         {
-            StartCoroutine(PreloadRoutine(new List<(string name, string set)>(cards), progress, done));
+            StartCoroutine(PreloadRoutine(new List<(string name, string set)>(cards), progress, done, versions ?? PreloadVersions));
         }
 
-        IEnumerator PreloadRoutine(List<(string name, string set)> cards, Action<int, int> progress, Action done)
+        IEnumerator PreloadRoutine(List<(string name, string set)> cards, Action<int, int> progress, Action done, string[] versions)
         {
-            var versions = PreloadVersions;
             var todo = new List<(string name, string set)>();
             var names = new HashSet<string>();
             int total = 0;

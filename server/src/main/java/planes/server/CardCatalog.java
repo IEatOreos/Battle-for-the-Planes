@@ -43,6 +43,8 @@ final class CardCatalog {
         PaperCard card;
         CardRules rules;
         String name, nameLower, typeLower, textLower;
+        String sortName;     // the name without leading punctuation, for alphabetical order
+        boolean funny;       // only ever printed as a joke card (silver border or acorn): not for tournament decks
         int mv;
         int colors;      // color of the card; for lands, the colors of mana they are about (their identity)
         int identity;
@@ -80,6 +82,9 @@ final class CardCatalog {
             if (r == null || r.isUnsupported() || pc.isToken() || pc.isRebalanced()) {
                 continue;
             }
+            if (pc.getName().startsWith("A-") && db.contains(pc.getName().substring(2))) {
+                continue; // a digital-only rebalanced copy of a real card
+            }
             CardType type = r.getType();
             if (type.isConspiracy() || type.isVanguard() || type.isScheme() || type.isPlane() || type.isPhenomenon()
                     || type.isDungeon() || type.isStickers() || type.isAttraction() || type.isContraption()) {
@@ -90,6 +95,7 @@ final class CardCatalog {
             it.rules = r;
             it.name = pc.getName();
             it.nameLower = it.name.toLowerCase(Locale.ROOT);
+            it.sortName = it.nameLower.replaceFirst("^[^\\p{L}\\p{N}]+", "");
             it.typeLower = type.toString().toLowerCase(Locale.ROOT);
             String text = r.getOracleText();
             it.textLower = text == null ? "" : text.toLowerCase(Locale.ROOT);
@@ -107,9 +113,14 @@ final class CardCatalog {
             it.sets = new HashSet<>();
             it.firstPrinted = Long.MAX_VALUE;
             it.lastPrinted = Long.MIN_VALUE;
+            it.funny = true;
             for (PaperCard print : db.getAllCards(r)) {
                 it.sets.add(print.getEdition());
                 CardEdition ed = editions.get(print.getEdition());
+                if (ed == null || !(ed.getType() == CardEdition.Type.FUNNY
+                        || ed.hasTag(CardEdition.FUNNY_TAG, print.getCollectorNumber()))) {
+                    it.funny = false;
+                }
                 Date d = ed == null ? null : ed.getDate();
                 if (d != null) {
                     it.firstPrinted = Math.min(it.firstPrinted, d.getTime());
@@ -122,7 +133,7 @@ final class CardCatalog {
             list.add(it);
             map.put(it.name, it);
         }
-        list.sort(Comparator.comparing(i -> i.nameLower));
+        list.sort(Comparator.comparing((Item i) -> i.sortName).thenComparing(i -> i.nameLower));
         items = list;
         byName = map;
         PlanesServer.log("Card collection ready: " + list.size() + " cards in " + (System.currentTimeMillis() - t0) + " ms.");
@@ -403,6 +414,11 @@ final class CardCatalog {
         List<Term> terms = new ArrayList<>();
         List<String> plainWords = new ArrayList<>();
         for (String w : split(q.text == null ? "" : q.text.trim())) {
+            if (w.length() > 1 && w.startsWith("-")) {
+                final Term without = term(w.substring(1), q);       // -t:human, -flying: leave these out
+                terms.add(it -> !without.test(it));
+                continue;
+            }
             terms.add(term(w, q));
             if (!w.contains(":") && !NUMERIC.matcher(w.toLowerCase(Locale.ROOT)).matches()) {
                 plainWords.add(w.toLowerCase(Locale.ROOT));
@@ -439,7 +455,7 @@ final class CardCatalog {
             case "newest" -> Comparator.<Item>comparingLong(i -> -i.firstPrinted);
             default -> null;
         };
-        Comparator<Item> byName = Comparator.comparing(i -> i.nameLower);
+        Comparator<Item> byName = Comparator.comparing((Item i) -> i.sortName).thenComparing(i -> i.nameLower);
         if (order == null) {
             order = byName;
         } else {

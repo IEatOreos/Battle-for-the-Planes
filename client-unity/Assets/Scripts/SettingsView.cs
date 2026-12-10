@@ -112,7 +112,7 @@ namespace Planes
             // while "get all" runs, its progress updates on this row
             float nextTick = 0;
             bool wasRunning = images != null && images.DownloadingAll;
-            artLabel.gameObject.AddComponent<SettingsTicker>().Tick = () =>
+            artLabel.gameObject.AddComponent<Ticker>().Tick = () =>
             {
                 if (images == null || Time.unscaledTime < nextTick) return;
                 nextTick = Time.unscaledTime + 0.5f;
@@ -246,12 +246,5 @@ namespace Planes
             paint();
             return root;
         }
-    }
-
-    /// <summary>Calls Tick every frame while the settings are on screen.</summary>
-    public class SettingsTicker : MonoBehaviour
-    {
-        public Action Tick;
-        void Update() { Tick?.Invoke(); }
     }
 }

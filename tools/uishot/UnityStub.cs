@@ -774,6 +774,7 @@ namespace UnityEngine.UI
         public enum Transition { None, ColorTint }
         public bool interactable = true;
         public Transition transition = Transition.ColorTint;
+        public Graphic targetGraphic;
         public ColorBlock colors = new ColorBlock { normalColor = Color.white, highlightedColor = Color.white, selectedColor = Color.white, pressedColor = new Color(0.78f, 0.78f, 0.78f, 1), disabledColor = new Color(0.78f, 0.78f, 0.78f, 0.5f) };
         public virtual void Select() { if (EventSystem.current != null) EventSystem.current.currentSelectedGameObject = gameObject; }
     }

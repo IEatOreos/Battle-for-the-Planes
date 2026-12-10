@@ -29,9 +29,15 @@ namespace Planes
         /// <summary>Turns the app's camera into the table camera and adds the card camera.</summary>
         public static void Setup(Camera camera)
         {
+            // the game creates its own camera ("Camera", see UIKit.CreateRootCanvas); prefer it over a
+            // scene's default "Main Camera", and switch any other camera off so only the table view draws
+            foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c.name == "Camera" && c.transform.parent == null) camera = c;
             if (camera == null) camera = Camera.main;
             if (camera == null) return;
             main = camera;
+            foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (c != main && c != cards) c.enabled = false;
             main.orthographic = false;
             main.nearClipPlane = 1f;
             main.farClipPlane = 60f;

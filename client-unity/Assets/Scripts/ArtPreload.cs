@@ -16,6 +16,7 @@ namespace Planes
         GameObject panel;
         RectTransform fill;
         Text count;
+        const float BarWidth = 760;
 
         /// <summary>Starts fetching every card in the two lists (`{ name, set }` objects from game_starting).
         /// Shows a loading screen on <paramref name="parent"/> only if something has to be downloaded.</summary>
@@ -38,46 +39,56 @@ namespace Planes
         {
             if (a == null) yield break;
             foreach (var t in a)
-                if (t is JObject o) yield return ((string)o["name"], (string)o["set"]);
+            {
+                var o = t as JObject;
+                if (o != null) yield return ((string)o["name"], (string)o["set"]);
+            }
         }
 
         void Build(RectTransform parent, string yourDeck, string opponentDeck)
         {
-            var shade = UIKit.Panel("ArtPreload", parent, new Color(0.02f, 0.02f, 0.05f, 0.94f));
-            shade.rectTransform.Fill();
-            panel = shade.gameObject;
+            var root = UIKit.Rect("ArtPreload", parent).Fill();
+            panel = root.gameObject;
+            Backdrop.Create(root, "loading", 0.50f);
 
-            var title = UIKit.Label("Title", shade.transform, "Gathering the cards", 46, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.rectTransform.Place(0, 120, 1200, 70);
-            var decks = UIKit.Label("Decks", shade.transform, (yourDeck ?? "") + "   vs   " + (opponentDeck ?? ""), 24, Theme.Text);
-            decks.rectTransform.Place(0, 60, 1400, 40);
+            var title = UIKit.Title("Title", root, "Gathering the cards", 54, Theme.Brass);
+            title.rectTransform.Place(0, 130, 1400, 80);
+            MenuKit.Shadowed(title, 0.9f);
+            var decks = UIKit.Label("Decks", root, MainMenu.DisplayName(yourDeck) + "    vs    " + MainMenu.DisplayName(opponentDeck), 26, Theme.Text);
+            decks.rectTransform.Place(0, 62, 1500, 40);
+            MenuKit.Shadowed(decks);
+            MenuKit.Divider(root, 0, 26, 520);
 
-            var track = UIKit.Panel("Track", shade.transform, new Color(1, 1, 1, 0.08f));
-            track.rectTransform.Place(0, 0, 760, 14);
+            var track = UIKit.Sliced("Track", root, "pill", new Color(0.04f, 0.05f, 0.12f, 0.85f));
+            track.rectTransform.Place(0, -24, BarWidth + 8, 22);
             track.raycastTarget = false;
-            var bar = UIKit.Panel("Fill", track.transform, Theme.Aether);
+            var bar = UIKit.Sliced("Fill", track.transform, "pill", Theme.Aether);
             bar.raycastTarget = false;
             fill = bar.rectTransform;
-            fill.anchorMin = new Vector2(0, 0);
-            fill.anchorMax = new Vector2(0, 1);
+            fill.anchorMin = new Vector2(0, 0.5f);
+            fill.anchorMax = new Vector2(0, 0.5f);
             fill.pivot = new Vector2(0, 0.5f);
-            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            fill.anchoredPosition = new Vector2(4, 0);
+            fill.sizeDelta = new Vector2(14, 14);
 
-            count = UIKit.Label("Count", shade.transform, "Downloading card art from Scryfall...", 20, Theme.TextDim);
-            count.rectTransform.Place(0, -40, 1200, 34);
-            var note = UIKit.Label("Note", shade.transform,
-                "Only the first game with these decks waits for this; the art is saved for next time.", 17, Theme.TextDim);
-            note.rectTransform.Place(0, -76, 1200, 30);
+            count = UIKit.Label("Count", root, "Downloading card art from Scryfall...", 21, Theme.Text);
+            count.rectTransform.Place(0, -66, 1200, 34);
+            MenuKit.Shadowed(count);
+            var note = UIKit.Label("Note", root,
+                "Only the first game with these decks waits for this. The art is saved for next time.", 17, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            note.rectTransform.Place(0, -102, 1200, 30);
+            MenuKit.Shadowed(note);
 
-            var skip = UIKit.Button("Skip", shade.transform, "Play now", Finish, null, 18);
-            skip.GetComponent<RectTransform>().Place(0, -150, 200, 44);
+            var skip = MenuKit.Btn("Skip", root, "Play now", Finish, 20);
+            skip.GetComponent<RectTransform>().Place(0, -180, 220, 50);
+            MenuKit.FadeIn(root, 0.25f, 0f);
         }
 
         void Progress(int finished, int total)
         {
             if (Done || fill == null) return;
             float t = total == 0 ? 1f : (float)finished / total;
-            fill.sizeDelta = new Vector2(760 * t, 0);
+            fill.sizeDelta = new Vector2(Mathf.Max(14, BarWidth * t), 14);
             count.text = "Downloading card art from Scryfall...  " + finished + " / " + total;
         }
 

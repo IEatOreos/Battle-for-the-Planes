@@ -49,7 +49,7 @@ namespace Planes
             this.resolveCard = resolveCard;
         }
 
-        public bool IsOpen => openId >= 0;
+        public bool IsOpen { get { return openId >= 0; } }
 
         // ------------------------------------------------------------------ entry point
 
@@ -134,49 +134,46 @@ namespace Planes
         {
             Close();
             openId = req.Value<int>("requestId");
-            var shade = UIKit.Panel("Decision", overlay, new Color(0, 0, 0, 0.6f));
+            var shade = UIKit.Panel("Decision", overlay, new Color(0.01f, 0.01f, 0.04f, 0.62f));
             shade.rectTransform.Fill();
             shade.transform.SetAsFirstSibling(); // the card preview stays on top
             dialog = shade.gameObject;
 
-            var box = MenuKit.RoundPanel("Box", shade.transform, new Color32(16, 19, 40, 250));
-            box.rectTransform.Place(170, 0, width, height);
-            var edge = box.gameObject.AddComponent<Outline>();
-            edge.effectColor = new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.85f);
-            edge.effectDistance = new Vector2(2, -2);
+            var box = MenuKit.Window("Box", shade.transform);
+            box.Place(170, 0, width, height);
+            MenuKit.FadeIn(box, 0.16f, 8f);
 
-            var f = new Frame { Box = box.rectTransform };
+            var f = new Frame { Box = box };
             float left = -width / 2 + 30;
             var src = req["sourceCard"] as JObject;
             float titleX = 0, titleW = width - 60;
             if (src != null && src.Value<bool?>("hidden") != true && !string.IsNullOrEmpty(src.Value<string>("name")))
             {
-                var t = CardTile(box.transform, src, new Vector2(72, 100), null);
+                var t = CardTile(box, src, new Vector2(72, 100), null);
                 t.rectTransform.Place(left + 36, height / 2 - 70, 72, 100);
                 titleX = 50;
                 titleW = width - 160;
             }
-            f.Title = UIKit.Label("Title", box.transform, Clean(req.Value<string>("title")), 26, Theme.Brass,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            f.Title = UIKit.Title("Title", box, Clean(req.Value<string>("title")), 26, Theme.Brass);
             f.Title.rectTransform.Place(titleX, height / 2 - 52, titleW, 64);
             f.Title.resizeTextForBestFit = true;
             f.Title.resizeTextMinSize = 16;
             f.Title.resizeTextMaxSize = 26;
-            f.Status = UIKit.Label("Subtitle", box.transform, subtitle ?? "", 18, Theme.TextDim);
+            f.Status = UIKit.Label("Subtitle", box, subtitle ?? "", 18, Theme.TextDim);
             f.Status.rectTransform.Place(titleX, height / 2 - 100, titleW, 30);
             f.Status.supportRichText = true;
 
-            f.Body = UIKit.Rect("Body", box.transform);
+            f.Body = UIKit.Rect("Body", box);
             f.Body.Place(0, -10, width - 50, height - 260);
 
-            f.Footer = UIKit.Rect("Footer", box.transform);
-            f.Footer.Place(0, -height / 2 + 50, width - 50, 64);
+            f.Footer = UIKit.Rect("Footer", box);
+            f.Footer.Place(0, -height / 2 + 68, width - 50, 64);
 
             // small helpers on the bottom left / right corners
-            var auto = MenuKit.Btn("Auto", box.transform, "Let the game decide", SendAuto, 15);
-            auto.GetComponent<RectTransform>().Place(-width / 2 + 120, -height / 2 + 22, 200, 30);
-            var look = MenuKit.Btn("Look", box.transform, "Look at the table", Hide, 15);
-            look.GetComponent<RectTransform>().Place(width / 2 - 120, -height / 2 + 22, 200, 30);
+            var auto = MenuKit.Btn("Auto", box, "Let the game decide", SendAuto, 15, new Color32(34, 38, 74, 255));
+            auto.GetComponent<RectTransform>().Place(-width / 2 + 128, -height / 2 + 28, 200, 28);
+            var look = MenuKit.Btn("Look", box, "Look at the table", Hide, 15, new Color32(34, 38, 74, 255));
+            look.GetComponent<RectTransform>().Place(width / 2 - 128, -height / 2 + 28, 200, 28);
             return f;
         }
 
@@ -277,12 +274,14 @@ namespace Planes
             var picked = new List<int>();
             string query = "";
 
-            string Need() => revealOnly ? options.Count + " card" + (options.Count == 1 ? "" : "s")
+            string need = revealOnly ? options.Count + " card" + (options.Count == 1 ? "" : "s")
                 : min == max ? "Choose " + max : max == 0 ? "" : "Choose " + (min == 0 ? "up to " + max : min + " to " + max);
 
-            var f = MakeFrame(req, Need());
+            var f = MakeFrame(req, need);
+            Action refresh = null, rebuild = null;
             bool search = options.Count > 8;
-            var grid = MenuKit.ScrollGrid("Cards", f.Body, Tile, new Vector2(14, 14), out var scroll);
+            ScrollRect scroll;
+            var grid = MenuKit.ScrollGrid("Cards", f.Body, Tile, new Vector2(18, 18), out scroll);
             grid.parent.parent.GetComponent<RectTransform>().Fill();
             if (search) f.Body.offsetMax -= new Vector2(0, 40);
 
@@ -294,16 +293,16 @@ namespace Planes
                 confirm = FooterButton(f, "Confirm", () => SendChoices(picked), min == 0 ? -140 : 0, 240, true);
                 if (min == 0) FooterButton(f, "Choose none", () => SendChoices(new int[0]), 140);
             }
-            if (search) SearchBox(f, q => { query = q; Rebuild(); }, f.Box.sizeDelta.y / 2 - 140);
+            if (search) SearchBox(f, q => { query = q; rebuild(); }, f.Box.sizeDelta.y / 2 - 140);
 
-            void Refresh()
+            refresh = () =>
             {
                 if (confirm != null) confirm.interactable = picked.Count >= min && picked.Count <= max;
                 if (!revealOnly && max > 0)
-                    f.Status.text = Need() + "   <color=#5CE6D6>" + picked.Count + " chosen</color>";
-            }
+                    f.Status.text = need + "   <color=#5CE6D6>" + picked.Count + " chosen</color>";
+            };
 
-            void Rebuild()
+            rebuild = () =>
             {
                 UIKit.Clear(grid);
                 int shown = 0;
@@ -322,15 +321,13 @@ namespace Planes
                             if (max == 1) picked.Clear();
                             if (picked.Count < max) picked.Add(index);
                         }
-                        Rebuild();
+                        rebuild();
                     });
                     MenuKit.PassScroll(tile, scroll);
                     int pos = picked.IndexOf(index);
                     if (pos >= 0)
                     {
-                        var o = tile.gameObject.AddComponent<Outline>();
-                        o.effectColor = Theme.Aether;
-                        o.effectDistance = new Vector2(5, -5);
+                        MenuKit.Halo(tile.transform, Theme.Aether, 23).gameObject.SetActive(true);
                         var badge = UIKit.Panel("Badge", tile.transform, Picked, Theme.Round);
                         badge.rectTransform.Place(Tile.x / 2 - 22, Tile.y / 2 - 22, 38, 38);
                         badge.raycastTarget = false;
@@ -338,9 +335,9 @@ namespace Planes
                             TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Fill();
                     }
                 }
-                Refresh();
-            }
-            Rebuild();
+                refresh();
+            };
+            rebuild();
         }
 
         // ------------------------------------------------------------------ choice list
@@ -360,8 +357,10 @@ namespace Planes
             string need = revealOnly ? "" : single ? (min == 0 ? "Choose one, or skip" : "Choose one")
                 : min == max ? "Choose " + max : "Choose " + (min == 0 ? "up to " + max : min + " to " + max);
             var f = MakeFrame(req, need, 900);
+            Action rebuild = null;
             bool search = options.Count > 12;
-            var list = UIKit.ScrollList("Options", f.Body, out var scroll);
+            ScrollRect scroll;
+            var list = UIKit.ScrollList("Options", f.Body, out scroll);
             ((RectTransform)list.parent.parent).Fill();
             if (search) f.Body.offsetMax -= new Vector2(0, 40);
 
@@ -370,9 +369,9 @@ namespace Planes
             else if (!single) confirm = FooterButton(f, "Confirm", () => SendChoices(picked), min == 0 ? -140 : 0, 240, true);
             if (!revealOnly && min == 0)
                 FooterButton(f, single ? "Skip" : "Choose none", () => SendChoices(new int[0]), single ? 0 : 140);
-            if (search) SearchBox(f, q => { query = q; Rebuild(); }, f.Box.sizeDelta.y / 2 - 140);
+            if (search) SearchBox(f, q => { query = q; rebuild(); }, f.Box.sizeDelta.y / 2 - 140);
 
-            void Rebuild()
+            rebuild = () =>
             {
                 UIKit.Clear(list);
                 var matching = options.Where(o => Matches(o, query)).ToList();
@@ -386,8 +385,9 @@ namespace Planes
                         if (single) { SendChoices(new[] { index }); return; }
                         if (picked.Contains(index)) picked.Remove(index);
                         else if (picked.Count < max) picked.Add(index);
-                        Rebuild();
+                        rebuild();
                     }, 20, on ? Picked : Row);
+                    UnityEngine.Object.Destroy(b.GetComponent<HoverPop>());
                     var t = b.GetComponentInChildren<Text>();
                     t.alignment = TextAnchor.MiddleLeft;
                     t.rectTransform.offsetMin = new Vector2(18, 4);
@@ -403,8 +403,8 @@ namespace Planes
                     UIKit.Height(more, 40);
                 }
                 if (confirm != null) confirm.interactable = picked.Count >= min && picked.Count <= max;
-            }
-            Rebuild();
+            };
+            rebuild();
         }
 
         // ------------------------------------------------------------------ colors
@@ -432,6 +432,8 @@ namespace Planes
                 var lbl = UIKit.Label("Name", f.Body, opt.Value<string>("name"), 20, Theme.Text);
                 lbl.rectTransform.Place(-total / 2 + size / 2 + i * (size + gap), -55, size + 20, 30);
                 var b = g.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                g.gameObject.AddComponent<HoverPop>().Scale = 1.08f;
                 b.onClick.AddListener(() =>
                 {
                     if (single) { SendChoices(new[] { index }); return; }
@@ -439,10 +441,12 @@ namespace Planes
                     else if (picked.Count < max) picked.Add(index);
                     for (int k = 0; k < gems.Count; k++)
                     {
-                        var o = gems[k].GetComponent<Outline>() ?? gems[k].gameObject.AddComponent<Outline>();
-                        o.effectColor = Theme.Aether;
-                        o.effectDistance = new Vector2(5, -5);
-                        o.enabled = picked.Contains(options[k].Value<int>("index"));
+                        // chosen gems grow, the rest fade back
+                        bool on = picked.Contains(options[k].Value<int>("index"));
+                        gems[k].transform.localScale = Vector3.one * (on ? 1.16f : 1f);
+                        var gc = gems[k].color;
+                        gc.a = picked.Count == 0 || on ? 1f : 0.4f;
+                        gems[k].color = gc;
                     }
                     confirm.interactable = picked.Count >= min && picked.Count <= max;
                 });
@@ -466,7 +470,8 @@ namespace Planes
             int min = Mathf.Clamp(req.Value<int?>("min") ?? n, 0, n);
             int max = Mathf.Clamp(req.Value<int?>("max") ?? n, min, n);
             var chosen = new List<int>();
-            if (req["preselected"] is JArray pre) chosen.AddRange(pre.Select(t => (int)t).Where(i => i >= 0 && i < n));
+            var pre = req["preselected"] as JArray;
+            if (pre != null) chosen.AddRange(pre.Select(t => (int)t).Where(i => i >= 0 && i < n));
             bool allRequired = min == n;
             if (allRequired) foreach (var o in options) if (!chosen.Contains(o.Value<int>("index"))) chosen.Add(o.Value<int>("index"));
             string caption = Clean(req.Value<string>("caption"));
@@ -476,6 +481,7 @@ namespace Planes
                 : (min == max ? "Choose " + max : "Choose " + (min == 0 ? "up to " + max : min + " to " + max)) +
                   ", then put them in order (top = " + firstLabel + ").";
             var f = MakeFrame(req, need);
+            Action rebuild = null;
             float w = f.Body.sizeDelta.x;
 
             RectTransform left = null, right;
@@ -498,10 +504,10 @@ namespace Planes
             {
                 chosen.Clear();
                 if (allRequired) chosen.AddRange(options.Select(o => o.Value<int>("index")));
-                Rebuild();
+                rebuild();
             }, 140);
 
-            RectTransform RowWith(RectTransform parent, ScrollRect scroll, JObject opt, string prefix, Action onClick)
+            Func<RectTransform, ScrollRect, JObject, string, Action, RectTransform> rowWith = (parent, scroll, opt, prefix, onClick) =>
             {
                 var row = MenuKit.RoundPanel("Row", parent, Row);
                 UIKit.Height(row, 64);
@@ -526,18 +532,18 @@ namespace Planes
                     b.onClick.AddListener(() => onClick());
                 }
                 return (RectTransform)row.transform;
-            }
+            };
 
-            void Arrow(RectTransform row, string text, float x, Action onClick)
+            Action<RectTransform, string, float, Action> arrow = (row, icon, x, onClick) =>
             {
-                var b = MenuKit.Btn("Arrow", row, text, onClick, 20);
+                var b = MenuKit.IconBtn("Arrow", row, icon, onClick, 44);
                 var rt = b.GetComponent<RectTransform>();
                 rt.anchorMin = rt.anchorMax = new Vector2(1, 0.5f);
                 rt.sizeDelta = new Vector2(44, 44);
                 rt.anchoredPosition = new Vector2(x, 0);
-            }
+            };
 
-            void Rebuild()
+            rebuild = () =>
             {
                 if (left != null) UIKit.Clear(left);
                 UIKit.Clear(right);
@@ -546,26 +552,26 @@ namespace Planes
                     {
                         int index = opt.Value<int>("index");
                         if (chosen.Contains(index)) continue;
-                        RowWith(left, leftScroll, opt, "", () =>
+                        rowWith(left, leftScroll, opt, "", () =>
                         {
-                            if (chosen.Count < max) { chosen.Add(index); Rebuild(); }
+                            if (chosen.Count < max) { chosen.Add(index); rebuild(); }
                         });
                     }
                 for (int p = 0; p < chosen.Count; p++)
                 {
                     int pos = p;
                     var opt = options.First(o => o.Value<int>("index") == chosen[pos]);
-                    var row = RowWith(right, rightScroll, opt, (pos + 1) + ".  ", allRequired ? (Action)null : () =>
+                    var row = rowWith(right, rightScroll, opt, (pos + 1) + ".  ", allRequired ? (Action)null : () =>
                     {
                         chosen.RemoveAt(pos);
-                        Rebuild();
+                        rebuild();
                     });
-                    if (pos > 0) Arrow(row, "▲", -78, () => { (chosen[pos - 1], chosen[pos]) = (chosen[pos], chosen[pos - 1]); Rebuild(); });
-                    if (pos < chosen.Count - 1) Arrow(row, "▼", -28, () => { (chosen[pos + 1], chosen[pos]) = (chosen[pos], chosen[pos + 1]); Rebuild(); });
+                    if (pos > 0) arrow(row, "up", -78, () => { int tmp = chosen[pos - 1]; chosen[pos - 1] = chosen[pos]; chosen[pos] = tmp; rebuild(); });
+                    if (pos < chosen.Count - 1) arrow(row, "down", -28, () => { int tmp = chosen[pos + 1]; chosen[pos + 1] = chosen[pos]; chosen[pos] = tmp; rebuild(); });
                 }
                 confirm.interactable = chosen.Count >= min && chosen.Count <= max;
-            }
-            Rebuild();
+            };
+            rebuild();
         }
 
         // ------------------------------------------------------------------ numbers
@@ -584,32 +590,32 @@ namespace Planes
             field.contentType = InputField.ContentType.IntegerNumber;
             Slider slider = null;
 
-            void Set(int v, bool fromField = false)
+            Action<int, bool> set = (v, fromField) =>
             {
                 value = Mathf.Clamp(v, min, max);
                 if (!fromField) field.SetTextWithoutNotify(value.ToString());
                 if (slider != null) slider.SetValueWithoutNotify(value);
-            }
-            field.onValueChanged.AddListener(s => { if (int.TryParse(s, out int v)) Set(v, true); });
-            field.onEndEdit.AddListener(_ => Set(value));
+            };
+            field.onValueChanged.AddListener(s => { int v; if (int.TryParse(s, out v)) set(v, true); });
+            field.onEndEdit.AddListener(s => set(value, false));
 
-            void Step(string text, int delta, float x)
+            Action<string, int, float> step = (text, delta, x) =>
             {
-                var b = MenuKit.Btn("Step", f.Body, text, () => Set(value + delta), 26);
+                var b = MenuKit.Btn("Step", f.Body, text, () => set(value + delta, false), 26);
                 b.GetComponent<RectTransform>().Place(x, 50, 80, 80);
-            }
-            Step("−", -1, -170);
-            Step("+", 1, 170);
-            Step("−5", -5, -260);
-            Step("+5", 5, 260);
+            };
+            step("−", -1, -170);
+            step("+", 1, 170);
+            step("−5", -5, -260);
+            step("+5", 5, 260);
 
             if (maxOrNull.HasValue && max - min <= 1000)
             {
                 var bg = UIKit.Rect("Slider", f.Body);
                 bg.Place(0, -60, 560, 30);
                 slider = bg.gameObject.AddComponent<Slider>();
-                var track = UIKit.Panel("Track", bg, new Color(1, 1, 1, 0.15f));
-                track.rectTransform.Place(0, 0, 560, 8);
+                var track = MenuKit.RoundPanel("Track", bg, new Color32(46, 50, 84, 255));
+                track.rectTransform.Place(0, 0, 560, 10);
                 var area = UIKit.Rect("HandleArea", bg).Fill();
                 var handle = UIKit.Panel("Handle", area, Theme.Aether, Theme.Round);
                 handle.rectTransform.sizeDelta = new Vector2(30, 30);
@@ -618,13 +624,13 @@ namespace Planes
                 slider.wholeNumbers = true;
                 slider.minValue = min;
                 slider.maxValue = max;
-                slider.onValueChanged.AddListener(v => Set((int)v));
+                slider.onValueChanged.AddListener(v => set((int)v, false));
                 var lo = UIKit.Label("Min", f.Body, min.ToString(), 18, Theme.TextDim);
                 lo.rectTransform.Place(-310, -60, 60, 30);
                 var hi = UIKit.Label("Max", f.Body, max.ToString(), 18, Theme.TextDim);
                 hi.rectTransform.Place(310, -60, 60, 30);
             }
-            Set(value);
+            set(value, false);
             FooterButton(f, "Confirm", () => SendValue(value), -140, 240, true);
             FooterButton(f, "Cancel", () => SendValue(JValue.CreateNull()), 140);
         }
@@ -643,7 +649,8 @@ namespace Planes
             if (atLeastOne) for (int i = 0; i < values.Length && i < amount; i++) values[i] = 1;
 
             var f = MakeFrame(req, "", 960);
-            var list = UIKit.ScrollList("Targets", f.Body, out var scroll);
+            ScrollRect scroll;
+            var list = UIKit.ScrollList("Targets", f.Body, out scroll);
             ((RectTransform)list.parent.parent).Fill();
             Button confirm = FooterButton(f, "Confirm", () => Send(new JObject { ["amounts"] = new JArray(values) }), 0, 240, true);
             if (req.Value<bool?>("maySkip") == true)
@@ -653,25 +660,25 @@ namespace Planes
             }
             var valueTexts = new List<Text>();
 
-            int Cap(int i) => Math.Min(targets[i].Value<int?>("max") ?? amount, amount);
-            int Left() => amount - values.Sum();
-            bool LethalToAll()
+            Func<int, int> cap = i => Math.Min(targets[i].Value<int?>("max") ?? amount, amount);
+            Func<int> remaining = () => amount - values.Sum();
+            Func<bool> lethalToAll = () =>
             {
                 for (int i = 0; i < targets.Count; i++)
                     if (targets[i].Value<bool?>("defender") != true && values[i] < targets[i].Value<int?>("lethal").GetValueOrDefault()) return false;
                 return true;
-            }
+            };
 
-            void Refresh()
+            Action refresh = () =>
             {
                 for (int i = 0; i < values.Length; i++) valueTexts[i].text = values[i].ToString();
-                int left = Left();
+                int left = remaining();
                 bool valid = left == 0;
                 string why = left > 0 ? left + " " + label + " left to assign" : left < 0 ? "Too much assigned" : "All " + label + " assigned";
                 if (combat && lethalFirst)
                 {
                     int d = targets.FindIndex(t => t.Value<bool?>("defender") == true);
-                    if (d >= 0 && values[d] > 0 && !LethalToAll())
+                    if (d >= 0 && values[d] > 0 && !lethalToAll())
                     {
                         valid = false;
                         why = "Each blocker needs lethal damage before the rest can trample over";
@@ -680,7 +687,7 @@ namespace Planes
                 if (atLeastOne && values.Any(v => v < 1)) { valid = false; why = "Each one needs at least 1"; }
                 f.Status.text = (valid ? "<color=#5CE6D6>" : "<color=#FF9646>") + why + "</color>";
                 confirm.interactable = valid;
-            }
+            };
 
             for (int i = 0; i < targets.Count; i++)
             {
@@ -708,37 +715,37 @@ namespace Planes
                 }
                 string name = t.Value<string>("name") ?? "?";
                 if (t.Value<bool?>("defender") == true) name += "  (trample)";
-                if (t["lethal"] != null && t.Value<bool?>("defender") != true) name += "\n<size=15><color=#A0A0BE>lethal: " + t.Value<int>("lethal") + "</color></size>";
+                if (t["lethal"] != null && t.Value<bool?>("defender") != true) name += "\n<size=15><color=#A0A2C0>lethal: " + t.Value<int>("lethal") + "</color></size>";
                 var nl = UIKit.Label("Name", row.transform, name, 20, Theme.Text, TextAnchor.MiddleLeft);
                 nl.supportRichText = true;
                 nl.rectTransform.Fill();
                 nl.rectTransform.offsetMin = new Vector2(textLeft, 4);
                 nl.rectTransform.offsetMax = new Vector2(-330, -4);
 
-                void Ctl(string text, float x, Action a)
+                Action<string, float, Action> ctl = (text, x, a) =>
                 {
                     var b = MenuKit.Btn("Ctl", row.transform, text, a, 22);
                     var rt = b.GetComponent<RectTransform>();
                     rt.anchorMin = rt.anchorMax = new Vector2(1, 0.5f);
                     rt.sizeDelta = new Vector2(text.Length > 2 ? 70 : 52, 52);
                     rt.anchoredPosition = new Vector2(x, 0);
-                }
-                Ctl("−", -290, () => { values[k] = Math.Max(atLeastOne ? 1 : 0, values[k] - 1); Refresh(); });
+                };
+                ctl("−", -290, () => { values[k] = Math.Max(atLeastOne ? 1 : 0, values[k] - 1); refresh(); });
                 var vt = UIKit.Label("Value", row.transform, "0", 30, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
                 vt.rectTransform.anchorMin = vt.rectTransform.anchorMax = new Vector2(1, 0.5f);
                 vt.rectTransform.sizeDelta = new Vector2(70, 52);
                 vt.rectTransform.anchoredPosition = new Vector2(-220, 0);
                 valueTexts.Add(vt);
-                Ctl("+", -150, () => { if (Left() > 0 && values[k] < Cap(k)) values[k]++; Refresh(); });
-                Ctl("All", -70, () =>
+                ctl("+", -150, () => { if (remaining() > 0 && values[k] < cap(k)) values[k]++; refresh(); });
+                ctl("All", -70, () =>
                 {
                     int lethal = t.Value<int?>("lethal").GetValueOrDefault();
-                    int want = combat && lethal > 0 && t.Value<bool?>("defender") != true ? Math.Max(values[k], lethal) : values[k] + Left();
-                    values[k] = Mathf.Clamp(Math.Min(want, values[k] + Left()), 0, Cap(k));
-                    Refresh();
+                    int want = combat && lethal > 0 && t.Value<bool?>("defender") != true ? Math.Max(values[k], lethal) : values[k] + remaining();
+                    values[k] = Mathf.Clamp(Math.Min(want, values[k] + remaining()), 0, cap(k));
+                    refresh();
                 });
             }
-            Refresh();
+            refresh();
         }
 
         // ------------------------------------------------------------------ yes / no
@@ -783,12 +790,14 @@ namespace Planes
         {
             var f = MakeFrame(req, "(this kind of question has no special screen yet)", 900);
             var options = req["options"] as JArray;
-            var list = UIKit.ScrollList("Options", f.Body, out var scroll);
+            ScrollRect scroll;
+            var list = UIKit.ScrollList("Options", f.Body, out scroll);
             ((RectTransform)list.parent.parent).Fill();
             if (options != null)
                 foreach (var tok in options)
                 {
-                    if (!(tok is JObject opt)) continue;
+                    var opt = tok as JObject;
+                    if (opt == null) continue;
                     int index = opt.Value<int?>("index") ?? 0;
                     var b = MenuKit.Btn("Option", list, opt.Value<string>("name") ?? opt.ToString(), () => SendChoices(new[] { index }), 20, Row);
                     UIKit.Height(b, 50);
@@ -803,8 +812,8 @@ namespace Planes
         /// (graveyards, exile, libraries, the opponent's hand). Clicking one sends select_card.</summary>
         public void UpdateTray(JObject prompt)
         {
-            var cards = prompt?["pickable"] as JArray;
-            int max = prompt?.Value<int?>("selectMax") ?? 0;
+            var cards = prompt != null ? prompt["pickable"] as JArray : null;
+            int max = prompt != null ? (prompt.Value<int?>("selectMax") ?? 0) : 0;
             if (tray != null) UnityEngine.Object.Destroy(tray);
             tray = null;
             if (cards == null || cards.Count == 0 || max <= 0) return;
@@ -813,9 +822,8 @@ namespace Planes
             panel.transform.SetAsFirstSibling();
             float w = Mathf.Min(1180, 60 + cards.Count * 134);
             panel.rectTransform.Place(-60, 250, Mathf.Max(w, 520), 290);
-            var edge = panel.gameObject.AddComponent<Outline>();
-            edge.effectColor = Theme.Ember;
-            edge.effectDistance = new Vector2(2, -2);
+            var edge = MenuKit.Frame(panel.transform, 1f);
+            edge.color = Theme.Ember;
             tray = panel.gameObject;
 
             var zones = cards.Select(c => c.Value<string>("zone")).Where(z => z != null).Distinct().Select(ZoneName);
@@ -847,11 +855,7 @@ namespace Planes
                 tile.rectTransform.anchorMin = tile.rectTransform.anchorMax = new Vector2(0, 0.5f);
                 tile.rectTransform.anchoredPosition = new Vector2(72 + i * 134, 0);
                 if (c.Value<bool?>("chosen") == true)
-                {
-                    var o = tile.gameObject.AddComponent<Outline>();
-                    o.effectColor = Theme.Aether;
-                    o.effectDistance = new Vector2(5, -5);
-                }
+                    MenuKit.Halo(tile.transform, Theme.Aether, 23).gameObject.SetActive(true);
                 i++;
             }
         }

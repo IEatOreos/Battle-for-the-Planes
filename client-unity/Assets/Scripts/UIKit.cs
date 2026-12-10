@@ -1,7 +1,9 @@
 // Battle for the Planes - small helpers that build the interface from code, so the project
-// needs no hand-made scenes or prefabs. Also holds the game's own color theme and the
-// procedurally generated playmat and card back (original art, nothing copied).
+// needs no hand-made scenes or prefabs. Also holds the game's own color theme, its fonts and the
+// loader for the interface art in Resources/UI (frames, buttons, icons, the card back, the emblem).
+// All of that art is original, drawn by tools/ui/make_ui.py.
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -13,13 +15,19 @@ namespace Planes
         // "Aether night" palette: deep indigo with teal and brass accents.
         public static readonly Color Background = new Color32(10, 12, 28, 255);
         public static readonly Color Panel = new Color32(20, 24, 48, 235);
-        public static readonly Color PanelLight = new Color32(36, 42, 78, 240);
-        public static readonly Color Brass = new Color32(214, 176, 98, 255);
+        public static readonly Color PanelLight = new Color32(44, 50, 92, 255);
+        public static readonly Color Brass = new Color32(222, 184, 104, 255);
         public static readonly Color Aether = new Color32(92, 230, 214, 255);
         public static readonly Color Ember = new Color32(255, 150, 70, 255);
-        public static readonly Color Text = new Color32(232, 230, 244, 255);
-        public static readonly Color TextDim = new Color32(160, 160, 190, 255);
-        public static readonly Color Danger = new Color32(230, 80, 90, 255);
+        public static readonly Color Text = new Color32(236, 234, 246, 255);
+        public static readonly Color TextDim = new Color32(166, 168, 198, 255);
+        public static readonly Color Danger = new Color32(236, 84, 94, 255);
+
+        static readonly Color[] FrameColors =
+        {
+            new Color32(222, 214, 180, 255), new Color32(70, 130, 210, 255), new Color32(80, 70, 90, 255),
+            new Color32(200, 80, 60, 255), new Color32(70, 150, 90, 255),
+        };
 
         public static Color CardFrame(string colors)
         {
@@ -27,104 +35,141 @@ namespace Planes
             colors = colors.ToUpperInvariant();
             int count = 0;
             Color sum = Color.black;
-            void Add(char k, Color c) { if (colors.IndexOf(k) >= 0) { sum += c; count++; } }
-            Add('W', new Color32(222, 214, 180, 255));
-            Add('U', new Color32(70, 130, 210, 255));
-            Add('B', new Color32(80, 70, 90, 255));
-            Add('R', new Color32(200, 80, 60, 255));
-            Add('G', new Color32(70, 150, 90, 255));
+            for (int i = 0; i < 5; i++)
+            {
+                if (colors.IndexOf("WUBRG"[i]) < 0) continue;
+                sum += FrameColors[i];
+                count++;
+            }
             if (count == 0) return new Color32(150, 150, 160, 255);
             if (count > 1) return new Color32(200, 170, 90, 255); // multicolor: brass
             return sum;
         }
 
-        static Font font;
-        public static Font Font
+        // ----- fonts: Cinzel for titles, Alegreya Sans for everything else (both SIL Open Font License,
+        // see Resources/Fonts). If a font file is missing the built-in font is used instead.
+        static Font body, bodyBold, bodyMedium, bodyItalic, title, builtin;
+
+        static Font Builtin
         {
             get
             {
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return font;
+                if (builtin == null) builtin = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return builtin;
             }
         }
 
-        static Sprite playmat, cardBack, round;
+        static Font Load(ref Font slot, string name)
+        {
+            if (slot == null) slot = Resources.Load<Font>("Fonts/" + name);
+            return slot != null ? slot : Builtin;
+        }
 
-        /// <summary>Original procedural playmat: indigo radial glow, faint orbit rings and stars.</summary>
-        public static Sprite Playmat
+        public static Font Font => Load(ref body, "AlegreyaSans-Regular");
+        public static Font FontBold => Load(ref bodyBold, "AlegreyaSans-Bold");
+        public static Font FontMedium => Load(ref bodyMedium, "AlegreyaSans-Medium");
+        public static Font FontItalic => Load(ref bodyItalic, "AlegreyaSans-Italic");
+        public static Font FontTitle => Load(ref title, "Cinzel-Bold");
+        static int hasFonts = -1;
+        public static bool HasFonts
         {
             get
             {
-                if (playmat != null) return playmat;
-                const int w = 512, h = 288;
-                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-                var rnd = new System.Random(7);
-                var px = new Color[w * h];
-                for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float nx = (x - w / 2f) / (w / 2f), ny = (y - h / 2f) / (h / 2f);
-                    float d = Mathf.Sqrt(nx * nx * 0.6f + ny * ny);
-                    Color c = Color.Lerp(new Color32(34, 30, 78, 255), new Color32(8, 10, 24, 255), Mathf.Clamp01(d));
-                    float ring = Mathf.Abs(Mathf.Sin(d * 18f));
-                    if (ring < 0.03f) c = Color.Lerp(c, Aether, 0.12f * (1 - d));
-                    if (Mathf.Abs(ny) < 0.004f) c = Color.Lerp(c, Brass, 0.25f); // the line between the two sides
-                    px[y * w + x] = c;
-                }
-                for (int i = 0; i < 260; i++)
-                {
-                    int x = rnd.Next(w), y = rnd.Next(h);
-                    px[y * w + x] = Color.Lerp(px[y * w + x], Color.white, (float)rnd.NextDouble() * 0.6f);
-                }
-                tex.SetPixels(px);
-                tex.Apply();
-                playmat = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-                return playmat;
+                if (hasFonts < 0) hasFonts = Resources.Load<Font>("Fonts/AlegreyaSans-Regular") != null ? 1 : 0;
+                return hasFonts == 1;
             }
         }
 
-        /// <summary>Original card back: dark violet with a brass ring and a teal core.</summary>
-        public static Sprite CardBack
-        {
-            get
-            {
-                if (cardBack != null) return cardBack;
-                const int w = 100, h = 140;
-                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float nx = (x - w / 2f) / (w / 2f), ny = (y - h / 2f) / (h / 2f) * 1.4f;
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-                    Color c = Color.Lerp(new Color32(60, 36, 96, 255), new Color32(18, 12, 34, 255), d);
-                    if (Mathf.Abs(d - 0.62f) < 0.05f) c = Brass;
-                    if (d < 0.22f) c = Color.Lerp(Aether, c, d / 0.22f);
-                    if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) c = new Color32(12, 10, 20, 255);
-                    tex.SetPixel(x, y, c);
-                }
-                tex.Apply();
-                cardBack = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-                return cardBack;
-            }
-        }
+        /// <summary>The original card back (Resources/UI/cardback).</summary>
+        public static Sprite CardBack => Skin.Sprite("cardback");
 
-        /// <summary>A soft white circle, used for life orbs and badges.</summary>
+        /// <summary>A soft white circle, used for round badges.</summary>
+        static Sprite round;
         public static Sprite Round
         {
             get
             {
                 if (round != null) return round;
-                const int s = 64;
-                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+                const int s = 96;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
                 {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(s / 2f - 0.5f, s / 2f - 0.5f)) / (s / 2f);
-                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01((1 - d) * 8f)));
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(s / 2f, s / 2f));
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(s / 2f - 1f - d + 0.5f)));
                 }
                 tex.Apply();
                 round = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f));
                 return round;
+            }
+        }
+    }
+
+    /// <summary>Loads the interface art from Resources/UI and turns it into sprites (9-sliced where a border is given).</summary>
+    public static class Skin
+    {
+        static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
+        static Sprite fallback;
+
+        // name -> (border in source pixels, source width in pixels)
+        static readonly Dictionary<string, Vector2> Borders = new Dictionary<string, Vector2>
+        {
+            { "panel", new Vector2(40, 192) }, { "panel_soft", new Vector2(22, 96) }, { "button", new Vector2(20, 96) },
+            { "pill", new Vector2(47, 96) }, { "button_primary", new Vector2(24, 128) }, { "frame", new Vector2(18, 96) },
+            { "shadow", new Vector2(50, 128) }, { "frame_glow", new Vector2(50, 128) },
+        };
+
+        public static Texture2D Texture(string path)
+        {
+            if (textures.TryGetValue(path, out var t)) return t;
+            t = Resources.Load<Texture2D>(path);
+            textures[path] = t;
+            return t;
+        }
+
+        /// <summary>A sprite from Resources/UI/name. Returns a plain rounded shape if the file is missing.</summary>
+        public static Sprite Sprite(string name)
+        {
+            if (sprites.TryGetValue(name, out var s) && s != null) return s;
+            var tex = Texture("UI/" + name);
+            if (tex == null) return Fallback;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Vector4 border = Vector4.zero;
+            if (Borders.TryGetValue(name, out var b))
+            {
+                float px = b.x * tex.width / b.y, py = b.x * tex.height / b.y;
+                // the primary button is wider than tall in the source; its border is the same on every side
+                if (name == "button_primary") py = b.x * tex.height / 96f;
+                border = new Vector4(px, py, px, py);
+            }
+            s = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0,
+                SpriteMeshType.FullRect, border);
+            sprites[name] = s;
+            return s;
+        }
+
+        public static bool Has(string name) => Texture("UI/" + name) != null;
+
+        /// <summary>White rounded rectangle drawn in code, used only when an art file is missing.</summary>
+        static Sprite Fallback
+        {
+            get
+            {
+                if (fallback != null) return fallback;
+                const int s = 48, r = 14;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, r, s - r), cy = Mathf.Clamp(y + 0.5f, r, s - r);
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - d + 0.5f)));
+                }
+                tex.Apply();
+                fallback = UnityEngine.Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100, 0,
+                    SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
+                return fallback;
             }
         }
     }
@@ -135,6 +180,7 @@ namespace Planes
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
+            go.layer = parent.gameObject.layer;
             return (RectTransform)go.transform;
         }
 
@@ -166,12 +212,38 @@ namespace Planes
             return img;
         }
 
+        /// <summary>A 9-sliced image from the interface art (panel, frame, shadow...).</summary>
+        public static Image Sliced(string name, Transform parent, string art, Color color)
+        {
+            var img = Panel(name, parent, color, Skin.Sprite(art));
+            img.type = Image.Type.Sliced;
+            return img;
+        }
+
+        /// <summary>An icon from the interface art (white, tinted with <paramref name="color"/>).</summary>
+        public static Image Icon(string name, Transform parent, string icon, Color color, float size)
+        {
+            var img = Panel(name, parent, color, Skin.Sprite("icon_" + icon));
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+            img.rectTransform.sizeDelta = new Vector2(size, size);
+            return img;
+        }
+
         public static Text Label(string name, Transform parent, string text, int size, Color color,
                                  TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal)
         {
             var rt = Rect(name, parent);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = Theme.Font;
+            // big bold text is a title (Cinzel); the rest is body text, using real bold and italic cuts
+            if (Theme.HasFonts)
+            {
+                if (style == FontStyle.Bold && size >= 28) { t.font = Theme.FontTitle; style = FontStyle.Normal; }
+                else if (style == FontStyle.Bold) { t.font = Theme.FontBold; style = FontStyle.Normal; }
+                else if (style == FontStyle.Italic) { t.font = Theme.FontItalic; style = FontStyle.Normal; }
+                else t.font = Theme.Font;
+            }
+            else t.font = Theme.Font;
             t.text = text;
             t.fontSize = size;
             t.color = color;
@@ -183,23 +255,20 @@ namespace Planes
             return t;
         }
 
+        /// <summary>A title in the display font at any size.</summary>
+        public static Text Title(string name, Transform parent, string text, int size, Color color,
+                                 TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var t = Label(name, parent, text, size, color, align);
+            t.font = Theme.FontTitle;
+            return t;
+        }
+
+        /// <summary>The plain in-game button (same look as MenuKit.Btn; kept for the table's panels).</summary>
         public static Button Button(string name, Transform parent, string text, Action onClick,
                                     Color? color = null, int fontSize = 24)
         {
-            var img = Panel(name, parent, color ?? Theme.PanelLight);
-            var btn = img.gameObject.AddComponent<Button>();
-            var colors = btn.colors;
-            colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1);
-            colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
-            btn.colors = colors;
-            var outline = img.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.8f);
-            outline.effectDistance = new Vector2(2, -2);
-            var label = Label("Label", img.transform, text, fontSize, Theme.Text);
-            label.rectTransform.Fill(4);
-            if (onClick != null) btn.onClick.AddListener(() => onClick());
-            return btn;
+            return MenuKit.Btn(name, parent, text, onClick, fontSize, color);
         }
 
         public static void SetButtonText(Button b, string text)
@@ -211,11 +280,12 @@ namespace Planes
         /// <summary>A vertical scrolling list. Add children to the returned content transform.</summary>
         public static RectTransform ScrollList(string name, Transform parent, out ScrollRect scroll)
         {
-            var bg = Panel(name, parent, new Color(0, 0, 0, 0.35f));
+            var bg = Sliced(name, parent, "panel_soft", new Color(0, 0, 0, 0.32f));
             scroll = bg.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
-            scroll.scrollSensitivity = 30;
-            var viewport = Rect("Viewport", bg.transform).Fill(4);
+            scroll.scrollSensitivity = 34;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            var viewport = Rect("Viewport", bg.transform).Fill(6);
             viewport.gameObject.AddComponent<RectMask2D>();
             var content = Rect("Content", viewport);
             content.anchorMin = new Vector2(0, 1);

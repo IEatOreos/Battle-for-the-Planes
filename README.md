@@ -21,7 +21,7 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 |------|-------|
 | Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. |
 | Protocol (`protocol/README.md`) | v0.1 documented: game state, events, every player decision. |
-| Unity client (`client-unity/`) | First version: main menu (Home, Decks with import/clone/delete, About, game-mode picker), playmat, cards that glide between zones, glow for playable cards and targets, hover preview with card art, dialogs for choices, the stack, a game log, victory/defeat screen. Compiles against Unity's real UI library; **not yet run inside the Unity editor** (that's step 6 below). |
+| Unity client (`client-unity/`) | Main menu (Home, Decks with import/clone/delete, Settings, About, battle setup with a battlefield gallery), eight battlefields (six lit 3D boards, two painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
 
 ---
 
@@ -128,12 +128,17 @@ then double-click `build-server.bat` again.
 
 ## Look and feel
 
-The goal is the *feel* of a polished digital card game: a rich playmat, smooth card motion, glows,
+The goal is the *feel* of a polished digital card game: a rich battlefield, smooth card motion, glows,
 satisfying feedback. The *look* is our own, though: the "aether night" theme (deep indigo, teal and brass),
-the playmat and the card back are all original, drawn by code in `client-unity/Assets/Scripts/UIKit.cs`.
-You can pick the playmat from the main menu: the code-drawn "Aether Night", two painted-style images
-(Sandstone Medallion, River Valley) and two 3D boards (Overgrown Courtyard, Jungle Sun Temple) that are lit
-in-engine behind the cards. All of them are original and CC0; how they were made is in
+the framed windows, buttons, icons, emblem and card back are all original, drawn by code
+(`tools/ui/make_ui.py` writes them to `client-unity/Assets/Resources/UI`). Titles are set in Cinzel and text
+in Alegreya Sans, both under the SIL Open Font License (`client-unity/Assets/Resources/Fonts`).
+
+There are eight battlefields to play on, picked from a gallery in the menu or the pause menu:
+six 3D boards lit in-engine behind the cards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
+Frostbound Keep, Emberforge Caldera, Moonlit Crypt), with glowing floor inlays, small coloured lights and
+drifting motes, and two painted boards (Sandstone Medallion, River Valley). Each menu page sits on a
+full-screen render of one of those scenes. All of it is original and CC0; how it was made is in
 `client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.
@@ -190,7 +195,7 @@ and the licenses we build on. None of this is legal advice.
 1. **Always free.** No charge for the game, no paid cosmetics, no paid early access, no ads.
 2. **The Fan Content Policy notice** (top of this page) appears in the README and on the About page of the game's main menu.
 3. **No Wizards logos or trademarks, and no copies of their official games' look.** Our name, theme,
-   playmat and card back are original.
+   battlefields, interface art and card back are original.
 4. **No bundled card art.** Images are fetched at runtime from the [Scryfall API](https://scryfall.com/docs/api),
    following its guidelines (rate limit, User-Agent, local cache, attribution, never paywalled).
 5. **GPL-3.0.** Forge is GPL-3.0; it is used unmodified as a submodule, with its license and credits
@@ -204,4 +209,7 @@ and the licenses we build on. None of this is legal advice.
 - [Forge](https://github.com/Card-Forge/forge) and its many contributors: rules engine, card scripts, AI,
   Commander precon decklists.
 - [Scryfall](https://scryfall.com): card images and data.
-- Playmat art: original, made for this project with Blender and Python, CC0 (see `tools/playmats/`).
+- Battlefield, menu and interface art: original, made for this project with Blender and Python, CC0
+  (see `tools/playmats/` and `tools/ui/`).
+- Fonts: [Cinzel](https://github.com/NDISCOVER/Cinzel) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans),
+  SIL Open Font License 1.1.

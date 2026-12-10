@@ -112,6 +112,32 @@ namespace Planes
 
         string FileFor(string key) => Path.Combine(cacheDir, SafeFileName(key) + ".jpg");
 
+        /// <summary>Size of the card art saved on disk, in megabytes, and how many pictures that is.</summary>
+        public float CacheMegabytes(out int files)
+        {
+            files = 0;
+            long bytes = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(cacheDir).GetFiles("*.jpg")) { bytes += f.Length; files++; }
+            }
+            catch (Exception) { }
+            return bytes / (1024f * 1024f);
+        }
+
+        /// <summary>Deletes the card art saved on disk. Pictures already on screen stay; the rest download again when needed.</summary>
+        public int ClearCache()
+        {
+            int removed = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(cacheDir).GetFiles("*.jpg")) { f.Delete(); removed++; }
+            }
+            catch (Exception e) { Debug.LogWarning("Could not clear the card art cache: " + e.Message); }
+            failed.Clear();
+            return removed;
+        }
+
         /// <summary>How many of these cards (name, set) have no art on disk yet.</summary>
         public int Missing(IEnumerable<(string name, string set)> cards)
         {

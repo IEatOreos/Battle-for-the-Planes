@@ -74,18 +74,34 @@ t = np.clip((dist - seam) / bev, 0, 1)
 prof = np.sqrt(1 - (1 - t) ** 2)
 hi_n = fbm(Ht, Wt, 90, 4, 21)
 lo_n = fbm(Ht, Wt, 10, 5, 22)
-chips = np.clip((hi_n - 0.52) * 5, 0, 1) * (1 - smoothstep(0, 22 * S, dist)) * (0.5 + 1.2 * edge2)
-h = np.where(dist < seam, -5 * S, base + 6 * S * prof - 7 * S * chips)
+chips = np.clip((hi_n - 0.47) * 4, 0, 1) * (1 - smoothstep(0, 36 * S, dist)) * (0.85 + 0.8 * edge2)
+h = np.where(dist < seam, -5 * S, base + 6 * S * prof - 11 * S * chips)
 # surface undulation + wear (calmer in the middle)
 surf = (fbm(Ht, Wt, 40, 5, 23) - 0.5)
-h += surf * (1.5 + 3.5 * edge2) * S
+h += surf * (2.5 + 3.5 * edge2) * S
+# chisel tooling: fine parallel grooves, a random direction per stone, softened where worn
+ang = hash1(sid, 11) * np.pi
+q = (xx * np.cos(ang) + yy * np.sin(ang)) / (16 * S) + (fbm(Ht, Wt, 60, 2, 61) - 0.5) * 1.2
+tool = 0.5 + 0.5 * np.sin(q * 2 * np.pi)
+toolamt = (0.4 + 0.6 * hash1(sid, 12)) * (1 - 0.8 * disk) * smoothstep(0.35, 0.6, fbm(Ht, Wt, 18, 3, 65)) * (0.55 + 0.45 * edge2) * smoothstep(seam, seam + 14 * S, dist)
+wornpatch = smoothstep(0.52, 0.72, fbm(Ht, Wt, 10, 4, 62))
+toolamt = toolamt * (1 - 0.75 * wornpatch)
+h += (tool - 0.5) * 1.6 * S * toolamt
+# drafted margin: a smooth chiselled band around each stone's edge
+margin = smoothstep(seam + 20 * S, seam + 26 * S, dist)
+h -= (1 - margin) * smoothstep(seam, seam + 8 * S, dist) * 1.2 * S * (1 - disk)
+# pitting and worn hollows
+pits = smoothstep(0.80, 0.88, fbm(Ht, Wt, 420, 2, 63)) * (0.25 + 0.75 * edge2)
+h -= pits * 2.5 * S
+hollow = smoothstep(0.55, 0.78, fbm(Ht, Wt, 14, 4, 64))
+h -= hollow * 3.5 * S
 # subtle engraved ring in disk
 ring_r = R0 * 0.82
 eng = np.exp(-((wr - ring_r) / (4 * S)) ** 2) * disk
 h -= eng * 2.5 * S
 # cracks
 crn = fbm(Ht, Wt, 14, 4, 31)
-crack = np.exp(-((crn - 0.5) / 0.0025) ** 2) * smoothstep(0.5, 0.95, rr) * (fbm(Ht, Wt, 4, 2, 32) > 0.6)
+crack = np.exp(-((crn - 0.5) / 0.0028) ** 2) * smoothstep(0.32, 0.9, rr) * (fbm(Ht, Wt, 4, 2, 32) > 0.5)
 h -= crack * 4 * S
 
 # ---- channels: four curved channels from ring to edges
@@ -126,6 +142,10 @@ gw = np.clip(smoothstep(0.45, 0.75, fbm(Ht, Wt, 18, 4, 42)) * (0.25 + 0.75 * edg
 alb = alb * (1 - gw[..., None]) + green * gw[..., None]
 # lighter worn bevel tops
 alb *= (1 + 0.10 * (prof * (dist < seam + bev * 1.4)))[..., None]
+alb *= (1 - 0.04 * (tool - 0.5) * toolamt)[..., None]
+alb *= (1 - 0.12 * pits)[..., None]
+alb *= (1 + 0.07 * hollow * (1 - edge2))[..., None]   # polished, foot-worn hollows
+alb *= (1 - 0.18 * chips)[..., None]
 # seams dark
 alb *= (0.35 + 0.65 * smoothstep(seam * 0.6, seam * 1.6, dist))[..., None]
 # engraving darker
@@ -154,7 +174,7 @@ import json
 a = np.clip(alb, 0, 1)
 Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(OUT + 'floor_albedo.png')
 gyy, gxx = np.gradient(h.astype(np.float32))
-k = 1.2
+k = 1.6
 n = np.stack([-gxx * k, gyy * k, np.ones_like(h)], -1)
 n /= np.linalg.norm(n, axis=-1, keepdims=True)
 Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(OUT + 'floor_normal.png')

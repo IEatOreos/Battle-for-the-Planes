@@ -4,7 +4,7 @@
 // Each kind of permanent has its own outline so the table reads at a glance:
 //   creature  upright, soft corners        token     upright with an arched top
 //   walker    upright with a pointed arch  land      a low tile
-//   artifact  a low tile with cut corners  enchant   a low tile with round ends (and anything else)
+//   artifact  a low tile with cut corners  enchant   a tile with round ends, deep enough for the whole art (and anything else)
 // The frames are drawn by tools/ui/make_pieces.py; the sizes here must match the ones there.
 using System.Text;
 using Newtonsoft.Json.Linq;
@@ -39,7 +39,7 @@ namespace Planes
             new Shape { Art = "walker", Size = new Vector2(124, 156), Plate = 44, Tall = true },
             new Shape { Art = "land", Size = new Vector2(124, 96), Plate = 24 },
             new Shape { Art = "artifact", Size = new Vector2(124, 96), Plate = 24 },
-            new Shape { Art = "enchant", Size = new Vector2(124, 96), Plate = 24 },
+            new Shape { Art = "enchant", Size = new Vector2(124, 114), Plate = 24 },   // art window 124 x 91: the whole art crop
         };
 
         public static Shape Of(PieceKind kind) { return Shapes[(int)kind]; }

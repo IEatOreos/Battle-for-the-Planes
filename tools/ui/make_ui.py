@@ -116,6 +116,30 @@ def button_primary():
     im = over(im, BRASS_HI, aa(np.abs(d + 0.8) - 0.4) * 0.5 * np.clip(1.2 - y / h * 1.6, 0, 1))
     save(im, 'button_primary.png', (0.1, 0.4, 0.38))
 
+def action_button():
+    """the big in-game buttons (OK, End turn, Pass): a glossy capsule in two layers. The fill is white
+    and shaded, so the game tints it any colour; the rim is brass and is drawn over it untinted."""
+    w = h = 96; x, y = grid(w, h)
+    d = sd_rrect(x, y, w / 2, h / 2, w / 2 - 2, h / 2 - 2, 44)
+    t = (y / h)[..., None]
+    im = blank(w, h)
+    im = over(im, np.repeat(1.0 - 0.42 * t ** 1.1, 3, -1), aa(d))                                   # lit from above
+    im = over(im, (1, 1, 1), aa(d + 6) * np.clip(1 - y / (h * 0.46), 0, 1) ** 1.6 * 0.42)           # glassy top
+    im = over(im, (0, 0, 0), aa(d + 3) * np.clip((y - h * 0.58) / (h * 0.42), 0, 1) ** 1.4 * 0.30)  # shade below
+    im = over(im, (1, 1, 1), aa(np.abs(d + 5.5) - 0.7) * np.clip((y - h * 0.7) / (h * 0.3), 0, 1) * 0.45)  # light bouncing up
+    save(im, 'action_fill.png', (1, 1, 1))
+    im = blank(w, h, BRASS)
+    im = over(im, (0.02, 0.03, 0.06), aa(np.abs(d + 3.9) - 0.6) * 0.55)
+    im = over(im, brass_grad(x, y, w, h), aa(np.abs(d + 1.6) - 1.4))
+    im = over(im, BRASS_HI, aa(np.abs(d + 0.7) - 0.4) * 0.6 * np.clip(1.2 - y / h * 1.6, 0, 1))
+    save(im, 'action_rim.png', BRASS)
+    # the glowing edge of the coloured pills (white, tinted a lighter shade of the pill's colour): a bright
+    # outline, brighter along the top, and a band of gloss across the upper half
+    im = blank(w, h)
+    im = over(im, (1, 1, 1), aa(np.abs(d + 1.4) - 1.2) * (0.55 + 0.45 * np.clip(1 - y / h * 1.4, 0, 1)))
+    im = over(im, (1, 1, 1), aa(d + 4) * np.clip(1 - y / (h * 0.5), 0, 1) ** 2 * 0.38)
+    save(im, 'action_edge.png', (1, 1, 1))
+
 def frame():
     w = h = 96; x, y = grid(w, h)
     im = blank(w, h, BRASS)
@@ -205,6 +229,21 @@ def icon(name, draw):
     im = blank(w, h); im[..., 3] = a
     save(im, 'icon_' + name + '.png', (1, 1, 1))
 def stroke(d, w): return aa(np.abs(d) - w / 2)
+def hourglass(x, y):
+    """waiting: an hourglass, sand mostly run through"""
+    caps = np.maximum(aa(sd_rrect(x, y, 64, 20, 34, 6, 3)), aa(sd_rrect(x, y, 64, 108, 34, 6, 3)))
+    glass = sd_poly(x, y, [(36, 26), (92, 26), (68, 64), (92, 102), (36, 102), (60, 64)])
+    shell = stroke(glass, 6)
+    sand_top = aa(sd_poly(x, y, [(50, 42), (78, 42), (64, 60)]))
+    sand_low = aa(sd_poly(x, y, [(64, 76), (86, 98), (42, 98)]))
+    stream = aa(sd_seg(x, y, 64, 60, 64, 84) - 1.8)
+    return np.maximum.reduce([caps, shell, sand_top * 0.9, sand_low * 0.9, stream * 0.9])
+def skip(x, y):
+    """pass until my turn: two chevrons pointing on"""
+    out = np.zeros_like(x)
+    for ox in (-18, 18):
+        out = np.maximum.reduce([out, aa(sd_seg(x, y, 46 + ox, 34, 74 + ox, 64) - 7), aa(sd_seg(x, y, 74 + ox, 64, 46 + ox, 94) - 7)])
+    return out
 def icons():
     def home(x, y):
         roof = sd_poly(x, y, [(64, 20), (112, 62), (100, 62), (100, 66), (28, 66), (28, 62), (16, 62)])
@@ -278,7 +317,8 @@ def icons():
     def flag(x, y): return np.maximum(aa(sd_rrect(x, y, 38, 64, 4.5, 44, 3)), aa(sd_poly(x, y, [(44, 24), (100, 34), (84, 48), (100, 64), (44, 70)]) - 1))
     for n, f in [('home', home), ('decks', decks), ('settings', gear), ('about', info), ('quit', power), ('play', play), ('search', search),
                  ('close', close), ('back', back), ('check', check), ('swords', swords), ('graveyard', skull_free_tomb), ('exile', exile),
-                 ('library', library), ('hand', hand), ('up', arrow_up), ('down', arrow_down), ('pause', pause), ('flag', flag)]:
+                 ('library', library), ('hand', hand), ('up', arrow_up), ('down', arrow_down), ('pause', pause), ('flag', flag),
+                 ('hourglass', hourglass), ('skip', skip)]:
         icon(n, f)
 
 # ------------------------------------------------------------------ emblem and card back
@@ -362,4 +402,4 @@ def cardback():
 
 if __name__ == '__main__':      # make_pieces.py imports the drawing helpers above without redrawing all of this
     panel(); soft('panel_soft.png', 14, 1.0, 0.86, 0.22); soft('button.png', 12, 1.10, 0.80, 0.55, 0.30)
-    soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()
+    soft('pill.png', 46, 1.0, 0.9, 0.0); button_primary(); action_button(); frame(); shadow_and_glows(); divider(); orbs(); gem(); icons(); emblem(); cardback()

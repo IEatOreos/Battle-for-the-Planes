@@ -22,7 +22,8 @@ SHAPES = {
     'walker':   (124, 156, 44),   # a planeswalker: upright with a pointed arch
     'land':     (124, 96, 24),    # a land: a low tile
     'artifact': (124, 96, 24),    # an artifact: a low tile with cut corners
-    'enchant':  (124, 96, 24),    # an enchantment (and anything else): a low tile with round ends
+    'enchant':  (124, 114, 24),   # an enchantment (and anything else): a tile with round ends, as deep as
+                                  # Scryfall's art crop is tall, so its whole picture shows
 }
 
 def sd_rrect4(x, y, cx, cy, hw, hh, r_top, r_bottom):
@@ -56,7 +57,7 @@ def silhouette(shape, x, y, w, h, grow=0.0):
     elif shape == 'walker': d = sd_ogive(x, y, cx, 1.0 * S, hw, h - 1.0 * S, 22 * S, 10 * S)
     elif shape == 'land':   d = sd_rrect(x, y, cx, cy, hw, hh, 9 * S)
     elif shape == 'artifact': d = sd_chamfer(x, y, cx, cy, hw, hh, 15 * S)
-    else:                   d = sd_rrect(x, y, cx, cy, hw, hh, 27 * S)
+    else:                   d = sd_rrect(x, y, cx, cy, hw, hh, 17 * S)
     return d - grow
 
 def piece(shape):

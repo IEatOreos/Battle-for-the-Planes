@@ -9,7 +9,6 @@ import forge.game.player.RegisteredPlayer;
 import forge.gamemodes.match.HostedMatch;
 import forge.gui.GuiBase;
 import forge.interfaces.IGameController;
-import forge.item.PaperCard;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.player.GamePlayerUtil;
@@ -126,6 +125,10 @@ public final class PlanesServer {
                     switch (type) {
                         case "hello" -> welcome();
                         case "list_decks" -> listDecks();
+                        case "get_deck" -> getDeck(msg);
+                        case "save_deck" -> saveDeck(msg);
+                        case "clone_deck" -> cloneDeck(msg);
+                        case "delete_deck" -> deleteDeck(msg);
                         case "start_game" -> startGame(msg);
                         case "action" -> {
                             if (gui != null) gui.onAction(msg);
@@ -155,30 +158,98 @@ public final class PlanesServer {
 
         private void listDecks() {
             JsonObject o = Messages.of("decks");
-            JsonArray arr = new JsonArray();
-            IStorage<Deck> decks = precons();
-            for (String name : decks.getItemNames()) {
-                Deck d = decks.get(name);
-                JsonObject e = new JsonObject();
-                e.addProperty("name", name);
-                JsonArray cmd = new JsonArray();
-                if (d != null && d.getCommanders() != null) {
-                    for (PaperCard pc : d.getCommanders()) {
-                        cmd.add(pc.getName());
-                    }
-                }
-                e.add("commanders", cmd);
-                arr.add(e);
-            }
-            o.add("decks", arr);
+            o.add("decks", DeckLibrary.listAll());
             conn.send(o);
         }
 
-        private Deck pickDeck(String name, Random rnd) {
-            IStorage<Deck> decks = precons();
-            if (name != null && !name.isEmpty() && decks.contains(name)) {
-                return decks.get(name);
+        private static String str(JsonObject msg, String key) {
+            return msg.has(key) && !msg.get(key).isJsonNull() ? msg.get(key).getAsString() : null;
+        }
+
+        private void deckError(String message, List<String> warnings) {
+            JsonObject o = Messages.of("deck_error");
+            o.addProperty("message", message);
+            JsonArray w = new JsonArray();
+            if (warnings != null) {
+                warnings.forEach(w::add);
             }
+            o.add("warnings", w);
+            conn.send(o);
+        }
+
+        private void getDeck(JsonObject msg) {
+            String id = str(msg, "id");
+            Deck d = DeckLibrary.find(id);
+            if (d == null) {
+                deckError("Deck not found: " + id, null);
+                return;
+            }
+            JsonObject o = Messages.of("deck");
+            o.add("deck", DeckLibrary.details(id, d, id.startsWith(DeckLibrary.MINE) ? "custom" : "precon"));
+            conn.send(o);
+        }
+
+        /** Creates or updates one of my decks from decklist text. "id" (optional) is the deck being edited. */
+        private void saveDeck(JsonObject msg) {
+            String oldId = str(msg, "id");
+            String oldName = oldId != null && oldId.startsWith(DeckLibrary.MINE) ? oldId.substring(DeckLibrary.MINE.length()) : null;
+            DeckLibrary.ParseResult r = DeckLibrary.parse(str(msg, "name"), str(msg, "text"));
+            if (r.deck == null) {
+                deckError(r.error, r.warnings);
+                return;
+            }
+            String name = DeckLibrary.freeName(r.deck.getName(), oldName);
+            Deck d = new Deck(r.deck, name);
+            if (oldName != null && !oldName.equals(name)) {
+                DeckLibrary.delete(oldName);
+            }
+            DeckLibrary.save(d);
+            sendSaved(DeckLibrary.MINE + name, d, r.warnings);
+        }
+
+        private void cloneDeck(JsonObject msg) {
+            String id = str(msg, "id");
+            Deck src = DeckLibrary.find(id);
+            if (src == null) {
+                deckError("Deck not found: " + id, null);
+                return;
+            }
+            String wanted = str(msg, "name");
+            String name = DeckLibrary.freeName(wanted != null ? wanted : src.getName() + " (copy)", null);
+            Deck d = new Deck(src, name);
+            DeckLibrary.save(d);
+            sendSaved(DeckLibrary.MINE + name, d, List.of());
+        }
+
+        private void deleteDeck(JsonObject msg) {
+            String id = str(msg, "id");
+            if (id == null || !id.startsWith(DeckLibrary.MINE)) {
+                deckError("Only your own decks can be deleted.", null);
+                return;
+            }
+            DeckLibrary.delete(id.substring(DeckLibrary.MINE.length()));
+            JsonObject o = Messages.of("deck_deleted");
+            o.addProperty("id", id);
+            conn.send(o);
+            listDecks();
+        }
+
+        private void sendSaved(String id, Deck d, List<String> warnings) {
+            JsonObject o = Messages.of("deck_saved");
+            o.add("deck", DeckLibrary.details(id, d, "custom"));
+            JsonArray w = new JsonArray();
+            warnings.forEach(w::add);
+            o.add("warnings", w);
+            conn.send(o);
+            listDecks();
+        }
+
+        private Deck pickDeck(String id, Random rnd) {
+            Deck d = DeckLibrary.find(id);
+            if (d != null) {
+                return d;
+            }
+            IStorage<Deck> decks = precons();
             List<String> names = new ArrayList<>(decks.getItemNames());
             return decks.get(names.get(rnd.nextInt(names.size())));
         }

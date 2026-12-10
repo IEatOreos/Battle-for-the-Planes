@@ -31,7 +31,11 @@ the current game.
 |------|--------|---------|
 | `hello` | `protocol`, `client` | First message. Server answers `welcome`. |
 | `list_decks` | — | Server answers `decks`. |
-| `start_game` | `deck` (name or null = random), `opponentDeck` (name or null = random) | Starts a 1-vs-1 Commander game, you vs the Forge AI. |
+| `get_deck` | `id` | Server answers `deck` with the full list. |
+| `save_deck` | `name`, `text` (a pasted decklist), `id` (optional: the `my:` deck being edited, which is renamed if the name changed) | Reads the list and saves it as one of the player's decks. Answers `deck_saved` then `decks`, or `deck_error`. |
+| `clone_deck` | `id`, `name` (optional) | Copies any deck (precons too) into the player's decks. Answers `deck_saved` then `decks`. |
+| `delete_deck` | `id` (must be a `my:` deck) | Deletes one of the player's decks. Answers `deck_deleted` then `decks`. |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random precon) | Starts a 1-vs-1 Commander game, you vs the Forge AI. A bare precon name also works as an id. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `ping` | — | Server answers `pong`. |
@@ -52,6 +56,33 @@ the current game.
 | `concede` | — | Concedes the game. |
 | `set_stops` | `myTurn`, `theirTurn` (arrays of phase names) | Which steps stop to give you priority. Default: `MAIN1`, `MAIN2` on your turn; `COMBAT_DECLARE_BLOCKERS`, `END_OF_TURN` on the AI's turn. Steps not listed are passed automatically unless something is on the stack. |
 
+### Decklist text format
+
+`save_deck` reads the formats most deck websites export:
+
+```
+Commander
+1 Niv-Mizzet, Parun (GRN)
+
+Deck
+1 Sol Ring
+1x Arcane Signet (ELD) 331
+34 Island
+```
+
+- One card per line: optional count (`1`, `1x`), the card name, optional `(SET)` and collector number.
+  Tags such as `*F*`, `[Removal]` and `#tag` are ignored. Lines starting with `//` are comments.
+- Section headers (`Commander`, `Deck`, `Sideboard`, `Maybeboard`, also written as `// Commander` or
+  `Commander:`). Sideboard and maybeboard cards are left out.
+- Without a `Commander` section the commander is: a 1–2 card sideboard (MTGO style, also `SB:` lines),
+  else a 1–2 card group at the end or start of the list separated by a blank line, else the first card
+  that can be a commander (a warning says so).
+- Unknown cards are skipped and reported in `warnings`. Decks are saved even if they aren't legal yet
+  (the summary's `problem` says why).
+
+Player decks are stored as Forge `.dck` files in the engine's settings folder
+(`%APPDATA%\BattleForThePlanes\engine\Forge\decks\commander` on Windows).
+
 ---
 
 ## Server → client
@@ -59,7 +90,11 @@ the current game.
 | type | fields |
 |------|--------|
 | `welcome` | `protocol`, `server`, `disclaimer` (the Wizards Fan Content Policy notice) |
-| `decks` | `decks`: array of `{ name, commanders: [card names] }` |
+| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` or `precon:<name>`; `source` is `custom` or `precon`; `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). |
+| `deck` | `deck`: a summary plus `text` (the list in the import format below) and `counts` (cards per type, e.g. `{ "Creatures": 31, "Lands": 38 }`) |
+| `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
+| `deck_deleted` | `id` |
+| `deck_error` | `message`, `warnings` |
 | `game_starting` | `yourDeck`, `opponentDeck` |
 | `game_started` | `youId` |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |

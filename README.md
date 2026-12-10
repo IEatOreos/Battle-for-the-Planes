@@ -125,8 +125,8 @@ The goal is the *feel* of a polished digital card game: a rich playmat, smooth c
 satisfying feedback. The *look* is our own, though: the "aether night" theme (deep indigo, teal and brass),
 the playmat and the card back are all original, drawn by code in `client-unity/Assets/Scripts/UIKit.cs`.
 You can pick the playmat from the main menu: the code-drawn "Aether Night", two painted-style images
-(Sandstone Medallion, River Valley) and a 3D board (Overgrown Courtyard) that is lit in-engine behind the
-cards. All of them are original and CC0; how they were made is in
+(Sandstone Medallion, River Valley) and two 3D boards (Overgrown Courtyard, Jungle Sun Temple) that are lit
+in-engine behind the cards. All of them are original and CC0; how they were made is in
 `client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.

@@ -13,6 +13,11 @@ mkdir -p out
 python3 floor_tex.py 4096 out/          # floor_albedo.png, floor_normal.png, layout.json
 python3 textures3d.py out/              # stone_albedo.png, stone_normal.png, leaf_atlas.png
 python3 build_courtyard.py out/ out/courtyard_preview.png 3840 64 out/board.fbx
+# Jungle Sun Temple (3D board)
+mkdir -p temple
+python3 temple_floor.py 4096 temple/
+python3 temple_textures.py temple/      # stone, mosaic, tropical leaf atlas
+python3 build_temple.py temple/ temple/preview.png 3840 64 temple/board.fbx
 # Flat image playmats (3840x2160)
 python3 golden.py 3840 out/sandstone-medallion.png
 python3 terrain2.py 3840 out/river-valley.png

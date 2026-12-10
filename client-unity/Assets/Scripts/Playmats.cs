@@ -20,12 +20,22 @@ namespace Planes
         public class Option
         {
             public string Id, Name; public Kind Kind;
+            // 3D boards: direction toward the sun (x right, y up, z far side) and its colour
+            public Vector3 ToSun = new Vector3(-0.55f, 0.56f, 0.62f);
+            public Color SunColor = new Color(1f, 0.95f, 0.86f);
+            public Color Ambient = new Color(0.42f, 0.46f, 0.52f);
             public Option(string id, string name, Kind kind) { Id = id; Name = name; Kind = kind; }
         }
 
         public static readonly Option[] All =
         {
             new Option("courtyard3d", "Overgrown Courtyard (3D)", Kind.Board3D),
+            new Option("suntemple3d", "Jungle Sun Temple (3D)", Kind.Board3D)
+            {
+                ToSun = new Vector3(-0.60f, 0.55f, 0.58f),
+                SunColor = new Color(1f, 0.86f, 0.66f),
+                Ambient = new Color(0.50f, 0.46f, 0.42f),
+            },
             new Option("sandstone-medallion", "Sandstone Medallion", Kind.Image),
             new Option("river-valley", "River Valley", Kind.Image),
             new Option("aether", "Aether Night", Kind.CodeDrawn),
@@ -73,7 +83,7 @@ namespace Planes
                     ShowSprite(Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)));
                     break;
                 case Kind.Board3D:
-                    ok = ShowBoard(opt.Id);
+                    ok = ShowBoard(opt);
                     break;
             }
             if (!ok)
@@ -107,8 +117,9 @@ namespace Planes
             if (updater != null) Object.Destroy(updater);
         }
 
-        static bool ShowBoard(string id)
+        static bool ShowBoard(Option opt)
         {
+            string id = opt.Id;
             var prefab = Resources.Load<GameObject>("Playmats/" + id + "/board");
             if (prefab == null) return false;
             board = Object.Instantiate(prefab);
@@ -120,13 +131,13 @@ namespace Planes
             sun = new GameObject("PlaymatSun");
             var l = sun.AddComponent<Light>();
             l.type = LightType.Directional;
-            l.color = new Color(1f, 0.95f, 0.86f);
+            l.color = opt.SunColor;
             l.intensity = 1.25f;
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.8f;
-            sun.transform.rotation = Quaternion.LookRotation(-new Vector3(-0.55f, 0.56f, 0.62f).normalized);
+            sun.transform.rotation = Quaternion.LookRotation(-opt.ToSun.normalized);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.52f);
+            RenderSettings.ambientLight = opt.Ambient;
             QualitySettings.shadowDistance = Mathf.Max(QualitySettings.shadowDistance, 45f);
 
             matImage.enabled = false;
@@ -179,12 +190,31 @@ namespace Planes
             var floor = MakeMaterial(dir + "floor_albedo", dir + "floor_normal", 0.12f, 1f);
             var stone = MakeMaterial(dir + "stone_albedo", dir + "stone_normal", 0.10f, 0.8f);
             var leaf = MakeMaterial(dir + "leaf_atlas", null, 0.35f, 0f);
+            Material mosaic = null, water = null;
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 string n = r.gameObject.name;
-                r.sharedMaterial = n.StartsWith("Masonry") ? stone : n.StartsWith("Leaves") ? leaf : floor;
-                r.shadowCastingMode = n.StartsWith("Floor") ? UnityEngine.Rendering.ShadowCastingMode.Off
-                                                            : UnityEngine.Rendering.ShadowCastingMode.On;
+                var cast = UnityEngine.Rendering.ShadowCastingMode.On;
+                if (n.StartsWith("Masonry")) r.sharedMaterial = stone;
+                else if (n.StartsWith("Leaves")) r.sharedMaterial = leaf;
+                else if (n.StartsWith("Canopy")) { r.sharedMaterial = leaf; cast = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; }
+                else if (n.StartsWith("Mosaic"))
+                {
+                    if (mosaic == null) mosaic = MakeMaterial(dir + "mosaic_albedo", dir + "mosaic_normal", 0.45f, 1f);
+                    r.sharedMaterial = mosaic;
+                }
+                else if (n.StartsWith("Water"))
+                {
+                    if (water == null)
+                    {
+                        water = MakeMaterial(null, null, 0.95f, 0f);
+                        water.color = new Color(0.05f, 0.24f, 0.25f);
+                    }
+                    r.sharedMaterial = water;
+                    cast = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                else { r.sharedMaterial = floor; if (n.StartsWith("Floor")) cast = UnityEngine.Rendering.ShadowCastingMode.Off; }
+                r.shadowCastingMode = cast;
                 r.receiveShadows = true;
             }
         }
@@ -193,7 +223,7 @@ namespace Planes
         {
             var shader = Shader.Find("Standard") ?? Shader.Find("Legacy Shaders/Bumped Diffuse") ?? Shader.Find("Diffuse");
             var m = new Material(shader);
-            var a = Resources.Load<Texture2D>(albedo);
+            var a = albedo != null ? Resources.Load<Texture2D>(albedo) : null;
             if (a != null) m.mainTexture = a;
             if (normal != null)
             {

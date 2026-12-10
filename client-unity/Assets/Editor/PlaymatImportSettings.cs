@@ -25,7 +25,7 @@ namespace Planes.EditorTools
                 ti.textureType = TextureImporterType.Default;
                 ti.sRGBTexture = true;
             }
-            ti.wrapMode = assetPath.Contains("stone_") ? UnityEngine.TextureWrapMode.Repeat : UnityEngine.TextureWrapMode.Clamp;
+            ti.wrapMode = (assetPath.Contains("stone_") || assetPath.Contains("mosaic_")) ? UnityEngine.TextureWrapMode.Repeat : UnityEngine.TextureWrapMode.Clamp;
         }
 
         void OnPreprocessModel()

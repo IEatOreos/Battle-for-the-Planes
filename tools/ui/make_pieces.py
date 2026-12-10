@@ -149,7 +149,42 @@ def tap_icon():
     im = blank(w, h); im[..., 3] = np.clip(a_img, 0, 1)
     save(im, 'icon_tap.png', (1, 1, 1))
 
+def attack_crest():
+    """the mark of an attacker: a red blade rising from behind the piece, toward the enemy"""
+    w, h = 80 * S, 56 * S; x, y = grid(w, h)
+    cx = w / 2
+    pts = [(cx, 5 * S), (cx + 30 * S, 50 * S), (cx, 37 * S), (cx - 30 * S, 50 * S)]
+    d = make_ui.sd_poly(x, y, pts) - 2.0 * S                     # rounded a little
+    im = blank(w, h, (0.95, 0.25, 0.20))
+    im[..., 3] = np.clip(1 - np.maximum(d, 0) / (9.0 * S), 0, 1) ** 2.0 * 0.80      # red glow
+    im = over(im, (0.25, 0.02, 0.03), aa(d))
+    t = np.clip(-d / (9.0 * S), 0, 1)[..., None]                 # 0 at the edge, 1 deep inside
+    edge = np.array([0.90, 0.20, 0.18], f32); core = np.array([1.0, 0.80, 0.42], f32)
+    im = over(im, edge + (core - edge) * t ** 0.8, aa(d + 1.1 * S))
+    im = over(im, (1.0, 0.95, 0.80), aa(np.abs(d + 1.9 * S) - 0.35 * S) * 0.55 * np.clip(1.2 - y / h * 1.4, 0, 1))
+    save(im, 'piece_attack.png', (0.95, 0.25, 0.20))
+
+def block_shield():
+    """the mark of a blocker: a small blue shield"""
+    w, h = 40 * S, 44 * S; x, y = grid(w, h)
+    cx = w / 2
+    # flat top, straight shoulders, sides curving to a point
+    top = 8 * S; mid = 22 * S; tip = 38 * S; hw = 13 * S
+    qx = np.abs(x - cx)
+    side = np.where(y < mid, qx - hw, qx - hw * np.sqrt(np.clip(1 - ((y - mid) / (tip - mid)) ** 2, 0, 1)) + np.where(y > tip, (y - tip), 0))
+    d = np.maximum(side, top - y) * 0.9
+    im = blank(w, h, (0.40, 0.66, 1.0))
+    im[..., 3] = np.clip(1 - np.maximum(d, 0) / (6.0 * S), 0, 1) ** 2.0 * 0.75
+    im = over(im, (0.03, 0.06, 0.16), aa(d))
+    t = np.clip((y - top) / (tip - top), 0, 1)[..., None]
+    hi = np.array([0.62, 0.82, 1.0], f32); lo = np.array([0.20, 0.42, 0.86], f32)
+    fill = hi + (lo - hi) * t
+    fill = fill * np.where(x < cx, 1.06, 0.90)[..., None]        # two facets
+    im = over(im, fill, aa(d + 1.2 * S))
+    im = over(im, (0.95, 0.98, 1.0), aa(np.abs(d + 2.6 * S) - 0.5 * S) * 0.85)
+    save(im, 'piece_block.png', (0.40, 0.66, 1.0))
+
 if __name__ == '__main__':
     make_ui.OUT = sys.argv[1] if len(sys.argv) > 1 else './'
     for s in SHAPES: piece(s)
-    badge(); tap_icon()
+    badge(); tap_icon(); attack_crest(); block_shield()

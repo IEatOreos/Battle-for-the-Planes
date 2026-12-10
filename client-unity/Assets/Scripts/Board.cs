@@ -55,11 +55,17 @@ namespace Planes
         // piece of a stack peeks out from under the one in front, and how many of them show
         const float PieceGap = 12, SectionGap = 34, StackStepX = 9, StackStepY = 7, AttachPeek = 20;
         const int StackShown = 4;
+        /// <summary>How far a tapped piece leans over, in degrees (it also dims and shows an arrow chip).</summary>
+        const float TappedLean = -13f;
         static readonly Vector2 FaceDownSize = new Vector2(118, 166);
         /// <summary>Permanents that carry an aura or equipment (they never join a stack), and the cards attached to them.</summary>
         readonly HashSet<int> hosts = new HashSet<int>();
         readonly List<JObject> attachments = new List<JObject>();
         bool piecesShown;
+        /// <summary>The arcs from spells to their targets and from blockers to attackers (Arrows.cs).</summary>
+        readonly ArrowLayer arrows;
+        readonly Dictionary<int, RectTransform> stackRows = new Dictionary<int, RectTransform>();
+        static readonly Color SpellBlue = new Color32(96, 200, 255, 255);
 
         /// <summary>One place in a row: a single piece, or a stack of identical ones.</summary>
         class Slot
@@ -81,6 +87,7 @@ namespace Planes
             this.engine = engine;
             this.toast = toast ?? ((text, color) => { });
             BuildStatic();
+            arrows = ArrowLayer.Create(layer);
             // cards lie on the table in perspective (see TableView); the panels stay flat on screen
             cardsLayer = TableView.CreateCardCanvas(layer, out shadowsLayer);
             BuildPreview();
@@ -335,6 +342,7 @@ namespace Planes
             foreach (var w in widgets.Values.OrderBy(w => w.TargetOrder)) w.transform.SetAsLastSibling();
 
             BuildStack((JArray)game["stack"]);
+            BuildArrows(game);
         }
 
         static void ApplyButton(Button b, JObject info)
@@ -546,6 +554,7 @@ namespace Planes
                 {
                     var c = slot.Cards[k];
                     var w = Widget(c, seen);
+                    w.Facing = attackDir > 0 ? -1f : 1f;       // the opponent's pieces face down the table
                     // the first piece of a stack lies in front and carries the count
                     w.Apply(c, slot.Kind, k == 0 ? slot.Cards.Count : 0);
                     int depth = Mathf.Min(k, StackShown - 1);
@@ -559,7 +568,7 @@ namespace Planes
                     w.TargetPos = new Vector2(sx + depth * StackStepX, yy);
                     w.TargetSize = slot.Size;
                     // a tapped piece leans over and dims (CardWidget) instead of turning on its side
-                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : -8) : 0;
+                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : TappedLean) : 0;
                     w.TargetOrder = order * 1000 + i * 20 + 10 + (9 - Mathf.Min(k, 9));
                     w.TargetLift = ll;
                     w.HoverLift = k == 0 ? 0.12f : 0f;
@@ -608,6 +617,7 @@ namespace Planes
         void BuildStack(JArray stack)
         {
             UIKit.Clear(stackList);
+            stackRows.Clear();
             stackEmpty.gameObject.SetActive(stack == null || stack.Count == 0);
             if (stack == null) return;
             foreach (JObject si in stack)
@@ -626,7 +636,117 @@ namespace Planes
                 var src = si["sourceCard"] as JObject;
                 var hover = b.gameObject.AddComponent<HoverRelay>();
                 hover.OnHover = on => ShowPreview(on ? src : null);
+                stackRows[sid] = (RectTransform)b.transform;
             }
+        }
+
+        // ------------------------------------------------------------------ arrows (targets and blocks)
+
+        static int? IntOrNull(JToken t) { return t == null || t.Type == JTokenType.Null ? (int?)null : (int)t; }
+
+        /// <summary>Draws an arc from everything on the stack to what it targets (blue for yours, amber for the
+        /// opponent's; the top of the stack brightest), from each blocker to its attacker, and from an attacker
+        /// to the planeswalker it attacks. Targeted permanents glow in the arrow's color.</summary>
+        void BuildArrows(JObject game)
+        {
+            var list = new List<ArrowLayer.Arrow>();
+            var targeted = new Dictionary<int, Color>();
+            var stack = game["stack"] as JArray;
+            if (stack != null)
+                for (int i = 0; i < stack.Count; i++)
+                {
+                    var item = stack[i] as JObject;
+                    var targets = item != null ? item["targets"] as JArray : null;
+                    if (targets == null || targets.Count == 0) continue;
+                    int? source = IntOrNull(item["sourceCardId"]);
+                    var color = IntOrNull(item["controllerId"]) == youId ? SpellBlue : Theme.Ember;
+                    // an ability starts at its permanent on the table; a spell at its line in the stack panel
+                    var from = source != null && widgets.ContainsKey(source.Value) ? CardPoint(source.Value) : StackRowPoint(item.Value<int>("id"));
+                    foreach (var t in targets.OfType<JObject>())
+                    {
+                        int? id = IntOrNull(t["id"]);
+                        if (id == null) continue;
+                        Func<Vector2?> to = null;
+                        if (t.Value<string>("kind") == "card")
+                        {
+                            if (id == source) continue;
+                            to = CardPoint(id.Value);
+                            if (!targeted.ContainsKey(id.Value)) targeted[id.Value] = color;
+                        }
+                        else if (t.Value<string>("kind") == "player") to = PlayerPoint(id.Value);
+                        if (to == null) continue;
+                        list.Add(new ArrowLayer.Arrow { From = from, To = to, Color = color, Strength = i == 0 ? 1f : 0.45f, Rise = 0.30f });
+                    }
+                }
+
+            var combat = game["combat"] as JArray;
+            if (combat != null)
+                foreach (var a in combat.OfType<JObject>())
+                {
+                    int? attacker = IntOrNull(a["attackerId"]);
+                    if (attacker == null) continue;
+                    var blockers = a["blockerIds"] as JArray;
+                    if (blockers != null)
+                        foreach (var b in blockers)
+                            list.Add(new ArrowLayer.Arrow { From = CardPoint((int)b), To = CardPoint(attacker.Value), Color = CardWidget.BlockBlue, Strength = 0.9f, Rise = 0.10f });
+                    var defender = a["defender"] as JObject;
+                    int? walker = defender != null && defender.Value<string>("kind") == "card" ? IntOrNull(defender["id"]) : null;
+                    if (walker != null)
+                        list.Add(new ArrowLayer.Arrow { From = CardPoint(attacker.Value), To = CardPoint(walker.Value), Color = Theme.Danger, Strength = 0.9f, Rise = 0.18f });
+                }
+
+            foreach (var kv in widgets)
+            {
+                Color c;
+                kv.Value.SetTargeted(targeted.TryGetValue(kv.Key, out c) ? c : (Color?)null);
+            }
+            arrows.Set(list);
+            arrows.transform.SetAsLastSibling();     // over the player panels, which are made after it
+        }
+
+        /// <summary>The middle of a card on the table, in the arrow layer's coordinates (null while it has no widget).</summary>
+        Func<Vector2?> CardPoint(int id)
+        {
+            return () =>
+            {
+                CardWidget w;
+                var cam = TableView.CardCamera;
+                if (cam == null || !widgets.TryGetValue(id, out w) || w == null) return null;
+                Vector3 screen = cam.WorldToScreenPoint(w.transform.position);
+                Vector2 local;
+                if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(arrows.rectTransform, screen, null, out local)) return null;
+                return local;
+            };
+        }
+
+        Vector2 PanelPoint(RectTransform rt, float x, float y)
+        {
+            return arrows.rectTransform.InverseTransformPoint(rt.TransformPoint(Rect.NormalizedToPoint(rt.rect, new Vector2(x, y))));
+        }
+
+        /// <summary>A player's life orb.</summary>
+        Func<Vector2?> PlayerPoint(int playerId)
+        {
+            return () =>
+            {
+                PlayerHud hud;
+                if (!huds.TryGetValue(playerId, out hud) || hud.Orb == null) return null;
+                return PanelPoint(hud.Orb, 0.5f, 0.5f);
+            };
+        }
+
+        /// <summary>The left end of an item's line in the stack panel (kept inside the panel when the list is scrolled).</summary>
+        Func<Vector2?> StackRowPoint(int stackId)
+        {
+            return () =>
+            {
+                RectTransform row;
+                if (!stackRows.TryGetValue(stackId, out row) || row == null) return null;
+                var p = PanelPoint(row, 0f, 0.5f);
+                var view = stackList.parent as RectTransform;
+                if (view != null) p.y = Mathf.Clamp(p.y, PanelPoint(view, 0f, 0f).y, PanelPoint(view, 0f, 1f).y);
+                return p;
+            };
         }
 
         // ------------------------------------------------------------------ events (animation hooks)
@@ -881,6 +1001,9 @@ namespace Planes
         readonly Color ringIdle;
         JObject data;
         string manaShown;
+
+        /// <summary>The life orb (arrows that target the player end here).</summary>
+        public RectTransform Orb { get { return orb != null ? orb.rectTransform : null; } }
 
         public PlayerHud(RectTransform parent, JObject p, bool isYou, EngineConnection engine,
                          Action<JObject, string> showZone)

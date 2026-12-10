@@ -29,6 +29,9 @@ namespace Planes
         public float HoverLift = 0.25f;
         /// <summary>Come in front of the neighbours while the pointer is over it (off for the pieces inside a stack).</summary>
         public bool RaiseOnHover = true;
+        /// <summary>Which way this piece faces its enemy: 1 = up the table (your pieces), -1 = down it (the opponent's).
+        /// The attack and block marks sit on that edge.</summary>
+        public float Facing = 1f;
 
         RectTransform rt;
         Image frame;
@@ -53,7 +56,9 @@ namespace Planes
         RectTransform cardFace, pieceFace;
         Pieces.Shape shape;
         string shapeArt;
-        Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack;
+        Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack, pAttack, pBlock;
+        bool selectable, chosen, actionable, attacking, blocking;
+        Color? targeted;
         RawImage pArt;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
@@ -62,7 +67,7 @@ namespace Planes
         Color plateTint = Color.white;
         float shade = 1f, shadeShown = -1f;
         /// <summary>How dark a tapped piece is drawn (1 = as bright as an untapped one).</summary>
-        const float TappedShade = 0.56f;
+        const float TappedShade = 0.52f;
 
         /// <summary>Creates a card. Pass <paramref name="shadows"/> (a layer drawn beneath the cards) to give it a
         /// contact shadow on the table.</summary>
@@ -179,21 +184,37 @@ namespace Planes
             }
             tint = Playmats.Current.CardTint;
 
-            // Glow: white = chosen, red / blue = attacking / blocking, amber = you can choose it right now,
-            // teal = you can play or activate it.
-            bool selectable = card.Value<bool?>("selectable") == true;
-            bool chosen = card.Value<bool?>("chosen") == true;
-            bool actionable = card.Value<bool?>("actionable") == true;
-            bool attacking = kind != PieceKind.Card && card.Value<bool?>("attacking") == true;
-            bool blocking = kind != PieceKind.Card && card.Value<bool?>("blocking") == true;
-            bool lit = selectable || chosen || actionable || attacking || blocking;
-            glowColor = chosen ? Color.white : attacking ? Theme.Danger : blocking ? (Color)new Color32(110, 170, 255, 255)
-                      : selectable ? Theme.Ember : Theme.Aether;
-            glow.gameObject.SetActive(lit && kind == PieceKind.Card);
-            if (pGlow != null) pGlow.gameObject.SetActive(lit && kind != PieceKind.Card);
+            selectable = card.Value<bool?>("selectable") == true;
+            chosen = card.Value<bool?>("chosen") == true;
+            actionable = card.Value<bool?>("actionable") == true;
+            attacking = kind != PieceKind.Card && card.Value<bool?>("attacking") == true;
+            blocking = kind != PieceKind.Card && card.Value<bool?>("blocking") == true;
+            RefreshGlow();
 
             if (kind == PieceKind.Card) ApplyCard(card);
             else ApplyPiece(card, stack);
+        }
+
+        public static readonly Color BlockBlue = new Color32(110, 170, 255, 255);
+
+        /// <summary>Glow: white = chosen, the arrow's color = a spell or ability on the stack targets it,
+        /// red / blue = attacking / blocking, amber = you can choose it right now, teal = you can play or activate it.</summary>
+        void RefreshGlow()
+        {
+            bool hidden = back.gameObject.activeSelf;
+            bool lit = !hidden && (selectable || chosen || actionable || attacking || blocking || targeted != null);
+            glowColor = chosen ? Color.white : targeted != null ? targeted.Value : attacking ? Theme.Danger
+                      : blocking ? BlockBlue : selectable ? Theme.Ember : Theme.Aether;
+            glow.gameObject.SetActive(lit && Kind == PieceKind.Card);
+            if (pGlow != null) pGlow.gameObject.SetActive(lit && Kind != PieceKind.Card);
+        }
+
+        /// <summary>Marks the card as the target of something on the stack (null = not targeted).</summary>
+        public void SetTargeted(Color? color)
+        {
+            if (targeted == color) return;
+            targeted = color;
+            RefreshGlow();
         }
 
         void ApplyCard(JObject card)
@@ -312,6 +333,10 @@ namespace Planes
             pGlow = UIKit.Panel("Glow", f, Theme.Aether);
             pGlow.raycastTarget = false;
             pGlow.gameObject.SetActive(false);
+            // the attacker's blade rises from behind the piece
+            pAttack = UIKit.Panel("Attacking", f, Color.white, Skin.Sprite("piece_attack"));
+            pAttack.raycastTarget = false;
+            pAttack.gameObject.SetActive(false);
             pBase = Layer("Base", f);
             pBase.color = new Color32(14, 15, 26, 255);
             pNoArt = UIKit.Label("NoArt", f, "", 15, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter, FontStyle.Italic);
@@ -357,6 +382,10 @@ namespace Planes
             pStack.pixelsPerUnitMultiplier = 5f;
             pStackText = UIKit.Label("Text", pStack.transform, "", 15, new Color32(28, 20, 8, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
             pStackText.rectTransform.Fill();
+
+            pBlock = UIKit.Panel("Blocking", f, Color.white, Skin.Sprite("piece_block"));
+            pBlock.raycastTarget = false;
+            pBlock.gameObject.SetActive(false);
 
             if (gameObject.layer == TableView.CardLayer) TableView.SetLayer(pieceFace.gameObject);
         }
@@ -450,6 +479,14 @@ namespace Planes
             pStackText.text = "×" + stack;
             pTap.gameObject.SetActive(tapped);
             shadeShown = -1f;      // colors may have changed: paint again
+
+            // combat marks on the edge that faces the enemy: a red blade for an attacker, a blue shield for a blocker
+            float w = shape.Size.x, h = shape.Size.y;
+            bool up = Facing >= 0;
+            pAttack.gameObject.SetActive(attacking);
+            At(pAttack.rectTransform, w / 2, up ? h + 10 : -10, 80, 56).localEulerAngles = new Vector3(0, 0, up ? 0 : 180);
+            pBlock.gameObject.SetActive(blocking);
+            At(pBlock.rectTransform, w / 2, up ? h - 1 : 1, 40, 44);
 
             bool token = card.Value<bool?>("token") == true;
             string key = name + "|" + card.Value<string>("setCode");

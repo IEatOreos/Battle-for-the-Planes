@@ -52,9 +52,7 @@ namespace Planes
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
-            var mat = UIKit.Panel("Playmat", root, Color.white, Theme.Playmat);
-            mat.rectTransform.Fill();
-            mat.raycastTarget = false;
+            Playmats.Init(root, FindAnyObjectByType<Camera>());
 
             menuLayer = UIKit.Rect("Menu", root).Fill();
             gameLayer = UIKit.Rect("Game", root).Fill();
@@ -217,6 +215,13 @@ namespace Planes
                 opponentLabel.text = "Opponent deck: " + (chosenDeck ?? "random");
             });
             oppSame.GetComponent<RectTransform>().Place(0, -50, 420, 56);
+            Button playmatBtn = null;
+            playmatBtn = UIKit.Button("Playmat", side.transform, "Playmat: " + Playmats.Current.Name, () =>
+            {
+                Playmats.Next();
+                UIKit.SetButtonText(playmatBtn, "Playmat: " + Playmats.Current.Name);
+            }, null, 20);
+            playmatBtn.GetComponent<RectTransform>().Place(0, -108, 420, 44);
             var start = UIKit.Button("Start", side.transform, "START GAME", StartGame, (Color)new Color32(30, 110, 100, 255), 34);
             start.GetComponent<RectTransform>().Place(0, -180, 420, 90);
 

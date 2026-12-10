@@ -21,7 +21,7 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 |------|-------|
 | Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. |
 | Protocol (`protocol/README.md`) | v0.1 documented: game state, events, every player decision. |
-| Unity client (`client-unity/`) | First version: main menu with deck picker, playmat, cards that glide between zones, glow for playable cards and targets, hover preview with card art, dialogs for choices, the stack, a game log, victory/defeat screen. Compiles against Unity's real UI library; **not yet run inside the Unity editor** (that's step 6 below). |
+| Unity client (`client-unity/`) | First version: main menu (Home, Decks with import/clone/delete, About, game-mode picker), playmat, cards that glide between zones, glow for playable cards and targets, hover preview with card art, dialogs for choices, the stack, a game log, victory/defeat screen. Compiles against Unity's real UI library; **not yet run inside the Unity editor** (that's step 6 below). |
 
 ---
 
@@ -85,7 +85,14 @@ Java runs the rules engine.
    things. If Unity asks about the "new Input System" or to restart, click **Yes**.
 5. When the editor is open, press the **▶ Play** button at the top center.
 6. The game starts the rules engine by itself (the first start takes 20–60 seconds while it loads every
-   card), then shows the main menu. Pick a deck on the left, press **START GAME**.
+   card), then shows the main menu:
+   - **Home** shows the deck you'll play with and your record against the AI.
+   - **Decks** shows every deck with its commander's art. Click a deck to select it (click again to see
+     its card list), then **Use this deck**. **Import** lets you paste a decklist from any deck website;
+     **Clone** makes your own editable copy; **Delete** removes one of your own decks.
+   - **About** has the credits and the fan content notice.
+   - The big **PLAY** button at the bottom opens the game modes. Pick **Commander Duel**, choose the AI's
+     deck, and press **START GAME**.
 
 That's it. To stop, press **▶** again.
 
@@ -124,6 +131,10 @@ then double-click `build-server.bat` again.
 The goal is the *feel* of a polished digital card game: a rich playmat, smooth card motion, glows,
 satisfying feedback. The *look* is our own, though: the "aether night" theme (deep indigo, teal and brass),
 the playmat and the card back are all original, drawn by code in `client-unity/Assets/Scripts/UIKit.cs`.
+You can pick the playmat from the main menu: the code-drawn "Aether Night", two painted-style images
+(Sandstone Medallion, River Valley) and two 3D boards (Overgrown Courtyard, Jungle Sun Temple) that are lit
+in-engine behind the cards. All of them are original and CC0; how they were made is in
+`client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.
 
@@ -168,7 +179,7 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
 2. Interactive combat damage assignment and "divide X" effects (currently automatic, see protocol).
 3. Better animations: attack swings, damage numbers, spell casting effects, card draw.
 4. Sound and music (original or properly licensed).
-5. Deck builder and importing your own decklists.
+5. Deck builder: search all cards and add them one by one (importing pasted lists already works).
 6. Bundle Java with the game so players don't need to install it; a one-click Windows build.
 
 ## Ground rules
@@ -177,7 +188,7 @@ These follow the [Wizards of the Coast Fan Content Policy](https://company.wizar
 and the licenses we build on. None of this is legal advice.
 
 1. **Always free.** No charge for the game, no paid cosmetics, no paid early access, no ads.
-2. **The Fan Content Policy notice** (top of this page) appears in the README and in the game's main menu.
+2. **The Fan Content Policy notice** (top of this page) appears in the README and on the About page of the game's main menu.
 3. **No Wizards logos or trademarks, and no copies of their official games' look.** Our name, theme,
    playmat and card back are original.
 4. **No bundled card art.** Images are fetched at runtime from the [Scryfall API](https://scryfall.com/docs/api),
@@ -193,3 +204,4 @@ and the licenses we build on. None of this is legal advice.
 - [Forge](https://github.com/Card-Forge/forge) and its many contributors: rules engine, card scripts, AI,
   Commander precon decklists.
 - [Scryfall](https://scryfall.com): card images and data.
+- Playmat art: original, made for this project with Blender and Python, CC0 (see `tools/playmats/`).

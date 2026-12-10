@@ -16,7 +16,7 @@ namespace Planes
     public class Board
     {
         readonly EngineConnection engine;
-        readonly RectTransform layer, overlay, cardsLayer;
+        readonly RectTransform layer, overlay, cardsLayer, shadowsLayer;
         readonly Dictionary<int, CardWidget> widgets = new Dictionary<int, CardWidget>();
         readonly Dictionary<int, PlayerHud> huds = new Dictionary<int, PlayerHud>();
         readonly List<string> log = new List<string>();
@@ -28,12 +28,15 @@ namespace Planes
         RawImage previewArt;
         Text previewText;
         GameObject dialog;
+        readonly Decisions decisions;
         JObject state;
         int youId = -1;
 
         static readonly Vector2 FieldSize = new Vector2(110, 154);
         static readonly Vector2 LandSize = new Vector2(92, 129);
         static readonly Vector2 HandSize = new Vector2(150, 210);
+        // how high each zone's cards sit above the table, in metres
+        const float HandLift = 1f, CombatLift = 0.2f;
         const float FieldCenterX = -60, FieldWidth = 1220;
 
         public Board(RectTransform layer, RectTransform overlay, EngineConnection engine)
@@ -42,8 +45,10 @@ namespace Planes
             this.overlay = overlay;
             this.engine = engine;
             BuildStatic();
-            cardsLayer = UIKit.Rect("Cards", layer).Fill();
+            // cards lie on the table in perspective (see TableView); the panels stay flat on screen
+            cardsLayer = TableView.CreateCardCanvas(layer, out shadowsLayer);
             BuildPreview();
+            decisions = new Decisions(overlay, engine, ShowPreview, CardFromRef);
         }
 
         // ------------------------------------------------------------------ static parts
@@ -157,6 +162,7 @@ namespace Planes
             ApplyButton(okButton, (JObject)prompt["ok"]);
             ApplyButton(cancelButton, (JObject)prompt["cancel"]);
             passButton.interactable = prompt["ok"].Value<bool>("enabled");
+            decisions.UpdateTray(prompt);
 
             var seen = new HashSet<int>();
             if (opp != null) LayoutPlayer(opp, false, seen);
@@ -226,14 +232,15 @@ namespace Planes
             Row(lands, isYou ? -235 : 395, LandSize, FieldWidth, FieldCenterX, 10, seen);
             Row(others, isYou ? -60 : 215, FieldSize, FieldWidth, FieldCenterX, 20, seen, sign);
             var hand = zones["Hand"].Cast<JObject>().ToList();
-            if (isYou) Row(hand, -435, HandSize, 1100, -90, 40, seen);
+            // your hand is held up toward you, above the near edge of the table
+            if (isYou) Row(hand, -418, HandSize * 0.94f, 1100, -90, 40, seen, 0, HandLift);
             else Row(hand, 505, new Vector2(56, 78), 500, FieldCenterX, 40, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
             Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
         }
 
         void Row(List<JObject> cards, float y, Vector2 size, float width, float centerX, int order,
-                 HashSet<int> seen, float attackDir = 0)
+                 HashSet<int> seen, float attackDir = 0, float lift = 0)
         {
             int n = cards.Count;
             if (n == 0) return;
@@ -246,20 +253,25 @@ namespace Planes
                 seen.Add(id);
                 if (!widgets.TryGetValue(id, out var w))
                 {
-                    w = CardWidget.Create(cardsLayer, id);
+                    w = CardWidget.Create(cardsLayer, id, shadowsLayer);
                     w.Clicked = OnCardClicked;
                     w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
                     widgets[id] = w;
                 }
                 w.Apply(c);
-                float yy = y;
-                // creatures in combat step toward the middle of the table
+                float yy = y, ll = lift;
+                // creatures in combat step toward the middle of the table and rise a little off it
                 if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
+                {
                     yy += -attackDir * 40;
+                    ll += CombatLift;
+                }
                 w.TargetPos = new Vector2(start + step * i, yy);
                 w.TargetSize = size;
                 w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : 0;
                 w.TargetOrder = order * 1000 + i;
+                w.TargetLift = ll;
+                w.HoverLift = lift > 0 ? 0.3f : 0.12f;
             }
         }
 
@@ -358,28 +370,10 @@ namespace Planes
 
         // ------------------------------------------------------------------ requests (questions from the engine)
 
-        public void ShowRequest(JObject req)
-        {
-            string kind = req.Value<string>("kind");
-            int requestId = req.Value<int>("requestId");
-            switch (kind)
-            {
-                case "choose": ShowChoose(req, requestId); break;
-                case "order": ShowOrder(req, requestId); break;
-                case "confirm": ShowConfirm(req, requestId); break;
-                case "text": ShowText(req, requestId); break;
-                default:
-                    Answer(requestId, new { type = "answer", requestId, choices = new int[0] });
-                    break;
-            }
-        }
+        public void ShowRequest(JObject req) => decisions.Show(req);
 
-        void Answer(int requestId, object answer)
-        {
-            CloseDialog();
-            previewPanel.gameObject.SetActive(false);
-            engine.Send(answer);
-        }
+        /// <summary>Drops any open question (the game is over).</summary>
+        public void ClearDecisions() => decisions.Reset();
 
         GameObject Dialog(string title)
         {
@@ -404,141 +398,11 @@ namespace Planes
 
         JObject CardFromRef(JObject opt)
         {
+            if (opt == null) return null;
             if (opt.Value<string>("kind") == "card" && widgets.TryGetValue(opt.Value<int>("id"), out var w)) return w.Data;
             if (opt.Value<string>("kind") == "card")
                 return new JObject { ["name"] = opt.Value<string>("name"), ["hidden"] = false };
             return null;
-        }
-
-        void ShowChoose(JObject req, int requestId)
-        {
-            var options = (JArray)req["options"];
-            int min = req.Value<int>("min"), max = req.Value<int>("max");
-            bool revealOnly = req.Value<bool?>("revealOnly") == true;
-            bool multi = max > 1 || (min != max && max != 1);
-            var picked = new List<int>();
-
-            var box = Dialog(req.Value<string>("title"));
-            var list = UIKit.ScrollList("Options", box.transform, out _);
-            ((RectTransform)list.parent.parent).Place(0, -10, 820, 480);
-            Button confirm = null;
-            void Refresh()
-            {
-                if (confirm != null)
-                    confirm.interactable = revealOnly || (picked.Count >= Mathf.Max(0, min) && (max < 0 || picked.Count <= max));
-            }
-            foreach (JObject opt in options)
-            {
-                int index = opt.Value<int>("index");
-                Button b = null;
-                b = UIKit.Button("Option", list, opt.Value<string>("name"), () =>
-                {
-                    if (revealOnly) return;
-                    if (!multi)
-                    {
-                        Answer(requestId, new { type = "answer", requestId, choices = new[] { index } });
-                        return;
-                    }
-                    if (picked.Contains(index)) picked.Remove(index); else picked.Add(index);
-                    b.GetComponent<Image>().color = picked.Contains(index) ? (Color)new Color32(30, 110, 100, 255) : Theme.PanelLight;
-                    Refresh();
-                }, null, 20);
-                UIKit.Height(b, 48);
-                var card = CardFromRef(opt);
-                if (card != null) b.gameObject.AddComponent<HoverRelay>().OnHover = on => ShowPreview(on ? card : null);
-            }
-            if (revealOnly || multi)
-            {
-                confirm = UIKit.Button("Confirm", box.transform, revealOnly ? "OK" : "Confirm", () =>
-                    Answer(requestId, new { type = "answer", requestId, choices = picked.ToArray() }),
-                    (Color)new Color32(30, 110, 100, 255), 24);
-                confirm.GetComponent<RectTransform>().Place(-130, -300, 240, 56);
-            }
-            if (!revealOnly && min <= 0)
-            {
-                var none = UIKit.Button("None", box.transform, multi ? "Choose none" : "Skip", () =>
-                    Answer(requestId, new { type = "answer", requestId, choices = new int[0] }), null, 22);
-                none.GetComponent<RectTransform>().Place(multi ? 130 : 0, -300, 240, 56);
-            }
-            Refresh();
-        }
-
-        void ShowOrder(JObject req, int requestId)
-        {
-            var options = (JArray)req["options"];
-            int min = req.Value<int>("min"), max = req.Value<int>("max");
-            var order = new List<int>();
-            var box = Dialog(req.Value<string>("title") + "\n<size=18>" + req.Value<string>("caption") + "  (click in order; first = top / first)</size>");
-            box.GetComponentInChildren<Text>().supportRichText = true;
-            var list = UIKit.ScrollList("Options", box.transform, out _);
-            ((RectTransform)list.parent.parent).Place(0, -10, 820, 480);
-            Button confirm = UIKit.Button("Confirm", box.transform, "Confirm", () =>
-                Answer(requestId, new { type = "answer", requestId, choices = order.ToArray() }),
-                (Color)new Color32(30, 110, 100, 255), 24);
-            confirm.GetComponent<RectTransform>().Place(-130, -300, 240, 56);
-            var buttons = new List<Button>();
-            void Refresh()
-            {
-                confirm.interactable = order.Count >= Mathf.Min(min, options.Count) && order.Count <= Mathf.Max(max, 0);
-                for (int i = 0; i < buttons.Count; i++)
-                {
-                    int pos = order.IndexOf(i);
-                    string name = options[i].Value<string>("name");
-                    UIKit.SetButtonText(buttons[i], pos >= 0 ? (pos + 1) + ".  " + name : name);
-                }
-            }
-            for (int i = 0; i < options.Count; i++)
-            {
-                int index = i;
-                var b = UIKit.Button("Option", list, "", () =>
-                {
-                    if (order.Contains(index)) order.Remove(index); else order.Add(index);
-                    Refresh();
-                }, null, 20);
-                UIKit.Height(b, 48);
-                buttons.Add(b);
-                var card = CardFromRef((JObject)options[i]);
-                if (card != null) b.gameObject.AddComponent<HoverRelay>().OnHover = on => ShowPreview(on ? card : null);
-            }
-            var reset = UIKit.Button("Reset", box.transform, "Reset", () => { order.Clear(); Refresh(); }, null, 22);
-            reset.GetComponent<RectTransform>().Place(130, -300, 240, 56);
-            Refresh();
-        }
-
-        void ShowConfirm(JObject req, int requestId)
-        {
-            var labels = (JArray)req["labels"];
-            var box = Dialog(req.Value<string>("title"));
-            var card = req["card"] as JObject;
-            if (card != null && card.Type != JTokenType.Null)
-            {
-                var c = CardFromRef(card);
-                if (c != null) ShowPreview(c);
-            }
-            var yes = UIKit.Button("Yes", box.transform, labels[0].ToString(), () =>
-                Answer(requestId, new { type = "answer", requestId, value = true }), (Color)new Color32(30, 110, 100, 255), 26);
-            yes.GetComponent<RectTransform>().Place(-150, -40, 260, 70);
-            var no = UIKit.Button("No", box.transform, labels[1].ToString(), () =>
-                Answer(requestId, new { type = "answer", requestId, value = false }), null, 26);
-            no.GetComponent<RectTransform>().Place(150, -40, 260, 70);
-        }
-
-        void ShowText(JObject req, int requestId)
-        {
-            var box = Dialog(req.Value<string>("title") + "\n<size=18>" + req.Value<string>("message") + "</size>");
-            box.GetComponentInChildren<Text>().supportRichText = true;
-            var fieldBg = UIKit.Panel("Field", box.transform, Color.white);
-            fieldBg.rectTransform.Place(0, 0, 500, 60);
-            var input = fieldBg.gameObject.AddComponent<InputField>();
-            var text = UIKit.Label("Text", fieldBg.transform, "", 26, Color.black, TextAnchor.MiddleLeft);
-            text.rectTransform.Fill(10);
-            text.supportRichText = false;
-            input.textComponent = text;
-            input.text = req.Value<string>("initial") ?? "";
-            if (req.Value<bool?>("numeric") == true) input.contentType = InputField.ContentType.IntegerNumber;
-            var ok = UIKit.Button("OK", box.transform, "OK", () =>
-                Answer(requestId, new { type = "answer", requestId, value = input.text }), (Color)new Color32(30, 110, 100, 255), 24);
-            ok.GetComponent<RectTransform>().Place(0, -120, 240, 56);
         }
     }
 

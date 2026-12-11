@@ -2440,7 +2440,7 @@ namespace Planes
         public readonly RectTransform Root;
         readonly string zone;
         readonly RectTransform top, slices;
-        readonly Image slot, icon, backTop, shadow;
+        readonly Image slot, icon, backTop, shadow, contact;
         readonly RectTransform faceBox;
         readonly RawImage face;
         readonly Text count, label;
@@ -2463,8 +2463,15 @@ namespace Planes
             shadow.sprite = TableView.ShadowSprite;
             shadow.type = Image.Type.Sliced;
             shadow.raycastTarget = false;
-            shadow.color = new Color(0, 0, 0, 0.7f);
+            shadow.color = new Color(0, 0, 0, 0.5f);
             shadow.rectTransform.Place(at.x, at.y, W + 18, H + 18);
+            // and the dark line where it meets the table, so it sits on it rather than above it
+            contact = UIKit.Rect(zone + "PileContact", shadows).gameObject.AddComponent<Image>();
+            contact.sprite = TableView.ShadowSprite;
+            contact.type = Image.Type.Sliced;
+            contact.raycastTarget = false;
+            contact.color = new Color(0, 0, 0, 0.9f);
+            contact.rectTransform.Place(at.x, at.y, W + 10, H + 10);
 
             // where the pile goes, faint while it is empty
             slot = UIKit.Sliced("Slot", Root, "panel_soft", new Color(0.55f, 0.62f, 0.9f, 0.14f));
@@ -2553,6 +2560,7 @@ namespace Planes
                 icon.gameObject.SetActive(n == 0);
                 top.gameObject.SetActive(n > 0);
                 shadow.gameObject.SetActive(n > 0);
+                contact.gameObject.SetActive(n > 0);
                 Lay();
             }
             if (face == null) return;
@@ -2585,6 +2593,7 @@ namespace Planes
                 // card edges: paper white with fine darker lines; a library's backs make its edges darker
                 var c = lib ? (i % 2 == 0 ? new Color32(70, 52, 40, 255) : new Color32(150, 140, 128, 255))
                             : (i % 2 == 0 ? new Color32(205, 200, 190, 255) : new Color32(150, 146, 140, 255));
+                if (i == 0) c = new Color32(24, 22, 26, 255);        // the bottom card, in the table's shade
                 var img = UIKit.Sliced("Edge" + i, slices, "panel_soft", c);
                 img.pixelsPerUnitMultiplier = 2.4f;
                 img.raycastTarget = false;
@@ -2601,9 +2610,13 @@ namespace Planes
             float lift = hovered && n > 0 ? 6f : 0f;
             var tp = top.localPosition;
             top.localPosition = new Vector3(tp.x, tp.y, -(height + lift));
-            var srt = shadow.rectTransform;
+            // the cast shadow runs from the foot of the stack to where the light throws its top, so it
+            // touches the pile instead of floating beside it
             var home = Root.anchoredPosition;
-            srt.anchoredPosition = home + TableView.ShadowOffset((height + lift) / TableView.UnitsPerMetre);
+            var off = TableView.ShadowOffset((height + lift) / TableView.UnitsPerMetre) - TableView.ShadowOffset(0f);
+            var srt = shadow.rectTransform;
+            srt.anchoredPosition = home + off / 2f;
+            srt.sizeDelta = new Vector2(W + 14 + Mathf.Abs(off.x), H + 14 + Mathf.Abs(off.y));
         }
     }
 

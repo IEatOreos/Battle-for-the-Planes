@@ -41,6 +41,32 @@ namespace Planes
         public float Facing = 1f;
         /// <summary>Drawn darker: it can't do what the game is asking for now (attack, block).</summary>
         public bool Dimmed;
+
+        /// <summary>Shows a small "Zz" over it: a creature that can't attack yet (summoning sick).</summary>
+        public bool Sleeping
+        {
+            set
+            {
+                if (value && sleepMark == null)
+                {
+                    sleepMark = UIKit.Title("Sleeping", transform, "Zz", 26, new Color32(190, 215, 255, 255));
+                    sleepMark.raycastTarget = false;
+                    var sh = sleepMark.gameObject.AddComponent<Outline>();
+                    sh.effectColor = new Color(0.02f, 0.04f, 0.12f, 0.95f);
+                    sh.effectDistance = new Vector2(1.6f, -1.6f);
+                    var r = sleepMark.rectTransform;
+                    r.anchorMin = r.anchorMax = new Vector2(1f, 1f);
+                    r.sizeDelta = new Vector2(60, 34);
+                    r.anchoredPosition = new Vector2(-14, -4);
+                }
+                if (sleepMark != null && sleepMark.gameObject.activeSelf != value)
+                {
+                    sleepMark.gameObject.SetActive(value);
+                    if (value) sleepMark.transform.SetAsLastSibling();
+                }
+            }
+        }
+        Text sleepMark;
         /// <summary>Not drawn at all (its enlarged copy is showing instead), though it still feels the pointer.</summary>
         public bool Hidden;
         /// <summary>Sits exactly on TargetPos instead of gliding there (it is under the pointer, being dragged).</summary>
@@ -454,7 +480,17 @@ namespace Planes
                 hasArt = false;
                 art.enabled = false;
                 bool faceDown = card.Value<bool?>("faceDown") == true;
-                if (!faceDown)
+                var back = faceDown ? Skin.Texture("UI/cardback") : null;
+                if (back != null)
+                {
+                    // a face-down permanent shows its back (its 2/2 stays in the corner)
+                    art.texture = back;
+                    art.color = tint;
+                    art.enabled = true;
+                    hasArt = true;
+                    nameText.enabled = costText.enabled = typeText.enabled = false;
+                }
+                else if (!faceDown)
                     CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
                     {
                         if (this == null || artKey != key) return;
@@ -696,7 +732,17 @@ namespace Planes
                 pieceArtKey = key;
                 hasPieceArt = false;
                 pArt.enabled = false;
-                if (card.Value<bool?>("faceDown") != true)
+                var back = card.Value<bool?>("faceDown") == true ? Skin.Texture("UI/cardback") : null;
+                if (back != null)
+                {
+                    // a face-down permanent: the middle of the card back in the art window
+                    MenuKit.Cover(pArt, back, 1f, 0.5f);
+                    pArt.enabled = true;
+                    hasPieceArt = true;
+                    pNoArt.enabled = false;
+                    shadeShown = -1f;
+                }
+                else if (card.Value<bool?>("faceDown") != true)
                     CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;

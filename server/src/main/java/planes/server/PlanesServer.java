@@ -31,7 +31,7 @@ import java.util.Random;
  * Usage: java -jar planes-server.jar [--port 7777] [--forge-dir path/to/forge/forge-gui]
  */
 public final class PlanesServer {
-    public static final String PROTOCOL_VERSION = "0.1";
+    public static final String PROTOCOL_VERSION = "0.2";
     public static final String DISCLAIMER = "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. "
             + "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. "
             + "©Wizards of the Coast LLC.";
@@ -278,12 +278,17 @@ public final class PlanesServer {
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
+            // every card (name + printing) in both decks, so the client can fetch their art before play
+            starting.add("yourCards", cardList(yours));
+            starting.add("opponentCards", cardList(theirs));
             conn.send(starting);
             final BridgeGuiGame g = gui;
             final HostedMatch m = match;
             Thread t = new Thread(() -> {
                 try {
-                    m.startMatch(GameType.Commander, null, List.of(human, ai), human, g);
+                    // The variant must be listed as "applied" too: Forge only runs the Commander-specific rules
+                    // (a commander that died or was exiled may go to the command zone, and others) when it is.
+                    m.startMatch(GameType.Commander, java.util.EnumSet.of(GameType.Commander), List.of(human, ai), human, g);
                 } catch (RuntimeException ex) {
                     ex.printStackTrace();
                     conn.send(Messages.error("Could not start the game: " + ex));
@@ -291,6 +296,25 @@ public final class PlanesServer {
             }, "planes-match-start");
             t.setDaemon(true);
             t.start();
+        }
+
+        private JsonArray cardList(Deck d) {
+            JsonArray a = new JsonArray();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            List<forge.item.PaperCard> cards = new ArrayList<>(DeckLibrary.commanders(d));
+            for (java.util.Map.Entry<forge.item.PaperCard, Integer> e : d.getMain()) {
+                cards.add(e.getKey());
+            }
+            for (forge.item.PaperCard c : cards) {
+                if (!seen.add(c.getName() + "|" + c.getEdition())) {
+                    continue;
+                }
+                JsonObject o = new JsonObject();
+                o.addProperty("name", c.getName());
+                o.addProperty("set", c.getEdition());
+                a.add(o);
+            }
+            return a;
         }
 
         private void endGame() {

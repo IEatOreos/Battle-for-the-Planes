@@ -2,14 +2,40 @@
 // cards are matched by id, so they glide from zone to zone instead of popping.
 //
 // Layout (1920x1080 reference, 0,0 = screen center):
-//   left column  : player panels (life, counts, mana) and command zones
-//   middle       : opponent lands / opponent creatures / phase strip / your creatures / your lands / your hand
-//   right column : stack, game log, prompt with the OK / Cancel buttons
+//   players      : a round portrait with the life total beneath it (Avatars.cs): the opponent's at the top
+//                  middle of the table, yours at the bottom middle, between your battlefield and your hand
+//   left column  : player panels (counts, mana, graveyard and exile) and command zones
+//   middle       : opponent lands / opponent creatures / your creatures / your lands / your hand
+//                  On the battlefield cards are board pieces (Pieces.cs): creatures and planeswalkers in the
+//                  front row, lands and the other permanents behind them. Identical tokens and lands share
+//                  a stack with a count, and auras and equipment tuck in behind what they are attached to.
+//   right column : no boxes. Menu button; the last few lines of the game log, which fade away; what the
+//                  game is asking; whose turn it is with a dot for each step; and the turn buttons: a glowing
+//                  pill that names the next step ("Next / To Combat", blue "End Turn" when it ends your turn),
+//                  a small pill under it for the second choice, and a round skip button (pass until my turn).
+//                  While the opponent acts, a bronze bar with an hourglass stands in for them.
+//   the stack    : no panel. Spells and abilities waiting to resolve lie on the table as cards, to the
+//                  right of the battlefield, with a line beneath saying what resolves next.
+//   your hand    : held low along the bottom edge in a slight fan. Hovering a card shows it large; drag it
+//                  along the hand to reorder it, or onto the table to play it (mana is paid automatically).
+// When the game asks for something on the table the screen changes with it (see Mode): a banner across
+// the middle says what it wants, cards that can't take part dim, and two buttons replace the turn buttons:
+//   attackers    : No Attacks / All Attack, then Cancel Attacks / "2 Attackers"
+//   blockers     : drag a line from one of your creatures to an attacker (or click it); No Blocks, then
+//                  Cancel Blocks / "1 Blocker". When the opponent blocks you, a bubble says so.
+//   targets      : the spell shows large on the right with an arc to the target under the pointer;
+//                  Cancel / "Submit 1"
+// Combat damage plays out: each creature lunges at what it hits, damage numbers float up, a player who is
+// hit shakes and flashes (and the life on their plate drops as the blow lands).
+// The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Planes
 {
@@ -17,17 +43,86 @@ namespace Planes
     {
         readonly EngineConnection engine;
         readonly RectTransform layer, overlay, cardsLayer, shadowsLayer;
+        readonly Action<string, Color> toast;
         readonly Dictionary<int, CardWidget> widgets = new Dictionary<int, CardWidget>();
         readonly Dictionary<int, PlayerHud> huds = new Dictionary<int, PlayerHud>();
+        readonly Dictionary<int, PlayerAvatar> avatars = new Dictionary<int, PlayerAvatar>();
+        /// <summary>Damage numbers, bursts and bubbles: over everything on the game screen.</summary>
+        readonly RectTransform fxLayer;
+        /// <summary>The last thing the engine told us about every card, by id (a spell being cast has left the
+        /// hand but is not on the stack yet; its picture is still wanted).</summary>
+        readonly Dictionary<int, JObject> lastSeen = new Dictionary<int, JObject>();
+
+        /// <summary>What the game is asking of you on the table right now.</summary>
+        enum Mode { None, Attack, Block, Target }
+        Mode mode;
+        Button topPill, bottomPill;
+        Text modeSubtitle;
+        Action topAction, bottomAction;
+        RectTransform banner;
+        Text bannerText;
+        static readonly Color PillAttack = new Color32(232, 52, 64, 255), PillOff = new Color32(58, 62, 92, 255);
+
+        // ---- your hand
+        /// <summary>The order you keep your hand in (card ids): new cards join at the right; dragging reorders.</summary>
+        readonly List<int> handOrder = new List<int>();
+        List<JObject> handCards = new List<JObject>();
+        CardWidget handDrag, zoomed;
+        bool dragOverBoard;
+        /// <summary>A card dropped on the table to be played: it stays where it was dropped until the engine
+        /// moves it, and its mana is paid with the Auto button.</summary>
+        int playingId = -1, autoPayId = -1;
+        float playingSince, autoPayUntil;
+        const float HandY = -505, HandTop = -345;
+        static readonly Vector2 HandZoomSize = new Vector2(290, 405);
+        static readonly Vector2 AvatarYou = new Vector2(-60, -318), AvatarOpp = new Vector2(-60, 468);
+
+        // ---- blocking, targeting, combat
+        /// <summary>Your creature whose blocking line is out (dragged or clicked), or -1.</summary>
+        int blockFrom = -1;
+        bool blockDragging;
+        int hoverCard = -1, hoverPlayer = -1;
+        /// <summary>Your attackers that are blocked (to say so once, when it happens).</summary>
+        HashSet<int> blockedSeen = new HashSet<int>();
+        RectTransform castPanel, castCard, castTextBox;
+        RawImage castArt;
+        Text castText;
+        JObject castOf;
+        RectTransform tipBox;
+        Text tipText;
+        /// <summary>When the next attacker may start its swing (blows land one after another).</summary>
+        float nextStrike;
         readonly List<string> log = new List<string>();
 
-        Text phaseText, promptText, logText;
+        Text turnText, stepText, promptText;
+        readonly Image[] stepDots = new Image[PhaseNames.Length];
+        Image stepLine;
         Button okButton, cancelButton, passButton;
-        RectTransform stackList;
-        Image previewPanel;
+        Text okSubtitle, waitText;
+        string nextSubtitle = "";
+        GameObject waitBar;
+        /// <summary>The log lines on screen (newest last) and when each was written: they fade away.</summary>
+        readonly Text[] logLines = new Text[LogShown];
+        readonly List<float> logTimes = new List<float>();
+        const int LogShown = 4;
+        const float LogLife = 14f;
+        /// <summary>Where the right-column parts sit (screen units, 0,0 = centre); the column's left edge.</summary>
+        const float ColumnLeft = 628, ColumnCentre = 786;
+        /// <summary>The turn buttons' colors: go on (orange), end your turn (blue), the second choice (indigo glass).</summary>
+        static readonly Color PillNext = new Color32(255, 122, 28, 255), PillEnd = new Color32(36, 132, 255, 255),
+                              PillQuiet = new Color32(70, 78, 140, 255), WaitBronze = new Color32(150, 112, 66, 255);
+        RectTransform logPanel;
+        RectTransform previewPanel, previewCard, previewTextBox, previewPlayable;
+        /// <summary>The playable light around the enlarged hand card: its corners are rounder and it is twice as big.</summary>
+        static readonly CardWidget.Edge PreviewEdge = new CardWidget.Edge { Radius = 19f, Line = 5f, Bloom = 26f };
         RawImage previewArt;
         Text previewText;
-        GameObject dialog;
+        JObject previewOf;
+        GameObject previewShadow;
+        /// <summary>Size of the pop-up card, and where it sits when it is not beside a card on the table.</summary>
+        static readonly Vector2 PreviewSize = new Vector2(330, 460), PreviewHome = new Vector2(-640, 60);
+        GameObject dialog, pause;
+        readonly Decisions decisions;
         JObject state;
         int youId = -1;
 
@@ -37,105 +132,515 @@ namespace Planes
         // how high each zone's cards sit above the table, in metres
         const float HandLift = 1f, CombatLift = 0.2f;
         const float FieldCenterX = -60, FieldWidth = 1220;
+        // board pieces: the space between neighbours and between the two halves of a row, how far each
+        // piece of a stack peeks out from under the one in front, and how many of them show
+        const float PieceGap = 12, SectionGap = 34, StackStepX = 9, StackStepY = 7, AttachPeek = 20;
+        const int StackShown = 4;
+        /// <summary>How far a tapped piece leans over, in degrees (it also dims and shows an arrow chip).</summary>
+        const float TappedLean = -13f;
+        /// <summary>The slight tilt of a declared attacker that is not tapped (yet, or ever: vigilance). The card
+        /// swings into it when the attack is declared (CardWidget).</summary>
+        const float AttackLean = -6f;
+        static readonly Vector2 FaceDownSize = new Vector2(118, 166);
+        /// <summary>Permanents that carry an aura or equipment (they never join a stack), and the cards attached to them.</summary>
+        readonly HashSet<int> hosts = new HashSet<int>();
+        readonly List<JObject> attachments = new List<JObject>();
+        bool piecesShown;
+        /// <summary>The arcs from spells to their targets and from blockers to attackers (Arrows.cs).</summary>
+        readonly ArrowLayer arrows;
+        // ---- the stack on the table
+        /// <summary>The card that stands for each item on the stack, by stack id.</summary>
+        readonly Dictionary<int, CardWidget> stackWidgets = new Dictionary<int, CardWidget>();
+        /// <summary>Cards made only for the stack, by stack id: an ability of a permanent that stays where it is
+        /// (a spell uses its own card, see BuildStack).</summary>
+        readonly Dictionary<int, CardWidget> stackCopies = new Dictionary<int, CardWidget>();
+        readonly Dictionary<CardWidget, JObject> stackItems = new Dictionary<CardWidget, JObject>();
+        JArray stackNow;
+        JObject stackHover;
+        RectTransform stackSign;
+        Text stackText;
+        Image stackHalo;
+        /// <summary>The middle of the pile, the size of its cards, how far each older one peeks out from
+        /// under the one in front, and how high the pile floats above the table (metres).</summary>
+        static readonly Vector2 StackCentre = new Vector2(780, 356), StackCardSize = new Vector2(134, 188);
+        const float StackPeek = 38, StackLift = 0.3f;
+        static readonly Color SpellBlue = new Color32(96, 200, 255, 255);
 
-        public Board(RectTransform layer, RectTransform overlay, EngineConnection engine)
+        /// <summary>One place in a row: a single piece, or a stack of identical ones.</summary>
+        class Slot
+        {
+            public List<JObject> Cards;
+            public PieceKind Kind;
+            public Vector2 Size;
+            public bool GapBefore;
+            public float X;
+            public float Width { get { return Size.x + (Mathf.Min(Cards.Count, StackShown) - 1) * StackStepX; } }
+        }
+        static readonly string[] PhaseNames = { "Untap", "Upkeep", "Draw", "Main 1", "Combat", "Main 2", "End" };
+        static readonly Color Glass = new Color(1, 1, 1, 0.93f);
+
+        public Board(RectTransform layer, RectTransform overlay, EngineConnection engine, Action<string, Color> toast = null)
         {
             this.layer = layer;
             this.overlay = overlay;
             this.engine = engine;
+            this.toast = toast ?? ((text, color) => { });
             BuildStatic();
+            arrows = ArrowLayer.Create(layer);
+            fxLayer = UIKit.Rect("Effects", layer).Fill();
             // cards lie on the table in perspective (see TableView); the panels stay flat on screen
             cardsLayer = TableView.CreateCardCanvas(layer, out shadowsLayer);
+            BuildStackZone();
             BuildPreview();
+            decisions = new Decisions(overlay, engine, ShowPreview, CardFromRef);
+            // lives on a child of the game layer, so it goes away with the game
+            UIKit.Rect("Keys", layer).gameObject.AddComponent<KeyWatcher>().OnEscape = TogglePause;
         }
 
         // ------------------------------------------------------------------ static parts
 
         void BuildStatic()
         {
-            var strip = UIKit.Panel("PhaseStrip", layer, new Color(0, 0, 0, 0.35f));
-            strip.rectTransform.Place(FieldCenterX, 75, FieldWidth, 34);
-            strip.raycastTarget = false;
-            phaseText = UIKit.Label("Phase", strip.transform, "", 20, Theme.Brass);
-            phaseText.rectTransform.Fill();
+            // ---- right column
+            var menuBtn = MenuKit.IconBtn("Menu", layer, "pause", TogglePause, 46);
+            menuBtn.GetComponent<RectTransform>().Place(922, 510, 46, 46);
+            var menuHint = UIKit.Label("MenuHint", layer, "Menu  (Esc)", 15, Theme.Text, TextAnchor.MiddleRight);
+            menuHint.rectTransform.Place(820, 510, 140, 24);
+            MenuKit.Shadowed(menuHint);
 
-            // right column
-            var stackPanel = UIKit.Panel("StackPanel", layer, Theme.Panel);
-            stackPanel.rectTransform.Place(780, 340, 330, 360);
-            var stackTitle = UIKit.Label("StackTitle", stackPanel.transform, "THE STACK", 18, Theme.Brass, TextAnchor.UpperCenter, FontStyle.Bold);
-            stackTitle.rectTransform.Fill(8);
-            stackList = UIKit.ScrollList("StackList", stackPanel.transform, out _);
-            ((RectTransform)stackList.parent.parent).Fill(8);
-            ((RectTransform)stackList.parent.parent).offsetMax = new Vector2(-8, -36);
+            // a soft shade with no edge behind the words on the right, so they read on any playmat
+            var shade = UIKit.Sliced("ColumnShade", layer, "shadow", new Color(0, 0, 0, 0.95f));
+            shade.rectTransform.Place(ColumnCentre, -96, 420, 340);
+            shade.raycastTarget = false;
 
-            var logPanel = UIKit.Panel("LogPanel", layer, Theme.Panel);
-            logPanel.rectTransform.Place(780, 60, 330, 180);
-            logPanel.raycastTarget = false;
-            logText = UIKit.Label("Log", logPanel.transform, "", 15, Theme.TextDim, TextAnchor.LowerLeft);
-            logText.rectTransform.Fill(10);
+            // ---- whose turn it is, and where in the turn: one line of words and a row of dots, no box
+            var turn = UIKit.Rect("Turn", layer);
+            turn.Place(ColumnCentre, -190, 340, 70);
+            turnText = UIKit.Label("Who", turn, "", 17, Theme.Text, TextAnchor.MiddleLeft);
+            turnText.supportRichText = true;
+            turnText.rectTransform.Place(ColumnLeft - ColumnCentre + 150, 16, 300, 26);
+            MenuKit.Shadowed(turnText);
+            const float dotStep = 19f, dotsLeft = ColumnLeft - ColumnCentre + 8;
+            stepLine = UIKit.Panel("Line", turn, new Color(1, 1, 1, 0.22f));
+            stepLine.rectTransform.Place(dotsLeft + dotStep * 3, -14, dotStep * 6, 2);
+            for (int i = 0; i < stepDots.Length; i++)
+            {
+                stepDots[i] = UIKit.Panel("Step" + i, turn, Theme.TextDim, Theme.Round);
+                stepDots[i].rectTransform.Place(dotsLeft + i * dotStep, -14, 8, 8);
+            }
+            stepText = UIKit.Label("Step", turn, "", 16, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            stepText.rectTransform.Place(dotsLeft + dotStep * 6 + 20 + 100, -14, 200, 24);
+            MenuKit.Shadowed(stepText);
+            foreach (var g in turn.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
 
-            var prompt = UIKit.Panel("Prompt", layer, Theme.Panel);
-            prompt.rectTransform.Place(780, -250, 330, 400);
-            prompt.gameObject.AddComponent<Outline>().effectColor = new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.5f);
-            promptText = UIKit.Label("PromptText", prompt.transform, "", 19, Theme.Text, TextAnchor.UpperLeft);
-            promptText.rectTransform.Place(0, 80, 300, 220);
-            okButton = UIKit.Button("OK", prompt.transform, "OK", () => engine.Send(new { type = "action", action = "ok" }),
-                (Color)new Color32(30, 110, 100, 255), 26);
-            okButton.GetComponent<RectTransform>().Place(0, -80, 290, 58);
-            cancelButton = UIKit.Button("Cancel", prompt.transform, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }),
-                null, 22);
-            cancelButton.GetComponent<RectTransform>().Place(0, -142, 290, 48);
-            passButton = UIKit.Button("PassTurn", prompt.transform, "Pass until my turn", () =>
-                engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), (Color)new Color32(60, 40, 90, 255), 18);
-            passButton.GetComponent<RectTransform>().Place(0, -186, 290, 32);
+            // ---- the game log: its last few lines, no box; each line fades away after a while
+            logPanel = UIKit.Rect("Log", layer);
+            logPanel.Place(ColumnCentre, -10, 340, LogShown * 21);
+            for (int i = 0; i < LogShown; i++)
+            {
+                logLines[i] = UIKit.Label("Line" + i, logPanel, "", 14, Theme.Text, TextAnchor.MiddleLeft);
+                logLines[i].supportRichText = true;
+                logLines[i].verticalOverflow = VerticalWrapMode.Truncate;
+                logLines[i].rectTransform.Place(ColumnLeft - ColumnCentre + 165, LogShown * 10.5f - 10.5f - i * 21, 330, 21);
+                logLines[i].raycastTarget = false;
+                MenuKit.Shadowed(logLines[i], 0.95f);
+            }
+            logPanel.gameObject.AddComponent<Ticker>().Tick = FadeLog;
+            logPanel.gameObject.SetActive(Settings.ShowLog);
 
-            var concede = UIKit.Button("Concede", layer, "Concede", () => engine.Send(new { type = "action", action = "concede" }),
-                (Color)new Color32(70, 20, 30, 230), 14);
-            concede.GetComponent<RectTransform>().Place(890, 520, 120, 30);
+            // ---- what the game is asking (only when it is more than "your move": the buttons say that)
+            promptText = UIKit.Label("Asking", layer, "", 17, Theme.Text, TextAnchor.LowerLeft);
+            promptText.rectTransform.Place(ColumnCentre, -110, 310, 72);
+            promptText.raycastTarget = false;
+            MenuKit.Shadowed(promptText, 0.95f);
+
+            // ---- the turn buttons
+            // the big plate names the move, and a small orange plate under it where it takes the game ("To Combat")
+            okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 26);
+            okButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -268, 220, 64);
+            okSubtitle = MenuKit.PillSub(okButton);
+            passButton = MenuKit.GlowPill("PassTurn", layer, "", () =>
+                engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), PillNext, 12);
+            passButton.GetComponent<RectTransform>().Place(ColumnCentre + 116, -268, 52, 42);
+            var skip = UIKit.Icon("Icon", passButton.transform, "skip", MenuKit.PlateText, 22);
+            skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            skip.rectTransform.anchoredPosition = Vector2.zero;
+            // the skip button has no words: while the pointer is on it, the small plate under Next says what it does
+            passButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
+                okSubtitle.text = on ? "Pass until my turn" : nextSubtitle;
+            cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 16);
+            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -370, 170, 36);   // under Next's step plate
+            MenuKit.SetPillGlow(cancelButton, false);
+
+            // ---- while the opponent acts: the brown plate with the hourglass, and whose move it is under it
+            var bar = UIKit.Rect("Waiting", layer);
+            bar.Place(ColumnCentre - 24, -268, 220, 52);
+            if (Skin.Has("btn_wait"))
+            {
+                var plate = UIKit.Panel("Plate", bar, Color.white, Skin.Sprite("btn_wait"));
+                plate.preserveAspect = true;
+                plate.rectTransform.Fill();
+            }
+            else
+            {
+                UIKit.Sliced("Fill", bar, "action_fill", WaitBronze).rectTransform.Fill();
+                UIKit.Sliced("Rim", bar, "action_rim", Color.white).rectTransform.Fill();
+                var glass = UIKit.Icon("Hourglass", bar, "hourglass", new Color32(40, 26, 12, 255), 22);
+                glass.rectTransform.anchorMin = glass.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                glass.rectTransform.anchoredPosition = Vector2.zero;
+                glass.gameObject.AddComponent<Throb>().Low = 0.35f;
+            }
+            foreach (var g in bar.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            waitBar = bar.gameObject;
+            waitText = UIKit.Label("WaitingFor", layer, "", 15, Theme.TextDim, TextAnchor.MiddleCenter);
+            waitText.rectTransform.Place(ColumnCentre - 24, -308, 260, 22);
+            waitText.raycastTarget = false;
+            MenuKit.Shadowed(waitText, 0.95f);
+
+            // ---- the two buttons of an attack, a block or a choice of targets (they replace the turn buttons)
+            topPill = MenuKit.GlowPill("ModeTop", layer, "", () => { if (topAction != null) topAction(); }, PillEnd, 18);
+            topPill.GetComponent<RectTransform>().Place(ColumnCentre - 24, -222, 200, 42);
+            bottomPill = MenuKit.GlowPill("ModeBottom", layer, "", () => { if (bottomAction != null) bottomAction(); }, PillNext, 25);
+            bottomPill.GetComponent<RectTransform>().Place(ColumnCentre - 24, -282, 236, 64);
+            modeSubtitle = MenuKit.PillSub(bottomPill);
+            topPill.gameObject.SetActive(false);
+            bottomPill.gameObject.SetActive(false);
+            modeSubtitle.gameObject.SetActive(false);
+
+            // ---- the banner across the middle of the table: what the game wants ("Choose attackers")
+            banner = UIKit.Rect("Banner", layer);
+            banner.Place(FieldCenterX, 82, 820, 50);
+            var band = UIKit.Sliced("Band", banner, "shadow", new Color(0, 0, 0, 0.88f));
+            band.rectTransform.Fill(-16);
+            band.rectTransform.offsetMin = new Vector2(-160, -16);
+            band.rectTransform.offsetMax = new Vector2(160, 16);
+            bannerText = UIKit.Label("Text", banner, "", 26, Theme.Text, TextAnchor.MiddleCenter);
+            bannerText.rectTransform.Fill();
+            bannerText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            MenuKit.Shadowed(bannerText);
+            foreach (var g in banner.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            banner.gameObject.SetActive(false);
         }
 
+        /// <summary>The step after this one, for the subtitle under the Next button ("To Combat").</summary>
+        static string NextStep(string phase)
+        {
+            switch (phase)
+            {
+                case "UNTAP":
+                case "UPKEEP": return "Draw";
+                case "DRAW": return "Main 1";
+                case "MAIN1": return "Combat";
+                case "COMBAT_BEGIN": return "Attackers";
+                case "COMBAT_DECLARE_ATTACKERS": return "Blockers";
+                case "COMBAT_DECLARE_BLOCKERS":
+                case "COMBAT_FIRST_STRIKE_DAMAGE": return "Damage";
+                case "MAIN2": return "End";
+                case "END_OF_TURN":
+                case "CLEANUP": return "Next turn";
+                default: return phase != null && phase.StartsWith("COMBAT") ? "Main 2" : "";
+            }
+        }
+
+        /// <summary>Fades the log lines with age (newest at the bottom, fully lit for a while).</summary>
+        void FadeLog()
+        {
+            float now = Time.unscaledTime;
+            int n = logTimes.Count;
+            for (int i = 0; i < LogShown; i++)
+            {
+                int k = n - LogShown + i;               // which entry this line shows (the last line is the newest)
+                var c = logLines[i].color;
+                c.a = k < 0 ? 0f : Mathf.Clamp01((LogLife - (now - logTimes[k])) / 3f) * (0.55f + 0.45f * (i + 1) / LogShown);
+                logLines[i].color = c;
+            }
+        }
+
+        /// <summary>The stack has no panel of its own: its cards lie on the playmat like every other card.
+        /// All that is added is a glow on the table beneath them, in the playmat's own light, and a few
+        /// words under the pile. Both show only while something is waiting to resolve.</summary>
+        void BuildStackZone()
+        {
+            var mote = Playmats.Current.MoteColor;
+            stackHalo = UIKit.Panel("StackHalo", shadowsLayer, new Color(mote.r, mote.g, mote.b, 0.34f), Skin.Sprite("glow"));
+            stackHalo.raycastTarget = false;
+            stackHalo.rectTransform.Place(StackCentre.x, StackCentre.y, 400, 360);
+            stackHalo.gameObject.AddComponent<Throb>().Speed = 2.2f;
+
+            stackSign = UIKit.Rect("StackSign", cardsLayer);
+            stackSign.Place(StackCentre.x, StackCentre.y - 156, 320, 72);
+            // a soft shade (no edge, no frame) so the words read on a bright playmat too
+            UIKit.Sliced("Shade", stackSign, "shadow", new Color(0, 0, 0, 0.62f)).rectTransform.Fill(-20);
+            stackText = UIKit.Label("Text", stackSign, "", 15, Theme.Text, TextAnchor.UpperCenter);
+            stackText.supportRichText = true;
+            stackText.rectTransform.Fill(2);
+            MenuKit.Shadowed(stackText);
+            foreach (var g in stackSign.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+
+            TableView.SetLayer(stackHalo.gameObject);
+            TableView.SetLayer(stackSign.gameObject);
+            stackHalo.gameObject.SetActive(false);
+            stackSign.gameObject.SetActive(false);
+        }
+
+        static int PhaseIndex(string p)
+        {
+            switch (p)
+            {
+                case "UNTAP": return 0;
+                case "UPKEEP": return 1;
+                case "DRAW": return 2;
+                case "MAIN1": return 3;
+                case "MAIN2": return 5;
+                case "END_OF_TURN":
+                case "CLEANUP": return 6;
+                default: return p != null && p.StartsWith("COMBAT") ? 4 : -1;
+            }
+        }
+
+        static string CombatStep(string p)
+        {
+            switch (p)
+            {
+                case "COMBAT_DECLARE_ATTACKERS": return "Attackers";
+                case "COMBAT_DECLARE_BLOCKERS": return "Blockers";
+                case "COMBAT_FIRST_STRIKE_DAMAGE": return "First strike";
+                case "COMBAT_DAMAGE": return "Damage";
+                case "COMBAT_END": return "Combat ends";
+                default: return "Combat";
+            }
+        }
+
+        /// <summary>The pop-up that shows a whole card: the card picture alone, or its text in a small
+        /// window until the picture has arrived (and for cards Scryfall has no picture of).</summary>
         void BuildPreview()
         {
-            previewPanel = UIKit.Panel("Preview", overlay, new Color(0.03f, 0.03f, 0.08f, 0.96f));
-            previewPanel.rectTransform.Place(-640, 60, 380, 640);
-            previewPanel.raycastTarget = false;
-            previewArt = UIKit.Rect("Art", previewPanel.transform).gameObject.AddComponent<RawImage>();
-            previewArt.rectTransform.Place(0, 70, 360, 502);
-            previewArt.raycastTarget = false;
-            previewText = UIKit.Label("Text", previewPanel.transform, "", 18, Theme.Text, TextAnchor.UpperLeft);
-            previewText.rectTransform.Place(0, 70, 350, 490);
+            previewPanel = UIKit.Rect("Preview", overlay);
+            previewPanel.Place(PreviewHome.x, PreviewHome.y, PreviewSize.x, PreviewSize.y);
+            // a card in your hand that you can play keeps its loud blue glow while held up large
+            // (it must never catch the pointer: the card under it would lose the hover and flicker)
+            float outset;
+            var edge = UIKit.Panel("Playable", previewPanel, Color.white, CardWidget.PlayableEdge(PreviewEdge, out outset));
+            edge.type = Image.Type.Sliced;
+            edge.pixelsPerUnitMultiplier = CardWidget.EdgeDetail;
+            edge.raycastTarget = false;
+            edge.rectTransform.Fill(-outset);
+            previewPlayable = edge.rectTransform;
+            previewPlayable.gameObject.SetActive(false);
+            previewShadow = UIKit.Sliced("Shadow", previewPanel, "shadow", new Color(0, 0, 0, 0.92f)).gameObject;
+            ((RectTransform)previewShadow.transform).Fill(-34);
+
+            previewTextBox = MenuKit.Window("TextBox", previewPanel).Fill();
+            previewText = UIKit.Label("Text", previewTextBox, "", 18, Theme.Text, TextAnchor.UpperLeft);
+            previewText.rectTransform.Fill(22);
             previewText.supportRichText = true;
+
+            // the card picture, cut to a card's round corners
+            var card = UIKit.Sliced("Card", previewPanel, "panel_soft", Color.white);
+            card.pixelsPerUnitMultiplier = 0.9f;
+            card.rectTransform.Fill();
+            card.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            previewCard = card.rectTransform;
+            previewArt = UIKit.Rect("Art", previewCard).gameObject.AddComponent<RawImage>();
+            previewArt.rectTransform.Fill();
+
+            foreach (var g in previewPanel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             previewPanel.gameObject.SetActive(false);
+
+            // the words that explain what the card's state and keywords mean, beside the pop-up
+            tipBox = UIKit.Rect("Tips", overlay);
+            var tipBack = UIKit.Sliced("Back", tipBox, "panel_soft", new Color32(10, 12, 26, 240));
+            tipBack.pixelsPerUnitMultiplier = 1.4f;
+            tipBack.rectTransform.Fill();
+            var tipEdge = UIKit.Sliced("Edge", tipBox, "frame", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.7f));
+            tipEdge.fillCenter = false;
+            tipEdge.rectTransform.Fill(-1);
+            tipText = UIKit.Label("Text", tipBox, "", 17, Theme.Text, TextAnchor.UpperLeft);
+            tipText.supportRichText = true;
+            tipText.verticalOverflow = VerticalWrapMode.Overflow;
+            tipText.rectTransform.Fill(14);
+            foreach (var g in tipBox.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            tipBox.gameObject.SetActive(false);
+
+            // the spell you are choosing targets for, large on the right of the table
+            castPanel = UIKit.Rect("Casting", overlay);
+            castPanel.Place(ColumnCentre - 10, 100, 250, 349);
+            var castGlow = UIKit.Sliced("Glow", castPanel, "frame_glow", SpellBlue);
+            castGlow.rectTransform.Fill(-30);
+            castGlow.gameObject.AddComponent<Throb>().Low = 0.55f;
+            UIKit.Sliced("Shadow", castPanel, "shadow", new Color(0, 0, 0, 0.9f)).rectTransform.Fill(-30);
+            castTextBox = MenuKit.Window("TextBox", castPanel).Fill();
+            castText = UIKit.Label("Text", castTextBox, "", 17, Theme.Text, TextAnchor.UpperLeft);
+            castText.supportRichText = true;
+            castText.rectTransform.Fill(18);
+            var cc = UIKit.Sliced("Card", castPanel, "panel_soft", Color.white);
+            cc.pixelsPerUnitMultiplier = 0.9f;
+            cc.rectTransform.Fill();
+            cc.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            castCard = cc.rectTransform;
+            castArt = UIKit.Rect("Art", castCard).gameObject.AddComponent<RawImage>();
+            castArt.rectTransform.Fill();
+            foreach (var g in castPanel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            castPanel.gameObject.SetActive(false);
         }
 
-        void ShowPreview(JObject card)
+        void ShowPreview(JObject card) { ShowPreview(card, null); }
+
+        /// <summary>Shows the whole card. With <paramref name="beside"/> (a card or piece on the table) the
+        /// pop-up opens right next to it; otherwise at its usual place left of the table. With
+        /// <paramref name="zoomOf"/> (a card in your hand) it is that card held up large above the hand.</summary>
+        void ShowPreview(JObject card, RectTransform beside, RectTransform zoomOf = null)
         {
+            previewOf = card;
             if (card == null || card.Value<bool?>("hidden") == true)
             {
                 previewPanel.gameObject.SetActive(false);
+                tipBox.gameObject.SetActive(false);
                 return;
             }
             previewPanel.gameObject.SetActive(true);
+            previewPanel.sizeDelta = zoomOf != null ? HandZoomSize : PreviewSize;
+            previewPanel.anchoredPosition = zoomOf != null ? ZoomPlace(zoomOf) : PreviewPlace(beside);
+            previewPlayable.gameObject.SetActive(zoomOf != null && card.Value<bool?>("actionable") == true);
+            ShowTips(card);
             string name = card.Value<string>("name");
             string text = "<b><size=24>" + name + "</size></b>   " + CardWidget.FormatCost(card.Value<string>("manaCost")) +
-                          "\n<color=#D6B062>" + card.Value<string>("typeLine") + "</color>\n\n" + card.Value<string>("oracleText");
+                          "\n<color=#DEB868>" + card.Value<string>("typeLine") + "</color>\n\n" + card.Value<string>("oracleText");
             if (card.Value<bool?>("isCreature") == true)
                 text += "\n\n<b>" + card.Value<int>("power") + " / " + card.Value<int>("toughness") + "</b>";
             var counters = card["counters"] as JObject;
             if (counters != null && counters.Count > 0)
                 text += "\nCounters: " + string.Join(", ", counters.Properties().Select(p => p.Name + " x" + p.Value));
             previewText.text = text;
-            previewText.enabled = true;
-            previewArt.enabled = false;
-            previewText.rectTransform.Place(0, 70, 350, 490);
+            previewTextBox.gameObject.SetActive(true);
+            previewCard.gameObject.SetActive(false);
+            previewShadow.SetActive(false);        // the text window brings its own
+            if (CardImages.Instance == null) return;
             CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
             {
-                if (!previewPanel.gameObject.activeSelf) return;
+                // the pointer may have moved on to another card while this picture was on its way
+                if (previewPanel == null || !previewPanel.gameObject.activeSelf || previewOf != card) return;
                 previewArt.texture = tex;
-                previewArt.enabled = true;
-                previewText.rectTransform.Place(0, -270, 350, 90);
-                previewText.text = card.Value<string>("oracleText");
-            });
+                previewCard.gameObject.SetActive(true);
+                previewShadow.SetActive(true);
+                previewTextBox.gameObject.SetActive(false);
+            }, "normal", true, card.Value<bool?>("token") == true);
+        }
+
+        /// <summary>Where the pop-up goes: to the right of the hovered card when it fits on the table there,
+        /// otherwise to its left, level with it and kept on screen.</summary>
+        Vector2 PreviewPlace(RectTransform beside)
+        {
+            Rect r;
+            if (beside == null || !OnScreenRect(beside, out r)) return PreviewHome;
+            var area = overlay.rect;
+            float w = PreviewSize.x, h = PreviewSize.y;
+            const float gap = 16;
+            float right = r.xMax + gap + w / 2, left = r.xMin - gap - w / 2;
+            float tableRight = FieldCenterX + FieldWidth / 2 + 50, tableLeft = FieldCenterX - FieldWidth / 2 - 35;
+            float x = right + w / 2 <= tableRight ? right
+                    : left - w / 2 >= tableLeft ? left
+                    : right + w / 2 <= area.xMax - 10 ? right : left;
+            x = Mathf.Clamp(x, area.xMin + w / 2 + 10, area.xMax - w / 2 - 10);
+            float y = Mathf.Clamp(r.center.y, area.yMin + h / 2 + 10, area.yMax - h / 2 - 10);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>Where a hand card held up large goes: straight above where it sits, its lower edge just off
+        /// the bottom of the screen.</summary>
+        Vector2 ZoomPlace(RectTransform card)
+        {
+            var area = overlay.rect;
+            float w = HandZoomSize.x, h = HandZoomSize.y;
+            Rect r;
+            float x = OnScreenRect(card, out r) ? r.center.x : 0;
+            x = Mathf.Clamp(x, area.xMin + w / 2 + 10, area.xMax - w / 2 - 10);
+            return new Vector2(x, area.yMin + h / 2 + 6);
+        }
+
+        static readonly string[][] Keywords =
+        {
+            new[] { "Flying", "Can't be blocked except by creatures with flying or reach." },
+            new[] { "Reach", "Can block creatures with flying." },
+            new[] { "Trample", "Combat damage beyond what kills its blockers goes to the player or planeswalker it attacks." },
+            new[] { "Haste", "Can attack and use {T} abilities the turn it comes under your control." },
+            new[] { "Vigilance", "Attacking doesn't cause it to tap." },
+            new[] { "Deathtouch", "Any amount of damage it deals to a creature is enough to destroy it." },
+            new[] { "Lifelink", "Damage it deals also causes its controller to gain that much life." },
+            new[] { "Double strike", "Deals both first-strike and regular combat damage." },
+            new[] { "First strike", "Deals combat damage before creatures without first strike." },
+            new[] { "Menace", "Can't be blocked except by two or more creatures." },
+            new[] { "Hexproof", "Can't be the target of spells or abilities your opponents control." },
+            new[] { "Indestructible", "Damage and effects that say \"destroy\" don't destroy it." },
+            new[] { "Defender", "Can't attack." },
+            new[] { "Ward", "Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays the ward cost." },
+            new[] { "Flash", "You may cast it any time you could cast an instant." },
+            new[] { "Shroud", "Can't be the target of spells or abilities." },
+        };
+
+        /// <summary>What the card's state and keywords mean, one short entry each.</summary>
+        static List<string> Tips(JObject card)
+        {
+            var tips = new List<string>();
+            bool field = card.Value<string>("zone") == "Battlefield", creature = card.Value<bool?>("isCreature") == true;
+            if (field && card.Value<bool?>("tapped") == true)
+                tips.Add("<b>Tapped</b>\n" + (creature ? "Creatures tap when they attack. Tapped creatures can't block." : "It has been used this turn."));
+            if (field && creature && card.Value<bool?>("summoningSick") == true)
+                tips.Add("<b>Summoning sick</b>\nIt came under its controller's control this turn: it can't attack or use {T} abilities yet.");
+            if (field && card.Value<bool?>("attacking") == true) tips.Add("<b>Attacking</b>\nIt is attacking this combat.");
+            if (field && card.Value<bool?>("blocking") == true) tips.Add("<b>Blocking</b>\nIt is blocking an attacker this combat.");
+            string text = card.Value<string>("oracleText") ?? "";
+            var parts = new List<string>();
+            foreach (var line in text.Split('\n'))
+                foreach (var part in line.Split(',', ';'))
+                    parts.Add(part.Trim());
+            foreach (var k in Keywords)
+                if (parts.Any(part => part.StartsWith(k[0], StringComparison.OrdinalIgnoreCase) && part.Length <= k[0].Length + 14
+                                      && !(k[0] == "First strike" && part.StartsWith("Double", StringComparison.OrdinalIgnoreCase))))
+                    tips.Add("<b>" + k[0] + "</b>\n" + k[1]);
+            return tips;
+        }
+
+        /// <summary>Puts the tips beside the pop-up (on the side with more room), level with its top.</summary>
+        void ShowTips(JObject card)
+        {
+            var tips = Tips(card);
+            if (tips.Count == 0) { tipBox.gameObject.SetActive(false); return; }
+            const float w = 300;
+            tipText.text = "<size=15>" + string.Join("\n\n", tips) + "</size>";
+            tipBox.gameObject.SetActive(true);
+            tipBox.sizeDelta = new Vector2(w, 100);
+            float h = Mathf.Max(54, tipText.preferredHeight + 30);
+            var p = previewPanel.anchoredPosition;
+            var size = previewPanel.sizeDelta;
+            var area = overlay.rect;
+            float x = p.x > 0 ? p.x - size.x / 2 - 14 - w / 2 : p.x + size.x / 2 + 14 + w / 2;
+            float y = Mathf.Clamp(p.y + size.y / 2 - h / 2, area.yMin + h / 2 + 8, area.yMax - h / 2 - 8);
+            tipBox.anchoredPosition = new Vector2(x, y);
+            tipBox.sizeDelta = new Vector2(w, h);
+            tipBox.SetAsLastSibling();
+        }
+
+        static readonly Vector3[] corners = new Vector3[4];
+
+        /// <summary>The box a card on the table covers on screen, in the overlay's own units.</summary>
+        bool OnScreenRect(RectTransform card, out Rect box)
+        {
+            box = new Rect();
+            var cam = TableView.CardCamera;
+            if (cam == null || card == null) return false;
+            card.GetWorldCorners(corners);
+            float xMin = float.MaxValue, xMax = float.MinValue, yMin = float.MaxValue, yMax = float.MinValue;
+            foreach (var corner in corners)
+            {
+                Vector3 screen = cam.WorldToScreenPoint(corner);
+                Vector2 local;
+                if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(overlay, screen, null, out local)) return false;
+                xMin = Mathf.Min(xMin, local.x); xMax = Mathf.Max(xMax, local.x);
+                yMin = Mathf.Min(yMin, local.y); yMax = Mathf.Max(yMax, local.y);
+            }
+            box = Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            return true;
         }
 
         // ------------------------------------------------------------------ state
@@ -149,93 +654,452 @@ namespace Planes
             var you = players.FirstOrDefault(p => p.Value<bool>("isYou")) as JObject;
             var opp = players.FirstOrDefault(p => !p.Value<bool>("isYou")) as JObject;
 
-            // phase strip
-            var active = players.FirstOrDefault(p => p.Value<int>("id") == game.Value<int?>("activePlayerId"));
-            phaseText.text = "Turn " + game.Value<int>("turn") + "  •  " + (active?.Value<string>("name") ?? "") +
-                             "  •  " + PhaseName(game.Value<string>("phase"));
+            // whose turn: their name in their color (teal = you, amber = the opponent), and the step as a dot
+            var active = players.FirstOrDefault(p => p.Value<int>("id") == game.Value<int?>("activePlayerId")) as JObject;
+            bool yourTurn = active != null && active.Value<bool>("isYou");
+            var turnColor = yourTurn ? Theme.Aether : Theme.Ember;
+            string who = active == null ? "" : yourTurn ? "Your turn" : active.Value<string>("name") + "'s turn";
+            turnText.text = "<color=#DEB868><size=14>TURN " + game.Value<int>("turn") + "</size></color>   " +
+                            "<color=#" + ColorUtility.ToHtmlStringRGB(turnColor) + ">" + who + "</color>";
+            string phase = game.Value<string>("phase");
+            int step = PhaseIndex(phase);
+            for (int i = 0; i < stepDots.Length; i++)
+            {
+                bool on = i == step, past = step >= 0 && i < step;
+                stepDots[i].color = on ? turnColor : past ? new Color(turnColor.r, turnColor.g, turnColor.b, 0.55f) : new Color(1, 1, 1, 0.28f);
+                stepDots[i].rectTransform.sizeDelta = on ? new Vector2(13, 13) : new Vector2(7, 7);
+            }
+            stepText.text = step < 0 ? "" : step == 4 ? CombatStep(phase) : PhaseNames[step];
+            stepText.color = turnColor;
 
-            // prompt + buttons
+            // what the game is asking
             var prompt = (JObject)msg["prompt"];
-            promptText.text = CleanPrompt(prompt.Value<string>("message"));
-            ApplyButton(okButton, (JObject)prompt["ok"]);
-            ApplyButton(cancelButton, (JObject)prompt["cancel"]);
-            passButton.interactable = prompt["ok"].Value<bool>("enabled");
+            var okInfo = (JObject)prompt["ok"];
+            var cancelInfo = (JObject)prompt["cancel"];
+            bool okOn = okInfo.Value<bool>("enabled"), cancelOn = cancelInfo.Value<bool>("enabled");
+            string message = prompt.Value<string>("message") ?? "";
+            bool priority = message.StartsWith("Priority:");
+            string okLabel = okInfo.Value<string>("label") ?? "", cancelLabel = cancelInfo.Value<string>("label") ?? "";
+            int? promptCard = IntOrNull(prompt["cardId"]);
+
+            Remember(players, game["stack"] as JArray);
+            AutoPay(okLabel, okOn, priority);
+            if (playingId >= 0 && priority && Time.time - playingSince > 0.6f) playingId = -1;
+
+            mode = ModeOf(game, players, prompt, phase, yourTurn, okOn, priority, message, cancelLabel, promptCard);
+            if (mode != Mode.Block) { blockFrom = -1; blockDragging = false; }
+            promptText.text = mode == Mode.Attack ? "Click each creature you want to attack with."
+                            : mode == Mode.Block ? "Drag one of your creatures onto an attacker to block it, or click it."
+                            : mode == Mode.Target ? "" : CleanPrompt(message);
+            bannerText.text = mode == Mode.Attack ? "Choose attackers." : mode == Mode.Block ? "Choose blockers."
+                            : mode == Mode.Target ? TargetLine(message) : "";
+            banner.gameObject.SetActive(mode != Mode.None);
+            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && mode != Mode.Target);
+
+            // the turn buttons (while the game asks for attackers, blockers or targets, the mode's buttons instead)
+            bool special = mode != Mode.None;
+            okButton.gameObject.SetActive(!special && okOn);
+            okSubtitle.gameObject.SetActive(!special && okOn);
+            passButton.gameObject.SetActive(!special && okOn && priority);
+            waitBar.SetActive(!special && !okOn && !cancelOn);
+            waitText.gameObject.SetActive(!special && !okOn && !cancelOn);
+            string mainLabel = okLabel;
+            if (okOn && priority)
+            {
+                // with nothing else to do, the button names where pressing it takes the game
+                bool ending = yourTurn && (step == 5 || step == 6);
+                mainLabel = ending ? "End Turn" : yourTurn ? "Next" : "Pass";
+                MenuKit.SetPill(okButton, mainLabel, ending ? PillEnd : PillNext, !ending);
+                string next = NextStep(phase);
+                nextSubtitle = ending || next.Length == 0 ? "" : "To " + next;
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(mainLabel)) mainLabel = "OK";
+                MenuKit.SetPill(okButton, mainLabel, PillNext);
+                nextSubtitle = "";
+            }
+            okSubtitle.text = nextSubtitle;
+            okButton.interactable = okOn;
+            MenuKit.SetPillGlow(okButton, okOn);
+            bool showSecond = !special && cancelOn && !string.IsNullOrEmpty(cancelLabel) && cancelLabel != mainLabel;
+            cancelButton.gameObject.SetActive(showSecond);
+            if (showSecond) UIKit.SetButtonText(cancelButton, cancelLabel);
+            var waitingOn = yourTurn ? null : active;
+            waitText.text = waitingOn != null ? waitingOn.Value<string>("name") + "'s move" : "Waiting…";
+            ModeButtons(game, you, okOn, cancelOn);
+            decisions.UpdateTray(prompt);
 
             var seen = new HashSet<int>();
+            piecesShown = Settings.ArtPieces;
+            FindAttachments(opp, you);
             if (opp != null) LayoutPlayer(opp, false, seen);
             if (you != null) LayoutPlayer(you, true, seen);
+            PlaceAttachments(seen);
+            BuildStack(game["stack"] as JArray, seen);
 
             foreach (var id in widgets.Keys.Where(k => !seen.Contains(k)).ToList())
             {
-                Object.Destroy(widgets[id].gameObject);
+                var w = widgets[id];
+                // a card dropped on the table to be played waits where it was dropped while its mana is paid
+                if (id == playingId && w != null) continue;
                 widgets.Remove(id);
+                if (w == null) continue;
+                if (w == handDrag) handDrag = null;
+                if (w == zoomed) HideZoom();
+                // a creature that dies in the middle of its swing finishes the swing first
+                if (w.Lunging) { w.DestroyWhenStill = true; continue; }
+                Object.Destroy(w.gameObject);
             }
-            foreach (var w in widgets.Values.OrderBy(w => w.TargetOrder)) w.transform.SetAsLastSibling();
+            SortCards();
 
-            BuildStack((JArray)game["stack"]);
+            MarkWhoCanAct(you);
+            Threats(game, players);
+            SayWhenBlocked(game, yourTurn);
+            ShowCast(mode == Mode.Target ? promptCard : null);
+            RefreshHighlights();
+            BuildArrows(game);
         }
 
-        static void ApplyButton(Button b, JObject info)
+        void SortCards()
         {
-            UIKit.SetButtonText(b, info.Value<string>("label"));
-            b.interactable = info.Value<bool>("enabled");
+            foreach (var w in widgets.Values.Concat(stackCopies.Values).Where(w => w != null).OrderBy(w => w.TargetOrder))
+                if (!w.Lunging) w.transform.SetAsLastSibling();
+        }
+
+        /// <summary>Keeps the last word on every card the engine shows.</summary>
+        void Remember(JArray players, JArray stack)
+        {
+            foreach (var p in players.OfType<JObject>())
+            {
+                var zones = p["zones"] as JObject;
+                if (zones == null) continue;
+                foreach (var z in zones.Properties())
+                    foreach (var c in (z.Value as JArray ?? new JArray()).OfType<JObject>())
+                        if (c.Value<bool?>("hidden") != true) lastSeen[c.Value<int>("id")] = c;
+            }
+            if (stack != null)
+                foreach (var item in stack.OfType<JObject>())
+                {
+                    var src = item["sourceCard"] as JObject;
+                    if (src != null && src.Value<bool?>("hidden") != true) lastSeen[src.Value<int>("id")] = src;
+                }
+        }
+
+        /// <summary>A card dropped on the table pays for itself: when the engine asks for its mana and can pay
+        /// it automatically, press Auto.</summary>
+        void AutoPay(string okLabel, bool okOn, bool priority)
+        {
+            if (autoPayId < 0) return;
+            if (Time.time > autoPayUntil) { autoPayId = -1; return; }
+            if (okOn && okLabel == "Auto")
+            {
+                autoPayId = -1;
+                engine.Send(new { type = "action", action = "ok" });
+                return;
+            }
+            // back to an ordinary priority prompt: the play is done (a land, a free spell) or was called off
+            if (priority && Time.time - playingSince > 0.6f) autoPayId = -1;
+        }
+
+        Mode ModeOf(JObject game, JArray players, JObject prompt, string phase, bool yourTurn, bool okOn, bool priority,
+                    string message, string cancelLabel, int? promptCard)
+        {
+            // Forge's attack prompt: OK confirms, the second button is "Alpha Strike" (nobody attacks yet) or
+            // "Call Back" (take every attacker back)
+            if (yourTurn && phase == "COMBAT_DECLARE_ATTACKERS" && okOn && (cancelLabel == "Alpha Strike" || cancelLabel == "Call Back"))
+                return Mode.Attack;
+            if (!yourTurn && phase == "COMBAT_DECLARE_BLOCKERS" && okOn && message.StartsWith("Select")
+                && message.IndexOf("block", StringComparison.OrdinalIgnoreCase) >= 0)
+                return Mode.Block;
+            // choosing targets: "<card> - Select target creature", with things on the table to pick
+            if (!priority && promptCard != null && message.Contains(" - ") && !message.StartsWith("Pay"))
+            {
+                bool any = players.OfType<JObject>().Any(p => p.Value<bool?>("selectable") == true ||
+                               (p["zones"] as JObject ?? new JObject()).Properties().Any(z =>
+                                   (z.Value as JArray ?? new JArray()).Any(c => c.Value<bool?>("selectable") == true)));
+                var stack = game["stack"] as JArray;
+                if (!any && stack != null) any = stack.Any(i => i.Value<bool?>("selectable") == true);
+                if (any) return Mode.Target;
+            }
+            return Mode.None;
+        }
+
+        /// <summary>"Shock (12) - Select any target\nTargeted: ..." → "Select any target." (With Forge's detailed
+        /// prompts the ability's text comes first and the "Select ..." line after it.)</summary>
+        static string TargetLine(string message)
+        {
+            string line = null;
+            foreach (var raw in (message ?? "").Split('\n'))
+            {
+                string l = raw;
+                int d = l.IndexOf(" - ", StringComparison.Ordinal);
+                if (d >= 0) l = l.Substring(d + 3);
+                l = l.Trim();
+                if (line == null && l.Length > 0) line = l;
+                if (l.StartsWith("Select", StringComparison.OrdinalIgnoreCase) || l.StartsWith("Choose", StringComparison.OrdinalIgnoreCase)) { line = l; break; }
+            }
+            line = (line ?? "").Trim();
+            if (line.Length == 0) return "Choose a target.";
+            line = char.ToUpperInvariant(line[0]) + line.Substring(1);
+            return line.EndsWith(".") || line.EndsWith(")") ? line : line + ".";
+        }
+
+        void SendOk() { engine.Send(new { type = "action", action = "ok" }); }
+        void SendCancel() { engine.Send(new { type = "action", action = "cancel" }); }
+
+        static List<JObject> Field(JObject player)
+        {
+            return player == null ? new List<JObject>() : player["zones"]["Battlefield"].OfType<JObject>().ToList();
+        }
+
+        /// <summary>The two buttons of the mode: the lesser choice on top, the main one below it.</summary>
+        void ModeButtons(JObject game, JObject you, bool okOn, bool cancelOn)
+        {
+            bool on = mode != Mode.None;
+            bottomPill.gameObject.SetActive(on);
+            string sub = "";
+            string top = null, bottom = null;
+            Color topColor = PillEnd, bottomColor = PillNext;
+            topAction = bottomAction = null;
+            switch (mode)
+            {
+                case Mode.Attack:
+                {
+                    int n = Field(you).Count(c => c.Value<bool?>("attacking") == true);
+                    if (n == 0)
+                    {
+                        top = "No Attacks"; topColor = PillEnd; topAction = SendOk;
+                        bottom = "All Attack"; bottomColor = PillNext; bottomAction = SendCancel;   // Alpha Strike
+                    }
+                    else
+                    {
+                        top = "Cancel Attacks"; topColor = PillQuiet; topAction = SendCancel;       // Call Back
+                        bottom = n + (n == 1 ? " Attacker" : " Attackers"); bottomColor = PillAttack; bottomAction = SendOk;
+                        sub = "To Blockers";
+                    }
+                    break;
+                }
+                case Mode.Block:
+                {
+                    int n = Field(you).Count(c => c.Value<bool?>("blocking") == true);
+                    if (n == 0)
+                    {
+                        bottom = "No Blocks"; bottomColor = PillEnd; bottomAction = SendOk;
+                    }
+                    else
+                    {
+                        top = "Cancel Blocks"; topColor = PillQuiet; topAction = CancelBlocks;
+                        bottom = n + (n == 1 ? " Blocker" : " Blockers"); bottomColor = PillAttack; bottomAction = SendOk;
+                        sub = "To Damage";
+                    }
+                    break;
+                }
+                case Mode.Target:
+                {
+                    int n = ChosenCount(game);
+                    if (cancelOn) { top = "Cancel"; topColor = PillEnd; topAction = SendCancel; }
+                    bottom = "Submit " + n; bottomColor = okOn ? PillNext : PillOff;
+                    if (okOn) bottomAction = SendOk;
+                    break;
+                }
+            }
+            topPill.gameObject.SetActive(top != null);
+            if (top != null) { MenuKit.SetPill(topPill, top, topColor); MenuKit.SetPillGlow(topPill, true); }
+            if (bottom != null)
+            {
+                MenuKit.SetPill(bottomPill, bottom, bottomColor);
+                bottomPill.interactable = bottomAction != null;
+                MenuKit.SetPillGlow(bottomPill, bottomAction != null);
+            }
+            modeSubtitle.text = sub;
+            modeSubtitle.gameObject.SetActive(on && sub.Length > 0);
+        }
+
+        /// <summary>How many targets are picked so far (cards, players and spells).</summary>
+        static int ChosenCount(JObject game)
+        {
+            int n = 0;
+            foreach (var p in ((JArray)game["players"]).OfType<JObject>())
+            {
+                if (p.Value<bool?>("chosen") == true) n++;
+                foreach (var z in ((JObject)p["zones"]).Properties())
+                    n += (z.Value as JArray ?? new JArray()).Count(c => c.Value<bool?>("chosen") == true);
+            }
+            var stack = game["stack"] as JArray;
+            if (stack != null) n += stack.Count(i => i.Value<bool?>("chosen") == true);
+            return n;
+        }
+
+        /// <summary>While attackers or blockers are chosen, your creatures that can't take part are drawn dark.</summary>
+        void MarkWhoCanAct(JObject you)
+        {
+            var dim = new HashSet<int>();
+            if (mode == Mode.Attack || mode == Mode.Block)
+                foreach (var c in Field(you))
+                {
+                    if (c.Value<bool?>("isCreature") != true) continue;
+                    bool acting = c.Value<bool?>("actionable") == true || c.Value<bool?>(mode == Mode.Attack ? "attacking" : "blocking") == true;
+                    if (!acting) dim.Add(c.Value<int>("id"));
+                }
+            foreach (var kv in widgets) kv.Value.Dimmed = dim.Contains(kv.Key);
+        }
+
+        /// <summary>A red ring burns round a player who is being attacked (or is about to be).</summary>
+        void Threats(JObject game, JArray players)
+        {
+            var under = new HashSet<int>();
+            var combat = game["combat"] as JArray;
+            if (combat != null)
+                foreach (var a in combat.OfType<JObject>())
+                {
+                    var d = a["defender"] as JObject;
+                    if (d != null && d.Value<string>("kind") == "player") under.Add(d.Value<int>("id"));
+                }
+            if (mode == Mode.Attack)
+                foreach (var p in players.OfType<JObject>())
+                    if (!p.Value<bool>("isYou")) under.Add(p.Value<int>("id"));
+            foreach (var kv in avatars) kv.Value.SetThreat(under.Contains(kv.Key));
+        }
+
+        /// <summary>When the opponent blocks one of your attackers: a bubble says so, and the attacker flares.</summary>
+        void SayWhenBlocked(JObject game, bool yourTurn)
+        {
+            var now = new HashSet<int>();
+            var combat = game["combat"] as JArray;
+            if (combat != null)
+                foreach (var a in combat.OfType<JObject>())
+                {
+                    int? att = IntOrNull(a["attackerId"]);
+                    var blockers = a["blockerIds"] as JArray;
+                    CardWidget w;
+                    if (att != null && blockers != null && blockers.Count > 0 && widgets.TryGetValue(att.Value, out w) && w.Data != null
+                        && IntOrNull(w.Data["controllerId"]) == youId)
+                        now.Add(att.Value);
+                }
+            var fresh = now.Where(id => !blockedSeen.Contains(id)).ToList();
+            blockedSeen = now;
+            if (!yourTurn || fresh.Count == 0) return;
+            foreach (int id in fresh) widgets[id].Burst(Theme.Ember);
+            BattleFx.Callout(fxLayer, new Vector2(ColumnCentre - 30, 150), "You've been blocked!");
+        }
+
+        /// <summary>The spell you are choosing targets for, shown large on the right (null hides it).</summary>
+        void ShowCast(int? cardId)
+        {
+            JObject card = null;
+            CardWidget w;
+            if (cardId != null && !lastSeen.TryGetValue(cardId.Value, out card) && widgets.TryGetValue(cardId.Value, out w)) card = w.Data;
+            if (card == null || card.Value<bool?>("hidden") == true)
+            {
+                castOf = null;
+                castPanel.gameObject.SetActive(false);
+                return;
+            }
+            bool fresh = !castPanel.gameObject.activeSelf;
+            castPanel.gameObject.SetActive(true);
+            if (fresh) MenuKit.FadeIn(castPanel, 0.18f, -10f);
+            if (castOf != null && castOf.Value<int>("id") == card.Value<int>("id")) return;
+            castOf = card;
+            string name = card.Value<string>("name");
+            castText.text = "<b><size=22>" + name + "</size></b>   " + CardWidget.FormatCost(card.Value<string>("manaCost")) +
+                            "\n<color=#DEB868>" + card.Value<string>("typeLine") + "</color>\n\n" + card.Value<string>("oracleText");
+            castTextBox.gameObject.SetActive(true);
+            castCard.gameObject.SetActive(false);
+            if (CardImages.Instance == null) return;
+            var want = card;
+            CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+            {
+                if (castPanel == null || castOf != want) return;
+                castArt.texture = tex;
+                castCard.gameObject.SetActive(true);
+                castTextBox.gameObject.SetActive(false);
+            }, "normal", true, card.Value<bool?>("token") == true);
+        }
+
+        /// <summary>The glows the board itself adds: a card carried over the table (teal = it can be played,
+        /// red = it can't), the blocker whose line is out (white).</summary>
+        void RefreshHighlights()
+        {
+            foreach (var kv in widgets)
+            {
+                Color? h = null;
+                if (kv.Value == handDrag && dragOverBoard)
+                    h = kv.Value.Data != null && kv.Value.Data.Value<bool?>("actionable") == true ? Theme.Aether : Theme.Danger;
+                else if (kv.Key == blockFrom) h = Color.white;
+                kv.Value.SetHighlight(h);
+            }
+        }
+
+        void RefreshArrows()
+        {
+            if (state != null) BuildArrows((JObject)state["game"]);
         }
 
         static string CleanPrompt(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
-            // Forge's priority prompt repeats the turn/phase that the strip already shows.
-            if (s.StartsWith("Priority:")) return "Your move.\nPlay a card, or press OK to pass.";
+            // Forge's priority prompt repeats the turn and step that the tracker and the buttons already show
+            if (s.StartsWith("Priority:")) return "";
             return s;
-        }
-
-        static string PhaseName(string p)
-        {
-            switch (p)
-            {
-                case "UNTAP": return "Untap";
-                case "UPKEEP": return "Upkeep";
-                case "DRAW": return "Draw";
-                case "MAIN1": return "Main 1";
-                case "COMBAT_BEGIN": return "Beginning of combat";
-                case "COMBAT_DECLARE_ATTACKERS": return "Attackers";
-                case "COMBAT_DECLARE_BLOCKERS": return "Blockers";
-                case "COMBAT_FIRST_STRIKE_DAMAGE": return "First strike damage";
-                case "COMBAT_DAMAGE": return "Combat damage";
-                case "COMBAT_END": return "End of combat";
-                case "MAIN2": return "Main 2";
-                case "END_OF_TURN": return "End step";
-                case "CLEANUP": return "Cleanup";
-                default: return p ?? "";
-            }
         }
 
         void LayoutPlayer(JObject p, bool isYou, HashSet<int> seen)
         {
             int id = p.Value<int>("id");
-            if (!huds.TryGetValue(id, out var hud))
+            PlayerHud hud;
+            if (!huds.TryGetValue(id, out hud))
             {
-                hud = new PlayerHud(layer, p, isYou, engine, ShowZone);
+                hud = new PlayerHud(layer, p, isYou, ShowZone);
                 huds[id] = hud;
             }
             hud.Apply(p);
+            PlayerAvatar avatar;
+            if (!avatars.TryGetValue(id, out avatar))
+            {
+                avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? AvatarYou : AvatarOpp, engine, OnAvatarHovered);
+                avatars[id] = avatar;
+            }
+            avatar.Apply(p);
 
             var zones = (JObject)p["zones"];
             var field = zones["Battlefield"].Cast<JObject>().ToList();
-            var lands = field.Where(c => c.Value<bool?>("isLand") == true).ToList();
-            var others = field.Where(c => c.Value<bool?>("isLand") != true).ToList();
-            float sign = isYou ? -1 : 1;
-
-            Row(lands, isYou ? -235 : 395, LandSize, FieldWidth, FieldCenterX, 10, seen);
-            Row(others, isYou ? -60 : 215, FieldSize, FieldWidth, FieldCenterX, 20, seen, sign);
+            if (piecesShown) LayoutPieces(field, isYou, seen);
+            else
+            {
+                var lands = field.Where(c => c.Value<bool?>("isLand") == true).ToList();
+                var others = field.Where(c => c.Value<bool?>("isLand") != true).ToList();
+                Row(lands, isYou ? -215 : 352, LandSize, FieldWidth, FieldCenterX, 10, seen);
+                Row(others, isYou ? -50 : 205, FieldSize, FieldWidth, FieldCenterX, 20, seen, isYou ? -1 : 1);
+            }
             var hand = zones["Hand"].Cast<JObject>().ToList();
-            // your hand is held up toward you, above the near edge of the table
-            if (isYou) Row(hand, -418, HandSize * 0.94f, 1100, -90, 40, seen, 0, HandLift);
+            // your hand is held low along the near edge of the table, in a slight fan
+            if (isYou) LayoutHand(hand, seen);
             else Row(hand, 505, new Vector2(56, 78), 500, FieldCenterX, 40, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
             Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
         }
 
+        /// <summary>The widget of a card, made the first time the card is seen.</summary>
+        CardWidget Widget(JObject c, HashSet<int> seen)
+        {
+            int id = c.Value<int>("id");
+            seen.Add(id);
+            CardWidget w;
+            if (!widgets.TryGetValue(id, out w))
+            {
+                w = CardWidget.Create(cardsLayer, id, shadowsLayer);
+                w.Clicked = OnCardClicked;
+                w.Hovered = OnCardHovered;
+                w.DragBegan = OnDragBegan;
+                w.Dragged = OnDragged;
+                w.DragEnded = OnDragEnded;
+                widgets[id] = w;
+            }
+            return w;
+        }
+
+        /// <summary>A row of whole cards (hands, command zones, and the battlefield when board pieces are switched off).</summary>
         void Row(List<JObject> cards, float y, Vector2 size, float width, float centerX, int order,
                  HashSet<int> seen, float attackDir = 0, float lift = 0)
         {
@@ -246,15 +1110,8 @@ namespace Planes
             for (int i = 0; i < n; i++)
             {
                 var c = cards[i];
-                int id = c.Value<int>("id");
-                seen.Add(id);
-                if (!widgets.TryGetValue(id, out var w))
-                {
-                    w = CardWidget.Create(cardsLayer, id, shadowsLayer);
-                    w.Clicked = OnCardClicked;
-                    w.Hovered = (cw, on) => ShowPreview(on ? cw.Data : null);
-                    widgets[id] = w;
-                }
+                var w = Widget(c, seen);
+                w.Facing = attackDir > 0 ? -1f : 1f;
                 w.Apply(c);
                 float yy = y, ll = lift;
                 // creatures in combat step toward the middle of the table and rise a little off it
@@ -265,37 +1122,780 @@ namespace Planes
                 }
                 w.TargetPos = new Vector2(start + step * i, yy);
                 w.TargetSize = size;
-                w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : 0;
+                w.TargetRotation = c.Value<bool?>("tapped") == true ? -90 : attackDir != 0 && c.Value<bool?>("attacking") == true ? AttackLean : 0;
                 w.TargetOrder = order * 1000 + i;
                 w.TargetLift = ll;
                 w.HoverLift = lift > 0 ? 0.3f : 0.12f;
+                w.RaiseOnHover = true;
+            }
+        }
+
+        // ------------------------------------------------------------------ your hand
+
+        /// <summary>Your hand in the order you keep it: cards already held keep their places, new ones join at
+        /// the right.</summary>
+        void LayoutHand(List<JObject> hand, HashSet<int> seen)
+        {
+            var ids = new HashSet<int>(hand.Select(c => c.Value<int>("id")));
+            handOrder.RemoveAll(id => !ids.Contains(id));
+            foreach (var c in hand)
+            {
+                int id = c.Value<int>("id");
+                if (!handOrder.Contains(id)) handOrder.Add(id);
+            }
+            handCards = hand.OrderBy(c => handOrder.IndexOf(c.Value<int>("id"))).ToList();
+            PlaceHand(seen);
+        }
+
+        /// <summary>Lays out the hand: low along the bottom edge (the upper half of each card shows), fanned a
+        /// little. A card being carried keeps its gap while it is over the hand and gives it up over the table.
+        /// With <paramref name="seen"/> null only the places change (the hand is being rearranged by a drag).</summary>
+        void PlaceHand(HashSet<int> seen)
+        {
+            var size = HandSize * 0.94f;
+            var cards = handCards.Where(c => !(handDrag != null && dragOverBoard && c.Value<int>("id") == handDrag.Id)).ToList();
+            int n = cards.Count;
+            float step = n <= 1 ? 0 : Mathf.Min(size.x + 10, (1100 - size.x) / (n - 1));
+            float start = FieldCenterX - step * (n - 1) / 2f;
+            foreach (var c in handCards)
+            {
+                int id = c.Value<int>("id");
+                CardWidget w;
+                if (seen != null)
+                {
+                    w = Widget(c, seen);
+                    w.Facing = 1f;
+                    w.Apply(c);
+                }
+                else if (!widgets.TryGetValue(id, out w)) continue;
+                if (w == handDrag || id == playingId) continue;      // under the pointer, or dropped to be played
+                int i = cards.IndexOf(c);
+                if (i < 0) continue;
+                float off = i - (n - 1) / 2f;
+                w.TargetPos = new Vector2(start + step * i, HandY - off * off * 1.6f);
+                w.TargetSize = size;
+                w.TargetRotation = Mathf.Clamp(-off * 1.8f, -10f, 10f);
+                w.TargetOrder = 40 * 1000 + i;
+                w.TargetLift = HandLift;
+                w.HoverLift = 0.15f;
+                w.RaiseOnHover = true;
+            }
+        }
+
+        bool IsYourHandCard(CardWidget w)
+        {
+            return w != null && w.Data != null && w.Data.Value<string>("zone") == "Hand" && IntOrNull(w.Data["controllerId"]) == youId
+                   && handCards.Any(c => c.Value<int>("id") == w.Id);
+        }
+
+        /// <summary>Holds a hand card up large above the hand (the card itself hides meanwhile).</summary>
+        void ShowZoom(CardWidget w)
+        {
+            if (zoomed != null && zoomed != w) zoomed.Hidden = false;
+            zoomed = w;
+            w.Hidden = true;
+            ShowPreview(w.Data, null, (RectTransform)w.transform);
+        }
+
+        void HideZoom()
+        {
+            if (zoomed == null) return;
+            if (zoomed != null) zoomed.Hidden = false;
+            zoomed = null;
+            HidePreview();
+        }
+
+        void HidePreview()
+        {
+            previewOf = null;
+            if (previewPanel != null) previewPanel.gameObject.SetActive(false);
+            if (tipBox != null) tipBox.gameObject.SetActive(false);
+        }
+
+        /// <summary>A point on the screen as a place on the table (the cards' own units).</summary>
+        bool TablePoint(Vector2 screen, out Vector2 local)
+        {
+            local = Vector2.zero;
+            var cam = TableView.CardCamera;
+            return cam != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(cardsLayer, screen, cam, out local);
+        }
+
+        // ------------------------------------------------------------------ dragging
+
+        bool OnDragBegan(CardWidget w, PointerEventData e)
+        {
+            if (dialog != null || pause != null || state == null || w.Data == null) return false;
+            var d = w.Data;
+            // blocking: the line from one of your creatures that can block (or already blocks)
+            if (mode == Mode.Block && IntOrNull(d["controllerId"]) == youId && d.Value<string>("zone") == "Battlefield"
+                && (d.Value<bool?>("actionable") == true || d.Value<bool?>("blocking") == true))
+            {
+                blockFrom = w.Id;
+                blockDragging = true;
+                RefreshHighlights();
+                RefreshArrows();
+                return true;
+            }
+            if (IsYourHandCard(w))
+            {
+                HideZoom();
+                handDrag = w;
+                dragOverBoard = false;
+                w.PassThrough = true;
+                w.Follow = true;
+                w.TargetLift = 0.55f;
+                w.TargetRotation = 0;
+                w.transform.SetAsLastSibling();
+                MoveHandCard(e.position);
+                return true;
+            }
+            return false;
+        }
+
+        void OnDragged(CardWidget w, PointerEventData e)
+        {
+            if (w == handDrag) MoveHandCard(e.position);
+        }
+
+        /// <summary>The carried card follows the pointer. Over the hand it finds its new place there; over the
+        /// table it glows teal if it can be played now (red if not).</summary>
+        void MoveHandCard(Vector2 screen)
+        {
+            Vector2 at;
+            if (handDrag == null || !TablePoint(screen, out at)) return;
+            handDrag.TargetPos = at;
+            bool over = at.y > HandTop;
+            if (over != dragOverBoard)
+            {
+                dragOverBoard = over;
+                handDrag.TargetSize = over ? HandSize * 1.02f : HandSize * 0.94f;
+                RefreshHighlights();
+            }
+            if (!over)
+            {
+                // its new place: after every other card that lies left of the pointer
+                var others = handCards.Where(c => c.Value<int>("id") != handDrag.Id).ToList();
+                int index = others.Count(c => { CardWidget o; return widgets.TryGetValue(c.Value<int>("id"), out o) && o.TargetPos.x < at.x; });
+                var mine = handCards.FirstOrDefault(c => c.Value<int>("id") == handDrag.Id);
+                if (mine != null)
+                {
+                    others.Insert(index, mine);
+                    handCards = others;
+                    handOrder.Clear();
+                    handOrder.AddRange(handCards.Select(c => c.Value<int>("id")));
+                }
+            }
+            PlaceHand(null);
+        }
+
+        void OnDragEnded(CardWidget w, PointerEventData e)
+        {
+            if (blockDragging)
+            {
+                blockDragging = false;
+                var target = e.pointerCurrentRaycast.gameObject != null ? e.pointerCurrentRaycast.gameObject.GetComponentInParent<CardWidget>() : null;
+                if (target != null && IsEnemyAttacker(target.Data) && blockFrom >= 0) AssignBlock(target.Id, blockFrom);
+                blockFrom = -1;
+                RefreshHighlights();
+                RefreshArrows();
+                return;
+            }
+            if (w != handDrag) return;
+            handDrag = null;
+            w.PassThrough = false;
+            w.Follow = false;
+            bool play = dragOverBoard;
+            dragOverBoard = false;
+            if (play && w.Data != null && w.Data.Value<bool?>("actionable") == true)
+            {
+                // it stays where it was dropped, a little above the table, until the engine moves it
+                w.TargetLift = 0.6f;
+                playingId = w.Id;
+                playingSince = Time.time;
+                autoPayId = w.Id;
+                autoPayUntil = Time.time + 20f;
+                engine.Send(new { type = "action", action = "select_card", cardId = w.Id });
+            }
+            else if (play && w.Data != null)
+                toast("You can't play " + w.Data.Value<string>("name") + " right now.", Theme.TextDim);
+            RefreshHighlights();
+            PlaceHand(null);
+            SortCards();
+        }
+
+        // ------------------------------------------------------------------ blocking
+
+        bool IsEnemyAttacker(JObject c)
+        {
+            return c != null && c.Value<bool?>("attacking") == true && IntOrNull(c["controllerId"]) != youId;
+        }
+
+        /// <summary>Blocks an attacker with one of your creatures (or takes that block back if it is already
+        /// there): Forge's block prompt picks the attacker first, then the blocker.</summary>
+        void AssignBlock(int attacker, int blocker)
+        {
+            engine.Send(new { type = "action", action = "select_card", cardId = attacker });
+            engine.Send(new { type = "action", action = "select_card", cardId = blocker });
+        }
+
+        /// <summary>Takes back every block you have made.</summary>
+        void CancelBlocks()
+        {
+            var combat = state != null ? state["game"]["combat"] as JArray : null;
+            if (combat == null) return;
+            foreach (var a in combat.OfType<JObject>())
+            {
+                int? att = IntOrNull(a["attackerId"]);
+                var blockers = a["blockerIds"] as JArray;
+                if (att == null || blockers == null) continue;
+                foreach (var b in blockers)
+                {
+                    CardWidget w;
+                    if (widgets.TryGetValue((int)b, out w) && w.Data != null && IntOrNull(w.Data["controllerId"]) == youId)
+                        AssignBlock(att.Value, (int)b);
+                }
+            }
+        }
+
+        List<int> EnemyAttackers()
+        {
+            return widgets.Where(kv => IsEnemyAttacker(kv.Value.Data)).Select(kv => kv.Key).ToList();
+        }
+
+        // ------------------------------------------------------------------ board pieces
+
+        static int? AttachedTo(JObject c)
+        {
+            var t = c["attachedToId"];
+            return t == null || t.Type == JTokenType.Null ? (int?)null : (int)t;
+        }
+
+        /// <summary>Notes which permanents carry an aura or equipment, so they are laid out first and the
+        /// attached cards are tucked in behind them afterwards.</summary>
+        void FindAttachments(params JObject[] players)
+        {
+            hosts.Clear();
+            attachments.Clear();
+            if (!piecesShown) return;
+            var fields = new List<JObject>();
+            foreach (var p in players)
+                if (p != null) fields.AddRange(p["zones"]["Battlefield"].Cast<JObject>());
+            var onField = new HashSet<int>(fields.Select(c => c.Value<int>("id")));
+            foreach (var c in fields)
+            {
+                int? host = AttachedTo(c);
+                if (host == null || host.Value == c.Value<int>("id") || !onField.Contains(host.Value)) continue;
+                hosts.Add(host.Value);
+                attachments.Add(c);
+            }
+        }
+
+        bool IsAttachment(JObject c)
+        {
+            int? host = AttachedTo(c);
+            return host != null && hosts.Contains(host.Value) && host.Value != c.Value<int>("id");
+        }
+
+        /// <summary>One player's battlefield as board pieces: creatures then planeswalkers in the front row,
+        /// lands then every other permanent in the back row.</summary>
+        void LayoutPieces(List<JObject> field, bool isYou, HashSet<int> seen)
+        {
+            var creatures = new List<JObject>();
+            var walkers = new List<JObject>();
+            var lands = new List<JObject>();
+            var others = new List<JObject>();
+            foreach (var c in field)
+            {
+                if (IsAttachment(c)) continue;
+                switch (Pieces.KindOf(c))
+                {
+                    case PieceKind.Card:       // face-down and unknown: it stands with the creatures
+                    case PieceKind.Creature:
+                    case PieceKind.Token: creatures.Add(c); break;
+                    case PieceKind.Walker: walkers.Add(c); break;
+                    case PieceKind.Land: lands.Add(c); break;
+                    default: others.Add(c); break;
+                }
+            }
+            PieceRow(creatures, walkers, isYou ? -50 : 205, 20, seen, isYou ? -1 : 1);
+            PieceRow(lands, others, isYou ? -200 : 350, 10, seen, 0);
+        }
+
+        /// <summary>Turns cards into slots. Identical ones (see Pieces.StackKey) share a slot; the untapped and
+        /// the tapped ones of a kind sit side by side, so tapping a land moves it one stack over.</summary>
+        void AddSlots(List<Slot> slots, List<JObject> cards, bool newSection)
+        {
+            var order = new List<string>();
+            var groups = new Dictionary<string, List<JObject>[]>();
+            foreach (var c in cards)
+            {
+                int id = c.Value<int>("id");
+                string key = Pieces.StackKey(c, hosts.Contains(id)) ?? "#" + id;
+                List<JObject>[] g;
+                if (!groups.TryGetValue(key, out g))
+                {
+                    g = new[] { new List<JObject>(), new List<JObject>() };
+                    groups[key] = g;
+                    order.Add(key);
+                }
+                g[c.Value<bool?>("tapped") == true ? 1 : 0].Add(c);
+            }
+            bool first = true;
+            foreach (string key in order)
+                foreach (var half in groups[key])
+                {
+                    if (half.Count == 0) continue;
+                    var kind = Pieces.KindOf(half[0]);
+                    slots.Add(new Slot
+                    {
+                        Cards = half, Kind = kind, Size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size,
+                        GapBefore = newSection && first && slots.Count > 0,
+                    });
+                    first = false;
+                }
+        }
+
+        /// <summary>Lays one row of pieces, centred on the field; a row too long for the table is squeezed so
+        /// the pieces overlap instead of running off it.</summary>
+        void PieceRow(List<JObject> first, List<JObject> second, float y, int order, HashSet<int> seen, float attackDir)
+        {
+            var slots = new List<Slot>();
+            AddSlots(slots, first, false);
+            AddSlots(slots, second, true);
+            if (slots.Count == 0) return;
+            float x = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (i > 0) x += slots[i].GapBefore ? SectionGap : PieceGap;
+                slots[i].X = x;
+                x += slots[i].Width;
+            }
+            float total = x, last = slots[slots.Count - 1].Width, squeeze = 1f;
+            if (total > FieldWidth && total > last) squeeze = (FieldWidth - last) / (total - last);
+            float left = FieldCenterX - Mathf.Min(total, FieldWidth) / 2f;
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                float sx = left + slot.X * squeeze + slot.Size.x / 2f;
+                for (int k = 0; k < slot.Cards.Count; k++)
+                {
+                    var c = slot.Cards[k];
+                    var w = Widget(c, seen);
+                    w.Facing = attackDir > 0 ? -1f : 1f;       // the opponent's pieces face down the table
+                    // the first piece of a stack lies in front and carries the count
+                    w.Apply(c, slot.Kind, k == 0 ? slot.Cards.Count : 0);
+                    int depth = Mathf.Min(k, StackShown - 1);
+                    float yy = y + depth * StackStepY, ll = 0;
+                    // creatures in combat step toward the middle of the table and rise a little off it
+                    if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
+                    {
+                        yy += -attackDir * 30;
+                        ll += CombatLift;
+                    }
+                    w.TargetPos = new Vector2(sx + depth * StackStepX, yy);
+                    w.TargetSize = slot.Size;
+                    // a tapped piece leans over and dims (CardWidget) instead of turning on its side
+                    w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : TappedLean)
+                                     : attackDir != 0 && c.Value<bool?>("attacking") == true ? AttackLean : 0;
+                    w.TargetOrder = order * 1000 + i * 20 + 10 + (9 - Mathf.Min(k, 9));
+                    w.TargetLift = ll;
+                    w.HoverLift = k == 0 ? 0.12f : 0f;
+                    w.RaiseOnHover = k == 0;
+                }
+            }
+        }
+
+        /// <summary>Auras and equipment sit behind the permanent they are attached to, peeking out above it.</summary>
+        void PlaceAttachments(HashSet<int> seen)
+        {
+            if (attachments.Count == 0) return;
+            // twice, so an aura on an equipped equipment finds its host already in place
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var count = new Dictionary<int, int>();
+                foreach (var c in attachments)
+                {
+                    int host = AttachedTo(c).Value;
+                    var kind = Pieces.KindOf(c);
+                    var size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size;
+                    var w = Widget(c, seen);
+                    if (pass == 0) w.Apply(c, kind, 0);
+                    CardWidget hw;
+                    if (!widgets.TryGetValue(host, out hw)) continue;
+                    int n;
+                    count.TryGetValue(host, out n);
+                    count[host] = n + 1;
+                    w.TargetPos = new Vector2(hw.TargetPos.x, hw.TargetPos.y + hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * (n + 1));
+                    w.TargetSize = size;
+                    w.TargetRotation = hw.TargetRotation;
+                    w.TargetOrder = hw.TargetOrder - 1 - Mathf.Min(n, 8);
+                    w.TargetLift = hw.TargetLift;
+                    w.HoverLift = 0.12f;
+                    w.RaiseOnHover = true;       // hovering the sliver that shows brings the whole piece forward
+                }
             }
         }
 
         void OnCardClicked(CardWidget w)
         {
-            if (dialog != null) return;
+            if (dialog != null || pause != null) return;
+            JObject item;
+            if (stackItems.TryGetValue(w, out item))
+            {
+                // a card on the stack stands for a spell or ability, which is chosen as such
+                if (item.Value<bool?>("selectable") == true)
+                    engine.Send(new { type = "action", action = "select_stack_item", stackId = item.Value<int>("id") });
+                return;
+            }
+            if (mode == Mode.Block && w.Data != null)
+            {
+                var d = w.Data;
+                bool yours = IntOrNull(d["controllerId"]) == youId && d.Value<string>("zone") == "Battlefield";
+                if (yours && (d.Value<bool?>("actionable") == true || d.Value<bool?>("blocking") == true))
+                {
+                    // one attacker: block it (or stop blocking it); several: the line comes out, click an attacker
+                    var attackers = EnemyAttackers();
+                    if (attackers.Count == 1) { blockFrom = -1; AssignBlock(attackers[0], w.Id); }
+                    else blockFrom = blockFrom == w.Id ? -1 : w.Id;
+                    RefreshHighlights();
+                    RefreshArrows();
+                    return;
+                }
+                if (blockFrom >= 0 && IsEnemyAttacker(d))
+                {
+                    AssignBlock(w.Id, blockFrom);
+                    blockFrom = -1;
+                    RefreshHighlights();
+                    RefreshArrows();
+                    return;
+                }
+            }
             engine.Send(new { type = "action", action = "select_card", cardId = w.Id });
         }
 
-        void BuildStack(JArray stack)
+        void OnCardHovered(CardWidget w, bool on)
         {
-            UIKit.Clear(stackList);
-            if (stack == null) return;
-            foreach (JObject si in stack)
+            if (on) hoverCard = w.Id;
+            else if (hoverCard == w.Id) hoverCard = -1;
+            if (handDrag == null && !blockDragging)
             {
-                int sid = si.Value<int>("id");
-                bool selectable = si.Value<bool?>("selectable") == true;
-                var b = UIKit.Button("StackItem", stackList, si.Value<string>("text"), () =>
+                if (on && IsYourHandCard(w)) ShowZoom(w);
+                else
                 {
-                    if (selectable) engine.Send(new { type = "action", action = "select_stack_item", stackId = sid });
-                }, selectable ? (Color)new Color32(120, 80, 30, 255) : Theme.PanelLight, 14);
-                b.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
-                UIKit.Height(b, 70);
-                var src = si["sourceCard"] as JObject;
-                var hover = b.gameObject.AddComponent<HoverRelay>();
-                hover.OnHover = on => ShowPreview(on ? src : null);
+                    if (zoomed != null) HideZoom();
+                    ShowPreview(on ? w.Data : null, (RectTransform)w.transform);
+                }
             }
+            JObject item;
+            stackHover = on && stackItems.TryGetValue(w, out item) ? item : null;
+            WriteStackSign();
+            if (mode == Mode.Target || mode == Mode.Block) RefreshArrows();
+        }
+
+        void OnAvatarHovered(int playerId, bool on)
+        {
+            if (on) hoverPlayer = playerId;
+            else if (hoverPlayer == playerId) hoverPlayer = -1;
+            if (mode == Mode.Target) RefreshArrows();
+        }
+
+        // ------------------------------------------------------------------ the stack
+
+        /// <summary>Lays the stack on the table as a loose pile of cards: what resolves next in front, the
+        /// older ones peeking out behind it. A spell is its own card, so it glides here from the hand and
+        /// on to the battlefield when it resolves; an ability gets a copy of its permanent's card, which
+        /// comes out of that permanent.</summary>
+        void BuildStack(JArray stack, HashSet<int> seen)
+        {
+            stackNow = stack;
+            stackHover = null;
+            stackWidgets.Clear();
+            stackItems.Clear();
+            int n = stack != null ? stack.Count : 0;
+            var kept = new HashSet<int>();
+            float peek = n > 1 ? Mathf.Min(StackPeek, 104f / (n - 1)) : 0;
+            for (int i = 0; i < n; i++)
+            {
+                var item = stack[i] as JObject;
+                if (item == null) continue;
+                int sid = item.Value<int>("id");
+                var src = item["sourceCard"] as JObject;
+                int? cardId = IntOrNull(item["sourceCardId"]);
+                // the face it shows: the source card as it is printed (not tapped, not marked as an attacker),
+                // lit when the item itself can be chosen
+                var face = src != null ? (JObject)src.DeepClone() : new JObject();
+                if (src == null) face["name"] = Shorten(item.Value<string>("text"), 40);
+                face["selectable"] = item.Value<bool?>("selectable") == true;
+                face["chosen"] = false;
+                face["actionable"] = false;
+                face["tapped"] = false;
+                face["attacking"] = false;
+                face["blocking"] = false;
+
+                CardWidget w;
+                if (src != null && cardId != null && !seen.Contains(cardId.Value))
+                {
+                    face["id"] = cardId.Value;
+                    w = Widget(face, seen);
+                }
+                else
+                {
+                    if (!stackCopies.TryGetValue(sid, out w) || w == null)
+                    {
+                        w = CardWidget.Create(cardsLayer, cardId ?? -1, shadowsLayer);
+                        w.Clicked = OnCardClicked;
+                        w.Hovered = OnCardHovered;
+                        CardWidget source;
+                        if (cardId != null && widgets.TryGetValue(cardId.Value, out source) && source != null)
+                        {
+                            var from = (RectTransform)source.transform;
+                            w.StartAt(from.anchoredPosition, from.sizeDelta);
+                        }
+                        stackCopies[sid] = w;
+                    }
+                    kept.Add(sid);
+                }
+                w.Facing = 1f;
+                w.Apply(face);
+                float k = i - (n - 1) / 2f;
+                w.TargetPos = StackCentre + new Vector2(k * peek, k * peek * 0.45f);
+                w.TargetSize = StackCardSize;
+                // a loose pile: each card lies a little askew, always the same way for the same item
+                w.TargetRotation = ((sid * 37 % 7 + 7) % 7 - 3) * 0.9f;
+                w.TargetOrder = 50000 + (n - i) * 2;
+                w.TargetLift = StackLift;
+                w.HoverLift = 0.15f;
+                w.RaiseOnHover = true;
+                stackWidgets[sid] = w;
+                stackItems[w] = item;
+            }
+            foreach (int sid in stackCopies.Keys.Where(id => !kept.Contains(id)).ToList())
+            {
+                if (stackCopies[sid] != null) Object.Destroy(stackCopies[sid].gameObject);
+                stackCopies.Remove(sid);
+            }
+
+            stackHalo.gameObject.SetActive(n > 0);
+            stackSign.gameObject.SetActive(n > 0);
+            if (n > 0)
+            {
+                // the glow takes the color of the light in the air of this playmat (its alpha is breathing)
+                var mote = Playmats.Current.MoteColor;
+                stackHalo.color = new Color(mote.r, mote.g, mote.b, stackHalo.color.a);
+            }
+            WriteStackSign();
+        }
+
+        /// <summary>The words under the pile: what resolves next, or the item under the pointer.</summary>
+        void WriteStackSign()
+        {
+            if (stackText == null) return;
+            int n = stackNow != null ? stackNow.Count : 0;
+            if (n == 0) return;
+            var item = stackHover ?? stackNow[0] as JObject;
+            string head = stackHover != null && stackHover != stackNow[0] ? "ON THE STACK" : n > 1 ? "RESOLVES NEXT  ·  " + n + " WAITING" : "RESOLVES NEXT";
+            stackText.text = "<color=#DEB868><size=13><b>" + head + "</b></size></color>\n" +
+                             Shorten(item != null ? item.Value<string>("text") : "", 96);
+        }
+
+        // ------------------------------------------------------------------ arrows (targets and blocks)
+
+        static int? IntOrNull(JToken t) { return t == null || t.Type == JTokenType.Null ? (int?)null : (int)t; }
+
+        /// <summary>Draws an arc from everything on the stack to what it targets (blue for yours, amber for the
+        /// opponent's; the top of the stack brightest), from each blocker to its attacker, and from an attacker
+        /// to the planeswalker it attacks. Targeted permanents glow in the arrow's color.</summary>
+        void BuildArrows(JObject game)
+        {
+            var list = new List<ArrowLayer.Arrow>();
+            var targeted = new Dictionary<int, Color>();
+            var stack = game["stack"] as JArray;
+            if (stack != null)
+                for (int i = 0; i < stack.Count; i++)
+                {
+                    var item = stack[i] as JObject;
+                    var targets = item != null ? item["targets"] as JArray : null;
+                    if (targets == null || targets.Count == 0) continue;
+                    var color = IntOrNull(item["controllerId"]) == youId ? SpellBlue : Theme.Ember;
+                    // the arc starts at the card that stands for this item in the pile
+                    int sid = item.Value<int>("id");
+                    var from = WidgetPoint(() => { CardWidget sw; return stackWidgets.TryGetValue(sid, out sw) ? sw : null; });
+                    foreach (var t in targets.OfType<JObject>())
+                    {
+                        int? id = IntOrNull(t["id"]);
+                        if (id == null) continue;
+                        Func<Vector2?> to = null;
+                        if (t.Value<string>("kind") == "card")
+                        {
+                            to = CardPoint(id.Value);
+                            if (!targeted.ContainsKey(id.Value)) targeted[id.Value] = color;
+                        }
+                        else if (t.Value<string>("kind") == "player") to = PlayerPoint(id.Value);
+                        if (to == null) continue;
+                        list.Add(new ArrowLayer.Arrow { From = from, To = to, Color = color, Strength = i == 0 ? 1f : 0.45f, Rise = 0.30f });
+                    }
+                }
+
+            var combat = game["combat"] as JArray;
+            if (combat != null)
+                foreach (var a in combat.OfType<JObject>())
+                {
+                    int? attacker = IntOrNull(a["attackerId"]);
+                    if (attacker == null) continue;
+                    var blockers = a["blockerIds"] as JArray;
+                    if (blockers != null)
+                        foreach (var b in blockers)
+                        {
+                            // your blocks in blue, the opponent's (blocking your attackers) in gold
+                            CardWidget bw;
+                            bool yours = widgets.TryGetValue((int)b, out bw) && bw.Data != null && IntOrNull(bw.Data["controllerId"]) == youId;
+                            list.Add(new ArrowLayer.Arrow { From = CardPoint((int)b), To = CardPoint(attacker.Value),
+                                Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.10f });
+                        }
+                    var defender = a["defender"] as JObject;
+                    int? walker = defender != null && defender.Value<string>("kind") == "card" ? IntOrNull(defender["id"]) : null;
+                    if (walker != null)
+                        list.Add(new ArrowLayer.Arrow { From = CardPoint(attacker.Value), To = CardPoint(walker.Value), Color = Theme.Danger, Strength = 0.9f, Rise = 0.18f });
+                }
+
+            // blocking: the line from your creature to the pointer, or to the attacker under it
+            if (mode == Mode.Block && blockFrom >= 0 && widgets.ContainsKey(blockFrom))
+            {
+                CardWidget hw;
+                bool onAttacker = hoverCard >= 0 && widgets.TryGetValue(hoverCard, out hw) && IsEnemyAttacker(hw.Data);
+                list.Add(new ArrowLayer.Arrow { From = CardPoint(blockFrom), To = onAttacker ? CardPoint(hoverCard) : PointerPoint(),
+                    Color = CardWidget.BlockBlue, Strength = 1f, Rise = 0.12f });
+            }
+
+            // choosing targets: arcs from the spell to what is picked, and to the target under the pointer
+            if (mode == Mode.Target)
+            {
+                Func<Vector2?> from = castPanel.gameObject.activeSelf ? (() => PanelPoint(castPanel, 0.03f, 0.6f)) : (Func<Vector2?>)null;
+                if (from != null)
+                {
+                    var players = (JArray)game["players"];
+                    foreach (var kv in widgets)
+                    {
+                        var d = kv.Value.Data;
+                        if (d == null) continue;
+                        bool picked = d.Value<bool?>("chosen") == true;
+                        bool aiming = kv.Key == hoverCard && d.Value<bool?>("selectable") == true;
+                        if (picked || aiming)
+                            list.Add(new ArrowLayer.Arrow { From = from, To = CardPoint(kv.Key), Color = SpellBlue, Strength = picked ? 0.8f : 1f, Rise = 0.28f });
+                    }
+                    foreach (var p in players.OfType<JObject>())
+                    {
+                        int pid = p.Value<int>("id");
+                        bool picked = p.Value<bool?>("chosen") == true;
+                        bool aiming = pid == hoverPlayer && p.Value<bool?>("selectable") == true;
+                        if (picked || aiming)
+                            list.Add(new ArrowLayer.Arrow { From = from, To = PlayerPoint(pid), Color = SpellBlue, Strength = picked ? 0.8f : 1f, Rise = 0.28f });
+                    }
+                }
+            }
+
+            foreach (var kv in widgets)
+            {
+                Color c;
+                kv.Value.SetTargeted(targeted.TryGetValue(kv.Key, out c) ? c : (Color?)null);
+            }
+            arrows.Set(list);
+            arrows.transform.SetAsLastSibling();     // over the player panels and portraits, which are made after it
+            fxLayer.SetAsLastSibling();
+        }
+
+        /// <summary>The pointer, in the arrow layer's coordinates.</summary>
+        Func<Vector2?> PointerPoint()
+        {
+            return () =>
+            {
+#if ENABLE_LEGACY_INPUT_MANAGER
+                Vector2 screen = Input.mousePosition;
+                Vector2 local;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(arrows.rectTransform, screen, null, out local)) return local;
+#endif
+                return null;
+            };
+        }
+
+        /// <summary>The middle of a card on the table, in the arrow layer's coordinates (null while it has no widget).</summary>
+        Func<Vector2?> CardPoint(int id)
+        {
+            return WidgetPoint(() => { CardWidget w; return widgets.TryGetValue(id, out w) ? w : null; });
+        }
+
+        Func<Vector2?> WidgetPoint(Func<CardWidget> which)
+        {
+            return () =>
+            {
+                var w = which();
+                var cam = TableView.CardCamera;
+                if (cam == null || w == null) return null;
+                Vector3 screen = cam.WorldToScreenPoint(w.transform.position);
+                Vector2 local;
+                if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(arrows.rectTransform, screen, null, out local)) return null;
+                return local;
+            };
+        }
+
+        Vector2 PanelPoint(RectTransform rt, float x, float y)
+        {
+            return arrows.rectTransform.InverseTransformPoint(rt.TransformPoint(Rect.NormalizedToPoint(rt.rect, new Vector2(x, y))));
+        }
+
+        /// <summary>A player's portrait.</summary>
+        Func<Vector2?> PlayerPoint(int playerId)
+        {
+            return () =>
+            {
+                PlayerAvatar av;
+                if (!avatars.TryGetValue(playerId, out av) || av.Portrait == null) return null;
+                return PanelPoint(av.Portrait, 0.5f, 0.5f);
+            };
+        }
+
+        /// <summary>Where a player's portrait is, as a place on the table (an attacker swings at it).</summary>
+        Vector2? AvatarOnTable(PlayerAvatar av)
+        {
+            var screen = RectTransformUtility.WorldToScreenPoint(null, av.Portrait.TransformPoint(av.Portrait.rect.center));
+            Vector2 local;
+            return TablePoint(screen, out local) ? local : (Vector2?)null;
+        }
+
+        /// <summary>Where a card on the table is, in the effects layer's units.</summary>
+        Vector2? CardOnScreen(CardWidget w)
+        {
+            var cam = TableView.CardCamera;
+            if (cam == null || w == null) return null;
+            Vector3 screen = cam.WorldToScreenPoint(w.transform.position);
+            Vector2 local;
+            if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(fxLayer, screen, null, out local)) return null;
+            return local;
+        }
+
+        /// <summary>A creature swings at something: it lunges, and <paramref name="impact"/> plays as it lands.
+        /// Several blows in a row land one after another.</summary>
+        void Strike(CardWidget attacker, Vector2 at, Action impact, PlayerAvatar victim)
+        {
+            float delay = attacker.Lunging ? 0f : Mathf.Max(0f, nextStrike - Time.time);
+            if (!attacker.Lunging) nextStrike = Time.time + delay + 0.17f;
+            if (victim != null)
+            {
+                victim.PendingHits++;
+                victim.HoldLife(delay + 0.7f);
+            }
+            attacker.Lunge(at, delay, impact);
+        }
+
+        static int RefId(JToken r)
+        {
+            return r == null || r.Type == JTokenType.Null || r["id"] == null ? -1 : r.Value<int>("id");
+        }
+
+        bool InCombat(CardWidget w)
+        {
+            return w != null && w.Data != null && (w.Data.Value<bool?>("attacking") == true || w.Data.Value<bool?>("blocking") == true);
         }
 
         // ------------------------------------------------------------------ events (animation hooks)
@@ -309,7 +1909,7 @@ namespace Planes
             switch (kind)
             {
                 case "TurnBegan":
-                    line = "<color=#D6B062>Turn " + data.Value<int>("turnNumber") + ": " + RefName(data["turnOwner"]) + "</color>";
+                    line = "<color=#DEB868>Turn " + data.Value<int>("turnNumber") + ": " + RefName(data["turnOwner"]) + "</color>";
                     break;
                 case "LandPlayed":
                     line = RefName(data["player"]) + " plays " + RefName(data["land"]);
@@ -319,16 +1919,54 @@ namespace Planes
                     break;
                 case "PlayerLivesChanged":
                 {
-                    int pid = data["player"]?.Value<int>("id") ?? -1;
+                    int pid = RefId(data["player"]);
                     int delta = data.Value<int>("newLives") - data.Value<int>("oldLives");
-                    if (huds.TryGetValue(pid, out var hud)) hud.Pulse(delta);
+                    PlayerAvatar av;
+                    if (avatars.TryGetValue(pid, out av))
+                    {
+                        if (delta > 0) av.Heal(delta);
+                        // life lost without damage (paid, drained): no blow is coming, so show it now
+                        else if (delta < 0)
+                            Later.Do(layer.gameObject, 0.12f, () =>
+                            {
+                                if (av.PendingHits == 0 && Time.time - av.LastHit > 0.7f) av.Hit(-delta);
+                            });
+                    }
                     line = RefName(data["player"]) + (delta >= 0 ? " gains " : " loses ") + Mathf.Abs(delta) + " life";
+                    break;
+                }
+                case "PlayerDamaged":
+                {
+                    int pid = RefId(data["target"]), src = RefId(data["source"]);
+                    int amount = data.Value<int?>("amount") ?? 0;
+                    PlayerAvatar av;
+                    if (amount <= 0 || !avatars.TryGetValue(pid, out av)) break;
+                    CardWidget sw;
+                    Vector2? at;
+                    // combat damage: the creature lunges at the player's portrait and the blow lands there
+                    if (data.Value<bool?>("combat") == true && widgets.TryGetValue(src, out sw) && sw != null
+                        && (at = AvatarOnTable(av)) != null)
+                        Strike(sw, at.Value, () => av.Hit(amount), av);
+                    else av.Hit(amount);
                     break;
                 }
                 case "CardDamaged":
                 {
-                    int cid = data["card"]?.Value<int>("id") ?? -1;
-                    if (widgets.TryGetValue(cid, out var w)) w.gameObject.AddComponent<Flash>().Color = Theme.Danger;
+                    int cid = RefId(data["card"]), src = RefId(data["source"]);
+                    int amount = data.Value<int?>("amount") ?? 0;
+                    CardWidget w, sw;
+                    if (!widgets.TryGetValue(cid, out w) || w == null) break;
+                    Action hit = () =>
+                    {
+                        if (w == null) return;
+                        w.FlashDamage();
+                        var p = CardOnScreen(w);
+                        if (p != null && amount > 0) BattleFx.FloatNumber(fxLayer, p.Value + new Vector2(0, 30), "-" + amount, BattleFx.Hurt, 44);
+                    };
+                    // an attacker and its blocker hit each other: each lunges at the other
+                    if (widgets.TryGetValue(src, out sw) && sw != null && sw != w && InCombat(sw) && InCombat(w))
+                        Strike(sw, w.TargetPos, hit, null);
+                    else hit();
                     break;
                 }
                 case "CardSacrificed":
@@ -336,282 +1974,307 @@ namespace Planes
                     break;
             }
             if (line == null) return;
-            log.Add(line);
-            if (log.Count > 7) log.RemoveAt(0);
-            logText.text = string.Join("\n", log);
+            log.Add(line.Contains("<") ? line : Shorten(line, 44));
+            logTimes.Add(Time.unscaledTime);
+            if (log.Count > LogShown) { log.RemoveAt(0); logTimes.RemoveAt(0); }
+            for (int i = 0; i < LogShown; i++)
+            {
+                int k = log.Count - LogShown + i;
+                logLines[i].text = k >= 0 ? log[k] : "";
+            }
+            FadeLog();
         }
 
-        static string RefName(JToken r) => r == null || r.Type == JTokenType.Null ? "?" : r.Value<string>("name");
+        static string RefName(JToken r) { return r == null || r.Type == JTokenType.Null ? "?" : r.Value<string>("name"); }
 
-        static string Shorten(string s, int n) => s == null ? "" : s.Length <= n ? s : s.Substring(0, n - 1) + "…";
+        static string Shorten(string s, int n) { return s == null ? "" : s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
         // ------------------------------------------------------------------ zone viewer
 
         void ShowZone(JObject player, string zone)
         {
-            var cards = player["zones"]?[zone] as JArray;
-            var d = Dialog(player.Value<string>("name") + " - " + zone + " (" + (cards?.Count ?? 0) + ")");
-            var list = UIKit.ScrollList("List", d.transform, out _);
+            if (player == null) return;
+            var zones = player["zones"] as JObject;
+            var cards = zones != null ? zones[zone] as JArray : null;
+            var d = Dialog(player.Value<string>("name") + "  ·  " + zone + "  (" + (cards != null ? cards.Count : 0) + ")");
+            ScrollRect unused;
+            var list = UIKit.ScrollList("List", d, out unused);
             ((RectTransform)list.parent.parent).Place(0, -10, 820, 480);
+            if (cards == null || cards.Count == 0)
+            {
+                var none = UIKit.Label("None", d, "No cards here.", 20, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+                none.rectTransform.Place(0, -10, 600, 40);
+            }
             if (cards != null)
                 foreach (JObject c in cards)
                 {
-                    var b = UIKit.Button("Card", list, c.Value<string>("name") ?? "Hidden card", null, null, 20);
+                    var card = c;
+                    var b = MenuKit.Flat(MenuKit.Btn("Card", list, c.Value<string>("name") ?? "Hidden card", null, 20, (Color)new Color32(36, 42, 78, 240)));
+                    var t = b.GetComponentInChildren<Text>();
+                    t.alignment = TextAnchor.MiddleLeft;
+                    t.font = Theme.Font;
+                    t.rectTransform.offsetMin = new Vector2(18, 4);
                     UIKit.Height(b, 44);
                     var hover = b.gameObject.AddComponent<HoverRelay>();
-                    hover.OnHover = on => ShowPreview(on ? c : null);
+                    hover.OnHover = on => ShowPreview(on ? card : null);
                 }
-            var close = UIKit.Button("Close", d.transform, "Close", CloseDialog, null, 22);
-            close.GetComponent<RectTransform>().Place(0, -300, 240, 54);
+            var close = MenuKit.Btn("Close", d, "Close", CloseDialog, 22);
+            close.GetComponent<RectTransform>().Place(0, -296, 240, 54);
         }
 
         // ------------------------------------------------------------------ requests (questions from the engine)
 
-        public void ShowRequest(JObject req)
+        public void ShowRequest(JObject req) { decisions.Show(req); }
+
+        /// <summary>Drops any open question and the pause menu (the game is over).</summary>
+        public void ClearDecisions()
         {
-            string kind = req.Value<string>("kind");
-            int requestId = req.Value<int>("requestId");
-            switch (kind)
-            {
-                case "choose": ShowChoose(req, requestId); break;
-                case "order": ShowOrder(req, requestId); break;
-                case "confirm": ShowConfirm(req, requestId); break;
-                case "text": ShowText(req, requestId); break;
-                default:
-                    Answer(requestId, new { type = "answer", requestId, choices = new int[0] });
-                    break;
-            }
+            decisions.Reset();
+            ClosePause();
+            CloseDialog();
         }
 
-        void Answer(int requestId, object answer)
+        RectTransform Dialog(string title)
         {
             CloseDialog();
-            previewPanel.gameObject.SetActive(false);
-            engine.Send(answer);
-        }
-
-        GameObject Dialog(string title)
-        {
-            CloseDialog();
-            var shade = UIKit.Panel("Dialog", overlay, new Color(0, 0, 0, 0.55f));
-            shade.rectTransform.Fill();
+            var shade = MenuKit.Veil(overlay, CloseDialog, 0.55f);
+            shade.name = "Dialog";
             shade.transform.SetAsFirstSibling(); // keep the card preview above the dialog
-            var box = UIKit.Panel("Box", shade.transform, Theme.Panel);
-            box.rectTransform.Place(140, 0, 900, 700);
-            box.gameObject.AddComponent<Outline>().effectColor = Theme.Brass;
-            var t = UIKit.Label("Title", box.transform, title, 24, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.rectTransform.Place(0, 300, 860, 80);
+            var box = MenuKit.Window("Box", shade.transform);
+            box.Place(140, 0, 900, 700);
+            MenuKit.FadeIn(box, 0.16f, 8f);
+            var t = UIKit.Title("Title", box, title, 26, Theme.Brass);
+            t.rectTransform.Place(0, 296, 820, 50);
             dialog = shade.gameObject;
-            return box.gameObject;
+            return box;
         }
 
         void CloseDialog()
         {
             if (dialog != null) Object.Destroy(dialog);
             dialog = null;
+            HidePreview();
         }
 
         JObject CardFromRef(JObject opt)
         {
-            if (opt.Value<string>("kind") == "card" && widgets.TryGetValue(opt.Value<int>("id"), out var w)) return w.Data;
+            if (opt == null) return null;
+            CardWidget w;
+            if (opt.Value<string>("kind") == "card" && widgets.TryGetValue(opt.Value<int>("id"), out w)) return w.Data;
             if (opt.Value<string>("kind") == "card")
                 return new JObject { ["name"] = opt.Value<string>("name"), ["hidden"] = false };
             return null;
         }
 
-        void ShowChoose(JObject req, int requestId)
-        {
-            var options = (JArray)req["options"];
-            int min = req.Value<int>("min"), max = req.Value<int>("max");
-            bool revealOnly = req.Value<bool?>("revealOnly") == true;
-            bool multi = max > 1 || (min != max && max != 1);
-            var picked = new List<int>();
+        // ------------------------------------------------------------------ pause menu
 
-            var box = Dialog(req.Value<string>("title"));
-            var list = UIKit.ScrollList("Options", box.transform, out _);
-            ((RectTransform)list.parent.parent).Place(0, -10, 820, 480);
-            Button confirm = null;
-            void Refresh()
-            {
-                if (confirm != null)
-                    confirm.interactable = revealOnly || (picked.Count >= Mathf.Max(0, min) && (max < 0 || picked.Count <= max));
-            }
-            foreach (JObject opt in options)
-            {
-                int index = opt.Value<int>("index");
-                Button b = null;
-                b = UIKit.Button("Option", list, opt.Value<string>("name"), () =>
-                {
-                    if (revealOnly) return;
-                    if (!multi)
-                    {
-                        Answer(requestId, new { type = "answer", requestId, choices = new[] { index } });
-                        return;
-                    }
-                    if (picked.Contains(index)) picked.Remove(index); else picked.Add(index);
-                    b.GetComponent<Image>().color = picked.Contains(index) ? (Color)new Color32(30, 110, 100, 255) : Theme.PanelLight;
-                    Refresh();
-                }, null, 20);
-                UIKit.Height(b, 48);
-                var card = CardFromRef(opt);
-                if (card != null) b.gameObject.AddComponent<HoverRelay>().OnHover = on => ShowPreview(on ? card : null);
-            }
-            if (revealOnly || multi)
-            {
-                confirm = UIKit.Button("Confirm", box.transform, revealOnly ? "OK" : "Confirm", () =>
-                    Answer(requestId, new { type = "answer", requestId, choices = picked.ToArray() }),
-                    (Color)new Color32(30, 110, 100, 255), 24);
-                confirm.GetComponent<RectTransform>().Place(-130, -300, 240, 56);
-            }
-            if (!revealOnly && min <= 0)
-            {
-                var none = UIKit.Button("None", box.transform, multi ? "Choose none" : "Skip", () =>
-                    Answer(requestId, new { type = "answer", requestId, choices = new int[0] }), null, 22);
-                none.GetComponent<RectTransform>().Place(multi ? 130 : 0, -300, 240, 56);
-            }
-            Refresh();
+        void TogglePause()
+        {
+            if (pause != null) ClosePause();
+            else OpenPause();
         }
 
-        void ShowOrder(JObject req, int requestId)
+        void ClosePause()
         {
-            var options = (JArray)req["options"];
-            int min = req.Value<int>("min"), max = req.Value<int>("max");
-            var order = new List<int>();
-            var box = Dialog(req.Value<string>("title") + "\n<size=18>" + req.Value<string>("caption") + "  (click in order; first = top / first)</size>");
-            box.GetComponentInChildren<Text>().supportRichText = true;
-            var list = UIKit.ScrollList("Options", box.transform, out _);
-            ((RectTransform)list.parent.parent).Place(0, -10, 820, 480);
-            Button confirm = UIKit.Button("Confirm", box.transform, "Confirm", () =>
-                Answer(requestId, new { type = "answer", requestId, choices = order.ToArray() }),
-                (Color)new Color32(30, 110, 100, 255), 24);
-            confirm.GetComponent<RectTransform>().Place(-130, -300, 240, 56);
-            var buttons = new List<Button>();
-            void Refresh()
-            {
-                confirm.interactable = order.Count >= Mathf.Min(min, options.Count) && order.Count <= Mathf.Max(max, 0);
-                for (int i = 0; i < buttons.Count; i++)
-                {
-                    int pos = order.IndexOf(i);
-                    string name = options[i].Value<string>("name");
-                    UIKit.SetButtonText(buttons[i], pos >= 0 ? (pos + 1) + ".  " + name : name);
-                }
-            }
-            for (int i = 0; i < options.Count; i++)
-            {
-                int index = i;
-                var b = UIKit.Button("Option", list, "", () =>
-                {
-                    if (order.Contains(index)) order.Remove(index); else order.Add(index);
-                    Refresh();
-                }, null, 20);
-                UIKit.Height(b, 48);
-                buttons.Add(b);
-                var card = CardFromRef((JObject)options[i]);
-                if (card != null) b.gameObject.AddComponent<HoverRelay>().OnHover = on => ShowPreview(on ? card : null);
-            }
-            var reset = UIKit.Button("Reset", box.transform, "Reset", () => { order.Clear(); Refresh(); }, null, 22);
-            reset.GetComponent<RectTransform>().Place(130, -300, 240, 56);
-            Refresh();
+            if (pause != null) Object.Destroy(pause);
+            pause = null;
+            // settings may have changed while the menu was open
+            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog);
+            if (state != null && piecesShown != Settings.ArtPieces) ApplyState(state);
         }
 
-        void ShowConfirm(JObject req, int requestId)
+        /// <summary>Starts a pause screen: the veil that holds it (clicking outside goes back to the game).</summary>
+        RectTransform PauseRoot(Action onVeilClick)
         {
-            var labels = (JArray)req["labels"];
-            var box = Dialog(req.Value<string>("title"));
-            var card = req["card"] as JObject;
-            if (card != null && card.Type != JTokenType.Null)
-            {
-                var c = CardFromRef(card);
-                if (c != null) ShowPreview(c);
-            }
-            var yes = UIKit.Button("Yes", box.transform, labels[0].ToString(), () =>
-                Answer(requestId, new { type = "answer", requestId, value = true }), (Color)new Color32(30, 110, 100, 255), 26);
-            yes.GetComponent<RectTransform>().Place(-150, -40, 260, 70);
-            var no = UIKit.Button("No", box.transform, labels[1].ToString(), () =>
-                Answer(requestId, new { type = "answer", requestId, value = false }), null, 26);
-            no.GetComponent<RectTransform>().Place(150, -40, 260, 70);
+            if (pause != null) Object.Destroy(pause);
+            var veil = MenuKit.Veil(overlay, onVeilClick, 0.66f);
+            veil.name = "Pause";
+            pause = veil.gameObject;
+            HideZoom();
+            HidePreview();
+            return veil.rectTransform;
         }
 
-        void ShowText(JObject req, int requestId)
+        void OpenPause()
         {
-            var box = Dialog(req.Value<string>("title") + "\n<size=18>" + req.Value<string>("message") + "</size>");
-            box.GetComponentInChildren<Text>().supportRichText = true;
-            var fieldBg = UIKit.Panel("Field", box.transform, Color.white);
-            fieldBg.rectTransform.Place(0, 0, 500, 60);
-            var input = fieldBg.gameObject.AddComponent<InputField>();
-            var text = UIKit.Label("Text", fieldBg.transform, "", 26, Color.black, TextAnchor.MiddleLeft);
-            text.rectTransform.Fill(10);
-            text.supportRichText = false;
-            input.textComponent = text;
-            input.text = req.Value<string>("initial") ?? "";
-            if (req.Value<bool?>("numeric") == true) input.contentType = InputField.ContentType.IntegerNumber;
-            var ok = UIKit.Button("OK", box.transform, "OK", () =>
-                Answer(requestId, new { type = "answer", requestId, value = input.text }), (Color)new Color32(30, 110, 100, 255), 24);
-            ok.GetComponent<RectTransform>().Place(0, -120, 240, 56);
+            var root = PauseRoot(ClosePause);
+            var win = MenuKit.Window("PauseMenu", root);
+            win.Place(0, 10, 520, 640);
+            MenuKit.FadeIn(win, 0.16f, 8f);
+            var title = UIKit.Title("Title", win, "Game menu", 34, Theme.Brass);
+            title.rectTransform.Place(0, 250, 440, 50);
+            MenuKit.Divider(win, 0, 208, 420);
+            var note = UIKit.Label("Note", win, "The game waits for you while this is open.", 16, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            note.rectTransform.Place(0, 178, 440, 24);
+
+            var resume = MenuKit.Btn("Resume", win, "Resume", ClosePause, 26, null, true);
+            resume.GetComponent<RectTransform>().Place(0, 100, 400, 76);
+            var field = MenuKit.Btn("Battlefield", win, "Change battlefield", OpenPauseBattlefields, 22);
+            field.GetComponent<RectTransform>().Place(0, 14, 400, 60);
+            var settings = MenuKit.Btn("Settings", win, "Settings", OpenPauseSettings, 22);
+            settings.GetComponent<RectTransform>().Place(0, -58, 400, 60);
+            var concede = MenuKit.Btn("Concede", win, "Concede this game", AskConcede, 22, (Color)new Color32(150, 46, 58, 255));
+            concede.GetComponent<RectTransform>().Place(0, -160, 400, 60);
+            var hint = UIKit.Label("Hint", win, "Battlefield:  " + Playmats.Current.Name, 16, Theme.TextDim);
+            hint.rectTransform.Place(0, -250, 440, 24);
+        }
+
+        void OpenPauseBattlefields()
+        {
+            var root = PauseRoot(OpenPause);
+            var win = MenuKit.Window("Battlefields", root);
+            win.Place(0, 0, 1500, 900);
+            MenuKit.FadeIn(win, 0.16f, 8f);
+            MenuKit.Heading(win, "Choose a battlefield", -690, 386, 900, 40);
+            MenuKit.Divider(win, 0, 340, 1400);
+            var blurb = UIKit.Label("Blurb", win, "", 22, Theme.Text);
+            blurb.supportRichText = true;
+            blurb.rectTransform.Place(0, -262, 1300, 60);
+            Action show = () =>
+            {
+                blurb.text = "<b>" + Playmats.Current.Name + "</b>\n" + Playmats.Current.Blurb;
+                // cards take on the new board's light
+                if (state != null) ApplyState(state);
+            };
+            var gallery = SettingsView.Gallery(win, 4, 320, show);
+            gallery.anchoredPosition = new Vector2(0, 70);
+            blurb.text = "<b>" + Playmats.Current.Name + "</b>\n" + Playmats.Current.Blurb;
+            var done = MenuKit.Btn("Done", win, "Done", OpenPause, 26, null, true);
+            done.GetComponent<RectTransform>().Place(0, -364, 320, 76);
+        }
+
+        void OpenPauseSettings()
+        {
+            var root = PauseRoot(OpenPause);
+            var win = MenuKit.Window("Settings", root);
+            win.Place(0, 0, 1780, 1000);
+            MenuKit.FadeIn(win, 0.16f, 8f);
+            MenuKit.Heading(win, "Settings", -830, 440, 600, 38);
+            var body = UIKit.Rect("Body", win);
+            body.Place(0, 10, 1660, 800);
+            SettingsView.Build(body, toast, OpenPauseSettings, OpenPauseBattlefields, true);
+            var done = MenuKit.Btn("Done", win, "Done", OpenPause, 24, null, true);
+            done.GetComponent<RectTransform>().Place(700, -438, 260, 62);
+        }
+
+        void AskConcede()
+        {
+            if (!Settings.ConfirmConcede) { Concede(); return; }
+            var root = PauseRoot(OpenPause);
+            var win = MenuKit.Window("ConcedeDialog", root);
+            win.Place(0, 0, 680, 340);
+            MenuKit.FadeIn(win, 0.14f, 8f);
+            var t = UIKit.Label("Text", win, "Concede this game?\n<size=20><color=#A0A2C0>It will count as a loss on your record.</color></size>", 28, Theme.Text);
+            t.supportRichText = true;
+            t.rectTransform.Place(0, 56, 600, 140);
+            var yes = MenuKit.Btn("Yes", win, "Concede", Concede, 22, (Color)new Color32(168, 52, 64, 255));
+            yes.GetComponent<RectTransform>().Place(-140, -96, 240, 62);
+            var no = MenuKit.Btn("No", win, "Keep playing", ClosePause, 22, null, true);
+            no.GetComponent<RectTransform>().Place(140, -96, 240, 62);
+        }
+
+        void Concede()
+        {
+            ClosePause();
+            engine.Send(new { type = "action", action = "concede" });
         }
     }
 
-    /// <summary>Player panel: name, life orb (click it to target that player), counts, mana pool.</summary>
+    /// <summary>Player panel in the left column: name, cards in library and hand, mana pool, graveyard and exile.
+    /// (Life is on the player's portrait on the table, see PlayerAvatar.)</summary>
     public class PlayerHud
     {
-        readonly Image orb;
-        readonly Outline orbGlow;
-        readonly Text life, info, mana;
-        readonly int playerId;
+        readonly Text library, hand;
+        readonly RectTransform manaRow;
+        readonly Button graveBtn, exileBtn;
         JObject data;
+        string manaShown;
 
-        public PlayerHud(RectTransform parent, JObject p, bool isYou, EngineConnection engine,
-                         System.Action<JObject, string> showZone)
+        public PlayerHud(RectTransform parent, JObject p, bool isYou, Action<JObject, string> showZone)
         {
-            playerId = p.Value<int>("id");
-            float y = isYou ? -330 : 330;
-            var panel = UIKit.Panel(isYou ? "YouHud" : "OppHud", parent, Theme.Panel);
-            panel.rectTransform.Place(-830, y, 250, 200);
-            panel.gameObject.AddComponent<Outline>().effectColor = isYou ? Theme.Aether : Theme.Ember;
+            float y = isYou ? -352 : 352;
+            var accent = isYou ? Theme.Aether : Theme.Ember;
+            var panel = MenuKit.Window(isYou ? "YouHud" : "OppHud", parent, 0.95f);
+            panel.Place(-830, y, 250, 150);
 
-            var name = UIKit.Label("Name", panel.transform, p.Value<string>("name"), 22, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            name.rectTransform.Place(0, 78, 240, 32);
+            var name = UIKit.Title("Name", panel, p.Value<string>("name"), 19, accent);
+            name.rectTransform.Place(0, 50, 220, 28);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            orb = UIKit.Panel("LifeOrb", panel.transform, isYou ? (Color)new Color32(30, 90, 90, 255) : (Color)new Color32(110, 50, 40, 255), Theme.Round);
-            orb.rectTransform.Place(-60, 5, 100, 100);
-            orbGlow = orb.gameObject.AddComponent<Outline>();
-            orbGlow.effectDistance = new Vector2(4, -4);
-            orbGlow.effectColor = Theme.Ember;
-            orbGlow.enabled = false;
-            var btn = orb.gameObject.AddComponent<Button>();
-            btn.onClick.AddListener(() => engine.Send(new { type = "action", action = "select_player", playerId }));
-            life = UIKit.Label("Life", orb.transform, "40", 40, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            life.rectTransform.Fill();
+            library = Count(panel, "library", -100, 16);
+            hand = Count(panel, "hand", 12, 16);
 
-            info = UIKit.Label("Info", panel.transform, "", 15, Theme.TextDim, TextAnchor.MiddleLeft);
-            info.rectTransform.Place(60, 5, 120, 100);
-            mana = UIKit.Label("Mana", panel.transform, "", 16, Theme.Brass);
-            mana.rectTransform.Place(0, -60, 240, 26);
+            manaRow = UIKit.Rect("Mana", panel);
+            manaRow.Place(0, -16, 230, 26);
 
-            var grave = UIKit.Button("Graveyard", panel.transform, "Graveyard", () => showZone(data, "Graveyard"), null, 14);
-            grave.GetComponent<RectTransform>().Place(-60, -85, 110, 24);
-            var exile = UIKit.Button("Exile", panel.transform, "Exile", () => showZone(data, "Exile"), null, 14);
-            exile.GetComponent<RectTransform>().Place(60, -85, 110, 24);
+            graveBtn = ZoneButton(panel, "graveyard", -60, () => showZone(data, "Graveyard"));
+            exileBtn = ZoneButton(panel, "exile", 60, () => showZone(data, "Exile"));
+        }
+
+        static Text Count(Transform panel, string icon, float x, float y)
+        {
+            var ic = UIKit.Icon("Icon" + icon, panel, icon, Theme.TextDim, 22);
+            ic.rectTransform.Place(x, y, 22, 22);
+            var t = UIKit.Label("Count" + icon, panel, "", 16, Theme.Text, TextAnchor.MiddleLeft);
+            t.rectTransform.Place(x + 58, y, 84, 26);
+            return t;
+        }
+
+        static Button ZoneButton(Transform panel, string icon, float x, Action onClick)
+        {
+            var b = MenuKit.Btn("Zone" + icon, panel, "", onClick, 15, (Color)new Color32(40, 46, 88, 255));
+            b.GetComponent<RectTransform>().Place(x, -50, 112, 30);
+            var t = b.GetComponentInChildren<Text>();
+            t.rectTransform.offsetMin = new Vector2(30, 0);
+            var ic = UIKit.Icon("Icon", b.transform, icon, Theme.Text, 20);
+            ic.rectTransform.Place(-40, 0, 20, 20);
+            return b;
         }
 
         public void Apply(JObject p)
         {
             data = p;
-            life.text = p.Value<int>("life").ToString();
             var z = (JObject)p["zoneSizes"];
-            info.text = "Library " + z.Value<int>("library") + "\nHand " + z.Value<int>("hand") +
-                        "\nGraveyard " + z.Value<int>("graveyard") + "\nExile " + z.Value<int>("exile");
+            library.text = "Library  " + z.Value<int>("library");
+            hand.text = "Hand  " + z.Value<int>("hand");
+            UIKit.SetButtonText(graveBtn, "Grave  " + z.Value<int>("graveyard"));
+            UIKit.SetButtonText(exileBtn, "Exile  " + z.Value<int>("exile"));
+
+            // mana pool: one gem per color that holds mana, with its amount
             var pool = (JObject)p["manaPool"];
-            var parts = pool.Properties().Where(pr => (int)pr.Value > 0).Select(pr => pr.Name + "×" + pr.Value);
-            mana.text = string.Join("  ", parts);
-            orbGlow.enabled = p.Value<bool?>("selectable") == true;
-            if (p.Value<bool?>("hasPriority") == true) orb.transform.localScale = Vector3.one * 1.06f;
-            else orb.transform.localScale = Vector3.one;
+            var parts = pool.Properties().Where(pr => (int)pr.Value > 0).ToList();
+            string key = string.Join(",", parts.Select(pr => pr.Name + (int)pr.Value));
+            if (key != manaShown)
+            {
+                manaShown = key;
+                UIKit.Clear(manaRow);
+                float w = parts.Count * 54, x = -w / 2 + 12;
+                foreach (var pr in parts)
+                {
+                    var gem = UIKit.Panel("Gem", manaRow, MenuKit.GemColor(ManaLetter(pr.Name)), MenuKit.Gem);
+                    gem.raycastTarget = false;
+                    gem.rectTransform.Place(x, 0, 22, 22);
+                    var n = UIKit.Label("N", manaRow, ((int)pr.Value).ToString(), 17, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    n.rectTransform.Place(x + 28, 0, 28, 24);
+                    x += 54;
+                }
+            }
         }
 
-        public void Pulse(int delta)
+        /// <summary>The engine names mana by letter or by word; both give the gem's color.</summary>
+        static char ManaLetter(string name)
         {
-            orb.gameObject.AddComponent<Flash>().Color = delta < 0 ? Theme.Danger : Theme.Aether;
+            if (string.IsNullOrEmpty(name)) return 'C';
+            switch (name.ToLowerInvariant())
+            {
+                case "white": return 'W';
+                case "blue": return 'U';
+                case "black": return 'B';
+                case "red": return 'R';
+                case "green": return 'G';
+                case "colorless": return 'C';
+                default: return char.ToUpperInvariant(name[0]);
+            }
         }
     }
 
@@ -644,11 +2307,53 @@ namespace Planes
         }
     }
 
+    /// <summary>Makes a glow breathe slowly (its alpha rises and falls) to draw the eye.</summary>
+    public class Throb : MonoBehaviour
+    {
+        public float Low = 0.45f, Speed = 3.2f;
+        Graphic g;
+        float full;
+
+        void Awake()
+        {
+            g = GetComponent<Graphic>();
+            if (g != null) full = g.color.a;
+        }
+
+        void Update()
+        {
+            if (g == null) return;
+            var c = g.color;
+            c.a = full * Mathf.Lerp(Low, 1f, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Speed));
+            g.color = c;
+        }
+    }
+
+    /// <summary>Calls back every frame (for small animations that need no class of their own).</summary>
+    public class Ticker : MonoBehaviour
+    {
+        public Action Tick;
+        void Update() { if (Tick != null) Tick(); }
+    }
+
+    /// <summary>Calls back when Esc is pressed (opens and closes the pause menu).</summary>
+    public class KeyWatcher : MonoBehaviour
+    {
+        public Action OnEscape;
+
+        void Update()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (OnEscape != null && Input.GetKeyDown(KeyCode.Escape)) OnEscape();
+#endif
+        }
+    }
+
     /// <summary>Forwards pointer enter/exit to a callback (used for card previews in lists).</summary>
     public class HoverRelay : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
     {
-        public System.Action<bool> OnHover;
-        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => OnHover?.Invoke(true);
-        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => OnHover?.Invoke(false);
+        public Action<bool> OnHover;
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) { if (OnHover != null) OnHover(true); }
+        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { if (OnHover != null) OnHover(false); }
     }
 }

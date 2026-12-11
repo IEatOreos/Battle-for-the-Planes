@@ -72,8 +72,10 @@ while time.time() - start < MAX_SECONDS:
             ans = {"choices": list(range(len(opts)))}
         elif m["kind"] == "confirm":
             ans = {"value": True}
-        else:
+        elif m["kind"] == "text":
             ans = {"value": m.get("initial") or "0"}
+        else:
+            ans = {"auto": True}  # number, assign, anything new: let the game decide
         print(f"  request[{m['kind']}] {m.get('title')!r} -> {ans}")
         send({"type": "answer", "requestId": m["requestId"], **ans})
     elif t == "event":

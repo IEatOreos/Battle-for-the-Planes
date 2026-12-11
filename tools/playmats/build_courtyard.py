@@ -1,7 +1,9 @@
 # Builds the overgrown courtyard board in Blender (bpy), renders a preview, exports FBX for Unity.
 # Usage: python3 build_courtyard.py <texdir/> <out_png> <res_x> <samples> [fbx_path]
-import sys, json, math, random
+import sys, os, json, math, random
 import bpy, bmesh
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import keepclear
 from mathutils import Vector, Matrix, Euler, Quaternion
 
 TEX = sys.argv[1]; OUTPNG = sys.argv[2]; RX = int(sys.argv[3]); SAMPLES = int(sys.argv[4])
@@ -170,13 +172,13 @@ wall(-8.2, 3.75, 1, 0, 3.0, 6, 0.9)
 wall(-7.55, 4.3, 0, -1, 2.4, 5, 0.95)
 column(-4.6, 3.75, 0.34, 1.9, 0.3)
 column(-5.8, 2.75, 0.30, 1.2, lying=True, rotz=0.5, broken=0)
-# far-right corner ruin
-wall(8.2, 3.8, -1, 0, 2.8, 5, 0.9)
+# far-right corner ruin, set back behind the opponent's name and card piles
+wall(8.2, 4.35, -1, 0, 2.8, 5, 0.9)
 wall(7.55, 4.3, 0, -1, 2.8, 6, 0.9)
-column(4.8, 3.75, 0.34, 1.4, 0.35)
+column(4.75, 4.55, 0.34, 1.4, 0.35)
 column(6.0, 2.45, 0.28, 0.5, 0.2)
-# near corners: low rubble only (keep the bottom open for the player's hand)
-wall(-8.3, -3.9, 1, 0, 1.7, 2, 1.0)
+# near corners: low rubble only (keep the bottom open for the player's hand; your card piles sit just above the left one)
+wall(-8.3, -4.4, 1, 0, 1.7, 2, 1.0)
 wall(6.8, -4.0, 1, 0, 1.6, 2, 1.0)
 # rubble and loose stones
 def scatter_rubble(cx, cy, rad, n, smin, smax):
@@ -186,8 +188,8 @@ def scatter_rubble(cx, cy, rad, n, smin, smax):
         block(cx + math.cos(a) * d, cy + math.sin(a) * d, -s * 0.15, s * (1 + rnd.random() * 0.6), s, s * 0.7,
               rnd.random() * 3, jag=s * 0.2, bev=s * 0.12, tiltx=(rnd.random() - 0.5) * 0.4, tilty=(rnd.random() - 0.5) * 0.4)
 scatter_rubble(-6.0, 3.0, 1.2, 14, 0.08, 0.28)
-scatter_rubble(6.1, 2.9, 1.2, 14, 0.08, 0.28)
-scatter_rubble(-7.2, -3.6, 0.9, 8, 0.06, 0.2)
+scatter_rubble(6.4, 2.4, 0.9, 14, 0.08, 0.28)
+scatter_rubble(-8.25, -3.1, 0.5, 8, 0.06, 0.2)
 scatter_rubble(7.3, -3.6, 0.9, 8, 0.06, 0.2)
 for i in range(40):   # pebbles along the edges
     while True:
@@ -196,6 +198,7 @@ for i in range(40):   # pebbles along the edges
         if e > 0.82: break
     s = 0.04 + rnd.random() * 0.08
     block(x, y, -s * 0.2, s * 1.3, s, s * 0.6, rnd.random() * 3, bev=s * 0.2)
+keepclear.clear(stone_bm, 'Masonry')      # the card piles, the opponent's name and hand stay clear
 bmesh.ops.dissolve_degenerate(stone_bm, dist=1e-4, edges=list(stone_bm.edges))
 bmesh.ops.triangulate(stone_bm, faces=list(stone_bm.faces))
 bmesh.ops.recalc_face_normals(stone_bm, faces=stone_bm.faces)
@@ -237,7 +240,7 @@ def edge_point(min_e):
         if e > min_e + rnd.random() * (1 - min_e): return x, y
 
 clusters = [edge_point(0.80) for _ in range(30)]
-clusters += [(-4.2, 3.4), (4.3, 3.5), (-6.9, -3.0), (6.9, -3.1), (-1.6, 4.4), (1.9, -4.4), (-8.0, 0.6), (8.0, -0.4)]
+clusters += [(-4.2, 3.4), (5.0, 4.65), (-8.15, -2.3), (6.9, -3.1), (-3.2, 4.55), (1.9, -4.4), (-8.0, 0.6), (8.0, -0.4)]
 zc = 0.0
 for (cx_, cy_) in clusters:
     amber = rnd.random()
@@ -249,13 +252,14 @@ for (cx_, cy_) in clusters:
         leaf(x, y, zc, ln, ln * (0.2 + 0.1 * rnd.random()), rnd.random() * 6.283, tile,
              curl=(rnd.random() - 0.3) * 0.5, pitch=(rnd.random() - 0.5) * 0.15, roll=(rnd.random() - 0.5) * 0.25)
 # fern-like rosettes standing up near ruins and edges: leaves tilted upward around a centre
-for (cx_, cy_) in [(-3.9, 4.2), (-7.0, 2.3), (3.8, 4.3), (7.3, 2.0), (-7.6, -2.4), (7.6, -2.6), (-0.6, 4.6), (0.4, -4.6), (-8.0, -1.0), (8.1, 1.1), (-5.6, -4.3), (5.4, -4.4)]:
+for (cx_, cy_) in [(-3.9, 4.2), (-7.0, 2.3), (-3.3, 4.7), (7.3, 2.0), (-8.25, -1.8), (7.6, -2.6), (-8.3, 2.6), (0.4, -4.6), (-8.0, -1.0), (8.1, 1.1), (-5.6, -4.6), (5.4, -4.4)]:
     nl = rnd.randint(7, 11)
     for j in range(nl):
         a = j / nl * 6.283 + rnd.random() * 0.4
         ln = 0.35 + rnd.random() * 0.25
         x = cx_ + math.cos(a) * ln * 0.45; y = cy_ + math.sin(a) * ln * 0.45
         leaf(x, y, 0.05 + ln * 0.15, ln, ln * 0.2, a, rnd.randrange(4), curl=-0.6, pitch=-0.35, roll=0)
+keepclear.clear(leaf_bm, 'Leaves')
 leaves = new_obj('Leaves', leaf_bm, M_LEAF)
 for p in leaves.data.polygons: p.use_smooth = True
 

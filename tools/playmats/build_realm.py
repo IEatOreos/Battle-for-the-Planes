@@ -4,8 +4,10 @@
 # Usage: python3 build_realm.py <theme> <texdir/> <out_png> <res_x> <samples> [fbx_path|-] ["x,y,z,tx,ty,tz,lens"]
 # The last argument swaps the table camera for a cinematic one (position, look-at point, lens in mm), for menu backgrounds.
 # Also writes <texdir>/lights.json: the board's sun, ambient and small lights, for Playmats.cs.
-import sys, json, math, random
+import sys, os, json, math, random
 import bpy, bmesh
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import keepclear
 from mathutils import Vector, Matrix, Euler
 
 THEME = sys.argv[1]; TEX = sys.argv[2]; OUTPNG = sys.argv[3]; RX = int(sys.argv[4]); SAMPLES = int(sys.argv[5])
@@ -236,11 +238,11 @@ if THEME == 'astral':
         torus('metal', ax_, ay_, cz, R_, 0.03, rot)
     cyl('metal', ax_, ay_, 0.86, 0.035, cz - 0.86 - 0.2, 8)
     ball('glowa', ax_, ay_, cz, 0.2); light(ax_, ay_, cz + 0.3, LOOK['glow_a'], 2.4, 6.5)
-    # far-right: a low balustrade and a brass telescope on a stone drum
+    # far-right: a low balustrade (behind the opponent's name) and a brass telescope on a stone drum
     for i in range(7):
         x = 4.3 + 0.62 * i
-        box('stone', x, 4.05, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', x, 4.05, 0.7, 0.09)
-    box('stone', 6.15, 4.05, 0.5, 4.1, 0.16, 0.1, bev=0.02); box('stone', 6.15, 4.05, 0, 4.1, 0.3, 0.08, bev=0.02)
+        box('stone', x, 4.25, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', x, 4.25, 0.7, 0.09)
+    box('stone', 6.15, 4.25, 0.5, 4.1, 0.16, 0.1, bev=0.02); box('stone', 6.15, 4.25, 0, 4.1, 0.3, 0.08, bev=0.02)
     for j in range(4):
         y = 3.5 - 0.62 * j
         box('stone', 8.05, y, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', 8.05, y, 0.7, 0.09)
@@ -248,16 +250,16 @@ if THEME == 'astral':
     tx_, ty_ = 6.5, 2.5
     cyl('stone', tx_, ty_, 0, 0.62, 0.3, 32); cyl('accent', tx_, ty_, 0.1, 0.63, 0.12, 32, 1.4)
     cyl('metal', tx_, ty_, 0.3, 0.07, 0.6, 10)
-    trot = (math.radians(-58), 0, math.radians(35))
+    trot = (math.radians(-58), 0, math.radians(-95))      # aimed to the right, so it never crosses the opponent's name
     cyl('metal', tx_, ty_, 0.95, 0.15, 1.3, 20, rot=trot, r2=0.11)
     m = xf(tx_, ty_, 0.95, trot)
     p = m @ Vector((0, 0, 1.3)); cyl('metal', p.x, p.y, p.z, 0.17, 0.07, 20, rot=trot)
     p = m @ Vector((0, 0, -0.5)); cyl('metal', p.x, p.y, p.z, 0.08, 0.5, 14, rot=trot)
-    # near-left: star-chart lectern, scattered crystals
-    box('stone', -6.6, -3.2, 0, 1.3, 0.9, 0.5, rotz=0.25, bev=0.04); box('accent', -6.6, -3.2, 0.5, 1.15, 0.75, 0.05, rotz=0.25, bev=0.01, uvs=1.2, cuts=0, tilt=(0.12, 0))
+    # near-left: star-chart lectern against the left edge (your card piles sit beside it), scattered crystals
+    box('stone', -8.25, -2.05, 0, 1.3, 0.9, 0.5, rotz=1.67, bev=0.04); box('accent', -8.25, -2.05, 0.5, 1.15, 0.75, 0.05, rotz=1.67, bev=0.01, uvs=1.2, cuts=0, tilt=(0.12, 0))
     for (x, y, s, g) in [(-8.1, -3.9, 1.0, 'glowa'), (-7.7, -4.3, 0.7, 'glowa'), (-8.4, -3.3, 0.55, 'glowb'), (-4.9, -4.3, 0.6, 'glowa'),
                          (7.9, -3.9, 1.0, 'glowa'), (8.3, -3.3, 0.7, 'glowb'), (7.4, -4.4, 0.6, 'glowa'), (5.2, -4.4, 0.45, 'glowb'),
-                         (-8.5, 0.9, 0.6, 'glowb'), (8.5, -0.6, 0.6, 'glowa'), (3.9, 4.5, 0.5, 'glowa'), (-4.6, 4.5, 0.5, 'glowb')]:
+                         (-8.5, 0.9, 0.6, 'glowb'), (8.5, -0.6, 0.6, 'glowa'), (4.6, 4.7, 0.5, 'glowa'), (-4.6, 4.5, 0.5, 'glowb')]:
         shard(g, x, y, -0.05, 0.16 * s, 0.95 * s, 6, (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25)), rnd.random() * 3)
         for k in range(3):
             a = rnd.random() * 6.283
@@ -298,7 +300,7 @@ elif THEME == 'frost':
     mound('accent', -6.0, 2.3, -0.05, 1.5, 0.9, 0.42); mound('accent', -7.2, 3.2, -0.05, 1.1, 0.8, 0.5)
     brazier(-5.0, 3.7, 0, 'glowb', power=2.6)
     # far-right: a frozen pond ringed with stones, and tall ice crystals
-    px_, py_ = 6.2, 2.5
+    px_, py_ = 6.2, 2.0
     for k in range(18):
         a = k / 18 * 6.283; s = 0.26 + rnd.random() * 0.16
         box('stone', px_ + math.cos(a) * 1.5, py_ + math.sin(a) * 1.05, -0.05, s * 1.4, s, s * 0.8, a + rnd.uniform(-0.3, 0.3), bev=0.05, jag=0.04)
@@ -308,7 +310,7 @@ elif THEME == 'frost':
     for f in bmw.faces:
         if f.normal.z < 0: f.normal_flip()
     add_to(G['water'], bmw)
-    for (x, y, s) in [(7.9, 4.1, 1.5), (8.4, 3.3, 1.0), (7.3, 4.5, 0.9), (4.6, 4.4, 0.8), (8.5, 1.4, 0.7),
+    for (x, y, s) in [(7.9, 4.1, 1.5), (8.4, 3.3, 1.0), (7.3, 4.5, 0.9), (4.75, 4.6, 0.8), (8.5, 1.4, 0.7),
                       (-8.3, -3.7, 1.2), (-7.6, -4.3, 0.8), (-8.6, -2.6, 0.6), (8.0, -4.0, 1.1), (8.5, -3.2, 0.7), (6.9, -4.5, 0.6)]:
         shard('glowa', x, y, -0.05, 0.2 * s, 1.15 * s, 6, (rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2)), rnd.random() * 3)
         for k in range(4):
@@ -316,18 +318,18 @@ elif THEME == 'frost':
             shard('glowa', x + math.cos(a) * 0.26 * s, y + math.sin(a) * 0.26 * s, -0.05, 0.1 * s, (0.3 + rnd.random() * 0.4) * s, 6,
                   (math.sin(a) * 0.45, -math.cos(a) * 0.45), rnd.random() * 3)
     light(7.9, 3.9, 1.2, LOOK['glow_a'], 1.5, 5.5); light(-8.1, -3.8, 1.0, LOOK['glow_a'], 1.3, 5.0)
-    # near-left: fallen blocks; near-right: a stone cairn with a second brazier
-    box('stone', -6.2, -3.4, 0, 1.9, 0.8, 0.4, rotz=0.3, bev=0.05, tilt=(0.04, -0.03)); mound('accent', -6.0, -3.3, 0.3, 0.8, 0.4, 0.14)
-    box('stone', -4.7, -3.9, 0, 0.8, 0.7, 0.34, rotz=0.7, bev=0.05, jag=0.08)
+    # near-left: fallen blocks along the near edge, in front of your card piles; near-right: a stone cairn with a second brazier
+    box('stone', -6.4, -4.45, 0, 1.9, 0.8, 0.4, rotz=0.04, bev=0.05, tilt=(0.04, -0.03)); mound('accent', -6.2, -4.4, 0.3, 0.8, 0.4, 0.14)
+    box('stone', -4.15, -4.35, 0, 0.8, 0.7, 0.34, rotz=0.7, bev=0.05, jag=0.08)
     for k, (dx_, dy_, s) in enumerate([(0, 0, 0.6), (0.5, 0.2, 0.45), (-0.4, 0.3, 0.42), (0.1, 0.1, 0.4)]):
         box('stone', 6.1 + dx_, -3.3 + dy_, 0.0 if k < 3 else 0.42, s * 1.3, s, s * 0.75, rnd.random() * 3, bev=0.06, jag=0.05)
     brazier(4.9, -3.9, 0, 'glowb', power=2.2)
-    for (x, y, rx, ry, hh) in [(8.3, -1.2, 1.0, 1.6, 0.5), (-8.5, 0.3, 0.9, 1.5, 0.45), (0.5, 4.9, 2.6, 0.6, 0.3), (-2.2, -4.95, 2.4, 0.6, 0.3),
-                               (3.2, -4.9, 1.6, 0.5, 0.28), (8.6, 4.8, 1.2, 0.8, 0.5), (-3.2, 4.8, 1.4, 0.6, 0.3)]:
+    for (x, y, rx, ry, hh) in [(8.3, -1.2, 1.0, 1.6, 0.5), (-8.5, 0.3, 0.9, 1.5, 0.45), (0.5, 4.9, 2.6, 0.6, 0.09), (-2.2, -4.95, 2.4, 0.6, 0.3),
+                               (3.2, -4.9, 1.6, 0.5, 0.28), (8.6, 4.8, 1.2, 0.8, 0.5), (-3.8, 4.8, 1.1, 0.6, 0.3)]:
         mound('accent', x, y, -0.06, rx, ry, hh)
     # pine boughs poking out of the snow
-    for (x, y, s) in [(-4.2, 4.5, 0.9), (-7.6, 1.5, 0.8), (3.9, 4.3, 0.8), (8.5, 0.2, 0.9), (-8.6, -1.6, 0.8), (5.4, -4.5, 0.7),
-                      (-3.6, -4.6, 0.8), (8.7, -4.6, 0.9), (-8.8, 4.7, 1.0), (1.8, 4.8, 0.6)]:
+    for (x, y, s) in [(-4.2, 4.5, 0.9), (-7.6, 1.5, 0.8), (7.0, 4.72, 0.8), (8.5, 0.2, 0.9), (-8.6, -1.6, 0.8), (5.4, -4.5, 0.7),
+                      (-3.6, -4.6, 0.8), (8.7, -4.6, 0.9), (-8.8, 4.7, 1.0), (-3.1, 4.78, 0.6)]:
         plant(x, y, 0.05, s * 1.2, 'fern'); plant(x + rnd.gauss(0, 0.3), y + rnd.gauss(0, 0.3), 0.1, s * 0.8, 'fern', 7)
     rubble('stone', 22)
 # =================================================================== EMBERFORGE CALDERA
@@ -340,34 +342,36 @@ elif THEME == 'ember':
         d = max(0.0, 1 - math.hypot(x + 8.6, y - 4.6) / 4.6)
         column(x, y, rnd.uniform(0.26, 0.40), 0.12 + d * 1.5 + rnd.random() * 0.2)
     cyl('water', -7.6, 4.3, 0.02, 0.9, 0.04, 24); light(-7.2, 3.9, 1.0, LOOK['glow_a'], 3.0, 7.0)
-    # far-right: the forge - a block hearth with glowing coals, an anvil, and obsidian spikes
-    hx, hy = 6.3, 3.3
-    box('stone', hx, hy + 0.55, 0, 2.3, 0.6, 1.0, bev=0.05, jag=0.08); box('stone', hx - 0.95, hy, 0, 0.45, 1.3, 0.6, bev=0.05)
-    box('stone', hx + 0.95, hy, 0, 0.45, 1.3, 0.6, bev=0.05); box('stone', hx, hy, 0, 1.5, 1.1, 0.22, bev=0.03)
+    # far-right: the forge against the right edge, its hearth facing the table - glowing coals, an anvil, and obsidian spikes
+    hx, hy = 8.0, 2.5
+    box('stone', hx + 0.55, hy, 0, 0.6, 2.3, 1.0, bev=0.05, jag=0.08); box('stone', hx, hy - 0.95, 0, 1.3, 0.45, 0.6, bev=0.05)
+    box('stone', hx, hy + 0.95, 0, 1.3, 0.45, 0.6, bev=0.05); box('stone', hx, hy, 0, 1.1, 1.5, 0.22, bev=0.03)
     for k in range(16):
-        ball('glowa' if k % 3 else 'glowb', hx + rnd.uniform(-0.62, 0.62), hy + rnd.uniform(-0.4, 0.35), 0.26, rnd.uniform(0.09, 0.16), 0.7)
+        u1 = rnd.uniform(-0.62, 0.62); u2 = rnd.uniform(-0.4, 0.35)
+        ball('glowa' if k % 3 else 'glowb', hx + u2, hy + u1, 0.26, rnd.uniform(0.09, 0.16), 0.7)
     light(hx, hy, 1.0, LOOK['glow_a'], 3.2, 7.0)
     box('metal', 4.5, 2.5, 0, 0.5, 0.36, 0.3, rotz=0.4, bev=0.03); box('metal', 4.5, 2.5, 0.3, 0.9, 0.3, 0.2, rotz=0.4, bev=0.04)
-    for (x, y, s) in [(8.3, 4.2, 1.5), (8.6, 2.6, 1.0), (7.9, 1.5, 0.7), (4.3, 4.6, 0.8), (-8.4, -3.6, 1.3), (-7.6, -4.4, 0.9), (-8.7, -2.2, 0.7),
+    for (x, y, s) in [(8.55, 4.5, 1.5), (7.55, 4.55, 1.0), (6.95, 4.75, 0.7), (5.9, 4.7, 0.8), (-8.45, -3.05, 1.3), (-6.9, -4.6, 0.9), (-8.65, -1.75, 0.7),
                       (8.2, -3.9, 1.3), (8.7, -2.8, 0.8), (7.2, -4.6, 0.7), (-8.6, 0.6, 0.7), (8.6, 0.0, 0.6)]:
         shard('accent', x, y, -0.05, 0.22 * s, 1.1 * s, 5, (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)), rnd.random() * 3, 0.45)
         for k in range(3):
             a = rnd.random() * 6.283
             shard('accent', x + math.cos(a) * 0.3 * s, y + math.sin(a) * 0.3 * s, -0.05, 0.12 * s, (0.3 + rnd.random() * 0.4) * s, 5,
                   (math.sin(a) * 0.5, -math.cos(a) * 0.5), rnd.random() * 3, 0.5)
-    # near-left: a lava pool between low columns; near-right: stacked ingots and a brazier
-    cyl('water', -6.3, -3.4, 0.03, 1.0, 0.04, 28); light(-6.3, -3.4, 0.8, LOOK['glow_a'], 2.6, 6.0)
+    # near-left: a small lava pool between low columns, tucked into the corner beside your card piles;
+    # near-right: stacked ingots and a brazier
+    cyl('water', -8.25, -4.42, 0.03, 0.5, 0.04, 28); light(-8.25, -4.42, 0.8, LOOK['glow_a'], 2.6, 6.0)
     for k in range(13):
         a = k / 13 * 6.283
-        column(-6.3 + math.cos(a) * 1.22, -3.4 + math.sin(a) * 1.12, rnd.uniform(0.2, 0.3), 0.1 + rnd.random() * 0.3)
+        column(-8.25 + math.cos(a) * 0.62, -4.42 + math.sin(a) * 0.55, rnd.uniform(0.2, 0.3) * 0.6, 0.1 + rnd.random() * 0.3)
     for k in range(5):
         box('metal', 6.0 + (k % 3) * 0.34 - (0.17 if k >= 3 else 0), -3.1, 0.0 if k < 3 else 0.14, 0.28, 0.7, 0.13, rotz=0.2, bev=0.03)
     brazier(5.0, -4.0, 0, 'glowa', power=2.0); brazier(-4.7, 3.0, 0, 'glowa', power=1.8)
-    for (x, y) in [(-7.8, -0.7), (7.8, 0.9)]:
+    for (x, y) in [(-7.8, -0.7), (7.8, 0.6)]:
         column(x, y, 0.42, 0.5); column(x + 0.5, y + 0.3, 0.3, 0.25); column(x - 0.3, y - 0.5, 0.3, 0.32)
     # charred brush with ember blooms
-    for (x, y, s, k) in [(-4.3, 4.6, 0.7, 'flower'), (3.6, 4.6, 0.6, 'fern'), (-3.8, -4.6, 0.6, 'flower'), (3.8, -4.6, 0.6, 'fern'),
-                         (8.7, -1.4, 0.6, 'flower'), (-8.8, 1.7, 0.6, 'fern'), (0.4, 4.9, 0.5, 'flower')]:
+    for (x, y, s, k) in [(-4.3, 4.6, 0.7, 'flower'), (5.1, 4.75, 0.6, 'fern'), (-3.8, -4.6, 0.6, 'flower'), (3.8, -4.6, 0.6, 'fern'),
+                         (8.7, -1.4, 0.6, 'flower'), (-8.8, 1.7, 0.6, 'fern'), (-3.1, 4.8, 0.5, 'flower')]:
         plant(x, y, 0.0, s * 1.1, k)
     rubble('stone', 30); rubble('accent', 14, 0.04, 0.1)
 # =================================================================== MOONLIT CRYPT
@@ -391,7 +395,7 @@ elif THEME == 'crypt':
         candle(mx + sx_ * 0.62, my - 0.25, 0.48); candle(mx + sx_ * 0.78, my - 0.18, 0.48, 0.15)
     light(mx, my - 0.5, 1.0, LOOK['glow_a'], 2.4, 6.0)
     # far-right: graves behind an iron fence
-    for (x, y, w, hh, rz, ln) in [(5.0, 3.6, 0.6, 0.85, 0.1, 0.05), (6.1, 3.9, 0.7, 1.0, -0.08, -0.06), (7.2, 3.4, 0.55, 0.75, 0.2, 0.12),
+    for (x, y, w, hh, rz, ln) in [(4.95, 4.42, 0.6, 0.85, 0.1, 0.05), (6.1, 4.42, 0.7, 1.0, -0.08, -0.06), (7.35, 3.4, 0.55, 0.75, 0.2, 0.12),
                                   (8.2, 4.1, 0.65, 0.9, -0.15, 0.0), (6.6, 2.7, 0.5, 0.6, 0.3, 0.2), (8.4, 2.4, 0.55, 0.7, -0.3, -0.1)]:
         tomb(x, y, w, hh, rz, ln)
     for i in range(11):
@@ -401,11 +405,11 @@ elif THEME == 'crypt':
     for (x, y) in [(5.6, 3.1), (7.7, 2.9)]:
         candle(x, y, 0, 0.2); candle(x + 0.12, y + 0.06, 0, 0.13); candle(x - 0.08, y + 0.1, 0, 0.16)
     light(6.6, 3.0, 0.7, LOOK['glow_a'], 2.0, 5.5)
-    # near-left: a stone sarcophagus with a bronze lid, knocked askew
-    box('stone', -6.4, -3.3, 0, 2.3, 1.0, 0.55, rotz=0.22, bev=0.05, uvs=0.5)
-    box('accent', -6.3, -3.25, 0.55, 2.4, 1.08, 0.12, rotz=0.34, bev=0.03, uvs=0.9, tilt=(0.03, 0.02))
-    for k in range(4): candle(-4.9 + rnd.uniform(-0.25, 0.25), -3.9 + rnd.uniform(-0.2, 0.2), 0, rnd.uniform(0.12, 0.24))
-    light(-4.9, -3.8, 0.7, LOOK['glow_a'], 1.8, 5.0)
+    # near-left: a stone sarcophagus with a bronze lid, knocked askew, along the left edge beside your card piles
+    box('stone', -8.2, -2.25, 0, 2.3, 1.0, 0.55, rotz=1.45, bev=0.05, uvs=0.5)
+    box('accent', -8.17, -2.2, 0.55, 2.4, 1.08, 0.12, rotz=1.51, bev=0.03, uvs=0.9, tilt=(0.03, 0.02))
+    for k in range(4): candle(-4.35 + rnd.uniform(-0.25, 0.25), -4.3 + rnd.uniform(-0.2, 0.2), 0, rnd.uniform(0.12, 0.24))
+    light(-4.35, -4.2, 0.7, LOOK['glow_a'], 1.8, 5.0)
     # near-right: a broken angel plinth and an urn
     cyl('stone', 6.3, -3.2, 0, 0.95, 0.16, 8); cyl('stone', 6.3, -3.2, 0.16, 0.7, 0.5, 8); cyl('stone', 6.3, -3.2, 0.66, 0.5, 0.3, 24, r2=0.3)
     cyl('accent', 6.3, -3.2, 0.96, 0.2, 0.1, 16, 1.5, r2=0.32); cyl('accent', 6.3, -3.2, 1.06, 0.32, 0.3, 16, 1.5, r2=0.2)
@@ -414,8 +418,8 @@ elif THEME == 'crypt':
     for (x, y) in [(-7.8, -0.5), (7.8, 0.5)]:
         box('stone', x, y, 0, 0.7, 0.7, 0.2, bev=0.03); cyl('stone', x, y, 0.2, 0.2, 0.9, 10); box('stone', x, y, 1.1, 0.5, 0.5, 0.12, bev=0.03)
         ball('glowb', x, y, 1.36, 0.13); light(x, y, 1.5, LOOK['glow_b'], 1.2, 4.5)
-    for (x, y, s, k) in [(-4.4, 4.5, 0.8, 'flower'), (-8.8, 1.7, 0.8, 'ear'), (4.0, 4.5, 0.7, 'fern'), (8.7, 0.9, 0.7, 'flower'), (-8.6, -1.8, 0.7, 'fern'),
-                         (-3.7, -4.6, 0.7, 'flower'), (3.6, -4.7, 0.6, 'ear'), (8.7, -1.8, 0.8, 'flower'), (-8.8, 4.7, 1.0, 'ear'), (0.6, 4.9, 0.6, 'flower'),
+    for (x, y, s, k) in [(-4.4, 4.5, 0.8, 'flower'), (-8.8, 1.7, 0.8, 'ear'), (7.05, 4.4, 0.7, 'fern'), (8.7, 0.9, 0.7, 'flower'), (-7.1, -4.65, 0.7, 'fern'),
+                         (-3.7, -4.6, 0.7, 'flower'), (3.6, -4.7, 0.6, 'ear'), (8.7, -1.8, 0.8, 'flower'), (-8.8, 4.7, 1.0, 'ear'), (-3.1, 4.75, 0.6, 'flower'),
                          (-8.6, -4.6, 0.9, 'fern'), (8.7, -4.7, 0.9, 'ear')]:
         plant(x, y, 0.0, s * 1.15, k)
         if rnd.random() < 0.6: plant(x + rnd.gauss(0, 0.4), y + rnd.gauss(0, 0.3), 0.0, s * 0.8, rnd.choice(['ear', 'fern']))
@@ -429,6 +433,7 @@ elif THEME == 'crypt':
 for name, key, mat in [('Masonry', 'stone', M_STONE), ('Mosaic', 'accent', M_ACCENT), ('Water', 'water', M_WATER), ('Metal', 'metal', M_METAL),
                        ('GlowA', 'glowa', M_GLOWA), ('GlowB', 'glowb', M_GLOWB), ('Leaves', 'leaf', M_LEAF), ('CanopyShadow', 'canopy', M_LEAF)]:
     bm = G[key]
+    if key != 'canopy': keepclear.clear(bm, name)      # the card piles, the opponent's name and hand stay clear
     if name == 'Masonry':
         bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=list(bm.edges)); bmesh.ops.triangulate(bm, faces=list(bm.faces))
     ob = new_obj(name, bm, mat)

@@ -1080,7 +1080,7 @@ namespace Planes
             PlayerHud hud;
             if (!huds.TryGetValue(id, out hud))
             {
-                hud = new PlayerHud(layer, p, isYou, ShowZone);
+                hud = new PlayerHud(layer, p, isYou, ShowZone, PreviewAt);
                 huds[id] = hud;
             }
             hud.Apply(p);
@@ -2021,6 +2021,14 @@ namespace Planes
 
         // ------------------------------------------------------------------ zone viewer
 
+        /// <summary>Shows a card large at a given place (the top card of a graveyard or exile pile); null hides it.</summary>
+        void PreviewAt(JObject card, Vector2 at)
+        {
+            if (dialog != null) return;
+            ShowPreview(card, null);
+            if (card != null && previewPanel.gameObject.activeSelf) previewPanel.anchoredPosition = at;
+        }
+
         void ShowZone(JObject player, string zone)
         {
             if (player == null) return;
@@ -2214,61 +2222,59 @@ namespace Planes
     /// (Life is on the player's portrait on the table, see PlayerAvatar.)</summary>
     public class PlayerHud
     {
-        readonly Text library, hand;
+        // No box: the player's name, the mana they have floating, and their library, graveyard and exile as
+        // piles of cards in their corner of the table (yours bottom left: graveyard, library, exile; the
+        // opponent's top right: exile, library, graveyard).
+        public static readonly Vector2 YouPiles = new Vector2(-782, -448), OppPiles = new Vector2(782, 418);
+        const float PileStep = 96;
+
+        readonly Text name;
         readonly RectTransform manaRow;
-        readonly Button graveBtn, exileBtn;
+        readonly ZonePile library, grave, exile;
+        readonly bool isYou;
+        string playerName;
         JObject data;
         string manaShown;
 
-        public PlayerHud(RectTransform parent, JObject p, bool isYou, Action<JObject, string> showZone)
+        public PlayerHud(RectTransform parent, JObject p, bool isYou, Action<JObject, string> showZone,
+                         Action<JObject, Vector2> preview)
         {
-            float y = isYou ? -352 : 352;
+            this.isYou = isYou;
+            var at = isYou ? YouPiles : OppPiles;
+            playerName = p.Value<string>("name");
             var accent = isYou ? Theme.Aether : Theme.Ember;
-            var panel = MenuKit.Window(isYou ? "YouHud" : "OppHud", parent, 0.95f);
-            panel.Place(-830, y, 250, 150);
-
-            var name = UIKit.Title("Name", panel, p.Value<string>("name"), 19, accent);
-            name.rectTransform.Place(0, 50, 220, 28);
+            // the name sits on the table side of the piles
+            float nameY = isYou ? at.y + ZonePile.H / 2 + 22 : at.y - ZonePile.H / 2 - 22;
+            name = UIKit.Title("Name", parent, playerName, 19, accent);
+            name.rectTransform.Place(at.x, nameY, 320, 28);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            name.raycastTarget = false;
+            MenuKit.Shadowed(name, 0.95f);
 
-            library = Count(panel, "library", -100, 16);
-            hand = Count(panel, "hand", 12, 16);
+            manaRow = UIKit.Rect("Mana", parent);
+            manaRow.Place(at.x, nameY + (isYou ? 28 : -28), 300, 26);
 
-            manaRow = UIKit.Rect("Mana", panel);
-            manaRow.Place(0, -16, 230, 26);
-
-            graveBtn = ZoneButton(panel, "graveyard", -60, () => showZone(data, "Graveyard"));
-            exileBtn = ZoneButton(panel, "exile", 60, () => showZone(data, "Exile"));
-        }
-
-        static Text Count(Transform panel, string icon, float x, float y)
-        {
-            var ic = UIKit.Icon("Icon" + icon, panel, icon, Theme.TextDim, 22);
-            ic.rectTransform.Place(x, y, 22, 22);
-            var t = UIKit.Label("Count" + icon, panel, "", 16, Theme.Text, TextAnchor.MiddleLeft);
-            t.rectTransform.Place(x + 58, y, 84, 26);
-            return t;
-        }
-
-        static Button ZoneButton(Transform panel, string icon, float x, Action onClick)
-        {
-            var b = MenuKit.Btn("Zone" + icon, panel, "", onClick, 15, (Color)new Color32(40, 46, 88, 255));
-            b.GetComponent<RectTransform>().Place(x, -50, 112, 30);
-            var t = b.GetComponentInChildren<Text>();
-            t.rectTransform.offsetMin = new Vector2(30, 0);
-            var ic = UIKit.Icon("Icon", b.transform, icon, Theme.Text, 20);
-            ic.rectTransform.Place(-40, 0, 20, 20);
-            return b;
+            float preY = isYou ? at.y + ZonePile.H / 2 + 270 : at.y - ZonePile.H / 2 - 270;
+            Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(at.x, preY));
+            // yours: graveyard left of the library and exile right of it; the opponent's the other way round
+            float side = isYou ? -PileStep : PileStep;
+            grave = new ZonePile(parent, "Graveyard", new Vector2(at.x + side, at.y), () => showZone(data, "Graveyard"), hover);
+            library = new ZonePile(parent, "Library", at, null, null);
+            exile = new ZonePile(parent, "Exile", new Vector2(at.x - side, at.y), () => showZone(data, "Exile"), hover);
         }
 
         public void Apply(JObject p)
         {
             data = p;
             var z = (JObject)p["zoneSizes"];
-            library.text = "Library  " + z.Value<int>("library");
-            hand.text = "Hand  " + z.Value<int>("hand");
-            UIKit.SetButtonText(graveBtn, "Grave  " + z.Value<int>("graveyard"));
-            UIKit.SetButtonText(exileBtn, "Exile  " + z.Value<int>("exile"));
+            var zones = p["zones"] as JObject;
+            library.Apply(z.Value<int>("library"), null);
+            grave.Apply(z.Value<int>("graveyard"), Top(zones, "Graveyard"));
+            exile.Apply(z.Value<int>("exile"), Top(zones, "Exile"));
+            // the opponent's hand is hidden: how many cards it holds goes with the name
+            string label = isYou ? playerName : playerName + "   <size=15><color=#C9CBE0>" + z.Value<int>("hand") +
+                (z.Value<int>("hand") == 1 ? " card" : " cards") + " in hand</color></size>";
+            if (name.text != label) name.text = label;
 
             // mana pool: one gem per color that holds mana, with its amount
             var pool = (JObject)p["manaPool"];
@@ -2286,9 +2292,17 @@ namespace Planes
                     gem.rectTransform.Place(x, 0, 22, 22);
                     var n = UIKit.Label("N", manaRow, ((int)pr.Value).ToString(), 17, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
                     n.rectTransform.Place(x + 28, 0, 28, 24);
+                    MenuKit.Shadowed(n, 0.95f);
                     x += 54;
                 }
             }
+        }
+
+        /// <summary>The card on top of a graveyard or exile (the last one put there).</summary>
+        static JObject Top(JObject zones, string zone)
+        {
+            var cards = zones != null ? zones[zone] as JArray : null;
+            return cards != null && cards.Count > 0 ? cards[cards.Count - 1] as JObject : null;
         }
 
         /// <summary>The engine names mana by letter or by word; both give the gem's color.</summary>
@@ -2380,6 +2394,152 @@ namespace Planes
     }
 
     /// <summary>Forwards pointer enter/exit to a callback (used for card previews in lists).</summary>
+    /// <summary>A pile of cards in a player's corner: the library (face down) or the graveyard or exile (the
+    /// top card face up). It looks thicker the more cards it holds, carries a count badge and says its name
+    /// on hover; a graveyard or exile opens its list when clicked and shows its top card on hover.</summary>
+    public class ZonePile
+    {
+        public const float W = 84, H = 117;
+        public readonly RectTransform Root;
+        readonly string zone;
+        readonly Image[] layers = new Image[4];
+        readonly Image backTop, slot, icon;
+        readonly RectTransform faceBox;
+        readonly RawImage face;
+        readonly Text count, label;
+        readonly GameObject badge;
+        JObject top;
+        string faceKey;
+        int shownCount = -1;
+
+        public ZonePile(RectTransform parent, string zone, Vector2 at, Action onClick, Action<JObject, bool> onHoverTop)
+        {
+            this.zone = zone;
+            bool lib = zone == "Library";
+            Root = UIKit.Rect(zone + "Pile", parent);
+            Root.Place(at.x, at.y, W, H);
+
+            // where the pile goes, faint while it is empty
+            slot = UIKit.Sliced("Slot", Root, "panel_soft", new Color(0.55f, 0.62f, 0.9f, 0.10f));
+            slot.pixelsPerUnitMultiplier = 2.4f;
+            slot.rectTransform.Fill();
+            icon = UIKit.Icon("Icon", Root, lib ? "library" : zone == "Graveyard" ? "graveyard" : "exile", new Color(0.8f, 0.84f, 1f, 0.35f), 34);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            icon.rectTransform.anchoredPosition = Vector2.zero;
+
+            var shadow = UIKit.Sliced("Shadow", Root, "shadow", new Color(0, 0, 0, 0.75f));
+            shadow.rectTransform.Fill(-16);
+            shadow.rectTransform.anchoredPosition = new Vector2(4, -6);
+            shadow.gameObject.name = "PileShadow";
+            // the thickness: card edges peeking out under the top card
+            for (int i = layers.Length - 1; i >= 0; i--)
+            {
+                var l = lib ? UIKit.Panel("Edge" + i, Root, new Color(0.62f, 0.62f, 0.68f, 1f), Theme.CardBack)
+                            : UIKit.Sliced("Edge" + i, Root, "panel_soft", new Color32(52, 54, 70, 255));
+                if (!lib) l.pixelsPerUnitMultiplier = 2.4f;
+                l.rectTransform.Fill();
+                l.rectTransform.anchoredPosition = new Vector2(-(i + 1) * 1.6f, -(i + 1) * 2.2f);
+                layers[i] = l;
+            }
+
+            if (lib)
+            {
+                backTop = UIKit.Panel("Back", Root, Color.white, Theme.CardBack);
+                backTop.rectTransform.Fill();
+            }
+            else
+            {
+                // the top card, cut to a card's round corners
+                var box = UIKit.Sliced("Top", Root, "panel_soft", Color.white);
+                box.pixelsPerUnitMultiplier = 2.4f;
+                box.rectTransform.Fill();
+                box.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                faceBox = box.rectTransform;
+                face = UIKit.Rect("Art", faceBox).gameObject.AddComponent<RawImage>();
+                face.rectTransform.Fill();
+                face.color = zone == "Exile" ? new Color(0.82f, 0.86f, 1f, 1f) : Color.white;   // exile: a cold light
+                if (zone == "Exile")
+                {
+                    var veil = UIKit.Panel("Veil", faceBox, new Color(0.45f, 0.35f, 0.9f, 0.18f));
+                    veil.rectTransform.Fill();
+                }
+            }
+
+            // the count, on a small plate over the bottom edge
+            var plate = UIKit.Sliced("Count", Root, "pill", new Color32(14, 16, 32, 235));
+            plate.rectTransform.anchorMin = plate.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            plate.rectTransform.sizeDelta = new Vector2(46, 26);
+            plate.rectTransform.anchoredPosition = new Vector2(0, 2);
+            badge = plate.gameObject;
+            count = UIKit.Title("N", plate.transform, "", 17, Theme.Text);
+            count.rectTransform.Fill();
+
+            // its name, shown while the pointer is on it
+            label = UIKit.Label("Name", Root, zone, 16, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            label.rectTransform.sizeDelta = new Vector2(160, 24);
+            label.rectTransform.anchoredPosition = new Vector2(0, 16);
+            MenuKit.Shadowed(label, 0.95f);
+            label.gameObject.SetActive(false);
+
+            foreach (var g in Root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+            // one invisible face catches the pointer for the whole pile
+            var hit = UIKit.Panel("Hit", Root, new Color(0, 0, 0, 0));
+            hit.rectTransform.Fill();
+            hit.raycastTarget = true;
+            if (onClick != null)
+            {
+                var b = hit.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => { if (shownCount > 0) onClick(); });
+            }
+            hit.gameObject.AddComponent<HoverRelay>().OnHover = on =>
+            {
+                label.gameObject.SetActive(on);
+                label.text = zone + "  ·  " + Mathf.Max(0, shownCount);
+                Root.localScale = Vector3.one * (on ? 1.06f : 1f);
+                if (onHoverTop != null) onHoverTop(top, on && top != null);
+            };
+        }
+
+        public void Apply(int n, JObject topCard)
+        {
+            top = topCard;
+            if (n != shownCount)
+            {
+                shownCount = n;
+                count.text = n.ToString();
+                badge.SetActive(n > 0);
+                slot.gameObject.SetActive(n == 0);
+                icon.gameObject.SetActive(n == 0);
+                int thick = n <= 1 ? 0 : Mathf.Clamp(1 + n / 12, 1, layers.Length);
+                for (int i = 0; i < layers.Length; i++) layers[i].gameObject.SetActive(i < thick);
+                Root.Find("PileShadow").gameObject.SetActive(n > 0);
+                if (backTop != null) backTop.gameObject.SetActive(n > 0);
+                if (faceBox != null) faceBox.gameObject.SetActive(n > 0);
+            }
+            if (face == null) return;
+            // the top card's picture (a face-down card in exile shows its back)
+            bool hidden = topCard == null || topCard.Value<bool?>("hidden") == true || topCard.Value<bool?>("faceDown") == true;
+            string key = topCard == null ? "" : hidden ? "back" : topCard.Value<string>("name") + "|" + topCard.Value<string>("setCode");
+            if (key == faceKey) return;
+            faceKey = key;
+            if (topCard == null) return;
+            if (hidden)
+            {
+                face.texture = Skin.Texture("UI/cardback");
+                return;
+            }
+            face.texture = Skin.Texture("UI/cardback");
+            if (CardImages.Instance != null)
+                CardImages.Instance.Request(topCard.Value<string>("name"), topCard.Value<string>("setCode"), tex =>
+                {
+                    if (face == null || faceKey != key) return;
+                    face.texture = tex;
+                }, "normal", false, topCard.Value<bool?>("token") == true);
+        }
+    }
+
     public class HoverRelay : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
     {
         public Action<bool> OnHover;

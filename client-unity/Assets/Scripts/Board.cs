@@ -253,50 +253,54 @@ namespace Planes
             MenuKit.Shadowed(promptText, 0.95f);
 
             // ---- the turn buttons
-            okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 21);
-            okButton.GetComponent<RectTransform>().Place(ColumnCentre, -262, 184, 46);
-            okSubtitle = UIKit.Label("Next", layer, "", 15, Theme.Text, TextAnchor.MiddleCenter);
-            okSubtitle.rectTransform.Place(ColumnCentre, -297, 184, 22);
-            okSubtitle.raycastTarget = false;
-            MenuKit.Shadowed(okSubtitle, 0.95f);
+            // the big plate names the move and, on its second line, where it takes the game ("Next / To Combat")
+            okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 26);
+            okButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -268, 220, 64);
+            okSubtitle = MenuKit.PillSub(okButton);
             passButton = MenuKit.GlowPill("PassTurn", layer, "", () =>
                 engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), PillNext, 12);
-            passButton.GetComponent<RectTransform>().Place(ColumnCentre + 124, -297, 34, 34);
-            var skip = UIKit.Icon("Icon", passButton.transform, "skip", Color.white, 20);
+            passButton.GetComponent<RectTransform>().Place(ColumnCentre + 116, -268, 52, 42);
+            var skip = UIKit.Icon("Icon", passButton.transform, "skip", MenuKit.PlateText, 22);
             skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             skip.rectTransform.anchoredPosition = Vector2.zero;
-            // the skip button has no words: while the pointer is on it, the line under Next says what it does
+            // the skip button has no words: while the pointer is on it, the second line of Next says what it does
             passButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
                 okSubtitle.text = on ? "Pass until my turn" : nextSubtitle;
-            cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 15);
-            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre, -336, 140, 28);
+            cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 16);
+            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -324, 170, 36);
             MenuKit.SetPillGlow(cancelButton, false);
 
-            // ---- while the opponent acts: a bronze bar with an hourglass, and whose move it is under it
+            // ---- while the opponent acts: the brown plate with the hourglass, and whose move it is under it
             var bar = UIKit.Rect("Waiting", layer);
-            bar.Place(ColumnCentre, -262, 210, 32);
-            UIKit.Sliced("Fill", bar, "action_fill", WaitBronze).rectTransform.Fill();
-            UIKit.Sliced("Rim", bar, "action_rim", Color.white).rectTransform.Fill();
-            var glass = UIKit.Icon("Hourglass", bar, "hourglass", new Color32(40, 26, 12, 255), 22);
-            glass.rectTransform.anchorMin = glass.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            glass.rectTransform.anchoredPosition = Vector2.zero;
-            glass.gameObject.AddComponent<Throb>().Low = 0.35f;
+            bar.Place(ColumnCentre - 24, -268, 220, 52);
+            if (Skin.Has("btn_wait"))
+            {
+                var plate = UIKit.Panel("Plate", bar, Color.white, Skin.Sprite("btn_wait"));
+                plate.preserveAspect = true;
+                plate.rectTransform.Fill();
+            }
+            else
+            {
+                UIKit.Sliced("Fill", bar, "action_fill", WaitBronze).rectTransform.Fill();
+                UIKit.Sliced("Rim", bar, "action_rim", Color.white).rectTransform.Fill();
+                var glass = UIKit.Icon("Hourglass", bar, "hourglass", new Color32(40, 26, 12, 255), 22);
+                glass.rectTransform.anchorMin = glass.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                glass.rectTransform.anchoredPosition = Vector2.zero;
+                glass.gameObject.AddComponent<Throb>().Low = 0.35f;
+            }
             foreach (var g in bar.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             waitBar = bar.gameObject;
             waitText = UIKit.Label("WaitingFor", layer, "", 15, Theme.TextDim, TextAnchor.MiddleCenter);
-            waitText.rectTransform.Place(ColumnCentre, -297, 260, 22);
+            waitText.rectTransform.Place(ColumnCentre - 24, -308, 260, 22);
             waitText.raycastTarget = false;
             MenuKit.Shadowed(waitText, 0.95f);
 
             // ---- the two buttons of an attack, a block or a choice of targets (they replace the turn buttons)
             topPill = MenuKit.GlowPill("ModeTop", layer, "", () => { if (topAction != null) topAction(); }, PillEnd, 18);
-            topPill.GetComponent<RectTransform>().Place(ColumnCentre, -246, 200, 38);
-            bottomPill = MenuKit.GlowPill("ModeBottom", layer, "", () => { if (bottomAction != null) bottomAction(); }, PillNext, 21);
-            bottomPill.GetComponent<RectTransform>().Place(ColumnCentre, -300, 212, 48);
-            modeSubtitle = UIKit.Label("ModeNext", layer, "", 15, Theme.Text, TextAnchor.MiddleCenter);
-            modeSubtitle.rectTransform.Place(ColumnCentre, -338, 200, 22);
-            modeSubtitle.raycastTarget = false;
-            MenuKit.Shadowed(modeSubtitle, 0.95f);
+            topPill.GetComponent<RectTransform>().Place(ColumnCentre - 24, -222, 200, 42);
+            bottomPill = MenuKit.GlowPill("ModeBottom", layer, "", () => { if (bottomAction != null) bottomAction(); }, PillNext, 25);
+            bottomPill.GetComponent<RectTransform>().Place(ColumnCentre - 24, -282, 236, 64);
+            modeSubtitle = MenuKit.PillSub(bottomPill);
             topPill.gameObject.SetActive(false);
             bottomPill.gameObject.SetActive(false);
             modeSubtitle.gameObject.SetActive(false);
@@ -702,7 +706,7 @@ namespace Planes
                 // with nothing else to do, the button names where pressing it takes the game
                 bool ending = yourTurn && (step == 5 || step == 6);
                 mainLabel = ending ? "End Turn" : yourTurn ? "Next" : "Pass";
-                MenuKit.SetPill(okButton, mainLabel, ending ? PillEnd : PillNext);
+                MenuKit.SetPill(okButton, mainLabel, ending ? PillEnd : PillNext, !ending);
                 string next = NextStep(phase);
                 nextSubtitle = ending || next.Length == 0 ? "" : "To " + next;
             }

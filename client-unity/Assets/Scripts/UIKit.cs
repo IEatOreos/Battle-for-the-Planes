@@ -134,6 +134,7 @@ namespace Planes
             if (sprites.TryGetValue(name, out var s) && s != null) return s;
             var tex = Texture("UI/" + name);
             if (tex == null) return Fallback;
+            if (Plates.ContainsKey(name)) return PlateSprite(name, tex);
             tex.wrapMode = TextureWrapMode.Clamp;
             Vector4 border = Vector4.zero;
             if (Borders.TryGetValue(name, out var b))
@@ -150,6 +151,27 @@ namespace Planes
         }
 
         public static bool Has(string name) => Texture("UI/" + name) != null;
+
+        // The fantasy button plates (btn_*): wide bars with round metal ends. Only the ends are kept
+        // (left and right border in source pixels, source width); the middle stretches, and the whole plate
+        // is scaled to the button's height (PlateFit), so the ends stay round at any size.
+        static readonly Dictionary<string, Vector3> Plates = new Dictionary<string, Vector3>
+        {
+            { "btn_orange", new Vector3(99, 99, 211) }, { "btn_orange_next", new Vector3(99, 121, 234) },
+            { "btn_red", new Vector3(99, 99, 211) }, { "btn_blue", new Vector3(99, 99, 211) },
+            { "btn_brown", new Vector3(99, 99, 211) },
+        };
+
+        static Sprite PlateSprite(string name, Texture2D tex)
+        {
+            var plate = Plates[name];
+            float k = tex.width / plate.z;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var s = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0,
+                SpriteMeshType.FullRect, new Vector4(plate.x * k, 0, plate.y * k, 0));
+            sprites[name] = s;
+            return s;
+        }
 
         /// <summary>White rounded rectangle drawn in code, used only when an art file is missing.</summary>
         static Sprite Fallback

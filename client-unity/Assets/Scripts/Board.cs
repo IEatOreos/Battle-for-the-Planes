@@ -73,9 +73,7 @@ namespace Planes
         /// moves it, and its mana is paid with the Auto button.</summary>
         int playingId = -1, autoPayId = -1;
         float playingSince, autoPayUntil;
-        const float HandY = -505, HandTop = -345;
         static readonly Vector2 HandZoomSize = new Vector2(290, 405);
-        static readonly Vector2 AvatarYou = new Vector2(-60, -318), AvatarOpp = new Vector2(-60, 468);
 
         // ---- blocking, targeting, combat
         /// <summary>Your creature whose blocking line is out (dragged or clicked), or -1.</summary>
@@ -128,10 +126,8 @@ namespace Planes
 
         static readonly Vector2 FieldSize = new Vector2(110, 154);
         static readonly Vector2 LandSize = new Vector2(92, 129);
-        static readonly Vector2 HandSize = new Vector2(150, 210);
         // how high each zone's cards sit above the table, in metres
         const float HandLift = 1f, CombatLift = 0.2f;
-        const float FieldCenterX = -60, FieldWidth = 1220;
         // board pieces: the space between neighbours and between the two halves of a row, how far each
         // piece of a stack peeks out from under the one in front, and how many of them show
         const float PieceGap = 12, SectionGap = 34, StackStepX = 9, StackStepY = 7, AttachPeek = 20;
@@ -162,8 +158,7 @@ namespace Planes
         Image stackHalo;
         /// <summary>The middle of the pile, the size of its cards, how far each older one peeks out from
         /// under the one in front, and how high the pile floats above the table (metres).</summary>
-        static readonly Vector2 StackCentre = new Vector2(780, 356), StackCardSize = new Vector2(134, 188);
-        const float StackPeek = 38, StackLift = 0.3f;
+        const float StackLift = 0.3f;
         static readonly Color SpellBlue = new Color32(96, 200, 255, 255);
 
         /// <summary>One place in a row: a single piece, or a stack of identical ones.</summary>
@@ -176,6 +171,83 @@ namespace Planes
             public float X;
             public float Width { get { return Size.x + (Mathf.Min(Cards.Count, StackShown) - 1) * StackStepX; } }
         }
+
+        // ---- where everything lies on the table
+        /// <summary>A row of the battlefield: its line across the table and the stretch it may fill (table
+        /// units). Anchor 0 centres the row in that stretch; 1 keeps it against the right end (it grows to the
+        /// left); -1 against the left end.</summary>
+        class Spot
+        {
+            public float Y, Left, Right;
+            public int Anchor;
+            /// <summary>The line for whole cards (board pieces switched off), when it differs.</summary>
+            public float? CardY;
+            public Spot(float y, float left, float right, int anchor = 0, float? cardY = null)
+            { Y = y; Left = left; Right = right; Anchor = anchor; CardY = cardY; }
+            public float Width { get { return Right - Left; } }
+            /// <summary>Where a row this long starts on the left.</summary>
+            public float Start(float length)
+            {
+                float shown = Mathf.Min(length, Width);
+                return Anchor > 0 ? Right - shown : Anchor < 0 ? Left : (Left + Right) / 2f - shown / 2f;
+            }
+        }
+
+        /// <summary>The table's layout. Wide: the camera shows the whole table (kept for games of three or more
+        /// players). Close: two players; the camera comes in on the middle of the table, so cards, portraits and
+        /// piles are larger, and each player's lands lie beside their portrait with their other permanents on
+        /// its other side, under the row of creatures. Table units unless marked "screen".</summary>
+        class Layout
+        {
+            /// <summary>How far the camera comes in (TableView.Zoom).</summary>
+            public float Zoom = 1f;
+            /// <summary>The size of pieces, cards on the field and piles, and of the portraits (screen), against the wide view's.</summary>
+            public float Scale = 1f, AvatarScale = 1f;
+            public float HandY = -505, HandTop = -345, HandX = -60, HandWidth = 1100;
+            public Vector2 HandSize = new Vector2(150, 210);
+            /// <summary>The portraits (screen).</summary>
+            public Vector2 AvatarYou = new Vector2(-60, -318), AvatarOpp = new Vector2(-60, 468);
+            /// <summary>The middle of the opponent's fanned hand, the size of its cards and the most room between them.</summary>
+            public Vector2 TheirHand = new Vector2(-60, 566), TheirCard = new Vector2(84, 118);
+            public float TheirStep = 48, TheirSpread = 400;
+            public Spot YouCreatures = new Spot(-50, -670, 550), OppCreatures = new Spot(205, -670, 550);
+            /// <summary>Lands; the other permanents share their row unless they have one of their own.</summary>
+            public Spot YouLands = new Spot(-200, -670, 550, 0, -215), OppLands = new Spot(350, -670, 550, 0, 352);
+            public Spot YouOthers, OppOthers;
+            public Vector2 YouCommand = new Vector2(-830, -160), OppCommand = new Vector2(-830, 130);
+            public float CommandWidth = 220;
+            /// <summary>The middle of each player's three piles (the library), and whether the opponent's name lies
+            /// left of their piles (else right).</summary>
+            public Vector2 YouPiles = new Vector2(-749, -378), OppPiles = new Vector2(344, 453);
+            public bool OppNameLeft;
+            public Vector2 StackCentre = new Vector2(780, 356), StackCardSize = new Vector2(134, 188);
+            public float StackPeek = 38, StackSignY = -156, StackSignScale = 1f;
+            /// <summary>The banner across the middle of the table, and the left and right ends of the field (screen).</summary>
+            public Vector2 Banner = new Vector2(-60, 82);
+            public float FieldLeft = -705, FieldRight = 600;
+
+            public static readonly Layout Wide = new Layout();
+
+            /// <summary>Two players, at about the scale of the big online clients' one-on-one table.</summary>
+            public static readonly Layout Close = new Layout
+            {
+                Zoom = 1.4f, Scale = 0.85f, AvatarScale = 1.3f,
+                HandY = -391, HandTop = -285, HandX = -39, HandWidth = 714, HandSize = new Vector2(128, 179),
+                AvatarYou = new Vector2(-60, -312), AvatarOpp = new Vector2(-60, 345),
+                TheirHand = new Vector2(-44, 391), TheirCard = new Vector2(67, 94), TheirStep = 38, TheirSpread = 300,
+                YouCreatures = new Spot(-100, -558, 396), OppCreatures = new Spot(102, -558, 396),
+                YouLands = new Spot(-215, -427, -108, 1), OppLands = new Spot(245, -444, -113, 1),
+                YouOthers = new Spot(-215, 24, 392, -1), OppOthers = new Spot(245, 25, 328, -1),
+                YouCommand = new Vector2(-618, -109), OppCommand = new Vector2(-630, 110), CommandWidth = 150,
+                YouPiles = new Vector2(-548, -311), OppPiles = new Vector2(514, 337), OppNameLeft = true,
+                StackCentre = new Vector2(556, 166), StackCardSize = new Vector2(100, 140), StackPeek = 28,
+                StackSignY = -90, StackSignScale = 0.72f,
+                Banner = new Vector2(-84, 0), FieldLeft = -825, FieldRight = 610,
+            };
+        }
+        Layout L = Layout.Wide;
+        bool layoutChosen;
+
         static readonly string[] PhaseNames = { "Untap", "Upkeep", "Draw", "Main 1", "Combat", "Main 2", "End" };
         static readonly Color Glass = new Color(1, 1, 1, 0.93f);
 
@@ -312,7 +384,7 @@ namespace Planes
 
             // ---- the banner across the middle of the table: what the game wants ("Choose attackers")
             banner = UIKit.Rect("Banner", layer);
-            banner.Place(FieldCenterX, 82, 820, 50);
+            banner.Place(L.Banner.x, L.Banner.y, 820, 50);
             var band = UIKit.Sliced("Band", banner, "shadow", new Color(0, 0, 0, 0.88f));
             band.rectTransform.Fill(-16);
             band.rectTransform.offsetMin = new Vector2(-160, -16);
@@ -367,11 +439,11 @@ namespace Planes
             var mote = Playmats.Current.MoteColor;
             stackHalo = UIKit.Panel("StackHalo", shadowsLayer, new Color(mote.r, mote.g, mote.b, 0.34f), Skin.Sprite("glow"));
             stackHalo.raycastTarget = false;
-            stackHalo.rectTransform.Place(StackCentre.x, StackCentre.y, 400, 360);
+            stackHalo.rectTransform.Place(L.StackCentre.x, L.StackCentre.y, 400, 360);
             stackHalo.gameObject.AddComponent<Throb>().Speed = 2.2f;
 
             stackSign = UIKit.Rect("StackSign", cardsLayer);
-            stackSign.Place(StackCentre.x, StackCentre.y - 156, 320, 72);
+            stackSign.Place(L.StackCentre.x, L.StackCentre.y + L.StackSignY, 320, 72);
             // a soft shade (no edge, no frame) so the words read on a bright playmat too
             UIKit.Sliced("Shade", stackSign, "shadow", new Color(0, 0, 0, 0.62f)).rectTransform.Fill(-20);
             stackText = UIKit.Label("Text", stackSign, "", 15, Theme.Text, TextAnchor.UpperCenter);
@@ -559,7 +631,7 @@ namespace Planes
             float w = PreviewSize.x, h = PreviewSize.y;
             const float gap = 16;
             float right = r.xMax + gap + w / 2, left = r.xMin - gap - w / 2;
-            float tableRight = FieldCenterX + FieldWidth / 2 + 50, tableLeft = FieldCenterX - FieldWidth / 2 - 35;
+            float tableRight = L.FieldRight, tableLeft = L.FieldLeft;
             float x = right + w / 2 <= tableRight ? right
                     : left - w / 2 >= tableLeft ? left
                     : right + w / 2 <= area.xMax - 10 ? right : left;
@@ -677,6 +749,7 @@ namespace Planes
             var game = (JObject)msg["game"];
             youId = game.Value<int?>("youId") ?? -1;
             var players = (JArray)game["players"];
+            if (!layoutChosen) UseLayout(players.Count <= 2 ? Layout.Close : Layout.Wide);
             var you = players.FirstOrDefault(p => p.Value<bool>("isYou")) as JObject;
             var opp = players.FirstOrDefault(p => !p.Value<bool>("isYou")) as JObject;
 
@@ -785,6 +858,21 @@ namespace Planes
             ShowCast(mode == Mode.Target ? promptCard : null);
             RefreshHighlights();
             BuildArrows(game);
+        }
+
+        /// <summary>Sets the table's layout for this game (chosen once, by the number of players) and brings the
+        /// camera in to match.</summary>
+        void UseLayout(Layout l)
+        {
+            layoutChosen = true;
+            L = l;
+            TableView.Zoom = l.Zoom;
+            banner.anchoredPosition = l.Banner;
+            float k = l.StackCardSize.x / Layout.Wide.StackCardSize.x;
+            stackHalo.rectTransform.anchoredPosition = l.StackCentre;
+            stackHalo.rectTransform.sizeDelta = new Vector2(400, 360) * k;
+            stackSign.anchoredPosition = l.StackCentre + new Vector2(0, l.StackSignY);
+            stackSign.localScale = Vector3.one * l.StackSignScale;
         }
 
         void SortCards()
@@ -1083,14 +1171,16 @@ namespace Planes
             PlayerHud hud;
             if (!huds.TryGetValue(id, out hud))
             {
-                hud = new PlayerHud(layer, pilesLayer, shadowsLayer, p, isYou, ShowZone, PreviewAt);
+                hud = new PlayerHud(pilesLayer, shadowsLayer, p, isYou, isYou ? L.YouPiles : L.OppPiles, L.Scale, L.Zoom,
+                                    !isYou && L.OppNameLeft, ShowZone, PreviewAt);
                 huds[id] = hud;
             }
             hud.Apply(p);
             PlayerAvatar avatar;
             if (!avatars.TryGetValue(id, out avatar))
             {
-                avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? AvatarYou : AvatarOpp, engine, OnAvatarHovered);
+                avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? L.AvatarYou : L.AvatarOpp, engine, OnAvatarHovered);
+                avatar.Root.localScale = Vector3.one * L.AvatarScale;
                 avatars[id] = avatar;
             }
             avatar.Apply(p);
@@ -1102,15 +1192,18 @@ namespace Planes
             {
                 var lands = field.Where(c => c.Value<bool?>("isLand") == true).ToList();
                 var others = field.Where(c => c.Value<bool?>("isLand") != true).ToList();
-                Row(lands, isYou ? -215 : 352, LandSize, FieldWidth, FieldCenterX, 10, seen);
-                Row(others, isYou ? -50 : 205, FieldSize, FieldWidth, FieldCenterX, 20, seen, isYou ? -1 : 1);
+                var ls = isYou ? L.YouLands : L.OppLands;
+                Row(lands, ls.CardY ?? ls.Y, LandSize * L.Scale, ls, 10, seen);
+                var cs = isYou ? L.YouCreatures : L.OppCreatures;
+                Row(others, cs.CardY ?? cs.Y, FieldSize * L.Scale, cs, 20, seen, isYou ? -1 : 1);
             }
             var hand = zones["Hand"].Cast<JObject>().ToList();
             // your hand is held low along the near edge of the table, in a slight fan
             if (isYou) LayoutHand(hand, seen);
             else LayoutTheirHand(hand, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
-            Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
+            var cmd = isYou ? L.YouCommand : L.OppCommand;
+            Row(command, cmd.y, new Vector2(92, 129) * L.Scale, new Spot(cmd.y, cmd.x - L.CommandWidth / 2, cmd.x + L.CommandWidth / 2), 30, seen);
         }
 
         /// <summary>The opponent's hand: card backs fanned out behind their portrait at the far edge, held
@@ -1119,8 +1212,8 @@ namespace Planes
         {
             int n = hand.Count;
             if (n == 0) return;
-            var size = new Vector2(84, 118);
-            float step = n == 1 ? 0 : Mathf.Min(48f, 400f / (n - 1));
+            var size = L.TheirCard;
+            float step = n == 1 ? 0 : Mathf.Min(L.TheirStep, L.TheirSpread / (n - 1));
             for (int i = 0; i < n; i++)
             {
                 var c = hand[i];
@@ -1129,7 +1222,7 @@ namespace Planes
                 w.Apply(c);
                 float off = i - (n - 1) / 2f;
                 // a fan held from above: the outer cards turn out and ride a little higher
-                w.TargetPos = new Vector2(AvatarOpp.x + off * step, 566 + off * off * 1.4f);
+                w.TargetPos = new Vector2(L.TheirHand.x + off * step, L.TheirHand.y + off * off * 1.4f);
                 w.TargetSize = size;
                 w.TargetRotation = 180f + off * 2.2f;
                 w.TargetOrder = 40 * 1000 + i;
@@ -1159,13 +1252,13 @@ namespace Planes
         }
 
         /// <summary>A row of whole cards (hands, command zones, and the battlefield when board pieces are switched off).</summary>
-        void Row(List<JObject> cards, float y, Vector2 size, float width, float centerX, int order,
+        void Row(List<JObject> cards, float y, Vector2 size, Spot spot, int order,
                  HashSet<int> seen, float attackDir = 0, float lift = 0)
         {
             int n = cards.Count;
             if (n == 0) return;
-            float step = n == 1 ? 0 : Mathf.Min(size.x + 12, (width - size.x) / (n - 1));
-            float start = centerX - step * (n - 1) / 2f;
+            float step = n == 1 ? 0 : Mathf.Min(size.x + 12 * L.Scale, (spot.Width - size.x) / (n - 1));
+            float start = spot.Start(step * (n - 1) + size.x) + size.x / 2f;
             for (int i = 0; i < n; i++)
             {
                 var c = cards[i];
@@ -1176,7 +1269,7 @@ namespace Planes
                 // creatures in combat step toward the middle of the table and rise a little off it
                 if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
                 {
-                    yy += -attackDir * 40;
+                    yy += -attackDir * 40 * L.Scale;
                     ll += CombatLift;
                 }
                 w.TargetPos = new Vector2(start + step * i, yy);
@@ -1211,11 +1304,11 @@ namespace Planes
         /// With <paramref name="seen"/> null only the places change (the hand is being rearranged by a drag).</summary>
         void PlaceHand(HashSet<int> seen)
         {
-            var size = HandSize * 0.94f;
+            var size = L.HandSize * 0.94f;
             var cards = handCards.Where(c => !(handDrag != null && dragOverBoard && c.Value<int>("id") == handDrag.Id)).ToList();
             int n = cards.Count;
-            float step = n <= 1 ? 0 : Mathf.Min(size.x + 10, (1100 - size.x) / (n - 1));
-            float start = FieldCenterX - step * (n - 1) / 2f;
+            float step = n <= 1 ? 0 : Mathf.Min(size.x + 10, (L.HandWidth - size.x) / (n - 1));
+            float start = L.HandX - step * (n - 1) / 2f;
             foreach (var c in handCards)
             {
                 int id = c.Value<int>("id");
@@ -1231,7 +1324,7 @@ namespace Planes
                 int i = cards.IndexOf(c);
                 if (i < 0) continue;
                 float off = i - (n - 1) / 2f;
-                w.TargetPos = new Vector2(start + step * i, HandY - off * off * 1.6f);
+                w.TargetPos = new Vector2(start + step * i, L.HandY - off * off * 1.6f);
                 w.TargetSize = size;
                 w.TargetRotation = Mathf.Clamp(-off * 1.8f, -10f, 10f);
                 w.TargetOrder = 40 * 1000 + i;
@@ -1323,11 +1416,11 @@ namespace Planes
             Vector2 at;
             if (handDrag == null || !TablePoint(screen, out at)) return;
             handDrag.TargetPos = at;
-            bool over = at.y > HandTop;
+            bool over = at.y > L.HandTop;
             if (over != dragOverBoard)
             {
                 dragOverBoard = over;
-                handDrag.TargetSize = over ? HandSize * 1.02f : HandSize * 0.94f;
+                handDrag.TargetSize = over ? L.HandSize * 1.02f : L.HandSize * 0.94f;
                 RefreshHighlights();
             }
             if (!over)
@@ -1476,8 +1569,15 @@ namespace Planes
                     default: others.Add(c); break;
                 }
             }
-            PieceRow(creatures, walkers, isYou ? -50 : 205, 20, seen, isYou ? -1 : 1);
-            PieceRow(lands, others, isYou ? -200 : 350, 10, seen, 0);
+            PieceRow(creatures, walkers, isYou ? L.YouCreatures : L.OppCreatures, 20, seen, isYou ? -1 : 1);
+            var others2 = isYou ? L.YouOthers : L.OppOthers;
+            if (others2 == null) PieceRow(lands, others, isYou ? L.YouLands : L.OppLands, 10, seen, 0);
+            else
+            {
+                // lands on one side of the portrait, the other permanents on the other
+                PieceRow(lands, new List<JObject>(), isYou ? L.YouLands : L.OppLands, 10, seen, 0);
+                PieceRow(others, new List<JObject>(), others2, 12, seen, 0);
+            }
         }
 
         /// <summary>Turns cards into slots. Identical ones (see Pieces.StackKey) share a slot; the untapped and
@@ -1507,7 +1607,7 @@ namespace Planes
                     var kind = Pieces.KindOf(half[0]);
                     slots.Add(new Slot
                     {
-                        Cards = half, Kind = kind, Size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size,
+                        Cards = half, Kind = kind, Size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * L.Scale,
                         GapBefore = newSection && first && slots.Count > 0,
                     });
                     first = false;
@@ -1516,8 +1616,9 @@ namespace Planes
 
         /// <summary>Lays one row of pieces, centred on the field; a row too long for the table is squeezed so
         /// the pieces overlap instead of running off it.</summary>
-        void PieceRow(List<JObject> first, List<JObject> second, float y, int order, HashSet<int> seen, float attackDir)
+        void PieceRow(List<JObject> first, List<JObject> second, Spot spot, int order, HashSet<int> seen, float attackDir)
         {
+            float y = spot.Y, sc = L.Scale;
             var slots = new List<Slot>();
             AddSlots(slots, first, false);
             AddSlots(slots, second, true);
@@ -1525,13 +1626,13 @@ namespace Planes
             float x = 0;
             for (int i = 0; i < slots.Count; i++)
             {
-                if (i > 0) x += slots[i].GapBefore ? SectionGap : PieceGap;
+                if (i > 0) x += (slots[i].GapBefore ? SectionGap : PieceGap) * sc;
                 slots[i].X = x;
                 x += slots[i].Width;
             }
             float total = x, last = slots[slots.Count - 1].Width, squeeze = 1f;
-            if (total > FieldWidth && total > last) squeeze = (FieldWidth - last) / (total - last);
-            float left = FieldCenterX - Mathf.Min(total, FieldWidth) / 2f;
+            if (total > spot.Width && total > last) squeeze = (spot.Width - last) / (total - last);
+            float left = spot.Start(total);
 
             for (int i = 0; i < slots.Count; i++)
             {
@@ -1545,14 +1646,14 @@ namespace Planes
                     // the first piece of a stack lies in front and carries the count
                     w.Apply(c, slot.Kind, k == 0 ? slot.Cards.Count : 0);
                     int depth = Mathf.Min(k, StackShown - 1);
-                    float yy = y + depth * StackStepY, ll = 0;
+                    float yy = y + depth * StackStepY * sc, ll = 0;
                     // creatures in combat step toward the middle of the table and rise a little off it
                     if (attackDir != 0 && (c.Value<bool?>("attacking") == true || c.Value<bool?>("blocking") == true))
                     {
-                        yy += -attackDir * 30;
+                        yy += -attackDir * 30 * sc;
                         ll += CombatLift;
                     }
-                    w.TargetPos = new Vector2(sx + depth * StackStepX, yy);
+                    w.TargetPos = new Vector2(sx + depth * StackStepX * sc, yy);
                     w.TargetSize = slot.Size;
                     // a tapped piece leans over and dims (CardWidget) instead of turning on its side
                     w.TargetRotation = c.Value<bool?>("tapped") == true ? (slot.Kind == PieceKind.Card ? -20 : TappedLean)
@@ -1577,7 +1678,7 @@ namespace Planes
                 {
                     int host = AttachedTo(c).Value;
                     var kind = Pieces.KindOf(c);
-                    var size = kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size;
+                    var size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * L.Scale;
                     var w = Widget(c, seen);
                     if (pass == 0) w.Apply(c, kind, 0);
                     CardWidget hw;
@@ -1585,7 +1686,7 @@ namespace Planes
                     int n;
                     count.TryGetValue(host, out n);
                     count[host] = n + 1;
-                    w.TargetPos = new Vector2(hw.TargetPos.x, hw.TargetPos.y + hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * (n + 1));
+                    w.TargetPos = new Vector2(hw.TargetPos.x, hw.TargetPos.y + hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * L.Scale * (n + 1));
                     w.TargetSize = size;
                     w.TargetRotation = hw.TargetRotation;
                     w.TargetOrder = hw.TargetOrder - 1 - Mathf.Min(n, 8);
@@ -1673,7 +1774,7 @@ namespace Planes
             stackItems.Clear();
             int n = stack != null ? stack.Count : 0;
             var kept = new HashSet<int>();
-            float peek = n > 1 ? Mathf.Min(StackPeek, 104f / (n - 1)) : 0;
+            float peek = n > 1 ? Mathf.Min(L.StackPeek, 104f * L.Scale / (n - 1)) : 0;
             for (int i = 0; i < n; i++)
             {
                 var item = stack[i] as JObject;
@@ -1718,8 +1819,8 @@ namespace Planes
                 w.Facing = 1f;
                 w.Apply(face);
                 float k = i - (n - 1) / 2f;
-                w.TargetPos = StackCentre + new Vector2(k * peek, k * peek * 0.45f);
-                w.TargetSize = StackCardSize;
+                w.TargetPos = L.StackCentre + new Vector2(k * peek, k * peek * 0.45f);
+                w.TargetSize = L.StackCardSize;
                 // a loose pile: each card lies a little askew, always the same way for the same item
                 w.TargetRotation = ((sid * 37 % 7 + 7) % 7 - 3) * 0.9f;
                 w.TargetOrder = 50000 + (n - i) * 2;
@@ -2254,9 +2355,8 @@ namespace Planes
         // No box: the player's name, the mana they have floating, and their library, graveyard and exile as
         // piles of cards in their corner of the table (yours bottom left: graveyard, library, exile; the
         // opponent's top right: exile, library, graveyard).
-        // where the libraries lie on the table (the boards keep these spots clear of props): yours in the near
-        // left corner, the opponent's on the far edge right of their hand
-        public static readonly Vector2 YouPiles = new Vector2(-749, -378), OppPiles = new Vector2(344, 453);
+        // where the libraries lie on the table comes from the board's layout (the boards keep those spots clear
+        // of props): yours in the near left corner, the opponent's on the far edge to the right
         const float PileStep = 94;
 
         readonly Text name;
@@ -2267,18 +2367,23 @@ namespace Planes
         JObject data;
         string manaShown;
 
-        public PlayerHud(RectTransform parent, RectTransform table, RectTransform shadows, JObject p, bool isYou,
-                         Action<JObject, string> showZone, Action<JObject, Vector2> preview)
+        /// <param name="at">The library's place on the table; the graveyard and exile lie either side of it.</param>
+        /// <param name="scale">The piles' size against the wide table's.</param>
+        /// <param name="zoom">How far the camera is zoomed in (to place the pop-up card on screen beside the piles).</param>
+        /// <param name="nameLeft">The opponent's name lies left of their piles (else right).</param>
+        public PlayerHud(RectTransform table, RectTransform shadows, JObject p, bool isYou, Vector2 at, float scale, float zoom,
+                         bool nameLeft, Action<JObject, string> showZone, Action<JObject, Vector2> preview)
         {
             this.isYou = isYou;
-            var at = isYou ? YouPiles : OppPiles;
             playerName = p.Value<string>("name");
             var accent = isYou ? Theme.Aether : Theme.Ember;
-            // the name lies on the table beside the piles: yours above them, the opponent's to their right
+            float step = PileStep * scale, pw = ZonePile.W * scale, ph = ZonePile.H * scale;
+            // the name lies on the table beside the piles: yours above them, the opponent's to one side
             // (with their hand size); any floating mana next to it
-            float nameX = isYou ? at.x : at.x + PileStep + ZonePile.W / 2 + 14 + 160;
-            float nameY = isYou ? at.y + ZonePile.H / 2 + 22 : at.y + 14;
-            name = UIKit.Title("Name", table, playerName, 19, accent, isYou ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            float nameX = isYou ? at.x : nameLeft ? at.x - step - pw / 2 - 14 - 160 : at.x + step + pw / 2 + 14 + 160;
+            float nameY = isYou ? at.y + ph / 2 + 22 : at.y + 14;
+            name = UIKit.Title("Name", table, playerName, 19, accent,
+                isYou ? TextAnchor.MiddleCenter : nameLeft ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
             name.rectTransform.Place(nameX, nameY, 320, 28);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             name.supportRichText = true;
@@ -2286,15 +2391,17 @@ namespace Planes
             MenuKit.Shadowed(name, 0.95f);
 
             manaRow = UIKit.Rect("Mana", table);
-            manaRow.Place(isYou ? at.x : nameX - 160 + 150, isYou ? nameY + 28 : nameY - 30, 300, 26);
+            manaRow.Place(isYou ? at.x : nameLeft ? nameX + 160 - 90 : nameX - 160 + 150, isYou ? nameY + 28 : nameY - 30, 300, 26);
 
-            float preY = isYou ? at.y + ZonePile.H / 2 + 270 : at.y - ZonePile.H / 2 - 270;
-            Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(at.x, preY));
+            // the pop-up of a pile's top card, on screen: above your piles, below the opponent's
+            var screen = at * zoom;
+            float preY = isYou ? screen.y + ph * zoom / 2 + 270 : screen.y - ph * zoom / 2 - 270;
+            Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(screen.x, preY));
             // yours: graveyard left of the library and exile right of it; the opponent's the other way round
-            float side = isYou ? -PileStep : PileStep;
-            grave = new ZonePile(table, shadows, "Graveyard", new Vector2(at.x + side, at.y), () => showZone(data, "Graveyard"), hover);
-            library = new ZonePile(table, shadows, "Library", at, null, null);
-            exile = new ZonePile(table, shadows, "Exile", new Vector2(at.x - side, at.y), () => showZone(data, "Exile"), hover);
+            float side = isYou ? -step : step;
+            grave = new ZonePile(table, shadows, "Graveyard", new Vector2(at.x + side, at.y), scale, () => showZone(data, "Graveyard"), hover);
+            library = new ZonePile(table, shadows, "Library", at, scale, null, null);
+            exile = new ZonePile(table, shadows, "Exile", new Vector2(at.x - side, at.y), scale, () => showZone(data, "Exile"), hover);
         }
 
         public void Apply(JObject p)
@@ -2451,12 +2558,18 @@ namespace Planes
         int shownCount = -1;
         bool hovered;
 
-        public ZonePile(RectTransform table, RectTransform shadows, string zone, Vector2 at, Action onClick, Action<JObject, bool> onHoverTop)
+        /// <summary>This pile's size (W x H times the layout's scale) and how much higher each card makes it.</summary>
+        readonly float w, h, s;
+
+        public ZonePile(RectTransform table, RectTransform shadows, string zone, Vector2 at, float scale, Action onClick, Action<JObject, bool> onHoverTop)
         {
+            s = scale;
+            w = W * scale;
+            h = H * scale;
             this.zone = zone;
             bool lib = zone == "Library";
             Root = UIKit.Rect(zone + "Pile", table);
-            Root.Place(at.x, at.y, W, H);
+            Root.Place(at.x, at.y, w, h);
 
             // its shadow on the table, cast by the light like the cards'
             shadow = UIKit.Rect(zone + "PileShadow", shadows).gameObject.AddComponent<Image>();
@@ -2464,14 +2577,14 @@ namespace Planes
             shadow.type = Image.Type.Sliced;
             shadow.raycastTarget = false;
             shadow.color = new Color(0, 0, 0, 0.5f);
-            shadow.rectTransform.Place(at.x, at.y, W + 18, H + 18);
+            shadow.rectTransform.Place(at.x, at.y, w + 18, h + 18);
             // and the dark line where it meets the table, so it sits on it rather than above it
             contact = UIKit.Rect(zone + "PileContact", shadows).gameObject.AddComponent<Image>();
             contact.sprite = TableView.ShadowSprite;
             contact.type = Image.Type.Sliced;
             contact.raycastTarget = false;
             contact.color = new Color(0, 0, 0, 0.9f);
-            contact.rectTransform.Place(at.x, at.y, W + 10, H + 10);
+            contact.rectTransform.Place(at.x, at.y, w + 10, h + 10);
 
             // where the pile goes, faint while it is empty
             slot = UIKit.Sliced("Slot", Root, "panel_soft", new Color(0.55f, 0.62f, 0.9f, 0.14f));
@@ -2584,7 +2697,7 @@ namespace Planes
         void Lay()
         {
             int n = Mathf.Max(0, shownCount);
-            float height = n == 0 ? 0f : Mathf.Min(MaxHeight, 1.5f + n * PerCard);
+            float height = n == 0 ? 0f : Mathf.Min(MaxHeight * s, 1.5f + n * PerCard * s);
             int want = Mathf.CeilToInt(height / SliceStep);
             bool lib = zone == "Library";
             while (sliceImages.Count < want)
@@ -2607,7 +2720,7 @@ namespace Planes
                 var lp = img.rectTransform.localPosition;
                 img.rectTransform.localPosition = new Vector3(lp.x, lp.y, -i * SliceStep);
             }
-            float lift = hovered && n > 0 ? 6f : 0f;
+            float lift = hovered && n > 0 ? 6f * s : 0f;
             var tp = top.localPosition;
             top.localPosition = new Vector3(tp.x, tp.y, -(height + lift));
             // the cast shadow runs from the foot of the stack to where the light throws its top, so it
@@ -2616,7 +2729,7 @@ namespace Planes
             var off = TableView.ShadowOffset((height + lift) / TableView.UnitsPerMetre) - TableView.ShadowOffset(0f);
             var srt = shadow.rectTransform;
             srt.anchoredPosition = home + off / 2f;
-            srt.sizeDelta = new Vector2(W + 14 + Mathf.Abs(off.x), H + 14 + Mathf.Abs(off.y));
+            srt.sizeDelta = new Vector2(w + 14 + Mathf.Abs(off.x), h + 14 + Mathf.Abs(off.y));
         }
     }
 

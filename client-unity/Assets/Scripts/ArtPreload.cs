@@ -1,6 +1,7 @@
-// Battle for the Planes - fetches the card art of both decks before a game is shown, behind a loading
-// screen with a progress bar, so cards never appear as blank placeholders mid-game. Art is cached on
-// disk (CardImages), so only the first game with a deck waits; after that this finishes at once.
+// Battle for the Planes - the loading screen between the menu and a game. It shows the two decks and one
+// progress bar, nothing else, while the card art of both decks is fetched (so cards never appear as blank
+// placeholders mid-game) and the table is set up behind it; then it fades away. Art is cached on disk
+// (CardImages), so only the first game with a deck waits for downloads; after that it is a short moment.
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -11,27 +12,35 @@ namespace Planes
 {
     public class ArtPreload
     {
+        /// <summary>True once the art is in: the game's messages may flow (the table is built behind the screen).</summary>
         public bool Done { get; private set; }
 
         GameObject panel;
-        RectTransform fill;
-        Text count;
-        const float BarWidth = 760;
+        CanvasGroup group;
+        RectTransform fill, glint;
+        const float BarWidth = 900, BarHeight = 14;
+        /// <summary>The share of the bar the downloads fill; the rest fills while the table is set up.</summary>
+        const float DownloadShare = 0.88f;
+        /// <summary>The screen stays at least this long, and this long after the art is in, so the table is
+        /// fully laid out (and the pictures on it shown) before it fades.</summary>
+        const float MinShown = 1.1f, SettleTime = 0.75f, FadeTime = 0.35f;
+        /// <summary>No progress for this long: go on without the rest of the art rather than wait forever.</summary>
+        const float StallTime = 25f;
 
-        /// <summary>Starts fetching every card in the two lists (`{ name, set }` objects from game_starting).
-        /// Shows a loading screen on <paramref name="parent"/> only if something has to be downloaded.</summary>
+        float target, shown, started, lastProgress, doneAt = -1f, fadeFrom = -1f;
+
+        /// <summary>Starts fetching every card in the two lists (`{ name, set }` objects from game_starting)
+        /// behind the loading screen on <paramref name="parent"/>.</summary>
         public static ArtPreload Begin(RectTransform parent, JArray yourCards, JArray opponentCards, string yourDeck, string opponentDeck)
         {
             var p = new ArtPreload();
             var cards = Cards(yourCards).Concat(Cards(opponentCards)).ToList();
             var images = CardImages.Instance;
-            if (images == null || cards.Count == 0 || images.Missing(cards) == 0)
-            {
-                p.Done = true;
-                return p;
-            }
             p.Build(parent, yourDeck, opponentDeck);
-            images.Preload(cards, p.Progress, p.Finish);
+            if (images == null || cards.Count == 0 || images.Missing(cards) == 0)
+                p.Finish();
+            else
+                images.Preload(cards, p.Progress, p.Finish);
             return p;
         }
 
@@ -49,18 +58,29 @@ namespace Planes
         {
             var root = UIKit.Rect("ArtPreload", parent).Fill();
             panel = root.gameObject;
+            group = panel.AddComponent<CanvasGroup>();
+            var block = UIKit.Panel("Block", root, new Color(0, 0, 0, 1f));     // nothing behind shows through
+            block.rectTransform.Fill();
             Backdrop.Create(root, "loading", 0.50f);
+            started = lastProgress = Time.unscaledTime;
 
-            var title = UIKit.Title("Title", root, "Gathering the cards", 54, Theme.Brass);
-            title.rectTransform.Place(0, 130, 1400, 80);
-            MenuKit.Shadowed(title, 0.9f);
-            var decks = UIKit.Label("Decks", root, MainMenu.DisplayName(yourDeck) + "    vs    " + MainMenu.DisplayName(opponentDeck), 26, Theme.Text);
-            decks.rectTransform.Place(0, 62, 1500, 40);
-            MenuKit.Shadowed(decks);
-            MenuKit.Divider(root, 0, 26, 520);
+            // the match: your deck against theirs
+            var you = UIKit.Title("You", root, MainMenu.DisplayName(yourDeck), 46, Theme.Brass);
+            you.rectTransform.Place(0, 118, 1500, 64);
+            MenuKit.Shadowed(you, 0.9f);
+            var vs = UIKit.Title("Versus", root, "vs", 26, Theme.TextDim);
+            vs.rectTransform.Place(0, 70, 400, 36);
+            MenuKit.Shadowed(vs);
+            var them = UIKit.Title("Them", root, MainMenu.DisplayName(opponentDeck), 46, Theme.Brass);
+            them.rectTransform.Place(0, 22, 1500, 64);
+            MenuKit.Shadowed(them, 0.9f);
 
-            var track = UIKit.Sliced("Track", root, "pill", new Color(0.04f, 0.05f, 0.12f, 0.85f));
-            track.rectTransform.Place(0, -24, BarWidth + 8, 22);
+            // the bar: a dark track, a glowing fill and a glint that runs along it
+            var halo = UIKit.Sliced("Halo", root, "frame_glow", new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f));
+            halo.rectTransform.Place(0, -78, BarWidth + 70, BarHeight + 62);
+            halo.raycastTarget = false;
+            var track = UIKit.Sliced("Track", root, "pill", new Color(0.03f, 0.04f, 0.10f, 0.9f));
+            track.rectTransform.Place(0, -78, BarWidth + 8, BarHeight + 8);
             track.raycastTarget = false;
             var bar = UIKit.Sliced("Fill", track.transform, "pill", Theme.Aether);
             bar.raycastTarget = false;
@@ -69,34 +89,54 @@ namespace Planes
             fill.anchorMax = new Vector2(0, 0.5f);
             fill.pivot = new Vector2(0, 0.5f);
             fill.anchoredPosition = new Vector2(4, 0);
-            fill.sizeDelta = new Vector2(14, 14);
+            fill.sizeDelta = new Vector2(BarHeight, BarHeight);
+            var shine = UIKit.Panel("Glint", fill, new Color(1f, 1f, 1f, 0.55f), Skin.Sprite("glow"));
+            shine.raycastTarget = false;
+            glint = shine.rectTransform;
+            glint.anchorMin = glint.anchorMax = new Vector2(0, 0.5f);
+            glint.sizeDelta = new Vector2(120, BarHeight + 22);
 
-            count = UIKit.Label("Count", root, "Downloading card art from Scryfall...", 21, Theme.Text);
-            count.rectTransform.Place(0, -66, 1200, 34);
-            MenuKit.Shadowed(count);
-            var note = UIKit.Label("Note", root,
-                "Only the first game with these decks waits for this. The art is saved for next time.", 17, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
-            note.rectTransform.Place(0, -102, 1200, 30);
-            MenuKit.Shadowed(note);
-
-            var skip = MenuKit.Btn("Skip", root, "Play now", Finish, 20);
-            skip.GetComponent<RectTransform>().Place(0, -180, 220, 50);
+            panel.AddComponent<Ticker>().Tick = Tick;
             MenuKit.FadeIn(root, 0.25f, 0f);
         }
 
         void Progress(int finished, int total)
         {
-            if (Done || fill == null) return;
+            if (Done || panel == null) return;
             float t = total == 0 ? 1f : (float)finished / total;
-            fill.sizeDelta = new Vector2(Mathf.Max(14, BarWidth * t), 14);
-            count.text = "Downloading card art from Scryfall...  " + finished + " / " + total;
+            if (t * DownloadShare > target) lastProgress = Time.unscaledTime;
+            target = Mathf.Max(target, t * DownloadShare);
+        }
+
+        void Tick()
+        {
+            float now = Time.unscaledTime;
+            if (!Done && now - lastProgress > StallTime) Finish();
+            if (Done)
+                // the table is being set up: fill the rest of the bar over the settle time
+                target = Mathf.Max(target, Mathf.Lerp(DownloadShare, 1f, (now - doneAt) / SettleTime));
+            shown = Mathf.MoveTowards(Mathf.Lerp(shown, target, Time.unscaledDeltaTime * 6f), target, Time.unscaledDeltaTime * 0.15f);
+            float w = Mathf.Max(BarHeight, BarWidth * shown);
+            fill.sizeDelta = new Vector2(w, BarHeight);
+            float run = (now - started) * 0.9f % 1f;
+            glint.anchoredPosition = new Vector2(Mathf.Lerp(-60f, w + 60f, run), 0);
+
+            if (fadeFrom < 0 && Done && shown > 0.995f && now - doneAt >= SettleTime && now - started >= MinShown)
+                fadeFrom = now;
+            if (fadeFrom >= 0)
+            {
+                float f = (now - fadeFrom) / FadeTime;
+                group.alpha = 1f - Mathf.Clamp01(f);
+                group.blocksRaycasts = false;
+                if (f >= 1f) Object.Destroy(panel);
+            }
         }
 
         void Finish()
         {
             if (Done) return;
             Done = true;
-            if (panel != null) Object.Destroy(panel);
+            doneAt = Time.unscaledTime;
         }
     }
 }

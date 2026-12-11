@@ -112,7 +112,7 @@ namespace Planes
         static readonly Color PillNext = new Color32(255, 122, 28, 255), PillEnd = new Color32(36, 132, 255, 255),
                               PillQuiet = new Color32(70, 78, 140, 255), WaitBronze = new Color32(150, 112, 66, 255);
         RectTransform logPanel;
-        RectTransform previewPanel, previewCard, previewTextBox;
+        RectTransform previewPanel, previewCard, previewTextBox, previewPlayable;
         RawImage previewArt;
         Text previewText;
         JObject previewOf;
@@ -411,6 +411,15 @@ namespace Planes
         {
             previewPanel = UIKit.Rect("Preview", overlay);
             previewPanel.Place(PreviewHome.x, PreviewHome.y, PreviewSize.x, PreviewSize.y);
+            // a card in your hand that you can play keeps its loud blue glow while held up large
+            previewPlayable = UIKit.Rect("Playable", previewPanel).Fill();
+            var bloom = UIKit.Sliced("Bloom", previewPlayable, "frame_glow", CardWidget.PlayableBlue);
+            bloom.rectTransform.Fill(-64);
+            bloom.gameObject.AddComponent<Throb>().Low = 0.75f;
+            var core = UIKit.Sliced("Core", previewPlayable, "frame_glow", new Color32(150, 225, 255, 255));
+            core.rectTransform.Fill(-28);
+            core.gameObject.AddComponent<Throb>().Low = 0.85f;
+            previewPlayable.gameObject.SetActive(false);
             previewShadow = UIKit.Sliced("Shadow", previewPanel, "shadow", new Color(0, 0, 0, 0.92f)).gameObject;
             ((RectTransform)previewShadow.transform).Fill(-34);
 
@@ -485,6 +494,7 @@ namespace Planes
             previewPanel.gameObject.SetActive(true);
             previewPanel.sizeDelta = zoomOf != null ? HandZoomSize : PreviewSize;
             previewPanel.anchoredPosition = zoomOf != null ? ZoomPlace(zoomOf) : PreviewPlace(beside);
+            previewPlayable.gameObject.SetActive(zoomOf != null && card.Value<bool?>("actionable") == true);
             ShowTips(card);
             string name = card.Value<string>("name");
             string text = "<b><size=24>" + name + "</size></b>   " + CardWidget.FormatCost(card.Value<string>("manaCost")) +

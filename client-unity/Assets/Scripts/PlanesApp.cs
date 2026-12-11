@@ -167,10 +167,12 @@ namespace Planes
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
                     menu?.SetStartStatus("Shuffling up...");
-                    ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
-                        MainMenu.DisplayName(msg.Value<string>("opponentDeck")), Theme.Brass);
-                    if (Settings.WaitForArt)
+                    if (!Settings.WaitForArt)
+                        ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
+                            MainMenu.DisplayName(msg.Value<string>("opponentDeck")), Theme.Brass);
+                    else
                     {
+                        // the loading screen shows the match; the table is set up behind it
                         preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
                             msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"));
                         if (preload.Done) preload = null;

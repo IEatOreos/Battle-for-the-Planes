@@ -1,5 +1,8 @@
 // Battle for the Planes - one card on the table. Glides to its target position, turns when tapped,
 // glows when it can be played or chosen, and shows a large preview on hover.
+// It has two looks. In hand (and wherever the whole card matters) it is the card itself. On the
+// battlefield it becomes a board piece (see Pieces.cs): the art in a brass frame with a name plate,
+// a power/toughness badge, and chips for counters, tapped and "there are four of these".
 // On the table (TableView) a card can be lifted toward the camera: it tilts to face the player and
 // its soft shadow slides away from the playmat's sun, so it reads as a real card above the board.
 using Newtonsoft.Json.Linq;
@@ -24,6 +27,11 @@ namespace Planes
         public float TargetLift;
         /// <summary>Extra lift while the pointer is over the card.</summary>
         public float HoverLift = 0.25f;
+        /// <summary>Come in front of the neighbours while the pointer is over it (off for the pieces inside a stack).</summary>
+        public bool RaiseOnHover = true;
+        /// <summary>Which way this piece faces its enemy: 1 = up the table (your pieces), -1 = down it (the opponent's).
+        /// The attack and block marks sit on that edge.</summary>
+        public float Facing = 1f;
 
         RectTransform rt;
         Image frame;
@@ -42,6 +50,30 @@ namespace Planes
         /// <summary>Shrinks the rounded-corner art so a card's corners look like a real card's.</summary>
         const float CornerScale = 3f;
         Color tint = Color.white, glowColor = Color.white;
+
+        /// <summary>The look right now: Card is the whole card, anything else a board piece.</summary>
+        public PieceKind Kind { get; private set; }
+        RectTransform cardFace, pieceFace;
+        Pieces.Shape shape;
+        string shapeArt;
+        Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack, pAttack, pBlock;
+        bool selectable, chosen, actionable, attacking, blocking;
+        Color? targeted;
+        RawImage pArt;
+        Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
+        readonly Image[] pGems = new Image[3];
+        string pieceArtKey;
+        bool hasPieceArt, tapped;
+        Color plateTint = Color.white;
+        float shade = 1f, shadeShown = -1f;
+        /// <summary>How dark a tapped piece is drawn (1 = as bright as an untapped one).</summary>
+        const float TappedShade = 0.52f;
+        /// <summary>How far an attacker rears up toward its enemy, in degrees. It is sprung: when the attack
+        /// is declared the card rocks past this angle and settles back to it. The same moment gives the
+        /// card a push sideways (sway), so it swings into its attacking tilt (Board.AttackLean) and back.</summary>
+        const float AttackTilt = 11f;
+        bool charging;
+        float lean, leanSpeed, sway, swaySpeed;
 
         /// <summary>Creates a card. Pass <paramref name="shadows"/> (a layer drawn beneath the cards) to give it a
         /// contact shadow on the table.</summary>
@@ -96,8 +128,12 @@ namespace Planes
             glow.rectTransform.Fill(-24);
             glow.gameObject.SetActive(false);
 
+            // everything that belongs to the whole-card look sits in one container
+            cardFace = UIKit.Rect("CardFace", transform).Fill();
+            var face = cardFace.transform;
+
             // the picture, cut to the card's rounded corners
-            var window = UIKit.Sliced("ArtWindow", transform, "panel_soft", Color.white);
+            var window = UIKit.Sliced("ArtWindow", face, "panel_soft", Color.white);
             window.pixelsPerUnitMultiplier = CornerScale * 1.15f;
             window.raycastTarget = false;
             window.rectTransform.Fill(2.5f);
@@ -107,20 +143,20 @@ namespace Planes
             art.raycastTarget = false;
             art.enabled = false;
 
-            nameText = UIKit.Label("Name", transform, "", 13, Color.black, TextAnchor.UpperLeft, FontStyle.Bold);
+            nameText = UIKit.Label("Name", face, "", 13, Color.black, TextAnchor.UpperLeft, FontStyle.Bold);
             nameText.rectTransform.Fill(6);
-            costText = UIKit.Label("Cost", transform, "", 12, Color.black, TextAnchor.UpperRight);
+            costText = UIKit.Label("Cost", face, "", 12, Color.black, TextAnchor.UpperRight);
             costText.rectTransform.Fill(6);
             costText.rectTransform.offsetMax = new Vector2(-6, -22);
             costText.rectTransform.offsetMin = new Vector2(6, 6);
-            typeText = UIKit.Label("Type", transform, "", 11, new Color(0, 0, 0, 0.8f), TextAnchor.MiddleLeft);
+            typeText = UIKit.Label("Type", face, "", 11, new Color(0, 0, 0, 0.8f), TextAnchor.MiddleLeft);
             typeText.rectTransform.Fill(6);
 
-            ptText = UIKit.Label("PT", transform, "", 20, Color.white, TextAnchor.LowerRight, FontStyle.Bold);
+            ptText = UIKit.Label("PT", face, "", 20, Color.white, TextAnchor.LowerRight, FontStyle.Bold);
             ptText.rectTransform.Fill(6);
             ptText.gameObject.AddComponent<Outline>().effectColor = Color.black;
 
-            badge = UIKit.Panel("Badge", transform, new Color(0.1f, 0.1f, 0.2f, 0.9f), Theme.Round);
+            badge = UIKit.Panel("Badge", face, new Color(0.1f, 0.1f, 0.2f, 0.9f), Theme.Round);
             badge.rectTransform.anchorMin = badge.rectTransform.anchorMax = new Vector2(0, 1);
             badge.rectTransform.sizeDelta = new Vector2(34, 34);
             badge.rectTransform.anchoredPosition = new Vector2(14, -14);
@@ -137,18 +173,67 @@ namespace Planes
             spawnTime = Time.time;
         }
 
-        public void Apply(JObject card)
+        /// <summary>Shows a card. <paramref name="kind"/> picks the look (the whole card, or a board piece);
+        /// <paramref name="stack"/> is how many identical permanents this one stands for (2 or more shows a count).</summary>
+        public void Apply(JObject card, PieceKind kind = PieceKind.Card, int stack = 0)
         {
             Data = card;
             bool hidden = card.Value<bool?>("hidden") ?? false;
+            if (hidden) kind = PieceKind.Card;
+            SetKind(kind);
             back.gameObject.SetActive(hidden);
+            tapped = card.Value<bool?>("tapped") == true;
+            bool charge = !hidden && card.Value<bool?>("attacking") == true;
+            if (charge && !charging)
+            {
+                // declared this moment: a push into the lean and into the tilt
+                leanSpeed += 70f;
+                swaySpeed -= 85f;
+            }
+            charging = charge;
             if (hidden)
             {
                 glow.gameObject.SetActive(false);
                 return;
             }
-            string name = card.Value<string>("name") ?? "";
             tint = Playmats.Current.CardTint;
+
+            selectable = card.Value<bool?>("selectable") == true;
+            chosen = card.Value<bool?>("chosen") == true;
+            actionable = card.Value<bool?>("actionable") == true;
+            attacking = kind != PieceKind.Card && card.Value<bool?>("attacking") == true;
+            blocking = kind != PieceKind.Card && card.Value<bool?>("blocking") == true;
+            RefreshGlow();
+
+            if (kind == PieceKind.Card) ApplyCard(card);
+            else ApplyPiece(card, stack);
+        }
+
+        public static readonly Color BlockBlue = new Color32(110, 170, 255, 255);
+
+        /// <summary>Glow: white = chosen, the arrow's color = a spell or ability on the stack targets it,
+        /// red / blue = attacking / blocking, amber = you can choose it right now, teal = you can play or activate it.</summary>
+        void RefreshGlow()
+        {
+            bool hidden = back.gameObject.activeSelf;
+            bool lit = !hidden && (selectable || chosen || actionable || attacking || blocking || targeted != null);
+            glowColor = chosen ? Color.white : targeted != null ? targeted.Value : attacking ? Theme.Danger
+                      : blocking ? BlockBlue : selectable ? Theme.Ember : Theme.Aether;
+            glow.gameObject.SetActive(lit && Kind == PieceKind.Card);
+            if (pGlow != null) pGlow.gameObject.SetActive(lit && Kind != PieceKind.Card);
+        }
+
+        /// <summary>Marks the card as the target of something on the stack (null = not targeted).</summary>
+        public void SetTargeted(Color? color)
+        {
+            if (targeted == color) return;
+            targeted = color;
+            RefreshGlow();
+        }
+
+        void ApplyCard(JObject card)
+        {
+            string name = card.Value<string>("name") ?? "";
             frame.color = Theme.CardFrame(card.Value<string>("colors")) * tint;
             nameText.text = name;
             costText.text = FormatCost(card.Value<string>("manaCost"));
@@ -159,7 +244,7 @@ namespace Planes
                 ptText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
                 ptText.color = dmg > 0 ? Theme.Danger : Color.white;
             }
-            else if (card["loyalty"] != null && card["loyalty"].Type != JTokenType.Null)
+            else if (Pieces.HasLoyalty(card))
             {
                 ptText.text = "◆" + card.Value<string>("loyalty");
                 ptText.color = Theme.Brass;
@@ -169,23 +254,12 @@ namespace Planes
             // Counters badge (e.g. +1/+1 x3)
             var counters = card["counters"] as JObject;
             int total = 0;
-            string first = null;
             if (counters != null)
-                foreach (var p in counters.Properties())
-                {
-                    total += (int)p.Value;
-                    if (first == null) first = p.Name;
-                }
+                foreach (var p in counters.Properties()) total += (int)p.Value;
             badge.gameObject.SetActive(total > 0);
             if (total > 0) badgeText.text = total.ToString();
 
-            // Glow: teal = you can play/activate it, amber = you can choose it right now.
-            bool selectable = card.Value<bool?>("selectable") == true;
-            bool chosen = card.Value<bool?>("chosen") == true;
-            bool actionable = card.Value<bool?>("actionable") == true;
-            glow.gameObject.SetActive(selectable || chosen || actionable);
-            glowColor = chosen ? Color.white : selectable ? Theme.Ember : Theme.Aether;
-
+            bool token = card.Value<bool?>("token") == true;
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
             {
@@ -202,9 +276,277 @@ namespace Planes
                         art.enabled = true;
                         hasArt = true;
                         nameText.enabled = costText.enabled = typeText.enabled = false;
-                    });
+                    }, "normal", false, token);
             }
             if (!hasArt) nameText.enabled = costText.enabled = typeText.enabled = true;
+        }
+
+        // ------------------------------------------------------------------ the board piece
+
+        /// <summary>Switches between the whole card and a piece (or from one piece outline to another).</summary>
+        void SetKind(PieceKind kind)
+        {
+            bool piece = kind != PieceKind.Card;
+            if (piece)
+            {
+                var want = Pieces.Of(kind);
+                if (pieceFace == null) BuildPiece();
+                if (want.Art != shapeArt) UseShape(want);
+            }
+            if (kind == Kind && (pieceFace == null || pieceFace.gameObject.activeSelf == piece)) return;
+            Kind = kind;
+            cardFace.gameObject.SetActive(!piece);
+            if (pieceFace != null) pieceFace.gameObject.SetActive(piece);
+            // the root image is the card's body; as a piece it only catches the pointer
+            frame.color = piece ? new Color(0, 0, 0, 0) : (Color)new Color32(40, 40, 50, 255);
+            if (shadow != null)
+            {
+                shadow.sprite = piece ? Skin.Sprite("piece_" + shapeArt + "_soft") : TableView.ShadowSprite;
+                shadow.type = piece ? Image.Type.Simple : Image.Type.Sliced;
+            }
+            if (!piece) { shade = 1f; shadeShown = -1f; }
+        }
+
+        static RectTransform At(RectTransform r, float x, float y, float w, float h)
+        {
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = new Vector2(x, y);
+            r.sizeDelta = new Vector2(w, h);
+            return r;
+        }
+
+        static Image Layer(string name, Transform parent)
+        {
+            var img = UIKit.Panel(name, parent, Color.white);
+            img.raycastTarget = false;
+            img.rectTransform.Fill();
+            return img;
+        }
+
+        static Text OneLine(Text t, int smallest)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = smallest;
+            t.resizeTextMaxSize = t.fontSize;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return t;
+        }
+
+        /// <summary>Creates the parts of a piece once; UseShape then fits them to an outline. Everything is laid
+        /// out in the outline's own size and the whole face is scaled to the widget, so a piece that is
+        /// still growing into place keeps its proportions.</summary>
+        void BuildPiece()
+        {
+            pieceFace = UIKit.Rect("PieceFace", transform);
+            pieceFace.anchorMin = pieceFace.anchorMax = pieceFace.pivot = new Vector2(0.5f, 0.5f);
+            pieceFace.SetSiblingIndex(cardFace.GetSiblingIndex() + 1);     // under the card back
+            var f = pieceFace.transform;
+
+            pGlow = UIKit.Panel("Glow", f, Theme.Aether);
+            pGlow.raycastTarget = false;
+            pGlow.gameObject.SetActive(false);
+            // the attacker's blade rises from behind the piece
+            pAttack = UIKit.Panel("Attacking", f, Color.white, Skin.Sprite("piece_attack"));
+            pAttack.raycastTarget = false;
+            pAttack.gameObject.SetActive(false);
+            pBase = Layer("Base", f);
+            pBase.color = new Color32(14, 15, 26, 255);
+            pNoArt = UIKit.Label("NoArt", f, "", 15, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter, FontStyle.Italic);
+            pMask = Layer("ArtMask", f);
+            pMask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            pArt = UIKit.Rect("Art", pMask.transform).gameObject.AddComponent<RawImage>();
+            pArt.raycastTarget = false;
+            pArt.enabled = false;
+            pPlate = Layer("Plate", f);
+            pRim = Layer("Rim", f);
+
+            pName = OneLine(UIKit.Label("Name", f, "", 14, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold), 8);
+            pSub = OneLine(UIKit.Label("Sub", f, "", 10, Color.white, TextAnchor.MiddleCenter, FontStyle.Italic), 7);
+            for (int i = 0; i < pGems.Length; i++)
+            {
+                pGems[i] = UIKit.Panel("Gem" + i, f, Color.white, MenuKit.Gem);
+                pGems[i].raycastTarget = false;
+            }
+
+            pBadge = UIKit.Panel("Badge", f, Color.white, Skin.Sprite("piece_badge"));
+            pBadge.raycastTarget = false;
+            pBadgeText = UIKit.Label("Text", pBadge.transform, "", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            pBadgeText.rectTransform.Fill();
+            pBadgeText.rectTransform.offsetMin = new Vector2(2, 1);
+            pBadgeText.rectTransform.offsetMax = new Vector2(-2, 1);
+            OneLine(pBadgeText, 10);
+            var o = pBadgeText.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0, 0, 0, 0.85f);
+
+            pTap = UIKit.Panel("Tapped", f, new Color32(16, 18, 34, 240), Theme.Round);
+            pTap.raycastTarget = false;
+            var arrow = UIKit.Icon("Icon", pTap.transform, "tap", Theme.Text, 14);
+            arrow.rectTransform.anchoredPosition = Vector2.zero;
+
+            pCounter = UIKit.Sliced("Counters", f, "pill", new Color32(16, 18, 34, 240));
+            pCounter.raycastTarget = false;
+            pCounter.pixelsPerUnitMultiplier = 5f;
+            pCounterText = UIKit.Label("Text", pCounter.transform, "", 13, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+            pCounterText.rectTransform.Fill();
+
+            pStack = UIKit.Sliced("Stack", f, "pill", Theme.Brass);
+            pStack.raycastTarget = false;
+            pStack.pixelsPerUnitMultiplier = 5f;
+            pStackText = UIKit.Label("Text", pStack.transform, "", 15, new Color32(28, 20, 8, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
+            pStackText.rectTransform.Fill();
+
+            pBlock = UIKit.Panel("Blocking", f, Color.white, Skin.Sprite("piece_block"));
+            pBlock.raycastTarget = false;
+            pBlock.gameObject.SetActive(false);
+
+            if (gameObject.layer == TableView.CardLayer) TableView.SetLayer(pieceFace.gameObject);
+        }
+
+        /// <summary>Fits the parts of the piece to an outline: its pictures, and where everything sits on it.</summary>
+        void UseShape(Pieces.Shape s)
+        {
+            shape = s;
+            shapeArt = s.Art;
+            float w = s.Size.x, h = s.Size.y, seam = s.Plate + 1f;
+            pieceFace.sizeDelta = s.Size;
+            pBase.sprite = pMask.sprite = Skin.Sprite("piece_" + s.Art + "_mask");
+            pPlate.sprite = Skin.Sprite("piece_" + s.Art + "_plate");
+            pRim.sprite = Skin.Sprite("piece_" + s.Art + "_rim");
+            pGlow.sprite = Skin.Sprite("piece_" + s.Art + "_soft");
+            At(pGlow.rectTransform, w / 2, h / 2, w + 2 * Pieces.SoftPad, h + 2 * Pieces.SoftPad);
+            if (shadow != null && Kind != PieceKind.Card) shadow.sprite = pGlow.sprite;
+
+            // the art fills everything above the plate (and tucks a little under its edge)
+            At(pArt.rectTransform, w / 2, (h + s.Plate - 1f) / 2, w, h - s.Plate + 1f);
+            At(pNoArt.rectTransform, w / 2, (h + seam) / 2 - 4, w - 30, h - seam - 30);
+            if (s.Tall)
+            {
+                pName.fontSize = 14;
+                At(pName.rectTransform, w / 2, s.Plate - 13.5f, w - 22, 17);
+                At(pSub.rectTransform, (9 + w - 50) / 2, 14, w - 59, 14);
+            }
+            else
+            {
+                pName.fontSize = 12;
+                At(pName.rectTransform, w / 2, 12.5f, w - 30, 15);
+            }
+            pName.resizeTextMaxSize = pName.fontSize;
+            pSub.gameObject.SetActive(s.Tall);
+            At(pBadge.rectTransform, w - 23, 12, 50, 28);
+            At(pTap.rectTransform, 9, seam + 16, 22, 22);
+            At(pCounter.rectTransform, w - 17, seam + 16, 38, 20);
+            At(pStack.rectTransform, w - 12, h - 9, 38, 22);
+            hasPieceArt = false;      // the art window changed shape: fit the picture again
+            pieceArtKey = null;
+            pArt.enabled = false;
+        }
+
+        void ApplyPiece(JObject card, int stack)
+        {
+            string name = card.Value<string>("name") ?? "";
+            string gems = Pieces.GemColors(card);
+            plateTint = Pieces.PlateTint(card, gems);
+            var ink = Pieces.InkOn(plateTint);
+            pName.text = Pieces.ShortName(card);
+            pName.color = ink;
+            pNoArt.text = pName.text;
+            if (shape.Tall)
+            {
+                pSub.text = Pieces.Subtype(card.Value<string>("typeLine"));
+                pSub.color = new Color(ink.r, ink.g, ink.b, 0.78f);
+            }
+
+            // gems on the seam: one per color (up to three), a single gold one beyond that
+            float seam = shape.Plate + 1f, mid = shape.Size.x / 2;
+            int n = gems.Length > 3 ? 1 : gems.Length;
+            float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 0.86f;
+            for (int i = 0; i < pGems.Length; i++)
+            {
+                pGems[i].gameObject.SetActive(i < n);
+                if (i >= n) continue;
+                pGems[i].color = gems.Length > 3 ? Theme.Brass : MenuKit.GemColor(gems[i]);
+                At(pGems[i].rectTransform, mid + (i - (n - 1) / 2f) * step, seam, size, size);
+            }
+
+            // the number that matters: power/toughness, or a planeswalker's loyalty
+            bool creature = card.Value<bool?>("isCreature") == true;
+            bool walker = !creature && Pieces.HasLoyalty(card);
+            pBadge.gameObject.SetActive(creature || walker);
+            if (creature)
+            {
+                int dmg = card.Value<int?>("damage") ?? 0;
+                pBadgeText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
+                pBadgeText.color = dmg > 0 ? (Color)new Color32(255, 128, 122, 255) : Color.white;
+            }
+            else if (walker)
+            {
+                pBadgeText.text = card.Value<string>("loyalty");
+                pBadgeText.color = Theme.Brass;
+            }
+
+            string counters = Pieces.CounterText(card);
+            pCounter.gameObject.SetActive(counters.Length > 0);
+            pCounterText.text = counters;
+            pStack.gameObject.SetActive(stack > 1);
+            pStackText.text = "×" + stack;
+            pTap.gameObject.SetActive(tapped);
+            shadeShown = -1f;      // colors may have changed: paint again
+
+            // combat marks on the edge that faces the enemy: a red blade for an attacker, a blue shield for a blocker
+            float w = shape.Size.x, h = shape.Size.y;
+            bool up = Facing >= 0;
+            pAttack.gameObject.SetActive(attacking);
+            At(pAttack.rectTransform, w / 2, up ? h + 10 : -10, 80, 56).localEulerAngles = new Vector3(0, 0, up ? 0 : 180);
+            pBlock.gameObject.SetActive(blocking);
+            At(pBlock.rectTransform, w / 2, up ? h - 1 : 1, 40, 44);
+
+            bool token = card.Value<bool?>("token") == true;
+            string key = name + "|" + card.Value<string>("setCode");
+            if (key != pieceArtKey && CardImages.Instance != null)
+            {
+                pieceArtKey = key;
+                hasPieceArt = false;
+                pArt.enabled = false;
+                if (card.Value<bool?>("faceDown") != true)
+                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    {
+                        if (this == null || pieceArtKey != key) return;
+                        MenuKit.Cover(pArt, tex, 1f, 0.5f);
+                        pArt.enabled = true;
+                        hasPieceArt = true;
+                        pNoArt.enabled = false;
+                        shadeShown = -1f;
+                    }, "art_crop", false, token);
+            }
+            pNoArt.enabled = !hasPieceArt;
+        }
+
+        /// <summary>Tints the piece: the board's light, darker while tapped.</summary>
+        void PaintPiece()
+        {
+            shadeShown = shade;
+            var light = new Color(tint.r * shade, tint.g * shade, tint.b * shade, 1f);
+            pArt.color = light;
+            pRim.color = light;
+            pPlate.color = new Color(plateTint.r * light.r, plateTint.g * light.g, plateTint.b * light.b, 1f);
+        }
+
+        /// <summary>A short red flash (the permanent was damaged).</summary>
+        public void FlashDamage()
+        {
+            var target = Kind != PieceKind.Card && pRim != null ? pRim.gameObject : gameObject;
+            if (target.GetComponent<Flash>() == null) target.AddComponent<Flash>().Color = Theme.Danger;
+        }
+
+        /// <summary>Makes a new card appear at a place of its own choosing (the copy of a permanent that goes
+        /// on the stack for its ability comes out of that permanent) and glide to its target from there.</summary>
+        public void StartAt(Vector2 position, Vector2 size)
+        {
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+            placed = true;
         }
 
         public static string FormatCost(string cost)
@@ -226,26 +568,42 @@ namespace Planes
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
             rotation = Mathf.LerpAngle(rotation, TargetRotation, k);
             lift = Mathf.Lerp(lift, TargetLift + (hovered ? HoverLift : 0f), k);
+            // the two springs of an attack: the sideways swing dies away, the rearing-up stays while it attacks
+            float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            swaySpeed += (-sway * 140f - swaySpeed * 11f) * dt;
+            sway += swaySpeed * dt;
+            leanSpeed += (((charging ? AttackTilt : 0f) - lean) * 140f - leanSpeed * 11f) * dt;
+            lean += leanSpeed * dt;
+            float turn = rotation + sway;
             if (shadow == null)
-                rt.localEulerAngles = new Vector3(0, 0, rotation);
+                rt.localEulerAngles = new Vector3(0, 0, turn);
             else
             {
+                // an attacker rears up: the edge that faces its enemy lifts off the table
                 // on the table: raise toward the camera and tilt the top edge back to face the player
-                float tilt = -12f * Mathf.Clamp01(lift);
-                rt.localEulerAngles = new Vector3(tilt, 0, rotation);
+                float tilt = -12f * Mathf.Clamp01(lift) - lean * Facing;
+                rt.localEulerAngles = new Vector3(tilt, 0, turn);
                 var lp = rt.localPosition;
                 rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
                 UpdateShadow();
             }
-            if (glow.gameObject.activeSelf)
+            bool piece = Kind != PieceKind.Card;
+            var halo = piece ? pGlow : glow;
+            if (halo != null && halo.gameObject.activeSelf)
             {
                 var c = glowColor;
                 c.a = 0.62f + 0.38f * Mathf.Sin((Time.time - spawnTime) * 5f);
-                glow.color = c;
+                halo.color = c;
             }
             float scale = Mathf.Min(1f, (Time.time - spawnTime) * 5f);
-            nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);
+            if (piece)
+            {
+                pieceFace.localScale = Vector3.one * (rt.sizeDelta.x / shape.Size.x);
+                shade = Mathf.Lerp(shade, tapped ? TappedShade : 1f, k);
+                if (Mathf.Abs(shade - shadeShown) > 0.004f) PaintPiece();
+            }
+            else nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
         }
 
         void UpdateShadow()
@@ -253,12 +611,22 @@ namespace Planes
             var srt = shadow.rectTransform;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
+            srt.localEulerAngles = new Vector3(0, 0, rotation + sway);
+            float fade = Mathf.Min(1f, (Time.time - spawnTime) * 4f);
+            if (Kind != PieceKind.Card)
+            {
+                // the piece's own outline with a soft edge, a little larger the higher the piece is lifted
+                var size = rt.sizeDelta * rt.localScale.x;
+                float pad = 2f * Pieces.SoftPad * size.x / shape.Size.x;
+                srt.sizeDelta = (size + new Vector2(pad, pad)) * (1f + 0.22f * lift);
+                shadow.color = new Color(0, 0, 0, Mathf.Lerp(0.72f, 0.36f, Mathf.Clamp01(lift)) * fade);
+                return;
+            }
             // higher cards cast larger, softer, fainter shadows
             float grow = 24f + 50f * lift;
             srt.sizeDelta = rt.sizeDelta * rt.localScale.x + new Vector2(grow, grow);
-            srt.localEulerAngles = new Vector3(0, 0, rotation);
             float a = Mathf.Lerp(0.62f, 0.32f, Mathf.Clamp01(lift));
-            shadow.color = new Color(0, 0, 0, a * Mathf.Min(1f, (Time.time - spawnTime) * 4f));
+            shadow.color = new Color(0, 0, 0, a * fade);
         }
 
         public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(this); }
@@ -267,7 +635,7 @@ namespace Planes
         {
             hovered = true;
             // a raised card comes to the front of its neighbours
-            if (shadow != null) { siblingBefore = transform.GetSiblingIndex(); transform.SetAsLastSibling(); }
+            if (shadow != null && RaiseOnHover) { siblingBefore = transform.GetSiblingIndex(); transform.SetAsLastSibling(); }
             if (Hovered != null) Hovered(this, true);
         }
 

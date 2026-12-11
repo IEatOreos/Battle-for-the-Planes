@@ -139,6 +139,66 @@ namespace Planes
             return btn;
         }
 
+        /// <summary>One of the in-game turn buttons: a small glossy pill in a bright color with a glowing edge and a
+        /// soft halo of the same color around it. Recolor and relabel it with SetPill.</summary>
+        public static Button GlowPill(string name, Transform parent, string text, Action onClick, Color color, int fontSize = 20)
+        {
+            var root = UIKit.Rect(name, parent);
+            var glow = UIKit.Sliced("Glow", root, "frame_glow", color);
+            glow.raycastTarget = false;
+            glow.rectTransform.Fill(-22);
+            glow.gameObject.AddComponent<Throb>().Low = 0.65f;
+            var fill = UIKit.Sliced("Fill", root, "action_fill", color);
+            fill.rectTransform.Fill();
+            var edge = UIKit.Sliced("Edge", root, "action_edge", Color.white);
+            edge.raycastTarget = false;
+            edge.rectTransform.Fill();
+            var btn = root.gameObject.AddComponent<Button>();
+            btn.targetGraphic = fill;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1);
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.72f, 0.72f, 0.72f, 1);
+            colors.disabledColor = new Color(0.4f, 0.4f, 0.45f, 0.7f);
+            colors.colorMultiplier = 1.3f;
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
+            var label = UIKit.Label("Label", root, text, fontSize, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            label.rectTransform.Fill(4);
+            label.raycastTarget = false;
+            var sh = label.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.6f);
+            sh.effectDistance = new Vector2(1.2f, -1.2f);
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            root.gameObject.AddComponent<HoverPop>().Scale = 1.06f;
+            SetPill(btn, text, color);
+            return btn;
+        }
+
+        /// <summary>Gives a GlowPill its words and color (the edge and the halo follow the color).</summary>
+        public static void SetPill(Button b, string text, Color color)
+        {
+            UIKit.SetButtonText(b, text);
+            var fill = b.transform.Find("Fill");
+            if (fill != null) fill.GetComponent<Image>().color = color;
+            var edge = b.transform.Find("Edge");
+            if (edge != null) edge.GetComponent<Image>().color = Color.Lerp(color, Color.white, 0.6f);
+            var glow = b.transform.Find("Glow");
+            if (glow != null)
+            {
+                var g = glow.GetComponent<Image>();
+                g.color = new Color(color.r, color.g, color.b, g.color.a);       // the halo's alpha is breathing (Throb)
+            }
+        }
+
+        /// <summary>Lights or puts out the breathing glow behind a GlowPill.</summary>
+        public static void SetPillGlow(Button b, bool on)
+        {
+            var g = b.transform.Find("Glow");
+            if (g != null && g.gameObject.activeSelf != on) g.gameObject.SetActive(on);
+        }
+
         /// <summary>Stops a button from growing under the mouse (for rows in a list). Returns the same button.</summary>
         public static Button Flat(Button b)
         {

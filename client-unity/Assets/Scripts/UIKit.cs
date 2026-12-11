@@ -116,7 +116,7 @@ namespace Planes
         static readonly Dictionary<string, Vector2> Borders = new Dictionary<string, Vector2>
         {
             { "panel", new Vector2(40, 192) }, { "panel_soft", new Vector2(22, 96) }, { "button", new Vector2(20, 96) },
-            { "pill", new Vector2(47, 96) }, { "button_primary", new Vector2(24, 128) }, { "frame", new Vector2(18, 96) },
+            { "pill", new Vector2(47, 96) }, { "action_fill", new Vector2(46, 96) }, { "action_rim", new Vector2(46, 96) }, { "action_edge", new Vector2(46, 96) }, { "button_primary", new Vector2(24, 128) }, { "frame", new Vector2(18, 96) },
             { "shadow", new Vector2(50, 128) }, { "frame_glow", new Vector2(50, 128) },
         };
 

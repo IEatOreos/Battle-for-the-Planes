@@ -4,6 +4,7 @@
 //                 3D board models import without materials, cameras or lights (Playmats.cs builds those)
 //   Backgrounds/  the full-screen menu pictures stay sharp at 4K
 //   UI/           frames, buttons and icons stay crisp: no resizing, no compression artifacts
+//                 (the board-piece frames, piece_*, also get mipmaps: they are drawn small on the table)
 using UnityEditor;
 using UnityEngine;
 
@@ -55,9 +56,10 @@ namespace Planes.EditorTools
                 ti.sRGBTexture = true;
                 ti.alphaIsTransparency = true;
                 ti.npotScale = TextureImporterNPOTScale.None;
-                ti.mipmapEnabled = false;
+                bool piece = System.IO.Path.GetFileName(assetPath).StartsWith("piece_");
+                ti.mipmapEnabled = piece;
                 ti.wrapMode = TextureWrapMode.Clamp;
-                ti.filterMode = FilterMode.Bilinear;
+                ti.filterMode = piece ? FilterMode.Trilinear : FilterMode.Bilinear;
                 ti.maxTextureSize = 2048;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
             }

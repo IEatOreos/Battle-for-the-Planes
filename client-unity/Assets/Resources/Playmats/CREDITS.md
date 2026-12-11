@@ -22,3 +22,9 @@ Each 3D board folder also holds `floor_emission.jpg` (the glowing inlays), and `
 coloured lights the builder placed: lanterns, candles, crystals, lava). `thumbs/` holds the small pictures
 shown in the battlefield gallery. The full-screen menu backgrounds in `Resources/Backgrounds/` are renders
 of these same 3D scenes from a low camera (`build_realm.py` with a camera argument), also CC0.
+
+Every board also has land around it, so a wide window never looks past the table into black:
+`surround.fbx` (ground, plants, trees, rocks, ruins), `surround_lights.json`, and `ground_*` and `bark_*`
+textures, in the board's folder (for the two painted boards, in `sandstone-medallion-world/` and
+`river-valley-world/`, with their own stone, accent and leaf textures). Scripted in Blender by
+`tools/playmats/build_surround.py`, textures by `surround_textures.py` and `realm_textures.py`; also CC0.

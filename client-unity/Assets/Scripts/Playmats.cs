@@ -41,6 +41,9 @@ namespace Planes
             public float Flicker;
             public Motes Motes = Motes.Pollen;
             public Color MoteColor = new Color(1f, 0.96f, 0.78f, 0.55f);
+            /// <summary>The land around the table (surround.fbx): how glossy its ground is, and how brightly any
+            /// glowing cracks or star dust in the ground shine.</summary>
+            public float GroundGloss = 0.06f, GroundGlow = 1f;
             public Option(string id, string name, Kind kind, string blurb) { Id = id; Name = name; Kind = kind; Blurb = blurb; }
         }
 
@@ -71,6 +74,7 @@ namespace Planes
                 Metal = new Color(0.86f, 0.66f, 0.30f),
                 GlowA = new Color(0.20f, 0.95f, 0.86f), GlowB = new Color(0.75f, 0.85f, 1f),
                 FloorGlow = 1.35f,
+                GroundGloss = 0.4f, GroundGlow = 0.9f,
                 Motes = Motes.Stars, MoteColor = new Color(0.62f, 1f, 0.94f, 0.7f),
             },
             new Option("frostkeep3d", "Frostbound Keep", Kind.Board3D, "Snow-swept flagstones around a carved snowflake seal.")
@@ -85,6 +89,7 @@ namespace Planes
                 Metal = new Color(0.62f, 0.68f, 0.76f),
                 GlowA = new Color(0.45f, 0.85f, 1f), GlowB = new Color(1f, 0.55f, 0.15f),
                 FloorGlow = 0.8f, Flicker = 0.10f,
+                GroundGloss = 0.2f,
                 Motes = Motes.Snow, MoteColor = new Color(1f, 1f, 1f, 0.8f),
             },
             new Option("emberforge3d", "Emberforge Caldera", Kind.Board3D, "Basalt columns veined with lava around a burning forge.")
@@ -99,6 +104,7 @@ namespace Planes
                 Metal = new Color(0.30f, 0.27f, 0.26f),
                 GlowA = new Color(1f, 0.42f, 0.06f), GlowB = new Color(1f, 0.80f, 0.30f),
                 FloorGlow = 1.15f, Flicker = 0.22f,
+                GroundGlow = 1.1f,
                 Motes = Motes.Embers, MoteColor = new Color(1f, 0.62f, 0.20f, 0.85f),
             },
             new Option("mooncrypt3d", "Moonlit Crypt", Kind.Board3D, "Slate, silver moon phases and candlelight among the tombs.")
@@ -125,7 +131,7 @@ namespace Planes
             },
         };
 
-        static GameObject board, sun, flat, extras;
+        static GameObject board, sun, flat, extras, surround;
         static int current = -1;
 
         public static Option Current { get { return All[Mathf.Clamp(current, 0, All.Length - 1)]; } }
@@ -191,7 +197,8 @@ namespace Planes
             if (sun != null) Object.Destroy(sun);
             if (flat != null) Object.Destroy(flat);
             if (extras != null) Object.Destroy(extras);
-            board = null; sun = null; flat = null; extras = null;
+            if (surround != null) Object.Destroy(surround);
+            board = null; sun = null; flat = null; extras = null; surround = null;
         }
 
         /// <summary>A flat picture lying on the table, unlit so its colours stay as painted.</summary>
@@ -210,8 +217,50 @@ namespace Planes
             flat.GetComponent<Renderer>().sharedMaterial = m;
             flat.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             extras = new GameObject("PlaymatExtras");
+            // the painting covers the table; the land around it is a lit 3D model, so it needs the sun
+            if (AddSurround(opt, "Playmats/" + opt.Id + "-world/", null) != null) AddSun(opt);
             AddMotes(extras.transform, opt);
             return true;
+        }
+
+        static void AddSun(Option opt)
+        {
+            sun = new GameObject("PlaymatSun");
+            var l = sun.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = opt.SunColor;
+            l.intensity = opt.SunIntensity;
+            l.shadows = Settings.BoardShadows ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = 0.8f;
+            l.cullingMask = ~(1 << TableView.CardLayer);
+            sun.transform.rotation = Quaternion.LookRotation(-opt.ToSun.normalized);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = opt.Ambient;
+            QualitySettings.shadowDistance = Mathf.Max(QualitySettings.shadowDistance, 45f);
+        }
+
+        /// <summary>The land around the table: ground out to the edges of any window, with plants, rocks and ruins,
+        /// so a wide screen never looks past the board into black. Lined up with the board by its reference floor.</summary>
+        static Light[] AddSurround(Option opt, string dir, Light[] boardLights)
+        {
+            var prefab = Resources.Load<GameObject>(dir + "surround");
+            if (prefab == null) return null;
+            surround = Object.Instantiate(prefab);
+            surround.name = "PlaymatSurround";
+            NormaliseBoard(surround);
+            ApplyMaterials(surround, dir, opt);
+            // the reference floor and the two orientation markers are only for lining the model up
+            foreach (var r in surround.GetComponentsInChildren<Renderer>())
+            {
+                string n = r.gameObject.name;
+                if (n == "Floor" || n == "Masonry" || n == "Leaves") r.enabled = false;
+            }
+            var lights = AddLights(extras.transform, dir, "surround_lights");
+            if (boardLights == null || boardLights.Length == 0) return lights;
+            var all = new Light[boardLights.Length + lights.Length];
+            boardLights.CopyTo(all, 0);
+            lights.CopyTo(all, boardLights.Length);
+            return all;
         }
 
         static bool ShowBoard(Option opt)
@@ -239,7 +288,8 @@ namespace Planes
 
             // lanterns, candles, crystals and lava: small coloured lights placed by the board's builder
             extras = new GameObject("PlaymatExtras");
-            var lights = AddLights(extras.transform, dir);
+            var lights = AddLights(extras.transform, dir, "lights");
+            lights = AddSurround(opt, dir, lights) ?? lights;
             var life = extras.AddComponent<BoardLife>();
             life.Floor = opt.FloorGlow > 0f ? floor : null;
             life.FloorGlow = opt.FloorGlow;
@@ -252,15 +302,16 @@ namespace Planes
         [Serializable] class LightDef { public float x = 0, y = 1, z = 0, r = 1, g = 1, b = 1, intensity = 1, range = 5; }
         [Serializable] class LightSet { public LightDef[] lights = null; }
 
-        static Light[] AddLights(Transform parent, string dir)
+        static Light[] AddLights(Transform parent, string dir, string file_)
         {
-            var file = Resources.Load<TextAsset>(dir + "lights");
+            var file = Resources.Load<TextAsset>(dir + file_);
             if (file == null) return new Light[0];
             LightSet set = null;
             try { set = JsonUtility.FromJson<LightSet>(file.text); }
-            catch (Exception e) { Debug.LogWarning("Could not read " + dir + "lights.json: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("Could not read " + dir + file_ + ".json: " + e.Message); }
             if (set == null || set.lights == null) return new Light[0];
-            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, set.lights.Length + 1);
+            int existing = parent.GetComponentsInChildren<Light>().Length;
+            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, existing + set.lights.Length + 1);
             var result = new Light[set.lights.Length];
             for (int i = 0; i < set.lights.Length; i++)
             {
@@ -399,12 +450,25 @@ namespace Planes
             }
             var stone = MakeMaterial(dir + "stone_albedo", dir + "stone_normal", opt.StoneGloss, 0.8f);
             var leaf = MakeMaterial(dir + "leaf_atlas", null, 0.35f, 0f);
-            Material mosaic = null, water = null, metal = null, glowA = null, glowB = null;
+            Material mosaic = null, water = null, metal = null, glowA = null, glowB = null, ground = null, bark = null;
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 string n = r.gameObject.name;
+                // the land around the board names its parts "Surround" + the same names as the board's
+                if (n.StartsWith("Surround")) n = n.Substring("Surround".Length);
                 var cast = ShadowCastingMode.On;
-                if (n.StartsWith("Masonry")) r.sharedMaterial = stone;
+                if (n.StartsWith("Ground"))
+                {
+                    if (ground == null) ground = GroundMaterial(dir, opt);
+                    r.sharedMaterial = ground;
+                    cast = ShadowCastingMode.Off;
+                }
+                else if (n.StartsWith("Bark"))
+                {
+                    if (bark == null) bark = MakeMaterial(dir + "bark_albedo", dir + "bark_normal", 0.08f, 1f);
+                    r.sharedMaterial = bark;
+                }
+                else if (n.StartsWith("Masonry")) r.sharedMaterial = stone;
                 else if (n.StartsWith("Leaves")) r.sharedMaterial = leaf;
                 else if (n.StartsWith("Canopy")) { r.sharedMaterial = leaf; cast = ShadowCastingMode.ShadowsOnly; }
                 else if (n.StartsWith("Mosaic"))
@@ -451,6 +515,20 @@ namespace Planes
                 r.receiveShadows = true;
             }
             return floor;
+        }
+
+        static Material GroundMaterial(string dir, Option opt)
+        {
+            var m = MakeMaterial(dir + "ground_albedo", dir + "ground_normal", opt.GroundGloss, 1f);
+            var glow = Resources.Load<Texture2D>(dir + "ground_emission");
+            if (glow != null && m.HasProperty("_EmissionMap"))
+            {
+                m.SetTexture("_EmissionMap", glow);
+                m.SetColor("_EmissionColor", Color.white * opt.GroundGlow);
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+            return m;
         }
 
         static void Emit(Material m, Color color)

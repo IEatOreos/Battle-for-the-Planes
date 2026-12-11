@@ -205,7 +205,17 @@ namespace Planes
             var sh = label.gameObject.AddComponent<Shadow>();
             sh.effectColor = new Color(0.08f, 0.03f, 0f, 0.9f);
             sh.effectDistance = new Vector2(1.5f, -2f);
-            var sub = UIKit.Title("Sub", root, "", Mathf.Max(11, Mathf.RoundToInt(fontSize * 0.62f)), PlateText);
+            // the second line ("To Combat") sits in its own small orange plate just under the button
+            var bubble = UIKit.Sliced("SubPlate", root, "btn_orange", Color.white);
+            bubble.raycastTarget = false;
+            bubble.gameObject.AddComponent<PlateFit>();
+            var br = bubble.rectTransform;
+            br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
+            br.pivot = new Vector2(0.5f, 1f);
+            bubble.gameObject.SetActive(false);
+            var sub = UIKit.Title("Sub", bubble.transform, "", Mathf.Max(12, Mathf.RoundToInt(fontSize * 0.6f)), PlateText);
+            sub.rectTransform.Fill();
+            sub.horizontalOverflow = HorizontalWrapMode.Overflow;
             sub.raycastTarget = false;
             var subShadow = sub.gameObject.AddComponent<Shadow>();
             subShadow.effectColor = sh.effectColor;
@@ -213,6 +223,7 @@ namespace Planes
             var lay = root.gameObject.AddComponent<PlateLabels>();
             lay.Main = label;
             lay.Sub = sub;
+            lay.SubPlate = br;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             root.gameObject.AddComponent<HoverPop>().Scale = 1.05f;
             SetPill(btn, text, color);
@@ -614,13 +625,16 @@ namespace Planes
         }
     }
 
-    /// <summary>Lays out a GlowPill's words: one line in the middle, or a big line over a small one; kept clear
-    /// of the round ends and of the double arrow.</summary>
+    /// <summary>Lays out a GlowPill's words: the main words centered on the button (clear of its round ends and
+    /// of the double arrow), and the second line, when there is one, in its own small plate just under it,
+    /// as wide as its words.</summary>
     public class PlateLabels : MonoBehaviour
     {
         public Text Main, Sub;
+        public RectTransform SubPlate;
         public bool Arrows;
         Vector3 last = new Vector3(-1, -1, -1);
+        string lastSub;
 
         void LateUpdate()
         {
@@ -628,21 +642,26 @@ namespace Planes
             var rt = (RectTransform)transform;
             float h = rt.rect.height, w = rt.rect.width;
             bool two = Sub != null && Sub.gameObject.activeSelf && !string.IsNullOrEmpty(Sub.text);
-            var key = new Vector3(h * (two ? 1 : -1), w, Arrows ? 1 : 0);
-            if (key == last) return;
-            last = key;
-            float side = Mathf.Min(h * 0.32f, w * 0.18f), right = side + (Arrows ? h * 0.48f : 0f);
-            var m = Main.rectTransform;
-            m.anchorMin = Vector2.zero;
-            m.anchorMax = Vector2.one;
-            m.offsetMin = new Vector2(side, two ? h * 0.34f : h * 0.1f);
-            m.offsetMax = new Vector2(-right, two ? -h * 0.04f : -h * 0.1f);
-            if (Sub == null) return;
-            var s = Sub.rectTransform;
-            s.anchorMin = Vector2.zero;
-            s.anchorMax = Vector2.one;
-            s.offsetMin = new Vector2(side, h * 0.1f);
-            s.offsetMax = new Vector2(-right, -h * 0.62f);
+            var key = new Vector3(h, w, Arrows ? 1 : 0);
+            if (key != last)
+            {
+                last = key;
+                // the same room on both sides, so the words stay in the middle even beside the arrows
+                float side = Mathf.Min(h * 0.32f, w * 0.18f) + (Arrows ? h * 0.48f : 0f);
+                var m = Main.rectTransform;
+                m.anchorMin = Vector2.zero;
+                m.anchorMax = Vector2.one;
+                m.offsetMin = new Vector2(side, h * 0.1f);
+                m.offsetMax = new Vector2(-side, -h * 0.1f);
+                lastSub = null;
+            }
+            if (SubPlate == null) return;
+            if (SubPlate.gameObject.activeSelf != two) SubPlate.gameObject.SetActive(two);
+            if (!two || Sub.text == lastSub) return;
+            lastSub = Sub.text;
+            float ph = Mathf.Round(Mathf.Clamp(h * 0.5f, 26f, 34f));
+            SubPlate.anchoredPosition = new Vector2(0, -3f);
+            SubPlate.sizeDelta = new Vector2(Mathf.Max(ph * 3.4f, Sub.preferredWidth + ph * 1.3f), ph);
         }
     }
 

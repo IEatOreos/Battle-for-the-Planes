@@ -104,13 +104,41 @@ namespace Planes
             return d;
         }
 
-        /// <summary>A button. primary = the teal call-to-action with a brass rim.</summary>
+        /// <summary>The cream lettering on the fantasy button plates.</summary>
+        public static readonly Color PlateText = new Color32(255, 244, 222, 255);
+
+        /// <summary>Which fantasy plate a button color becomes: warm colors the orange (gold rim), red the
+        /// crimson, blue the blue (silver rim), and quiet or dark colors the brown (silver rim).</summary>
+        public static string PlateFor(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            h *= 360f;
+            if (s < 0.55f || v < 0.35f) return "btn_brown";
+            if (h < 12f || h >= 330f) return "btn_red";
+            if (h < 70f) return "btn_orange";
+            if (h >= 170f && h < 270f) return "btn_blue";
+            return "btn_brown";
+        }
+
+        /// <summary>A button. primary = the call-to-action. Plain buttons and the call-to-action wear the fantasy
+        /// plates (brown and orange); buttons given their own color keep the flat look.</summary>
         public static Button Btn(string name, Transform parent, string text, Action onClick, int fontSize = 22,
                                  Color? color = null, bool primary = false)
         {
             bool clear = color.HasValue && color.Value.a <= 0.01f;
+            bool plate = !clear && (!color.HasValue || (primary && color.Value == Teal)) && Skin.Has("btn_brown");
             Image img;
-            if (primary && Skin.Has("button_primary") && !color.HasValue)
+            if (plate)
+            {
+                img = UIKit.Sliced(name, parent, primary ? "btn_orange" : "btn_brown", Color.white);
+                var fit = img.gameObject.AddComponent<PlateFit>();
+                // square buttons and rows of a list go back to the flat look (see PlateFit)
+                bool flatPrimary = primary && Skin.Has("button_primary");
+                fit.Fallback = Skin.Sprite(flatPrimary ? "button_primary" : "button");
+                fit.FallbackColor = flatPrimary ? Color.white : primary ? Teal : Neutral;
+                fit.RowsGoFlat = true;
+            }
+            else if (primary && Skin.Has("button_primary") && !color.HasValue)
                 img = UIKit.Sliced(name, parent, "button_primary", Color.white);
             else if (primary && Skin.Has("button_primary") && color.HasValue && color.Value == Teal)
                 img = UIKit.Sliced(name, parent, "button_primary", Color.white);
@@ -125,10 +153,16 @@ namespace Planes
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.55f);
             colors.fadeDuration = 0.08f;
             btn.colors = colors;
-            var label = UIKit.Label("Label", img.transform, text, fontSize, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var label = UIKit.Label("Label", img.transform, text, fontSize, plate ? PlateText : Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             label.rectTransform.Fill(6);
             label.supportRichText = true;
-            if (primary)
+            if (plate)
+            {
+                var sh = label.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0.08f, 0.04f, 0f, 0.85f);
+                sh.effectDistance = new Vector2(1.5f, -2f);
+            }
+            else if (primary)
             {
                 var sh = label.gameObject.AddComponent<Shadow>();
                 sh.effectColor = new Color(0, 0.1f, 0.1f, 0.7f);
@@ -139,51 +173,82 @@ namespace Planes
             return btn;
         }
 
-        /// <summary>One of the in-game turn buttons: a small glossy pill in a bright color with a glowing edge and a
-        /// soft halo of the same color around it. Recolor and relabel it with SetPill.</summary>
+        /// <summary>One of the in-game turn buttons: a fantasy plate (orange with a gold rim, blue or brown with
+        /// a silver rim, crimson; picked from the color) with cream lettering, a small second line under the words
+        /// (PillSub) and a soft halo of the plate's color around it. Recolor and relabel it with SetPill.</summary>
         public static Button GlowPill(string name, Transform parent, string text, Action onClick, Color color, int fontSize = 20)
         {
             var root = UIKit.Rect(name, parent);
             var glow = UIKit.Sliced("Glow", root, "frame_glow", color);
             glow.raycastTarget = false;
-            glow.rectTransform.Fill(-22);
-            glow.gameObject.AddComponent<Throb>().Low = 0.65f;
-            var fill = UIKit.Sliced("Fill", root, "action_fill", color);
+            glow.rectTransform.Fill(-18);
+            glow.gameObject.AddComponent<Throb>().Low = 0.6f;
+            var fill = UIKit.Sliced("Fill", root, PlateFor(color), Color.white);
             fill.rectTransform.Fill();
-            var edge = UIKit.Sliced("Edge", root, "action_edge", Color.white);
-            edge.raycastTarget = false;
-            edge.rectTransform.Fill();
+            fill.gameObject.AddComponent<PlateFit>();
             var btn = root.gameObject.AddComponent<Button>();
             btn.targetGraphic = fill;
             var colors = btn.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1);
-            colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(0.72f, 0.72f, 0.72f, 1);
-            colors.disabledColor = new Color(0.4f, 0.4f, 0.45f, 0.7f);
-            colors.colorMultiplier = 1.3f;
+            colors.normalColor = new Color(0.9f, 0.9f, 0.9f, 1);
+            colors.highlightedColor = Color.white;
+            colors.selectedColor = new Color(0.9f, 0.9f, 0.9f, 1);
+            colors.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1);
+            colors.disabledColor = new Color(0.5f, 0.5f, 0.55f, 0.8f);
+            colors.colorMultiplier = 1f;
             colors.fadeDuration = 0.08f;
             btn.colors = colors;
-            var label = UIKit.Label("Label", root, text, fontSize, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            label.rectTransform.Fill(4);
+            var label = UIKit.Title("Label", root, text, fontSize, PlateText);
             label.raycastTarget = false;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 10;
+            label.resizeTextMaxSize = fontSize;
             var sh = label.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(0, 0, 0, 0.6f);
-            sh.effectDistance = new Vector2(1.2f, -1.2f);
+            sh.effectColor = new Color(0.08f, 0.03f, 0f, 0.9f);
+            sh.effectDistance = new Vector2(1.5f, -2f);
+            var sub = UIKit.Title("Sub", root, "", Mathf.Max(11, Mathf.RoundToInt(fontSize * 0.62f)), PlateText);
+            sub.raycastTarget = false;
+            var subShadow = sub.gameObject.AddComponent<Shadow>();
+            subShadow.effectColor = sh.effectColor;
+            subShadow.effectDistance = new Vector2(1f, -1.4f);
+            var lay = root.gameObject.AddComponent<PlateLabels>();
+            lay.Main = label;
+            lay.Sub = sub;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
-            root.gameObject.AddComponent<HoverPop>().Scale = 1.06f;
+            root.gameObject.AddComponent<HoverPop>().Scale = 1.05f;
             SetPill(btn, text, color);
             return btn;
         }
 
-        /// <summary>Gives a GlowPill its words and color (the edge and the halo follow the color).</summary>
-        public static void SetPill(Button b, string text, Color color)
+        /// <summary>The small second line inside a GlowPill (for example "To Combat" under "Next"). Empty = one line.</summary>
+        public static Text PillSub(Button b)
         {
-            UIKit.SetButtonText(b, text);
+            var lay = b.GetComponent<PlateLabels>();
+            return lay != null ? lay.Sub : null;
+        }
+
+        /// <summary>Gives a GlowPill its words and color: the plate follows the color, and so does the halo.
+        /// arrows: the orange plate with the double arrow on its right end (the button that moves the game on).</summary>
+        public static void SetPill(Button b, string text, Color color, bool arrows = false)
+        {
+            var lay = b.GetComponent<PlateLabels>();
+            if (lay != null) lay.Main.text = text;
+            else UIKit.SetButtonText(b, text);
             var fill = b.transform.Find("Fill");
-            if (fill != null) fill.GetComponent<Image>().color = color;
-            var edge = b.transform.Find("Edge");
-            if (edge != null) edge.GetComponent<Image>().color = Color.Lerp(color, Color.white, 0.6f);
+            if (fill != null)
+            {
+                string plate = PlateFor(color);
+                bool withArrows = arrows && plate == "btn_orange" && Skin.Has("btn_orange_next");
+                if (withArrows) plate = "btn_orange_next";
+                var img = fill.GetComponent<Image>();
+                var sprite = Skin.Sprite(plate);
+                if (img.sprite != sprite)
+                {
+                    img.sprite = sprite;
+                    var fit = fill.GetComponent<PlateFit>();
+                    if (fit != null) fit.Refit();
+                }
+                if (lay != null) lay.Arrows = withArrows;
+            }
             var glow = b.transform.Find("Glow");
             if (glow != null)
             {
@@ -204,6 +269,8 @@ namespace Planes
         {
             var pop = b.GetComponent<HoverPop>();
             if (pop != null) UnityEngine.Object.Destroy(pop);
+            var fit = b.GetComponent<PlateFit>();
+            if (fit != null) fit.Plain();
             return b;
         }
 
@@ -499,6 +566,83 @@ namespace Planes
             float target = on ? Scale : 1f;
             float s = Mathf.Lerp(transform.localScale.x, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 18f));
             transform.localScale = new Vector3(s, s, 1f);
+        }
+    }
+
+    /// <summary>Keeps a fantasy button plate's round ends round: scales the plate's ends to the button's height.
+    /// With a Fallback, a button that is nearly square, or a row in a list (it doesn't grow under the mouse),
+    /// goes back to the flat look, since a bar with round ends doesn't fit there.</summary>
+    public class PlateFit : MonoBehaviour
+    {
+        public Sprite Fallback;
+        public Color FallbackColor = Color.white;
+        public bool RowsGoFlat;
+        Image img;
+        bool plain;
+
+        void Start()
+        {
+            var rt = (RectTransform)transform;
+            if (Fallback != null && ((RowsGoFlat && GetComponent<HoverPop>() == null) || rt.rect.width < rt.rect.height * 1.7f))
+                Plain();
+            else Refit();
+        }
+
+        void OnRectTransformDimensionsChange() { Refit(); }
+
+        public void Refit()
+        {
+            if (plain) return;
+            if (img == null) img = GetComponent<Image>();
+            if (img == null || img.sprite == null) return;
+            float h = ((RectTransform)transform).rect.height;
+            if (h > 1f) img.pixelsPerUnitMultiplier = img.sprite.rect.height / h;
+        }
+
+        /// <summary>Back to the flat button look.</summary>
+        public void Plain()
+        {
+            if (plain || Fallback == null) return;
+            plain = true;
+            if (img == null) img = GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = Fallback;
+            img.color = FallbackColor;
+            img.pixelsPerUnitMultiplier = 1f;
+            var t = GetComponentInChildren<Text>();
+            if (t != null && t.color == MenuKit.PlateText) t.color = Theme.Text;
+        }
+    }
+
+    /// <summary>Lays out a GlowPill's words: one line in the middle, or a big line over a small one; kept clear
+    /// of the round ends and of the double arrow.</summary>
+    public class PlateLabels : MonoBehaviour
+    {
+        public Text Main, Sub;
+        public bool Arrows;
+        Vector3 last = new Vector3(-1, -1, -1);
+
+        void LateUpdate()
+        {
+            if (Main == null) return;
+            var rt = (RectTransform)transform;
+            float h = rt.rect.height, w = rt.rect.width;
+            bool two = Sub != null && Sub.gameObject.activeSelf && !string.IsNullOrEmpty(Sub.text);
+            var key = new Vector3(h * (two ? 1 : -1), w, Arrows ? 1 : 0);
+            if (key == last) return;
+            last = key;
+            float side = Mathf.Min(h * 0.32f, w * 0.18f), right = side + (Arrows ? h * 0.48f : 0f);
+            var m = Main.rectTransform;
+            m.anchorMin = Vector2.zero;
+            m.anchorMax = Vector2.one;
+            m.offsetMin = new Vector2(side, two ? h * 0.34f : h * 0.1f);
+            m.offsetMax = new Vector2(-right, two ? -h * 0.04f : -h * 0.1f);
+            if (Sub == null) return;
+            var s = Sub.rectTransform;
+            s.anchorMin = Vector2.zero;
+            s.anchorMax = Vector2.one;
+            s.offsetMin = new Vector2(side, h * 0.1f);
+            s.offsetMax = new Vector2(-right, -h * 0.62f);
         }
     }
 

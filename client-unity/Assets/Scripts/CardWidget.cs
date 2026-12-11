@@ -61,7 +61,7 @@ namespace Planes
         Image frame;
         RawImage art;
         Image back;
-        Image glow;
+        Image glow, bloom;
         Text nameText, costText, typeText, ptText, badgeText;
         Image badge;
         string artKey;
@@ -151,7 +151,12 @@ namespace Planes
             frame.pixelsPerUnitMultiplier = CornerScale;
             frame.color = new Color32(40, 40, 50, 255);
 
-            // a soft halo around the card when it can be played or chosen
+            // a soft halo around the card when it can be played or chosen; a card you can play right now
+            // also gets a wide outer bloom, so it stands out loudly in the hand
+            bloom = UIKit.Sliced("Bloom", transform, "frame_glow", PlayableBlue);
+            bloom.raycastTarget = false;
+            bloom.rectTransform.Fill(-52);
+            bloom.gameObject.SetActive(false);
             glow = UIKit.Sliced("Glow", transform, "frame_glow", Theme.Aether);
             glow.raycastTarget = false;
             glow.rectTransform.Fill(-24);
@@ -226,6 +231,7 @@ namespace Planes
             if (hidden)
             {
                 glow.gameObject.SetActive(false);
+                bloom.gameObject.SetActive(false);
                 return;
             }
             tint = Playmats.Current.CardTint;
@@ -242,19 +248,26 @@ namespace Planes
         }
 
         public static readonly Color BlockBlue = new Color32(110, 170, 255, 255);
+        /// <summary>The loud glow of a card you can play right now: a bright, saturated electric blue.</summary>
+        public static readonly Color PlayableBlue = new Color32(40, 150, 255, 255);
+        static readonly Color PlayableCore = new Color32(150, 225, 255, 255);
+        /// <summary>Lit only because it can be played (nothing louder is going on): the playable glow.</summary>
+        bool playable;
 
         /// <summary>Glow: white = chosen, the board's own highlight (a blocker whose line is out, a card dragged
         /// onto the table), the arrow's color = a spell or ability on the stack targets it, gold / red =
-        /// your attacker / theirs, blue = blocking, amber = you can choose it right now, teal = you can play or
-        /// activate it (or attack or block with it).</summary>
+        /// your attacker / theirs, blue = blocking, amber = you can choose it right now, bright pulsing blue with
+        /// an outer bloom = you can play or activate it (or attack or block with it).</summary>
         void RefreshGlow()
         {
             bool hidden = back.gameObject.activeSelf;
             bool lit = !hidden && (selectable || chosen || actionable || attacking || blocking || targeted != null || highlight != null);
             glowColor = chosen ? Color.white : highlight != null ? highlight.Value : targeted != null ? targeted.Value
                       : attacking ? (Facing >= 0 ? BattleFx.Gold : Theme.Danger)
-                      : blocking ? BlockBlue : selectable ? Theme.Ember : Theme.Aether;
+                      : blocking ? BlockBlue : selectable ? Theme.Ember : PlayableCore;
+            playable = lit && actionable && !chosen && highlight == null && targeted == null && !attacking && !blocking && !selectable;
             glow.gameObject.SetActive(lit && Kind == PieceKind.Card);
+            bloom.gameObject.SetActive(playable && Kind == PieceKind.Card);
             if (pGlow != null) pGlow.gameObject.SetActive(lit && Kind != PieceKind.Card);
         }
 
@@ -716,9 +729,19 @@ namespace Planes
             var halo = piece ? pGlow : glow;
             if (halo != null && halo.gameObject.activeSelf)
             {
+                float wave = Mathf.Sin((Time.time - spawnTime) * 4.2f);
                 var c = glowColor;
-                c.a = 0.62f + 0.38f * Mathf.Sin((Time.time - spawnTime) * 5f);
+                if (playable && piece) c = Color.Lerp(PlayableBlue, PlayableCore, 0.35f + 0.25f * wave);
+                // a playable card never fades out between beats; the rest breathe as before
+                c.a = playable ? 0.9f + 0.1f * wave : 0.62f + 0.38f * wave;
                 halo.color = c;
+            }
+            if (bloom.gameObject.activeSelf)
+            {
+                float wave = Mathf.Sin((Time.time - spawnTime) * 4.2f);
+                bloom.color = new Color(PlayableBlue.r, PlayableBlue.g, PlayableBlue.b, 0.75f + 0.25f * wave);
+                float grow = 1f + 0.035f * (wave + 1f);
+                bloom.rectTransform.localScale = new Vector3(grow, grow, 1f);
             }
             float scale = Mathf.Min(1f, (Time.time - spawnTime) * 5f);
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);

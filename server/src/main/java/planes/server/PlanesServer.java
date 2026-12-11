@@ -495,7 +495,9 @@ public final class PlanesServer {
             final List<RegisteredPlayer> players = List.of(human, ai);
             Thread t = new Thread(() -> {
                 try {
-                    m.startMatch(gameType, null, players, h, g);
+                    // The variant must be listed as "applied" too: Forge only runs the Commander-specific rules
+                    // (a commander that died or was exiled may go to the command zone, and others) when it is.
+                    m.startMatch(gameType, gameType == GameType.Commander ? java.util.EnumSet.of(GameType.Commander) : null, players, h, g);
                 } catch (RuntimeException ex) {
                     ex.printStackTrace();
                     conn.send(Messages.error("Could not start the game: " + ex));

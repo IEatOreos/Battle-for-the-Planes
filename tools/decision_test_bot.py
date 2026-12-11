@@ -95,6 +95,29 @@ Deck
 6 Plains
 """
 
+# A small deck whose commander keeps dying, getting bounced and getting tucked, to test the
+# "put your commander into the command zone instead?" question (--commander-deck).
+COMMANDER_DECK = """Commander
+1 Satoru Umezawa
+Deck
+1 Village Rites
+1 Altar's Reap
+1 Deadly Dispute
+1 Corrupted Conviction
+1 Costly Plunder
+1 Bone Splinters
+1 Unsummon
+1 Vapor Snag
+1 Griptide
+1 Totally Lost
+1 Fatal Push
+1 Doom Blade
+1 Go for the Throat
+1 Murder
+20 Swamp
+20 Island
+"""
+
 sock = socket.create_connection(("127.0.0.1", 7777))
 buf = b""
 
@@ -238,6 +261,8 @@ def play_game(deck):
         if playable and not g["stack"] and me["hasPriority"] and "pay" not in msg:
             c = playable[0]
             tried.add(c["id"])
+            if "--verbose" in ARGS:
+                print(f"  turn {g['turn']}: playing {c.get('name')}")
             send({"type": "action", "action": "select_card", "cardId": c["id"]})
             continue
         sel = [c for c in allcards if c.get("selectable") and not c.get("chosen")]
@@ -259,8 +284,10 @@ def play_game(deck):
 
 send({"type": "hello", "protocol": "0.2", "client": "decision-test-bot"})
 deck = DECK
-if "--test-deck" in ARGS:
-    send({"type": "save_deck", "name": "Decision Test", "text": TEST_DECK})
+if "--test-deck" in ARGS or "--commander-deck" in ARGS:
+    commander_deck = "--commander-deck" in ARGS
+    send({"type": "save_deck", "name": "Commander Test" if commander_deck else "Decision Test",
+          "text": COMMANDER_DECK if commander_deck else TEST_DECK})
     while True:
         m = recv(5)
         if m and m["type"] in ("deck_saved", "deck_error"):

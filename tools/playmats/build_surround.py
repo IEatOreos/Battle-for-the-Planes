@@ -857,7 +857,7 @@ bg = world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (*L
 # the game's table camera: 20 m from the centre, tilted 12 degrees, showing at least 16 x 9 m at any window shape
 TILT = math.radians(12); DIST = 20.0
 hf = 2 * math.atan(8.0 / DIST); vf = max(2 * math.atan(math.tan(hf / 2) / ASPECT), 2 * math.atan(4.5 / DIST))
-cam_d = bpy.data.cameras.new('Cam'); cam_d.sensor_fit = 'VERTICAL'; cam_d.angle = vf; cam_d.clip_end = 80
+cam_d = bpy.data.cameras.new('Cam'); cam_d.sensor_fit = 'VERTICAL'; cam_d.angle_y = vf; cam_d.clip_end = 80
 cam = bpy.data.objects.new('Cam', cam_d); scene.collection.objects.link(cam)
 cam.location = (0, -DIST * math.sin(TILT), DIST * math.cos(TILT)); cam.rotation_euler = (TILT, 0, 0); scene.camera = cam
 scene.render.resolution_x = RX; scene.render.resolution_y = int(round(RX / ASPECT))

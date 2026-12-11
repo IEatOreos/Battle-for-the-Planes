@@ -24,6 +24,8 @@ mkdir -p astral
 python3 realm_floor.py astral 4096 astral/     # floor albedo, normal, emission (glowing inlays), layout.json
 python3 realm_textures.py astral astral/       # stone, accent and leaf textures
 python3 build_realm.py astral astral/ astral/preview.png 1920 72 astral/board.fbx   # also writes lights.json
+# All three 3D board builders keep the spots the game draws on (both players' card piles, the opponent's name
+# and hand) free of raised props: see keepclear.py, which lists those spots in table metres.
 # A menu background: the same scene from a low camera with depth of field
 #   last argument = "camera x,y,z, look-at x,y,z, lens mm" in board metres (x right, y far, z up)
 python3 build_realm.py astral astral/ home.png 3840 64 - "-4.4,-7.4,6.4,-0.6,0.5,0,30"

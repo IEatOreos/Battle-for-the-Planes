@@ -503,11 +503,17 @@ namespace Planes
             previewPanel.anchoredPosition = zoomOf != null ? ZoomPlace(zoomOf) : PreviewPlace(beside);
             previewPlayable.gameObject.SetActive(zoomOf != null && card.Value<bool?>("actionable") == true);
             ShowTips(card);
-            string name = card.Value<string>("name");
-            string text = "<b><size=24>" + name + "</size></b>   " + CardWidget.FormatCost(card.Value<string>("manaCost")) +
-                          "\n<color=#DEB868>" + card.Value<string>("typeLine") + "</color>\n\n" + card.Value<string>("oracleText");
-            if (card.Value<bool?>("isCreature") == true)
-                text += "\n\n<b>" + card.Value<int>("power") + " / " + card.Value<int>("toughness") + "</b>";
+            // your own face-down permanent: you may peek at the real card; anyone else's shows its back
+            var shown = card["real"] as JObject ?? card;
+            bool faceDown = card.Value<bool?>("faceDown") == true;
+            string name = shown.Value<string>("name");
+            string text = "<b><size=24>" + name + "</size></b>   " + CardWidget.FormatCost(shown.Value<string>("manaCost")) +
+                          "\n<color=#DEB868>" + shown.Value<string>("typeLine") + "</color>\n\n" + shown.Value<string>("oracleText");
+            if (shown.Value<bool?>("isCreature") == true)
+                text += "\n\n<b>" + shown.Value<int>("power") + " / " + shown.Value<int>("toughness") + "</b>";
+            if (faceDown)
+                text = "<color=#9FC8FF><i>Face down: a " + card.Value<int>("power") + "/" + card.Value<int>("toughness") +
+                       " creature to everyone else</i></color>\n\n" + text;
             var counters = card["counters"] as JObject;
             if (counters != null && counters.Count > 0)
                 text += "\nCounters: " + string.Join(", ", counters.Properties().Select(p => p.Name + " x" + p.Value));
@@ -515,8 +521,21 @@ namespace Planes
             previewTextBox.gameObject.SetActive(true);
             previewCard.gameObject.SetActive(false);
             previewShadow.SetActive(false);        // the text window brings its own
+            if (faceDown && shown == card)
+            {
+                // someone else's face-down card: its back is all there is to see
+                var back = Skin.Texture("UI/cardback");
+                if (back != null)
+                {
+                    previewArt.texture = back;
+                    previewCard.gameObject.SetActive(true);
+                    previewShadow.SetActive(true);
+                    previewTextBox.gameObject.SetActive(false);
+                }
+                return;
+            }
             if (CardImages.Instance == null) return;
-            CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+            CardImages.Instance.Request(name, shown.Value<string>("setCode"), tex =>
             {
                 // the pointer may have moved on to another card while this picture was on its way
                 if (previewPanel == null || !previewPanel.gameObject.activeSelf || previewOf != card) return;
@@ -587,6 +606,10 @@ namespace Planes
                 tips.Add("<b>Tapped</b>\n" + (creature ? "Creatures tap when they attack. Tapped creatures can't block." : "It has been used this turn."));
             if (field && creature && card.Value<bool?>("summoningSick") == true)
                 tips.Add("<b>Summoning sick</b>\nIt came under its controller's control this turn: it can't attack or use {T} abilities yet.");
+            if (field && card.Value<bool?>("faceDown") == true)
+                tips.Add("<b>Face down</b>\n" + (card["real"] is JObject
+                    ? "To everyone else it's a 2/2 creature with no name. Only you can see what it really is."
+                    : "A 2/2 creature with no name, text or cost. Its controller knows what it really is."));
             if (field && card.Value<bool?>("attacking") == true) tips.Add("<b>Attacking</b>\nIt is attacking this combat.");
             if (field && card.Value<bool?>("blocking") == true) tips.Add("<b>Blocking</b>\nIt is blocking an attacker this combat.");
             string text = card.Value<string>("oracleText") ?? "";
@@ -935,14 +958,21 @@ namespace Planes
         void MarkWhoCanAct(JObject you)
         {
             var dim = new HashSet<int>();
+            var asleep = new HashSet<int>();
             if (mode == Mode.Attack || mode == Mode.Block)
                 foreach (var c in Field(you))
                 {
                     if (c.Value<bool?>("isCreature") != true) continue;
                     bool acting = c.Value<bool?>("actionable") == true || c.Value<bool?>(mode == Mode.Attack ? "attacking" : "blocking") == true;
                     if (!acting) dim.Add(c.Value<int>("id"));
+                    // why it can't attack: it came in this turn
+                    if (!acting && mode == Mode.Attack && c.Value<bool?>("summoningSick") == true) asleep.Add(c.Value<int>("id"));
                 }
-            foreach (var kv in widgets) kv.Value.Dimmed = dim.Contains(kv.Key);
+            foreach (var kv in widgets)
+            {
+                kv.Value.Dimmed = dim.Contains(kv.Key);
+                kv.Value.Sleeping = asleep.Contains(kv.Key);
+            }
         }
 
         /// <summary>A red ring burns round a player who is being attacked (or is about to be).</summary>

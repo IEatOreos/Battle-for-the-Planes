@@ -1108,9 +1108,35 @@ namespace Planes
             var hand = zones["Hand"].Cast<JObject>().ToList();
             // your hand is held low along the near edge of the table, in a slight fan
             if (isYou) LayoutHand(hand, seen);
-            else Row(hand, 505, new Vector2(56, 78), 500, FieldCenterX, 40, seen);
+            else LayoutTheirHand(hand, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
             Row(command, isYou ? -160 : 130, new Vector2(92, 129), 220, -830, 30, seen);
+        }
+
+        /// <summary>The opponent's hand: card backs fanned out behind their portrait at the far edge, held
+        /// upside down as they would hold them, the tops running off the table.</summary>
+        void LayoutTheirHand(List<JObject> hand, HashSet<int> seen)
+        {
+            int n = hand.Count;
+            if (n == 0) return;
+            var size = new Vector2(84, 118);
+            float step = n == 1 ? 0 : Mathf.Min(48f, 400f / (n - 1));
+            for (int i = 0; i < n; i++)
+            {
+                var c = hand[i];
+                var w = Widget(c, seen);
+                w.Facing = -1f;
+                w.Apply(c);
+                float off = i - (n - 1) / 2f;
+                // a fan held from above: the outer cards turn out and ride a little higher
+                w.TargetPos = new Vector2(AvatarOpp.x + off * step, 566 + off * off * 1.4f);
+                w.TargetSize = size;
+                w.TargetRotation = 180f + off * 2.2f;
+                w.TargetOrder = 40 * 1000 + i;
+                w.TargetLift = 0;
+                w.HoverLift = 0;
+                w.RaiseOnHover = false;
+            }
         }
 
         /// <summary>The widget of a card, made the first time the card is seen.</summary>
@@ -2228,8 +2254,9 @@ namespace Planes
         // No box: the player's name, the mana they have floating, and their library, graveyard and exile as
         // piles of cards in their corner of the table (yours bottom left: graveyard, library, exile; the
         // opponent's top right: exile, library, graveyard).
-        // on the table (its near edge looks a little larger, so your piles keep a little more room to the edge)
-        public static readonly Vector2 YouPiles = new Vector2(-764, -440), OppPiles = new Vector2(782, 418);
+        // where the libraries lie on the table (the boards keep these spots clear of props): yours in the near
+        // left corner, the opponent's on the far edge right of their hand
+        public static readonly Vector2 YouPiles = new Vector2(-749, -378), OppPiles = new Vector2(344, 453);
         const float PileStep = 94;
 
         readonly Text name;
@@ -2247,16 +2274,19 @@ namespace Planes
             var at = isYou ? YouPiles : OppPiles;
             playerName = p.Value<string>("name");
             var accent = isYou ? Theme.Aether : Theme.Ember;
-            // the name sits on the table side of the piles
-            float nameY = isYou ? at.y + ZonePile.H / 2 + 22 : at.y - ZonePile.H / 2 - 22;
-            name = UIKit.Title("Name", parent, playerName, 19, accent);
-            name.rectTransform.Place(at.x, nameY, 320, 28);
+            // the name lies on the table beside the piles: yours above them, the opponent's to their right
+            // (with their hand size); any floating mana next to it
+            float nameX = isYou ? at.x : at.x + PileStep + ZonePile.W / 2 + 14 + 160;
+            float nameY = isYou ? at.y + ZonePile.H / 2 + 22 : at.y + 14;
+            name = UIKit.Title("Name", table, playerName, 19, accent, isYou ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            name.rectTransform.Place(nameX, nameY, 320, 28);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            name.supportRichText = true;
             name.raycastTarget = false;
             MenuKit.Shadowed(name, 0.95f);
 
-            manaRow = UIKit.Rect("Mana", parent);
-            manaRow.Place(at.x, nameY + (isYou ? 28 : -28), 300, 26);
+            manaRow = UIKit.Rect("Mana", table);
+            manaRow.Place(isYou ? at.x : nameX - 160 + 150, isYou ? nameY + 28 : nameY - 30, 300, 26);
 
             float preY = isYou ? at.y + ZonePile.H / 2 + 270 : at.y - ZonePile.H / 2 - 270;
             Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(at.x, preY));

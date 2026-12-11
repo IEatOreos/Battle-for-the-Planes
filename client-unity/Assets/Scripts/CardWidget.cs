@@ -7,6 +7,7 @@
 // its soft shadow slides away from the playmat's sun, so it reads as a real card above the board.
 // The board can take a drag that starts on a card (a card from your hand to the table, or the line from a
 // blocker to an attacker), and can make a card lunge at something and come back (combat damage).
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -151,12 +152,16 @@ namespace Planes
             frame.pixelsPerUnitMultiplier = CornerScale;
             frame.color = new Color32(40, 40, 50, 255);
 
-            // a soft halo around the card when it can be played or chosen; a card you can play right now
-            // also gets a wide outer bloom, so it stands out loudly in the hand
-            bloom = UIKit.Sliced("Bloom", transform, "frame_glow", PlayableBlue);
+            // a card you can play right now: a crisp, bright cyan line hugging its edge with a soft blue bloom
+            // around it (instead of the soft halo below)
+            float outset;
+            bloom = UIKit.Panel("Playable", transform, Color.white, PlayableEdge(HandEdge, out outset));
+            bloom.type = Image.Type.Sliced;
+            bloom.pixelsPerUnitMultiplier = EdgeDetail;
             bloom.raycastTarget = false;
-            bloom.rectTransform.Fill(-52);
+            bloom.rectTransform.Fill(-outset);
             bloom.gameObject.SetActive(false);
+            // a soft halo around the card when it can be chosen, attacks, blocks...
             glow = UIKit.Sliced("Glow", transform, "frame_glow", Theme.Aether);
             glow.raycastTarget = false;
             glow.rectTransform.Fill(-24);
@@ -254,6 +259,55 @@ namespace Planes
         /// <summary>Lit only because it can be played (nothing louder is going on): the playable glow.</summary>
         bool playable;
 
+        /// <summary>The shape of a playable card's edge light, in layout units: the corner radius just outside
+        /// the card, the bright line's width and how far the soft bloom reaches past it.</summary>
+        public struct Edge { public float Radius, Line, Bloom; }
+        public static readonly Edge HandEdge = new Edge { Radius = 6.5f, Line = 3.2f, Bloom = 18f };
+        /// <summary>The edge light is drawn at this many pixels per layout unit, so the line stays crisp.</summary>
+        public const float EdgeDetail = 3f;
+        static readonly Dictionary<Edge, Sprite> edges = new Dictionary<Edge, Sprite>();
+
+        /// <summary>A 9-sliced picture of a playable card's light, drawn in code: a crisp line in pale cyan
+        /// with a bright blue rim, and a soft blue bloom fading out around it. Put it on an Image with
+        /// pixelsPerUnitMultiplier = EdgeDetail and Fill(-outset) on the card, and the line hugs the card.</summary>
+        public static Sprite PlayableEdge(Edge e, out float outset)
+        {
+            outset = e.Bloom + e.Line + 0.4f;
+            if (edges.TryGetValue(e, out var cached)) return cached;
+            float k = EdgeDetail;
+            float margin = e.Bloom * k, line = e.Line * k, radius = (e.Radius + e.Line) * k;
+            int border = Mathf.CeilToInt(margin + radius + 2), size = border * 2 + 4;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            Color core = new Color32(205, 245, 255, 255), rim = new Color32(70, 195, 255, 255), haze = new Color32(35, 140, 255, 255);
+            var px = new Color[size * size];
+            float lo = margin, hi = size - margin;          // the outer edge of the bright line
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // signed distance to the line's outer edge (a rounded rectangle): > 0 outside
+                float qx = Mathf.Abs(x + 0.5f - size / 2f) - (hi - lo) / 2f + radius;
+                float qy = Mathf.Abs(y + 0.5f - size / 2f) - (hi - lo) / 2f + radius;
+                float d = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - radius;
+                // the line: from d = -line to d = 0, smooth at both sides; palest in its middle
+                float inLine = Mathf.Clamp01(0.5f - d) * Mathf.Clamp01(d + line + 0.5f);
+                float mid = 1f - Mathf.Abs((d + line / 2f) / (line / 2f));
+                Color lineColor = Color.Lerp(rim, core, Mathf.Clamp01(mid * 1.4f));
+                // the bloom: outside the line, strong next to it and gone by the edge of the picture
+                float t = Mathf.Clamp01(d / margin);
+                float bloomA = d > 0 ? Mathf.Pow(1f - t, 1.8f) : 0f;
+                float a = Mathf.Max(inLine, bloomA);
+                Color c = a <= 0f ? haze : Color.Lerp(Color.Lerp(rim, haze, t), lineColor, inLine / Mathf.Max(a, 0.001f));
+                c.a = a;
+                px[y * size + x] = c;
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            var s = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect,
+                new Vector4(border, border, border, border));
+            edges[e] = s;
+            return s;
+        }
+
         /// <summary>Glow: white = chosen, the board's own highlight (a blocker whose line is out, a card dragged
         /// onto the table), the arrow's color = a spell or ability on the stack targets it, gold / red =
         /// your attacker / theirs, blue = blocking, amber = you can choose it right now, bright pulsing blue with
@@ -266,7 +320,7 @@ namespace Planes
                       : attacking ? (Facing >= 0 ? BattleFx.Gold : Theme.Danger)
                       : blocking ? BlockBlue : selectable ? Theme.Ember : PlayableCore;
             playable = lit && actionable && !chosen && highlight == null && targeted == null && !attacking && !blocking && !selectable;
-            glow.gameObject.SetActive(lit && Kind == PieceKind.Card);
+            glow.gameObject.SetActive(lit && !playable && Kind == PieceKind.Card);
             bloom.gameObject.SetActive(playable && Kind == PieceKind.Card);
             if (pGlow != null) pGlow.gameObject.SetActive(lit && Kind != PieceKind.Card);
         }
@@ -735,13 +789,6 @@ namespace Planes
                 // a playable card never fades out between beats; the rest breathe as before
                 c.a = playable ? 0.9f + 0.1f * wave : 0.62f + 0.38f * wave;
                 halo.color = c;
-            }
-            if (bloom.gameObject.activeSelf)
-            {
-                float wave = Mathf.Sin((Time.time - spawnTime) * 4.2f);
-                bloom.color = new Color(PlayableBlue.r, PlayableBlue.g, PlayableBlue.b, 0.75f + 0.25f * wave);
-                float grow = 1f + 0.035f * (wave + 1f);
-                bloom.rectTransform.localScale = new Vector3(grow, grow, 1f);
             }
             float scale = Mathf.Min(1f, (Time.time - spawnTime) * 5f);
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);

@@ -113,6 +113,8 @@ namespace Planes
                               PillQuiet = new Color32(70, 78, 140, 255), WaitBronze = new Color32(150, 112, 66, 255);
         RectTransform logPanel;
         RectTransform previewPanel, previewCard, previewTextBox, previewPlayable;
+        /// <summary>The playable light around the enlarged hand card: its corners are rounder and it is twice as big.</summary>
+        static readonly CardWidget.Edge PreviewEdge = new CardWidget.Edge { Radius = 19f, Line = 5f, Bloom = 26f };
         RawImage previewArt;
         Text previewText;
         JObject previewOf;
@@ -253,7 +255,7 @@ namespace Planes
             MenuKit.Shadowed(promptText, 0.95f);
 
             // ---- the turn buttons
-            // the big plate names the move and, on its second line, where it takes the game ("Next / To Combat")
+            // the big plate names the move, and a small orange plate under it where it takes the game ("To Combat")
             okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 26);
             okButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -268, 220, 64);
             okSubtitle = MenuKit.PillSub(okButton);
@@ -263,11 +265,11 @@ namespace Planes
             var skip = UIKit.Icon("Icon", passButton.transform, "skip", MenuKit.PlateText, 22);
             skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             skip.rectTransform.anchoredPosition = Vector2.zero;
-            // the skip button has no words: while the pointer is on it, the second line of Next says what it does
+            // the skip button has no words: while the pointer is on it, the small plate under Next says what it does
             passButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
                 okSubtitle.text = on ? "Pass until my turn" : nextSubtitle;
             cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 16);
-            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -324, 170, 36);
+            cancelButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -370, 170, 36);   // under Next's step plate
             MenuKit.SetPillGlow(cancelButton, false);
 
             // ---- while the opponent acts: the brown plate with the hourglass, and whose move it is under it
@@ -416,13 +418,14 @@ namespace Planes
             previewPanel = UIKit.Rect("Preview", overlay);
             previewPanel.Place(PreviewHome.x, PreviewHome.y, PreviewSize.x, PreviewSize.y);
             // a card in your hand that you can play keeps its loud blue glow while held up large
-            previewPlayable = UIKit.Rect("Playable", previewPanel).Fill();
-            var bloom = UIKit.Sliced("Bloom", previewPlayable, "frame_glow", CardWidget.PlayableBlue);
-            bloom.rectTransform.Fill(-64);
-            bloom.gameObject.AddComponent<Throb>().Low = 0.75f;
-            var core = UIKit.Sliced("Core", previewPlayable, "frame_glow", new Color32(150, 225, 255, 255));
-            core.rectTransform.Fill(-28);
-            core.gameObject.AddComponent<Throb>().Low = 0.85f;
+            // (it must never catch the pointer: the card under it would lose the hover and flicker)
+            float outset;
+            var edge = UIKit.Panel("Playable", previewPanel, Color.white, CardWidget.PlayableEdge(PreviewEdge, out outset));
+            edge.type = Image.Type.Sliced;
+            edge.pixelsPerUnitMultiplier = CardWidget.EdgeDetail;
+            edge.raycastTarget = false;
+            edge.rectTransform.Fill(-outset);
+            previewPlayable = edge.rectTransform;
             previewPlayable.gameObject.SetActive(false);
             previewShadow = UIKit.Sliced("Shadow", previewPanel, "shadow", new Color(0, 0, 0, 0.92f)).gameObject;
             ((RectTransform)previewShadow.transform).Fill(-34);

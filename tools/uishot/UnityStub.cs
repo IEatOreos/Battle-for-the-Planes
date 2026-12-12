@@ -13,6 +13,12 @@ using System.Text;
 
 namespace UnityEngine
 {
+    public struct Vector2Int
+    {
+        public int x, y;
+        public Vector2Int(int x, int y) { this.x = x; this.y = y; }
+    }
+
     public struct Vector2
     {
         public float x, y;
@@ -39,6 +45,10 @@ namespace UnityEngine
         public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 operator *(Vector3 a, float f) => new Vector3(a.x * f, a.y * f, a.z * f);
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
+        public static bool operator ==(Vector3 a, Vector3 b) => a.x == b.x && a.y == b.y && a.z == b.z;
+        public static bool operator !=(Vector3 a, Vector3 b) => !(a == b);
+        public override bool Equals(object o) => o is Vector3 v && v == this;
+        public override int GetHashCode() => x.GetHashCode() ^ y.GetHashCode() ^ z.GetHashCode();
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
     }
 
@@ -67,6 +77,24 @@ namespace UnityEngine
         public static Color operator *(Color a, float f) => new Color(a.r * f, a.g * f, a.b * f, a.a * f);
         public static bool operator ==(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
         public static bool operator !=(Color a, Color b) => !(a == b);
+        public static void RGBToHSV(Color c, out float h, out float s, out float v)
+        {
+            float max = Math.Max(c.r, Math.Max(c.g, c.b)), min = Math.Min(c.r, Math.Min(c.g, c.b)), d = max - min;
+            v = max; s = max <= 0 ? 0 : d / max; h = 0;
+            if (d > 0)
+            {
+                if (max == c.r) h = ((c.g - c.b) / d) % 6;
+                else if (max == c.g) h = (c.b - c.r) / d + 2;
+                else h = (c.r - c.g) / d + 4;
+                h /= 6; if (h < 0) h += 1;
+            }
+        }
+        public static Color HSVToRGB(float h, float s, float v)
+        {
+            float c = v * s, x = c * (1 - Math.Abs((h * 6) % 2 - 1)), m = v - c; int i = (int)(h * 6) % 6;
+            float r = i == 0 || i == 5 ? c : i == 1 || i == 4 ? x : 0, g = i == 1 || i == 2 ? c : i == 0 || i == 3 ? x : 0, b = i == 3 || i == 4 ? c : i == 2 || i == 5 ? x : 0;
+            return new Color(r + m, g + m, b + m, 1);
+        }
         public override bool Equals(object o) => o is Color c && c == this;
         public override int GetHashCode() => (r, g, b, a).GetHashCode();
         public static Color Lerp(Color a, Color b, float t)
@@ -132,7 +160,7 @@ namespace UnityEngine
         internal bool destroyed;
         public static void Destroy(Object o, float delay = 0f)
         {
-            if (o is null || delay > 0f) return;        // delayed destruction (toasts) never comes in a still picture
+            if (ReferenceEquals(o, null) || delay > 0f) return;        // delayed destruction (toasts) never comes in a still picture
             if (o is Component c) { if (c is Transform) DestroyGo(c.gameObject); else { c.destroyed = true; c.gameObject.components.Remove(c); } }
             else if (o is GameObject g) DestroyGo(g);
             else o.destroyed = true;
@@ -148,12 +176,12 @@ namespace UnityEngine
         public static T FindAnyObjectByType<T>() where T : Object => null;
         public static bool operator ==(Object a, Object b)
         {
-            bool an = a is null || a.destroyed, bn = b is null || b.destroyed;
+            bool an = ReferenceEquals(a, null) || a.destroyed, bn = ReferenceEquals(b, null) || b.destroyed;
             if (an || bn) return an && bn;
             return ReferenceEquals(a, b);
         }
         public static bool operator !=(Object a, Object b) => !(a == b);
-        public static implicit operator bool(Object o) => !(o is null) && !o.destroyed;
+        public static implicit operator bool(Object o) => !ReferenceEquals(o, null) && !o.destroyed;
         public override bool Equals(object o) => ReferenceEquals(this, o);
         public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
     }
@@ -217,6 +245,12 @@ namespace UnityEngine
             }
             return null;
         }
+        public T[] GetComponentsInChildren<T>() where T : class
+        {
+            var list = new List<T>(GetComponents<T>());
+            foreach (var ch in transform.children) list.AddRange(ch.gameObject.GetComponentsInChildren<T>());
+            return list.ToArray();
+        }
         public void SetActive(bool on) { activeSelf = on; }
         public bool activeInHierarchy
         {
@@ -235,6 +269,7 @@ namespace UnityEngine
         public T GetComponent<T>() where T : class => gameObject.GetComponent<T>();
         public T GetComponentInChildren<T>() where T : class => gameObject.GetComponentInChildren<T>();
         public T GetComponentInParent<T>() where T : class => gameObject.GetComponentInParent<T>();
+        public T[] GetComponentsInChildren<T>() where T : class => gameObject.GetComponentsInChildren<T>();
     }
 
     public class Behaviour : Component { public bool enabled = true; }
@@ -370,7 +405,27 @@ namespace UnityEngine
         }
         static byte B(float f) => (byte)Math.Round(Mathf.Clamp01(f) * 255);
         public void Apply() { dataUrl = "data:image/png;base64," + Convert.ToBase64String(Png.Encode(width, height, pixels)); }
-        public bool LoadImage(byte[] data) => false;
+        /// <summary>A PNG read from disk (Forge's avatars): kept as it is and drawn from a data URL.</summary>
+        /// <summary>Where pictures read with LoadImage are written for render.html (the shots folder).</summary>
+        public static string LoadedDir;
+        public bool LoadImage(byte[] data, bool markNonReadable) => LoadImage(data);
+        public bool LoadImage(byte[] data)
+        {
+            if (data == null || data.Length < 24 || data[1] != 'P' || data[2] != 'N' || data[3] != 'G') return false;
+            width = (data[16] << 24) | (data[17] << 16) | (data[18] << 8) | data[19];
+            height = (data[20] << 24) | (data[21] << 16) | (data[22] << 8) | data[23];
+            pixels = null;
+            if (LoadedDir != null)
+            {
+                // a big picture: written once beside the shots, so each screen refers to it instead of carrying it
+                string fileName = "loaded-" + (uint)BitConverter.ToInt32(System.Security.Cryptography.MD5.Create().ComputeHash(data), 0) + ".png";
+                string full = Path.Combine(LoadedDir, fileName);
+                if (!File.Exists(full)) File.WriteAllBytes(full, data);
+                file = "/shots/" + fileName;
+            }
+            else dataUrl = "data:image/png;base64," + Convert.ToBase64String(data);
+            return true;
+        }
         internal static Texture2D FromFile(string path, string url)
         {
             int w = 0, h = 0;
@@ -449,6 +504,7 @@ namespace UnityEngine
         public Texture2D texture;
         public Vector4 border;
         public float pixelsPerUnit = 100;
+        public Rect rect => texture != null ? new Rect(0, 0, texture.width, texture.height) : new Rect(0, 0, 1, 1);
         public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot, float ppu = 100, uint extrude = 0, SpriteMeshType mesh = SpriteMeshType.Tight, Vector4 border = default(Vector4))
         {
             return new Sprite { texture = tex, border = border, pixelsPerUnit = ppu, name = tex != null ? tex.name : "" };
@@ -490,6 +546,7 @@ namespace UnityEngine
         public static string GetString(string k, string d = "") => values.TryGetValue(k, out var v) && v is string s ? s : d;
         public static void SetString(string k, string v) { values[k] = v; }
         public static void DeleteKey(string k) { values.Remove(k); }
+        public static void DeleteAll() { values.Clear(); }
         public static void Save() { }
     }
 
@@ -523,6 +580,7 @@ namespace UnityEngine
     public static class Application
     {
         public static bool runInBackground;
+        public static bool isPlaying = true;
         public static string persistentDataPath = ".";
         public static string version = "0.1", unityVersion = "uishot";
         public static bool isEditor = false;
@@ -742,6 +800,7 @@ namespace UnityEngine.UI
         public Sprite sprite;
         public Type type;
         public bool fillCenter = true, preserveAspect;
+        public float pixelsPerUnitMultiplier = 1f;
     }
 
     public class RawImage : MaskableGraphic
@@ -761,6 +820,7 @@ namespace UnityEngine.UI
         public HorizontalWrapMode horizontalOverflow;
         public VerticalWrapMode verticalOverflow;
         public bool supportRichText = true, resizeTextForBestFit;
+        public float preferredWidth => (text ?? "").Length * fontSize * 0.5f;   // a rough guess: no font measuring here
     }
 
     public struct ColorBlock
@@ -821,9 +881,12 @@ namespace UnityEngine.UI
         public MovementType movementType;
         public RectTransform viewport, content;
         public void OnScroll(PointerEventData e) { }
+        public float verticalNormalizedPosition = 1f;
     }
 
     public class RectMask2D : MonoBehaviour { }
+    public static class LayoutRebuilder { public static void ForceRebuildLayoutImmediate(RectTransform rt) { } }
+    public class Mask : MonoBehaviour { public bool showMaskGraphic = true; }   // drawn unclipped here
     public class Shadow : MonoBehaviour { public Color effectColor = new Color(0, 0, 0, 0.5f); public Vector2 effectDistance = new Vector2(1, -1); }
     public class Outline : Shadow { }
 

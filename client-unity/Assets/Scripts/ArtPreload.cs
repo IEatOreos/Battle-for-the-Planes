@@ -31,14 +31,15 @@ namespace Planes
 
         /// <summary>Starts fetching every card in the two lists (`{ name, set }` objects from game_starting)
         /// behind the loading screen on <paramref name="parent"/>.</summary>
-        public static ArtPreload Begin(RectTransform parent, JArray yourCards, JArray opponentCards, string yourDeck, string opponentDeck)
+        public static ArtPreload Begin(RectTransform parent, JArray yourCards, JArray opponentCards, string yourDeck, string opponentDeck,
+                                       string opponentLine = null)
         {
             var p = new ArtPreload();
             CardImages.Learn(yourCards);
             CardImages.Learn(opponentCards);
             var cards = Cards(yourCards).Concat(Cards(opponentCards)).ToList();
             var images = CardImages.Instance;
-            p.Build(parent, yourDeck, opponentDeck);
+            p.Build(parent, yourDeck, opponentDeck, opponentLine);
             if (images == null || cards.Count == 0 || images.Missing(cards) == 0)
                 p.Finish();
             else
@@ -56,7 +57,7 @@ namespace Planes
             }
         }
 
-        void Build(RectTransform parent, string yourDeck, string opponentDeck)
+        void Build(RectTransform parent, string yourDeck, string opponentDeck, string opponentLine)
         {
             var root = UIKit.Rect("ArtPreload", parent).Fill();
             panel = root.gameObject;
@@ -68,14 +69,22 @@ namespace Planes
 
             // the match: your deck against theirs
             var you = UIKit.Title("You", root, MainMenu.DisplayName(yourDeck), 46, Theme.Brass);
-            you.rectTransform.Place(0, 118, 1500, 64);
+            float up = string.IsNullOrEmpty(opponentLine) ? 0 : 10;
+            you.rectTransform.Place(0, 118 + up, 1500, 64);
             MenuKit.Shadowed(you, 0.9f);
             var vs = UIKit.Title("Versus", root, "vs", 26, Theme.TextDim);
-            vs.rectTransform.Place(0, 70, 400, 36);
+            vs.rectTransform.Place(0, 70 + up, 400, 36);
             MenuKit.Shadowed(vs);
             var them = UIKit.Title("Them", root, MainMenu.DisplayName(opponentDeck), 46, Theme.Brass);
-            them.rectTransform.Place(0, 22, 1500, 64);
+            them.rectTransform.Place(0, 22 + up, 1500, 64);
             MenuKit.Shadowed(them, 0.9f);
+            if (!string.IsNullOrEmpty(opponentLine))
+            {
+                // who plays it: the AI's name and difficulty from the AI Opponent page
+                var who = UIKit.Label("Who", root, opponentLine, 22, Theme.Aether);
+                who.rectTransform.Place(0, -14, 1500, 30);
+                MenuKit.Shadowed(who, 0.9f);
+            }
 
             // the bar: a dark track, a glowing fill and a glint that runs along it
             var halo = UIKit.Sliced("Halo", root, "frame_glow", new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f));

@@ -4,6 +4,7 @@
 // (a target, or the player to attack). It glows when it can be picked, burns with a red ring while
 // creatures attack it, and shakes, flashes and throws sparks when it is hit, with the damage floating up.
 // The life on the plate can be held back for a moment, so it drops when the blow lands, not before.
+// The AI's portrait can instead be one of Forge's avatars, picked on the menu's AI Opponent page.
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -23,6 +24,7 @@ namespace Planes
         readonly RectTransform fx;
         readonly int playerId;
         string artKey;
+        bool fixedPortrait;    // a Forge avatar: the commander's art doesn't replace it
         int shown = int.MinValue, target;
         float holdUntil;
         /// <summary>Blows on their way (an attacker in mid-swing): the life waits for them.</summary>
@@ -108,7 +110,7 @@ namespace Planes
             priorityGlow.gameObject.SetActive(priority);
             ring.color = priority ? Color.white : new Color(0.8f, 0.8f, 0.8f, 1f);
 
-            var commander = Commander(p);
+            var commander = fixedPortrait ? null : Commander(p);
             if (commander != null && CardImages.Instance != null)
             {
                 string name = commander.Value<string>("name"), set = commander.Value<string>("setCode");
@@ -137,6 +139,14 @@ namespace Planes
                 foreach (var c in (z.Value as JArray ?? new JArray()).OfType<JObject>())
                     if (c.Value<int>("id") == id && c.Value<bool?>("hidden") != true) return c;
             return null;
+        }
+
+        /// <summary>Shows Forge avatar number <paramref name="index"/> instead of the commander's art (a negative index: keep the art).</summary>
+        public void UseForgeAvatar(int index)
+        {
+            if (index < 0 || !AiSetup.ShowAvatar(art, index)) return;
+            fixedPortrait = true;
+            emblem.gameObject.SetActive(false);
         }
 
         public void SetThreat(bool on)

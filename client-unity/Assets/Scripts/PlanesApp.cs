@@ -114,6 +114,7 @@ namespace Planes
             if (engine.TryConnect())
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
                 screen = AppScreen.Menu;
@@ -157,6 +158,10 @@ namespace Planes
                     Debug.Log("Connected: " + msg.Value<string>("server"));
                     if (msg["constructedFormats"] is JArray formats) constructedFormats = formats.Select(f => (string)f).ToArray();
                     break;
+                case "ai_options":
+                    AiSetup.SetOptions(msg);
+                    menu?.OnAiOptions();
+                    break;
                 case "decks":
                     if (menu == null)
                     {
@@ -182,15 +187,19 @@ namespace Planes
                     break;
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
+                    AiSetup.GameAvatar = msg.Value<int?>("opponentAvatar") ?? AiSetup.GameAvatar;
                     menu?.SetStartStatus("Shuffling up...");
+                    string who = msg.Value<string>("opponentName");
+                    if (!string.IsNullOrEmpty(who) && msg.Value<string>("opponentProfile") != null)
+                        who += "   ·   " + AiSetup.Label(msg.Value<string>("opponentProfile")) + " difficulty";
                     if (!Settings.WaitForArt)
                         ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
-                            MainMenu.DisplayName(msg.Value<string>("opponentDeck")), Theme.Brass);
+                            MainMenu.DisplayName(msg.Value<string>("opponentDeck")) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
                     else
                     {
                         // the loading screen shows the match; the table is set up behind it
                         preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
-                            msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"));
+                            msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"), who);
                         if (preload.Done) preload = null;
                     }
                     break;

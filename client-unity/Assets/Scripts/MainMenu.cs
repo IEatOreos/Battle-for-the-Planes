@@ -1,6 +1,7 @@
-// Battle for the Planes - the main menu: Home, Decks, Settings and About pages, the Play button and
-// the battle setup window. PlanesApp creates it once the rules engine is connected and passes it the
-// engine's deck messages. Everything here is built from code; no scenes or prefabs needed.
+// Battle for the Planes - the main menu: Home, Decks, AI Opponent, Settings and About pages, the Play button
+// and the battle setup window (the AI Opponent page is in MainMenuOpponent.cs). PlanesApp creates it once
+// the rules engine is connected and passes it the engine's deck messages. Everything here is built from
+// code; no scenes or prefabs needed.
 //
 // Layout: a navigation rail on the left and the page beside it, over a full-screen picture of one of
 // the game's battlefields (a different one for each page).
@@ -13,9 +14,9 @@ using UnityEngine.UI;
 
 namespace Planes
 {
-    public class MainMenu
+    public partial class MainMenu
     {
-        enum Page { Home, Decks, Settings, About }
+        enum Page { Home, Decks, Opponent, Settings, About }
         enum Opponent { Random, Mirror, Chosen }
 
         // ----- saved between sessions (Unity PlayerPrefs)
@@ -213,6 +214,7 @@ namespace Planes
             switch (p)
             {
                 case Page.Decks: return "decks";
+                case Page.Opponent: return "battle";
                 case Page.Settings: return "settings";
                 case Page.About: return "about";
                 default: return "home";
@@ -257,8 +259,9 @@ namespace Planes
 
             NavItem(rail.transform, Page.Home, "Home", "home", 140);
             NavItem(rail.transform, Page.Decks, "Decks", "decks", 68);
-            NavItem(rail.transform, Page.Settings, "Settings", "settings", -4);
-            NavItem(rail.transform, Page.About, "About", "about", -76);
+            NavItem(rail.transform, Page.Opponent, "AI Opponent", "opponent", -4);
+            NavItem(rail.transform, Page.Settings, "Settings", "settings", -76);
+            NavItem(rail.transform, Page.About, "About", "about", -148);
 
             var quit = RailButton(rail.transform, "Quit", "quit", ConfirmQuit);
             quit.GetComponent<RectTransform>().Place(0, -410, 236, 58);
@@ -313,7 +316,8 @@ namespace Planes
         {
             if (playSub == null) return;
             var d = Find(PlayDeckId);
-            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck");
+            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck") +
+                           "  vs  " + AiSetup.Name;
         }
 
         void ShowPage(Page p)
@@ -335,6 +339,7 @@ namespace Planes
             {
                 case Page.Home: BuildHome(); break;
                 case Page.Decks: BuildDecks(); break;
+                case Page.Opponent: BuildOpponent(); break;
                 case Page.Settings: BuildSettings(); break;
                 case Page.About: BuildAbout(); break;
             }
@@ -365,7 +370,7 @@ namespace Planes
         void BuildHome()
         {
             MenuKit.Heading(content, "Ready for battle?", -790, 468, 1000, 44);
-            var sub = UIKit.Label("SubHeading", content, "Pick a deck, choose a battlefield, and take on the AI in a game of Commander.", 22, Theme.Text, TextAnchor.MiddleLeft);
+            var sub = UIKit.Label("SubHeading", content, "Pick a deck, set up your AI opponent, choose a battlefield, and play.", 22, Theme.Text, TextAnchor.MiddleLeft);
             sub.rectTransform.Place(-290, 422, 1000, 30);
             MenuKit.Shadowed(sub);
 
@@ -767,7 +772,7 @@ namespace Planes
         {
             builder = null;
             if (!string.IsNullOrEmpty(savedId)) selectedId = savedId;
-            ShowPage(Page.Decks);
+            ShowPage(page == Page.Opponent ? Page.Opponent : Page.Decks);   // back where the editor was opened from
         }
 
         /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>
@@ -932,31 +937,10 @@ namespace Planes
             var change = MenuKit.Btn("Change", deckBox.transform, "Change", () => { CloseOverlay(); ShowPage(Page.Decks); }, 18);
             change.GetComponent<RectTransform>().Place(236, -54, 136, 44);
 
-            Caption(win, "OPPONENT  (FORGE AI)", -720, 52, 400);
-            var mode = (Opponent)Mathf.Clamp(PlayerPrefs.GetInt(PrefOppMode, 0), 0, 2);
-            var seg = MenuKit.Segmented("Opponent", win, new[] { "Random deck", "Mirror match", "Pick a deck" }, (int)mode, i =>
-            {
-                PlayerPrefs.SetInt(PrefOppMode, i);
-                PlayerPrefs.Save();
-                var picked = Find(PlayerPrefs.GetString(PrefOppDeck, ""));
-                if ((Opponent)i == Opponent.Chosen && (picked == null || IsConstructed(picked) != sixty)) OpenOpponentList();
-                else OpenBattleSetup();
-            }, 640, 50, 19);
-            seg.anchoredPosition = new Vector2(-400, 4);
-            var opp = Find(PlayerPrefs.GetString(PrefOppDeck, ""));
-            if (opp != null && IsConstructed(opp) != sixty) opp = null;      // the AI needs a deck for the same kind of game
-            string oppText = mode == Opponent.Random ? (sixty ? "The AI gets a deck in the colors it likes best that day." : "The AI gets a random ready-made deck.")
-                : mode == Opponent.Mirror ? (yours != null ? "The AI plays a copy of your deck." : "The AI plays the same random deck as you.")
-                : opp != null ? "The AI plays " + DisplayName(opp.Value<string>("name")) + " (" + Subtitle(opp) + ")."
-                : "No deck picked for the AI yet.";
-            var oppInfo = UIKit.Label("OppInfo", win, oppText, 19, Theme.Text, TextAnchor.UpperLeft);
-            oppInfo.rectTransform.Place(-400, -72, 640, 56);
-            if (mode == Opponent.Chosen)
-            {
-                var pick = MenuKit.Btn("PickOpp", win, opp != null ? "Pick another deck" : "Pick the AI's deck", OpenOpponentList, 19);
-                pick.GetComponent<RectTransform>().Place(-590, -134, 260, 46);
-            }
-
+            // the opponent, as set up on the AI Opponent page; Edit goes there
+            var mode = OppMode;
+            var opp = OppDeck(sixty);
+            OpponentSummary(win, yours, sixty);
             startStatus = UIKit.Label("StartStatus", win, "", 19, Theme.Aether);
             startStatus.rectTransform.Place(-400, -238, 640, 28);
             startBtn = MenuKit.Btn("Start", win, "START GAME", StartGame, 36, null, true);
@@ -1018,7 +1002,8 @@ namespace Planes
             ShowPage(page); // the page shows the battlefield's picture: draw it again
         }
 
-        void OpenOpponentList()
+        /// <summary>The list of decks the AI can play; picking one (or Back) runs <paramref name="back"/>.</summary>
+        void OpenOpponentList(Action back)
         {
             UIKit.Clear(overlay);
             MenuKit.Veil(overlay, null, 0.72f);
@@ -1026,7 +1011,7 @@ namespace Planes
             win.Place(0, 0, 800, 920);
             MenuKit.FadeIn(win, 0.18f, 10f);
             MenuKit.Heading(win, "Pick the AI's deck", -350, 404, 560, 34);
-            var close = MenuKit.Btn("Back", win, "Back", OpenBattleSetup, 18);
+            var close = MenuKit.Btn("Back", win, "Back", back, 18);
             close.GetComponent<RectTransform>().Place(300, 404, 120, 44);
             var box = MenuKit.Input("Search", win, "Search name or commander", 20);
             box.GetComponent<RectTransform>().Place(0, 340, 720, 50);
@@ -1050,7 +1035,7 @@ namespace Planes
                         PlayerPrefs.SetString(PrefOppDeck, id);
                         PlayerPrefs.SetInt(PrefOppMode, (int)Opponent.Chosen);
                         PlayerPrefs.Save();
-                        OpenBattleSetup();
+                        back();
                     }, 20);
                     UnityEngine.Object.Destroy(b.GetComponent<HoverPop>());
                     UIKit.Height(b, 62);
@@ -1081,7 +1066,7 @@ namespace Planes
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
-            send(new { type = "start_game", deck, opponentDeck = opp });
+            send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
         /// <summary>The engine couldn't start the game: let the player try again.</summary>

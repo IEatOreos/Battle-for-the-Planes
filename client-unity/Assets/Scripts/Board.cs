@@ -1316,6 +1316,7 @@ namespace Planes
             {
                 avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? L.AvatarYou : L.AvatarOpp, engine, OnAvatarHovered);
                 avatar.Root.localScale = Vector3.one * L.AvatarScale;
+                if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatar);   // the portrait picked on the AI Opponent page
                 avatars[id] = avatar;
             }
             avatar.Apply(p);

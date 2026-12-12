@@ -143,6 +143,7 @@ public final class PlanesServer {
                         case "editor_save" -> editorSave(msg);
                         case "editor_text" -> editorText();
                         case "editor_close" -> editor = null;
+                        case "ai_options" -> conn.send(AiOpponent.options());
                         case "start_game" -> startGame(msg);
                         case "action" -> {
                             if (gui != null) gui.onAction(msg);
@@ -475,16 +476,23 @@ public final class PlanesServer {
                 ai = RegisteredPlayer.forCommander(theirs);
             }
             human.setPlayer(GamePlayerUtil.getGuiPlayer());
-            LobbyPlayer aiPlayer = GamePlayerUtil.createAiPlayer("Forge AI");
+            // The AI opponent as set up in the menu: its name, portrait and difficulty (a Forge AI profile).
+            AiOpponent.Choice opp = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
+                    ? msg.getAsJsonObject("opponent") : null);
+            LobbyPlayer aiPlayer = GamePlayerUtil.createAiPlayer(opp.name, Math.max(0, opp.avatar), opp.profile);
             ai.setPlayer(aiPlayer);
 
             gui = new BridgeGuiGame(conn);
             match = GuiBase.getInterface().hostMatch();
-            log("Starting " + gameType + ": " + yours.getName() + " (you) vs " + theirs.getName() + " (AI)");
+            log("Starting " + gameType + ": " + yours.getName() + " (you) vs " + theirs.getName() + " (" + opp.name
+                    + ", AI profile " + opp.profile + ")");
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
             starting.addProperty("gameType", gameType.toString());
+            starting.addProperty("opponentName", opp.name);
+            starting.addProperty("opponentProfile", opp.profile);
+            starting.addProperty("opponentAvatar", opp.avatar);
             // every card (name + printing) in both decks, so the client can fetch their art before play
             starting.add("yourCards", cardList(yours));
             starting.add("opponentCards", cardList(theirs));

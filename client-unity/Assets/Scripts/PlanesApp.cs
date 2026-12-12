@@ -179,6 +179,7 @@ namespace Planes
                 case "game_started":
                     screen = AppScreen.Game;
                     menuLayer.gameObject.SetActive(false);
+                    MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
                     break;
@@ -216,7 +217,8 @@ namespace Planes
         void ShowSplash(string status)
         {
             UIKit.Clear(menuLayer);
-            Backdrop.Create(menuLayer, "home", 0.46f);
+            MenuWallpapers.BeginVisit();
+            Backdrop.Create(menuLayer, "home", 0.46f, true);
 
             var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f), Skin.Sprite("glow"));
             glow.raycastTarget = false;

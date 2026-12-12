@@ -91,6 +91,7 @@ namespace Planes
             UIKit.Clear(layer);
             navButtons.Clear();
             editor = null;
+            MenuWallpapers.BeginVisit(); // Random mode: a new picture each time the menu opens
             BuildFrame();
             ShowPage(page);
         }
@@ -216,7 +217,8 @@ namespace Planes
 
         void BuildFrame()
         {
-            backdrop = Backdrop.Create(layer, BackdropFor(page));
+            backdrop = Backdrop.Create(layer, BackdropFor(page), 0.42f, true);
+            backdrop.OnCreditClick(OpenWallpapers);
 
             // Navigation rail (left): full screen height even when the window is taller than 16:9.
             var rail = UIKit.Panel("Rail", layer, MenuKit.Rail);
@@ -323,7 +325,7 @@ namespace Planes
             startStatus = null;
             content = UIKit.Rect(p.ToString(), pageHolder).Fill();
             UpdateNav();
-            if (backdrop != null) backdrop.Show(BackdropFor(p), p == Page.Home ? 0.34f : 0.50f);
+            if (backdrop != null) backdrop.ShowMenu(BackdropFor(p), p == Page.Home ? 0.34f : 0.50f);
             switch (p)
             {
                 case Page.Home: BuildHome(); break;
@@ -942,6 +944,16 @@ namespace Planes
             var body = UIKit.Rect("Body", content);
             body.Place(0, -40, 1660, 800);
             SettingsView.Build(body, toast, () => { if (page == Page.Settings) ShowPage(Page.Settings); }, OpenBattlefields, false);
+            var wall = MenuKit.Btn("MenuBackground", content, "Menu background", OpenWallpapers, 20);
+            wall.GetComponent<RectTransform>().Place(680, 468, 260, 52);
+        }
+
+        /// <summary>The menu's wallpaper: Random, Rotating or Static, and the folder it comes from.</summary>
+        void OpenWallpapers()
+        {
+            UIKit.Clear(overlay);
+            editor = null;
+            WallpaperPicker.Open(overlay, () => { if (page == Page.Settings) ShowPage(page); });
         }
 
         // ================================================================== About
@@ -993,7 +1005,7 @@ namespace Planes
             if (decks == null || StartingGame) return;
             UIKit.Clear(overlay);
             editor = null;
-            if (backdrop != null) backdrop.Show("battle", 0.30f);
+            if (backdrop != null) backdrop.ShowMenu("battle", 0.30f);
             MenuKit.Veil(overlay, CloseOverlay, 0.62f);
             var win = MenuKit.Window("BattleSetup", overlay);
             win.Place(0, 0, 1560, 920);
@@ -1161,7 +1173,7 @@ namespace Planes
             editor = null;
             startBtn = null;
             startStatus = null;
-            if (backdrop != null) backdrop.Show(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
+            if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
         }
 
         void StartGame()

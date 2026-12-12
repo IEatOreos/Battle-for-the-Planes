@@ -1,6 +1,7 @@
-// Battle for the Planes - board pieces. While a card is on the battlefield it is shown as a piece:
-// its art fills a brass frame, with only what matters in play around it (name, power/toughness,
-// counters, tapped). The whole card is still one hover away, and cards in hand stay whole cards.
+// Battle for the Planes - board pieces. While a card is on the battlefield it is shown as a piece: a tile cut
+// from the top of the real card (its own border, name bar and art), with only what matters in play on it
+// (power/toughness, counters, tapped). The whole card is still one hover away, and cards in hand stay whole.
+// The older framed-art pieces (below, FramedShapes) put the art crop in a brass frame:
 // Each kind of permanent has its own outline so the table reads at a glance:
 //   creature  wide, soft corners, the name in a strip on top     token  the same with an arched top
 //   walker    upright with a pointed arch  land      a low tile
@@ -29,12 +30,33 @@ namespace Planes
             /// <summary>The name sits in a narrow strip along the top and the art fills the face under it, with the
             /// power/toughness at its lower right (creatures and tokens: wide, like the big online clients').</summary>
             public bool PlateTop;
+            /// <summary>A card tile: the top of the real card (its own frame, name bar and art, down to just above
+            /// the type line) in a thin dark bezel, so every border looks exactly as on the card.</summary>
+            public bool Tile;
         }
 
         /// <summary>Padding around the outline in the _soft picture (shadow and glow), in layout units.</summary>
         public const float SoftPad = 28f;
 
+        // card tiles: creatures a little larger than the rest, both cut from the top of the card at its own
+        // proportions (the picture inside the bezel is 488 wide to about 372 tall on a 488 x 680 card)
+        static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 105), Tile = true };
+        static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 96), Tile = true };
+
         static readonly Shape[] Shapes =
+        {
+            CreatureTile,   // Card (not used as a piece)
+            CreatureTile,   // Creature
+            CreatureTile,   // Token
+            OtherTile,      // Walker
+            OtherTile,      // Land
+            OtherTile,      // Artifact
+            OtherTile,      // Enchant
+        };
+
+        /// <summary>The framed-art pieces used before the card tiles (brass frames drawn by make_pieces.py), kept
+        /// so they can come back as an option.</summary>
+        public static readonly Shape[] FramedShapes =
         {
             new Shape { Art = "creature", Size = new Vector2(136, 112), Plate = 24, PlateTop = true },   // Card (not used as a piece)
             new Shape { Art = "creature", Size = new Vector2(136, 112), Plate = 24, PlateTop = true },

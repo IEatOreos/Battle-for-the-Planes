@@ -38,7 +38,7 @@ namespace Planes
             }
 
             y -= 76;
-            PutRow(MenuKit.Toggle("ArtPieces", display, Hint("Board pieces", "Cards on the battlefield become framed art. Off shows whole cards."),
+            PutRow(MenuKit.Toggle("ArtPieces", display, Hint("Board pieces", "Cards on the battlefield show the top of the card. Off shows whole cards."),
                 Settings.ArtPieces, v => Settings.ArtPieces = v, RowW), y);
 
             // ---------------------------------------------------------------- battlefield

@@ -12,10 +12,11 @@ ZONES = [
     # wide view
     ('your piles',      -7.50, -4.98, -3.77, -2.53, 0.15, 0.005),
     ('opponent piles',   1.61,  4.13,  3.16,  4.39, 0.15, 0.005),
-    # closer 1v1 view (only the middle 11.4 x 6.4 m shows)
-    ('your piles 1v1',  -5.55, -3.60, -3.10, -2.10, 0.15, 0.005),
-    ('opponent piles 1v1', 3.30, 5.25,  2.25,  3.25, 0.15, 0.005),
-    ('opponent piles 1v1, moved left', 2.45, 4.40, 2.40, 3.30, 0.15, 0.005),
+    # closer 1v1 view (camera 15 degrees off overhead at 11 m); the game gives these in table units, 120 per metre
+    ('your piles 1v1',            -5.16, -3.26, -2.96, -2.14, 0.15, 0.005),
+    ('opponent piles 1v1',         2.61,  4.51,  2.575, 3.39, 0.15, 0.005),
+    ('your command zone 1v1',     -5.40, -4.76, -1.36, -0.46, 0.15, 0.005),
+    ('opponent command zone 1v1', -5.63, -4.99,  0.48,  1.38, 0.15, 0.005),
     ('opponent name',    4.10,  6.80,  3.50,  4.00, 0.10, 0.04),
     ('opponent hand',   -2.50,  1.50,  4.20,  5.50, 0.10, 0.04),
 ]

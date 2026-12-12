@@ -112,7 +112,7 @@ namespace Planes
         Color? targeted;
         RawImage pArt, pArtCap, pCostPatch;
         /// <summary>How many mana symbols the card's cost has (a tile covers them over).</summary>
-        int tileCostSymbols;
+        int tileCostSymbols, tileCostWide;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
         string pieceArtKey;
@@ -475,10 +475,10 @@ namespace Planes
             if (total > 0) badgeText.text = total.ToString();
 
             bool token = card.Value<bool?>("token") == true;
-            string cost = card.Value<string>("manaCost") ?? "";
-            int symbols = 0;
-            foreach (char ch in cost) if (ch == '{') symbols++;
+            int symbols, wide;
+            CostCover.Count(card.Value<string>("manaCost"), out symbols, out wide);
             tileCostSymbols = token ? 0 : symbols;
+            tileCostWide = wide;
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
             {
@@ -592,7 +592,7 @@ namespace Planes
             pArtCap = UIKit.Rect("ArtCap", pMask.transform).gameObject.AddComponent<RawImage>();
             pArtCap.raycastTarget = false;
             pArtCap.enabled = false;
-            // a card tile shows no mana cost: the name bar's own plain end, stretched over the symbols
+            // a card tile shows no mana cost: its own name bar painted over the symbols (see CostCover)
             pCostPatch = UIKit.Rect("CostPatch", pMask.transform).gameObject.AddComponent<RawImage>();
             pCostPatch.raycastTarget = false;
             pCostPatch.enabled = false;
@@ -866,115 +866,64 @@ namespace Planes
         /// colored frame), then the top of the card - its border, name bar and as much art as fits.</summary>
         const float TileBaseShare = 0.06f, TileCapShare = 0.046f;
 
-        /// <summary>The middle of a card's name bar, as shares of its height from the top: where its mana symbols
-        /// surely are.</summary>
-        const float CoreTop = 0.058f, CoreBottom = 0.088f;
+        /// <summary>Each card picture's mana cost cover (CostCover), made once per picture; null: none, the card
+        /// keeps its symbols.</summary>
+        static readonly Dictionary<Texture2D, CostPatch> costPatches = new Dictionary<Texture2D, CostPatch>();
 
-        /// <summary>Where each card picture's mana cost was found: left and right (shares of the width), top and
-        /// bottom (shares of the height, from the top); x &lt; 0: none, or not safely coverable. Worked out once
-        /// per picture.</summary>
-        static readonly Dictionary<Texture2D, Vector4> costSpans = new Dictionary<Texture2D, Vector4>();
-
-        /// <summary>Finds a card's mana cost in its own picture: along the middle of the name bar, each row's usual
-        /// color (its median) is the plain bar, and a column is busy where any pixel strays far from it. From the
-        /// card's right edge inward come the frame and the bar's rounded end (busy), a little plain bar, then
-        /// the symbols, a few pixels apart, up to a long plain stretch before the name. Anything that does not
-        /// read that way (old frames with no bar, full-art and unusual frames) gives none, and keeps its symbols.</summary>
-        static Vector4 FindCost(Texture2D tex)
+        sealed class CostPatch
         {
-            var none = new Vector4(-1, -1, 0, 0);
-            if (tex == null || !tex.isReadable) return none;
-            Vector4 found;
-            if (costSpans.TryGetValue(tex, out found)) return found;
-            found = none;
-            try
-            {
-                int W = tex.width, H = tex.height;
-                int y0 = Mathf.RoundToInt(H * (1f - CoreBottom)), y1 = Mathf.RoundToInt(H * (1f - CoreTop));
-                int rows = Mathf.Max(1, y1 - y0);
-                var px = tex.GetPixels32(0);
-                int lo = (int)(0.06f * W), hi = (int)(0.95f * W);
-                var busy = new bool[W];
-                var ch = new int[hi - lo];
-                for (int r = 0; r < rows; r++)
-                {
-                    int row = (y0 + r) * W;
-                    int mr = Median(px, row, lo, hi, 0, ch), mg = Median(px, row, lo, hi, 1, ch), mb = Median(px, row, lo, hi, 2, ch);
-                    for (int x = 0; x < W; x++)
-                    {
-                        var c = px[row + x];
-                        if (Mathf.Abs(c.r - mr) + Mathf.Abs(c.g - mg) + Mathf.Abs(c.b - mb) > 70) busy[x] = true;
-                    }
-                }
-                int gapBig = Mathf.Max(3, (int)(0.022f * W));
-                int i = W - 1;
-                while (i > W * 0.8f && busy[i]) i--;                 // the frame and the bar's rounded end
-                if (i > W * 0.8f)
-                {
-                    while (i > W * 0.7f && !busy[i]) i--;            // the bar's plain end
-                    if (i > W * 0.75f)
-                    {
-                        int right = i, left = i, run = 0;
-                        for (; i > W * 0.45f; i--)
-                        {
-                            if (busy[i]) { left = i; run = 0; }
-                            else if (++run >= gapBig) break;
-                        }
-                        if (run >= gapBig)
-                        {
-                            // how far up and down the symbols reach: rows (from the top) where the cost differs
-                            // from the plain bar just left of it
-                            int L = Mathf.Max(0, left - (int)(0.006f * W)), R = Mathf.Min(W, right + 1 + (int)(0.002f * W) + 1);
-                            int sx = Mathf.Max(0, left - (int)(0.016f * W));
-                            System.Func<int, bool> rowBusy = r =>
-                            {
-                                int row = (H - 1 - r) * W;
-                                var s = px[row + sx];
-                                for (int x = L; x < R; x++)
-                                {
-                                    var c = px[row + x];
-                                    if (Mathf.Abs(c.r - s.r) + Mathf.Abs(c.g - s.g) + Mathf.Abs(c.b - s.b) > 70) return true;
-                                }
-                                return false;
-                            };
-                            int mid = (int)(0.073f * H), top = mid, bottom = mid, miss = 0;
-                            for (int r = mid - 1; r > (int)(0.025f * H); r--)
-                            {
-                                if (rowBusy(r)) { top = r; miss = 0; }
-                                else if (++miss > 2) break;
-                            }
-                            miss = 0;
-                            for (int r = mid + 1; r < (int)(0.12f * H); r++)
-                            {
-                                if (rowBusy(r)) { bottom = r; miss = 0; }
-                                else if (++miss > 2) break;
-                            }
-                            found = new Vector4((float)left / W, (float)(right + 1) / W, (float)(top - 1) / H, (float)(bottom + 2) / H);
-                        }
-                    }
-                }
-            }
-            catch (System.Exception) { found = none; }
-            costSpans[tex] = found;
-            return found;
+            public Rect Box;          // shares of the card: x, y from the top, width, height
+            public Texture2D Pixels;
         }
 
-        static int Median(Color32[] px, int row, int lo, int hi, int channel, int[] buffer)
+        /// <summary>The cover over a card picture's mana cost, worked out the first time the picture is shown on a
+        /// tile. Only Scryfall's 488 x 680 'normal' pictures, which it was tuned on.</summary>
+        static CostPatch CostPatchFor(Texture2D tex, int symbols, int wide)
         {
-            for (int x = lo; x < hi; x++)
+            if (tex == null || symbols <= 0) return null;
+            CostPatch patch;
+            if (costPatches.TryGetValue(tex, out patch)) return patch;
+            patch = null;
+            if (tex.isReadable && tex.width == CostCover.W && tex.height == CostCover.H)
             {
-                var c = px[row + x];
-                buffer[x - lo] = channel == 0 ? c.r : channel == 1 ? c.g : c.b;
+                var px = tex.GetPixels32(0);
+                int W = CostCover.W, H = CostCover.H;
+                var rgb = new byte[W * H * 3];
+                for (int y = 0; y < H; y++)
+                {
+                    int from = (H - 1 - y) * W, to = y * W * 3;          // Unity's rows run from the bottom
+                    for (int x = 0; x < W; x++)
+                    {
+                        var c = px[from + x];
+                        rgb[to + x * 3] = c.r; rgb[to + x * 3 + 1] = c.g; rgb[to + x * 3 + 2] = c.b;
+                    }
+                }
+                var r = CostCover.Make(rgb, symbols, wide);
+                if (r != null)
+                {
+                    int w = r.X1 - r.X0, h = r.Y1 - r.Y0;
+                    var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                    var cols = new Color32[w * h];
+                    for (int k = 0; k < h; k++)
+                        for (int i = 0; i < w; i++)
+                        {
+                            int o = (k * w + i) * 3;
+                            cols[(h - 1 - k) * w + i] = new Color32(r.Rgb[o], r.Rgb[o + 1], r.Rgb[o + 2], 255);
+                        }
+                    t.SetPixels32(cols);
+                    t.Apply(false, true);
+                    patch = new CostPatch { Box = new Rect((float)r.X0 / W, (float)r.Y0 / H, (float)w / W, (float)h / H), Pixels = t };
+                }
             }
-            System.Array.Sort(buffer, 0, hi - lo);
-            return buffer[(hi - lo) / 2];
+            costPatches[tex] = patch;
+            return patch;
         }
 
         /// <summary>Shows a whole card in a tile (see TileBaseShare), framed all round by the card's own colors, with
         /// its mana cost covered over by the plain end of its name bar.</summary>
         void TileCrop(Texture tex)
         {
-            pArt.texture = pArtCap.texture = pCostPatch.texture = tex;
+            pArt.texture = pArtCap.texture = tex;
             float b = TileBezel, w = shape.Size.x - 2 * b, h = shape.Size.y - 2 * b;
             if (tex == null || tex.width > tex.height)
             {
@@ -996,16 +945,16 @@ namespace Planes
             pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
             pArtCap.enabled = true;
 
-            // the mana cost, as found in the card's own picture: a thin slice of plain bar just left of the
-            // symbols, stretched over them (the bar's own color, shading and edges, so it reads as one bar)
-            var span = tileCostSymbols > 0 ? FindCost(tex as Texture2D) : new Vector4(-1, -1, 0, 0);
-            pCostPatch.enabled = span.x > 0;
-            if (span.x > 0)
+            // the mana cost, found in the card's own picture and painted over with its name bar's own colour
+            var patch = CostPatchFor(tex as Texture2D, tileCostSymbols, tileCostWide);
+            pCostPatch.enabled = patch != null;
+            if (patch != null)
             {
-                float left = span.x - 0.006f, right = span.y + 0.002f, sample = span.x - 0.016f;
-                float top = shape.Size.y - b - span.z * cardH, low = shape.Size.y - b - span.w * cardH;
-                At(pCostPatch.rectTransform, b + (left + right) / 2 * w, (top + low) / 2, (right - left) * w, top - low);
-                pCostPatch.uvRect = new Rect(sample, 1f - span.w, 0.002f, span.w - span.z);
+                var box = patch.Box;
+                float top = shape.Size.y - b - box.y * cardH, low = shape.Size.y - b - (box.y + box.height) * cardH;
+                At(pCostPatch.rectTransform, b + (box.x + box.width / 2) * w, (top + low) / 2, box.width * w, top - low);
+                pCostPatch.texture = patch.Pixels;
+                pCostPatch.uvRect = new Rect(0, 0, 1, 1);
             }
         }
 

@@ -16,7 +16,8 @@ namespace Planes
         const float Pad = 44f;
         /// <summary>Screen units per source pixel: a card emblem stands about 32 high.</summary>
         const float PixelScale = 0.134f;
-        const float Gap = 9f;
+        /// <summary>From the middle of one emblem to the next: spread out as in the art they came from.</summary>
+        const float Step = 57f;
         public static readonly Color Neon = new Color32(56, 178, 255, 255), NeonFill = new Color32(160, 232, 255, 255);
 
         readonly RectTransform[] holders = new RectTransform[5];
@@ -31,29 +32,19 @@ namespace Planes
             var row = UIKit.Rect("Phases", parent);
             row.anchoredPosition = at;
             row.sizeDelta = Vector2.zero;
-            // sizes first, to centre the row on the art (the glow room does not count)
-            var size = new Vector2[5];
-            float total = 0;
             for (int i = 0; i < 5; i++)
             {
                 var sp = Skin.Sprite("phase_" + Shapes[i]);
                 var tex = sp != null ? sp.texture : null;
-                size[i] = tex != null ? new Vector2(tex.width, tex.height) * PixelScale : new Vector2(24, 24);
-                total += size[i].x - 2 * Pad * PixelScale + (i > 0 ? Gap : 0);
-            }
-            float x = -total / 2;
-            for (int i = 0; i < 5; i++)
-            {
-                float art = size[i].x - 2 * Pad * PixelScale;
+                var size = tex != null ? new Vector2(tex.width, tex.height) * PixelScale : new Vector2(24, 24);
                 var h = UIKit.Rect("Phase" + i, row);
-                h.Place(x + art / 2, 0, size[i].x, size[i].y);
+                h.Place((i - 2) * Step, 0, size.x, size.y);
                 holders[i] = h;
                 glows[i] = Layer(h, "phase_" + Shapes[i] + "_glow", Neon);
                 // the glow reaches a little further than its picture
-                glows[i].rectTransform.Fill(-size[i].y * 0.12f);
+                glows[i].rectTransform.Fill(-size.y * 0.12f);
                 bases[i] = Layer(h, "phase_" + Shapes[i], Color.white);
                 lits[i] = Layer(h, "phase_" + Shapes[i] + "_lit", NeonFill);
-                x += art + Gap;
             }
             foreach (var g in row.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
             row.gameObject.AddComponent<Ticker>().Tick = Animate;

@@ -31,6 +31,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -318,7 +319,8 @@ namespace Planes
 
             // ---- what the game is asking (only when it is more than "your move": the buttons say that)
             promptText = UIKit.Label("Asking", layer, "", 17, Theme.Text, TextAnchor.LowerLeft);
-            promptText.rectTransform.Place(ColumnCentre, -110, 310, 72);
+            promptText.rectTransform.Place(ColumnCentre, -100, 310, 92);
+            promptText.supportRichText = true;
             promptText.raycastTarget = false;
             MenuKit.Shadowed(promptText, 0.95f);
 
@@ -778,9 +780,12 @@ namespace Planes
             promptText.text = mode == Mode.Attack ? "Click each creature you want to attack with."
                             : mode == Mode.Block ? "Drag one of your creatures onto an attacker to block it, or click it."
                             : mode == Mode.Target ? "" : CleanPrompt(message);
+            // paying for a spell or ability: the cost across the table, so it is plain what the game waits for
+            string payCost = mode == Mode.None ? PayCost(message) : null;
             bannerText.text = mode == Mode.Attack ? "Choose attackers." : mode == Mode.Block ? "Choose blockers."
-                            : mode == Mode.Target ? TargetLine(message) : "";
-            banner.gameObject.SetActive(mode != Mode.None);
+                            : mode == Mode.Target ? TargetLine(message)
+                            : payCost != null ? "Pay " + payCost + ":  tap your lands" + (okOn ? ", or press Auto" : "") : "";
+            banner.gameObject.SetActive(mode != Mode.None || payCost != null);
             if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && mode != Mode.Target);
 
             // the turn buttons (while the game asks for attackers, blockers or targets, the mode's buttons instead)
@@ -1150,7 +1155,23 @@ namespace Planes
             if (string.IsNullOrEmpty(s)) return "";
             // Forge's priority prompt repeats the turn and step that the tracker and the buttons already show
             if (s.StartsWith("Priority:")) return "";
-            return s;
+            s = s.Replace("\r", "").Trim();
+            string cost = PayCost(s);
+            if (cost != null) s = Regex.Replace(s, @"Pay Mana Cost:\s*(\{[^}]+\})+", "Pay  " + cost);
+            // Forge puts what it asks for last, under the spell's description: put it first, so a long
+            // description can never push it out of the box
+            var parts = s.Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2) return s;
+            return "<b>" + parts[parts.Length - 1].Trim() + "</b>\n<size=14><color=#B9BDD9>" +
+                   string.Join("  ", parts.Take(parts.Length - 1).Select(p => p.Trim())) + "</color></size>";
+        }
+
+        /// <summary>The mana still to pay, when the game is asking for it ("1 U U"), else null.</summary>
+        static string PayCost(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return null;
+            var m = Regex.Match(message, @"Pay Mana Cost:\s*((\{[^}]+\})+)");
+            return m.Success ? CardWidget.FormatCost(m.Groups[1].Value) : null;
         }
 
         void LayoutPlayer(JObject p, bool isYou, HashSet<int> seen)

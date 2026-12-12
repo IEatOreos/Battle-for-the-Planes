@@ -263,6 +263,11 @@ What uses which:
   targets", prevention shields, mana of several colors.
 - `confirm`: optional triggers ("you may"), the commander going to the command zone, optional costs.
 
+Forge's desktop version asks many yes/no questions through the two prompt buttons (relabelled "Yes" and
+"No"). The server turns every one of those into a `confirm` request, and switches the prompt buttons off
+while it is open. The commander one ("put it into the command zone instead?", for a graveyard, exile, hand
+or library) carries `commanderMove: true` and plain labels.
+
 Mulligans, attacking, blocking, targets on the table, and paying mana are not requests: they use the
 prompt's buttons and clicks on cards and players (`action` messages).
 

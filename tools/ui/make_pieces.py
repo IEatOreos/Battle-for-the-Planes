@@ -25,6 +25,15 @@ SHAPES = {
     'enchant':  (124, 114, 24),   # an enchantment (and anything else): a tile with round ends, as deep as
                                   # Scryfall's art crop is tall, so its whole picture shows
 }
+# card tiles (what the game uses now): the top of the real card - its own frame, name bar and art, down to
+# just above the type line - in a thin dark bezel, like the big online clients' board. No plate: the card's
+# own picture carries the name and the color. 'tile' for creatures, 'tile_low' for everything else.
+SHAPES.update({
+    'tile':     (136, 105, 0),
+    'tile_low': (124, 96, 0),
+})
+TILES = {'tile', 'tile_low'}
+TILE_BEZEL = 1.6   # units of dark edge around the picture (CardWidget.TileBezel)
 # shapes whose name plate is a narrow strip along the top (the art fills everything under it)
 PLATE_TOP = {'creature', 'token'}
 
@@ -59,6 +68,7 @@ def silhouette(shape, x, y, w, h, grow=0.0):
     elif shape == 'walker': d = sd_ogive(x, y, cx, 1.0 * S, hw, h - 1.0 * S, 22 * S, 10 * S)
     elif shape == 'land':   d = sd_rrect(x, y, cx, cy, hw, hh, 9 * S)
     elif shape == 'artifact': d = sd_chamfer(x, y, cx, cy, hw, hh, 15 * S)
+    elif shape in TILES:    d = sd_rrect(x, y, cx, cy, hw, hh, 6 * S)
     else:                   d = sd_rrect(x, y, cx, cy, hw, hh, 17 * S)
     return d - grow
 
@@ -67,6 +77,9 @@ def piece(shape):
     w, h = wu * S, hu * S
     x, y = grid(w, h)
     d = silhouette(shape, x, y, w, h)
+    if shape in TILES:
+        tile(shape, x, y, w, h, d)
+        return
     top = shape in PLATE_TOP
     seam = (plate_u + 1.0) * S if top else h - (plate_u + 1.0) * S   # y of the line between the art and the plate
     art_side = (lambda v: aa(v)) if not top else (lambda v: aa(-v))   # 1 on the art's side of a line y - seam = v
@@ -122,6 +135,26 @@ def piece(shape):
     save(im, 'piece_%s_rim.png' % shape, BRASS)
 
     # ---- soft: shadow and glow, on a padded canvas
+    W2, H2 = w + 2 * PAD * S, h + 2 * PAD * S
+    x2, y2 = grid(W2, H2)
+    d2 = silhouette(shape, x2 - PAD * S, y2 - PAD * S, w, h)
+    im = blank(W2, H2); im[..., 3] = np.clip(1 - np.maximum(d2, 0) / (PAD * 0.86 * S), 0, 1) ** 2.2
+    save(im, 'piece_%s_soft.png' % shape, (1, 1, 1))
+
+def tile(shape, x, y, w, h, d):
+    """a card tile: the mask, an empty plate, a thin dark bezel with a faint lit edge, and the soft picture"""
+    im = blank(w, h); im[..., 3] = aa(d / 1.0)
+    save(im, 'piece_%s_mask.png' % shape, (1, 1, 1))
+    save(blank(w, h), 'piece_%s_plate.png' % shape, (1, 1, 1))
+    # the bezel: dark, a little lighter toward its outer edge, its inner edge rounded over the picture's corners
+    dark = np.array([0.055, 0.055, 0.07], f32)
+    im = blank(w, h, dark)
+    inner = sd_rrect(x, y, w / 2, h / 2, w / 2 - (1.0 + TILE_BEZEL) * S, h / 2 - (1.0 + TILE_BEZEL) * S, 4.4 * S)
+    im = over(im, dark, aa(d) * aa(-inner))
+    lit = np.clip(1.15 - (y / h) * 1.2, 0.25, 1)
+    im = over(im, (0.42, 0.42, 0.48), aa(np.abs(d + 0.75 * S) - 0.3 * S) * 0.55 * lit)       # faint lit outer lip
+    im = over(im, (0.0, 0.0, 0.0), aa(np.abs(inner) - 0.35 * S) * 0.6)                      # hairline round the picture
+    save(im, 'piece_%s_rim.png' % shape, dark)
     W2, H2 = w + 2 * PAD * S, h + 2 * PAD * S
     x2, y2 = grid(W2, H2)
     d2 = silhouette(shape, x2 - PAD * S, y2 - PAD * S, w, h)

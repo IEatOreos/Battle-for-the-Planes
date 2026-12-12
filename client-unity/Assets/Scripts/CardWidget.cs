@@ -641,6 +641,27 @@ namespace Planes
             At(pGlow.rectTransform, w / 2, h / 2, w + 2 * Pieces.SoftPad, h + 2 * Pieces.SoftPad);
             if (shadow != null && Kind != PieceKind.Card) shadow.sprite = pGlow.sprite;
 
+            pPlate.gameObject.SetActive(!s.Tile);
+            pName.gameObject.SetActive(!s.Tile);
+            if (s.Tile)
+            {
+                // the top of the card fills the bezel; its own name bar and border say what it is
+                float b = TileBezel;
+                At(pArt.rectTransform, w / 2, h / 2, w - 2 * b, h - 2 * b);
+                At(pNoArt.rectTransform, w / 2, h / 2, w - 20, h - 24);
+                pSub.gameObject.SetActive(false);
+                // power/toughness (or loyalty) over the lower right corner, as on the card; the tapped mark at the
+                // lower left; counters and the stack's count under the name bar
+                At(pBadge.rectTransform, w - 27, 9, 50, 26);
+                At(pTap.rectTransform, 15, 15, 22, 22);
+                At(pCounter.rectTransform, 26, h - 30, 38, 20);
+                At(pStack.rectTransform, w - 24, h - 30, 38, 22);
+                pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
+                hasPieceArt = false;
+                pieceArtKey = null;
+                pArt.enabled = false;
+                return;
+            }
             // the art fills everything beside the plate (and tucks a little under its edge)
             if (s.PlateTop)
             {
@@ -711,7 +732,7 @@ namespace Planes
 
             // gems on the seam: one per color (up to three), a single gold one beyond that
             float seam = shape.PlateTop ? shape.Size.y - shape.Plate - 1f : shape.Plate + 1f, mid = shape.Size.x / 2;
-            int n = gems.Length > 3 ? 1 : gems.Length;
+            int n = shape.Tile ? 0 : gems.Length > 3 ? 1 : gems.Length;
             float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 0.86f;
             for (int i = 0; i < pGems.Length; i++)
             {
@@ -729,7 +750,7 @@ namespace Planes
             {
                 int dmg = card.Value<int?>("damage") ?? 0;
                 pBadgeText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
-                bool pale = shape.PlateTop;
+                bool pale = shape.PlateTop || shape.Tile;
                 pBadgeText.color = dmg > 0 ? (pale ? (Color)new Color32(176, 22, 18, 255) : (Color)new Color32(255, 128, 122, 255))
                                  : pale ? (Color)new Color32(22, 20, 30, 255) : Color.white;
                 var outline = pBadgeText.GetComponent<Outline>();
@@ -738,16 +759,27 @@ namespace Planes
                 if (pale)
                 {
                     float bw = 50f + Mathf.Max(0, pBadgeText.text.Length - 3) * 8f;
-                    At(pBadge.rectTransform, shape.Size.x - 4 - bw / 2f, 17, bw, 28);
+                    if (shape.Tile) At(pBadge.rectTransform, shape.Size.x - 2 - bw / 2f, 9, bw, 26);
+                    else At(pBadge.rectTransform, shape.Size.x - 4 - bw / 2f, 17, bw, 28);
                 }
             }
             else if (walker)
             {
                 pBadgeText.text = card.Value<string>("loyalty");
-                pBadgeText.color = Theme.Brass;
+                pBadgeText.color = shape.Tile ? (Color)new Color32(22, 20, 30, 255) : Theme.Brass;
                 var outline = pBadgeText.GetComponent<Outline>();
-                if (outline != null) outline.enabled = true;
+                if (outline != null) outline.enabled = !shape.Tile;
+                if (shape.Tile)
+                {
+                    // a planeswalker's loyalty: a small shield at the lower right instead of power/toughness
+                    float bw = 36f + Mathf.Max(0, pBadgeText.text.Length - 1) * 8f;
+                    pBadge.sprite = Skin.Sprite("piece_badge");
+                    pBadgeText.color = Color.white;
+                    if (outline != null) outline.enabled = true;
+                    At(pBadge.rectTransform, shape.Size.x - 2 - bw / 2f, 9, bw, 26);
+                }
             }
+            if (shape.Tile && creature) pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
 
             string counters = Pieces.CounterText(card);
             pCounter.gameObject.SetActive(counters.Length > 0);
@@ -783,17 +815,43 @@ namespace Planes
                     shadeShown = -1f;
                 }
                 else if (card.Value<bool?>("faceDown") != true)
+                {
+                    bool tile = shape.Tile;
                     CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;
-                        MenuKit.Cover(pArt, tex, 1f, 0.5f);
+                        if (tile) TileCrop(pArt, tex);
+                        else MenuKit.Cover(pArt, tex, 1f, 0.5f);
                         pArt.enabled = true;
                         hasPieceArt = true;
                         pNoArt.enabled = false;
                         shadeShown = -1f;
-                    }, "art_crop", false, token);
+                    }, tile ? "normal" : "art_crop", false, token);
+                }
             }
             pNoArt.enabled = !hasPieceArt;
+        }
+
+        /// <summary>The dark edge around a card tile's picture, in layout units (make_pieces.py TILE_BEZEL).</summary>
+        const float TileBezel = 1.6f;
+
+        /// <summary>Shows the top of a whole card in a tile's window: the card's full width, and as much of its
+        /// top as the window's shape allows (on a tile, its frame, name bar and art, down to the type line).</summary>
+        static void TileCrop(RawImage img, Texture tex)
+        {
+            img.texture = tex;
+            var r = img.rectTransform.rect;
+            float w = r.width > 0 ? r.width : img.rectTransform.sizeDelta.x;
+            float h = r.height > 0 ? r.height : img.rectTransform.sizeDelta.y;
+            if (tex == null || w <= 0 || h <= 0) { img.uvRect = new Rect(0, 0, 1, 1); return; }
+            float share = Mathf.Clamp01((h / w) * ((float)tex.width / tex.height));
+            if (tex.width > tex.height)
+            {
+                // a sideways card (a battle, a split card's picture): its middle, filling the window
+                MenuKit.Cover(img, tex, 1f, 0.5f);
+                return;
+            }
+            img.uvRect = new Rect(0, 1f - share, 1, share);
         }
 
         /// <summary>Tints the piece: the board's light, darker while tapped.</summary>

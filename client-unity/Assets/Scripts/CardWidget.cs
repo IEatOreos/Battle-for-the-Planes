@@ -112,9 +112,7 @@ namespace Planes
         Color? targeted;
         RawImage pArt, pArtCap, pCostPatch;
         /// <summary>How many mana symbols the card's cost has (a tile covers them over).</summary>
-        int tileCostSymbols;
-        /// <summary>How long the card's name is, in letters (the cover over the cost must not reach it).</summary>
-        int tileNameChars;
+        int tileCostSymbols, tileCostWide;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
         string pieceArtKey;
@@ -477,11 +475,10 @@ namespace Planes
             if (total > 0) badgeText.text = total.ToString();
 
             bool token = card.Value<bool?>("token") == true;
-            string cost = card.Value<string>("manaCost") ?? "";
-            int symbols = 0;
-            foreach (char ch in cost) if (ch == '{') symbols++;
+            int symbols, wide;
+            CostCover.Count(card.Value<string>("manaCost"), out symbols, out wide);
             tileCostSymbols = token ? 0 : symbols;
-            tileNameChars = name.Length;
+            tileCostWide = wide;
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
             {
@@ -595,7 +592,7 @@ namespace Planes
             pArtCap = UIKit.Rect("ArtCap", pMask.transform).gameObject.AddComponent<RawImage>();
             pArtCap.raycastTarget = false;
             pArtCap.enabled = false;
-            // a card tile shows no mana cost: the name bar's own plain end, stretched over the symbols
+            // a card tile shows no mana cost: its own name bar painted over the symbols (see CostCover)
             pCostPatch = UIKit.Rect("CostPatch", pMask.transform).gameObject.AddComponent<RawImage>();
             pCostPatch.raycastTarget = false;
             pCostPatch.enabled = false;
@@ -869,17 +866,64 @@ namespace Planes
         /// colored frame), then the top of the card - its border, name bar and as much art as fits.</summary>
         const float TileBaseShare = 0.06f, TileCapShare = 0.046f;
 
-        /// <summary>Where a card's mana cost sits in its name bar, as shares of the card (M15 frame, measured):
-        /// the symbols end at 0.934 of the width (with their shadow), each about 0.04 wide, between 0.050 and
-        /// 0.094 of the height. The name starts at 0.075 and takes at most about 0.03 a letter.</summary>
-        const float CostRight = 0.936f, CostSymbol = 0.04f, CostTop = 0.050f, CostBottom = 0.094f,
-                    NameLeft = 0.075f, NameLetter = 0.03f;
+        /// <summary>Each card picture's mana cost cover (CostCover), made once per picture; null: none, the card
+        /// keeps its symbols.</summary>
+        static readonly Dictionary<Texture2D, CostPatch> costPatches = new Dictionary<Texture2D, CostPatch>();
+
+        sealed class CostPatch
+        {
+            public Rect Box;          // shares of the card: x, y from the top, width, height
+            public Texture2D Pixels;
+        }
+
+        /// <summary>The cover over a card picture's mana cost, worked out the first time the picture is shown on a
+        /// tile. Only Scryfall's 488 x 680 'normal' pictures, which it was tuned on.</summary>
+        static CostPatch CostPatchFor(Texture2D tex, int symbols, int wide)
+        {
+            if (tex == null || symbols <= 0) return null;
+            CostPatch patch;
+            if (costPatches.TryGetValue(tex, out patch)) return patch;
+            patch = null;
+            if (tex.isReadable && tex.width == CostCover.W && tex.height == CostCover.H)
+            {
+                var px = tex.GetPixels32(0);
+                int W = CostCover.W, H = CostCover.H;
+                var rgb = new byte[W * H * 3];
+                for (int y = 0; y < H; y++)
+                {
+                    int from = (H - 1 - y) * W, to = y * W * 3;          // Unity's rows run from the bottom
+                    for (int x = 0; x < W; x++)
+                    {
+                        var c = px[from + x];
+                        rgb[to + x * 3] = c.r; rgb[to + x * 3 + 1] = c.g; rgb[to + x * 3 + 2] = c.b;
+                    }
+                }
+                var r = CostCover.Make(rgb, symbols, wide);
+                if (r != null)
+                {
+                    int w = r.X1 - r.X0, h = r.Y1 - r.Y0;
+                    var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                    var cols = new Color32[w * h];
+                    for (int k = 0; k < h; k++)
+                        for (int i = 0; i < w; i++)
+                        {
+                            int o = (k * w + i) * 3;
+                            cols[(h - 1 - k) * w + i] = new Color32(r.Rgb[o], r.Rgb[o + 1], r.Rgb[o + 2], 255);
+                        }
+                    t.SetPixels32(cols);
+                    t.Apply(false, true);
+                    patch = new CostPatch { Box = new Rect((float)r.X0 / W, (float)r.Y0 / H, (float)w / W, (float)h / H), Pixels = t };
+                }
+            }
+            costPatches[tex] = patch;
+            return patch;
+        }
 
         /// <summary>Shows a whole card in a tile (see TileBaseShare), framed all round by the card's own colors, with
         /// its mana cost covered over by the plain end of its name bar.</summary>
         void TileCrop(Texture tex)
         {
-            pArt.texture = pArtCap.texture = pCostPatch.texture = tex;
+            pArt.texture = pArtCap.texture = tex;
             float b = TileBezel, w = shape.Size.x - 2 * b, h = shape.Size.y - 2 * b;
             if (tex == null || tex.width > tex.height)
             {
@@ -901,17 +945,16 @@ namespace Planes
             pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
             pArtCap.enabled = true;
 
-            // the mana cost: a thin slice of the name bar just left of the symbols (plain bar, in the bar's own
-            // color and shading), stretched over them. Only where the name surely ends before that slice: a long
-            // name with a long cost keeps its symbols rather than show a smear of letters.
-            float left = CostRight - 0.015f - tileCostSymbols * CostSymbol, sample = left - 0.02f;
-            bool cover = tileCostSymbols > 0 && NameLeft + tileNameChars * NameLetter + 0.02f < sample;
-            pCostPatch.enabled = cover;
-            if (cover)
+            // the mana cost, found in the card's own picture and painted over with its name bar's own colour
+            var patch = CostPatchFor(tex as Texture2D, tileCostSymbols, tileCostWide);
+            pCostPatch.enabled = patch != null;
+            if (patch != null)
             {
-                float top = shape.Size.y - b - CostTop * cardH, low = shape.Size.y - b - CostBottom * cardH;
-                At(pCostPatch.rectTransform, b + (left + CostRight) / 2 * w, (top + low) / 2, (CostRight - left) * w, top - low);
-                pCostPatch.uvRect = new Rect(sample, 1f - CostBottom, 0.002f, CostBottom - CostTop);
+                var box = patch.Box;
+                float top = shape.Size.y - b - box.y * cardH, low = shape.Size.y - b - (box.y + box.height) * cardH;
+                At(pCostPatch.rectTransform, b + (box.x + box.width / 2) * w, (top + low) / 2, box.width * w, top - low);
+                pCostPatch.texture = patch.Pixels;
+                pCostPatch.uvRect = new Rect(0, 0, 1, 1);
             }
         }
 

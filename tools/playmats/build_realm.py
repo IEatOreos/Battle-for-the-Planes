@@ -279,7 +279,7 @@ if THEME == 'astral':
         box('stone', x, y, 0, 0.75, 0.75, 0.2, bev=0.03); box('stone', x, y, 0.2, 0.55, 0.55, 0.7, bev=0.03)
         box('accent', x, y, 0.5, 0.585, 0.585, 0.18, bev=0.005, uvs=1.6, cuts=0); ball('metal', x, y, 1.02, 0.17)
     for (x, y, s, k) in [(-4.4, 4.4, 0.7, 'flower'), (-8.7, 1.9, 0.7, 'fern'), (8.6, 4.5, 0.9, 'flower'), (4.0, -4.5, 0.6, 'fern'),
-                         (-3.6, -4.6, 0.6, 'flower'), (8.7, 1.6, 0.7, 'ear'), (-8.8, 4.6, 1.0, 'ear'), (-5.2, 2.0, 0.6, 'flower')]:
+                         (-3.6, -4.6, 0.6, 'flower'), (8.7, 1.6, 0.7, 'ear'), (-8.8, 4.6, 1.0, 'ear'), (-5.3, 2.4, 0.6, 'flower')]:
         plant(x, y, 0.0, s * 1.1, k)
     vines(6)
 # =================================================================== FROSTBOUND KEEP
@@ -296,8 +296,8 @@ elif THEME == 'frost':
             box('stone', -8.5, y, t * 0.36, 0.6, 0.62, 0.36, bev=0.03, jag=0.07 if t == tiers - 1 else 0)
         mound('accent', -8.5, y, tiers * 0.36 - 0.05, 0.34, 0.36, 0.15)
     # a toppled column half buried in a drift
-    cyl('stone', -6.3, 2.6, 0.28, 0.3, 2.2, 16, rot=(math.radians(90), 0, math.radians(25)))
-    mound('accent', -6.0, 2.3, -0.05, 1.5, 0.9, 0.42); mound('accent', -7.2, 3.2, -0.05, 1.1, 0.8, 0.5)
+    cyl('stone', -6.7, 2.8, 0.28, 0.3, 2.2, 16, rot=(math.radians(90), 0, math.radians(80)))      # clear of the 1v1 command zone
+    mound('accent', -5.6, 2.75, -0.05, 1.3, 0.7, 0.42); mound('accent', -7.2, 3.2, -0.05, 1.1, 0.8, 0.5)
     brazier(-5.0, 3.7, 0, 'glowb', power=2.6)
     # far-right: a frozen pond ringed with stones, and tall ice crystals
     px_, py_ = 7.1, 1.95      # pushed right: the opponent's 1v1 card piles sit to its left

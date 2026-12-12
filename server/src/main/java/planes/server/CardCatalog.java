@@ -583,6 +583,60 @@ final class CardCatalog {
         return a;
     }
 
+    // ------------------------------------------------------------------ packs (the free collection)
+
+    /**
+     * Sets that make booster packs (core sets and expansions with a booster template), newest first, at most
+     * {@code limit}. The client's Packs and Store pages offer these; packs cost only coins earned in play.
+     */
+    static JsonArray packSets(int limit) {
+        CardEdition.Collection editions = FModel.getMagicDb().getEditions();
+        List<CardEdition> list = new ArrayList<>();
+        for (CardEdition ed : editions) {
+            if (ed.getDate() == null || !ed.hasBoosterTemplate()) continue;
+            if (ed.getType() != CardEdition.Type.CORE && ed.getType() != CardEdition.Type.EXPANSION) continue;
+            list.add(ed);
+        }
+        list.sort(Comparator.comparing(CardEdition::getDate).reversed());
+        JsonArray a = new JsonArray();
+        for (CardEdition ed : list) {
+            if (a.size() >= limit) break;
+            JsonObject o = new JsonObject();
+            o.addProperty("code", ed.getCode());
+            o.addProperty("name", ed.getName());
+            Calendar c = Calendar.getInstance();
+            c.setTime(ed.getDate());
+            o.addProperty("year", c.get(Calendar.YEAR));
+            a.add(o);
+        }
+        return a;
+    }
+
+    /**
+     * One pack of a set: Forge's own booster for it (its real slots and odds), cut to eight cards the way the
+     * big online client's packs are: the rare or mythic, then uncommons, then commons, no basic lands. Null when
+     * the set makes no boosters.
+     */
+    static JsonArray openPack(String code) {
+        CardEdition ed = FModel.getMagicDb().getEditions().get(code);
+        if (ed == null || !ed.hasBoosterTemplate()) return null;
+        List<PaperCard> booster = forge.item.generation.BoosterGenerator.getBoosterPack(ed.getBoosterTemplate());
+        List<PaperCard> cards = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        for (PaperCard pc : booster) {
+            if (pc.isToken() || pc.getRules() == null || pc.getRules().getType().isBasicLand()) continue;
+            if (item(pc.getName()) == null || !names.add(pc.getName())) continue;
+            cards.add(pc);
+        }
+        cards.sort(Comparator.comparingInt((PaperCard pc) -> -rarityRank(pc.getRarity())));
+        JsonArray a = new JsonArray();
+        for (PaperCard pc : cards) {
+            if (a.size() >= 8) break;
+            a.add(json(pc));
+        }
+        return a;
+    }
+
     /** Sets that have cards, newest first, for the set filter. */
     static JsonArray sets() {
         Map<String, Integer> counts = new HashMap<>();

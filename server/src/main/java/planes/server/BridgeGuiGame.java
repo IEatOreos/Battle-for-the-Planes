@@ -77,6 +77,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     private volatile String cancelLabel = "Cancel";
     private volatile boolean okEnabled = false;
     private volatile boolean cancelEnabled = false;
+    private volatile boolean okFocused = true;
     private volatile boolean subscribed = false;
     /** The card Forge last pointed at (setCard / setPanelSelection): shown beside the next question. */
     private volatile CardView focusCard = null;
@@ -221,10 +222,11 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 prompt.addProperty("cardId", promptCardId);
                 JsonObject ok = new JsonObject();
                 ok.addProperty("label", okLabel);
-                ok.addProperty("enabled", okEnabled);
+                boolean asDialog = yesNoDialogOpen();
+                ok.addProperty("enabled", okEnabled && !asDialog);
                 JsonObject cancel = new JsonObject();
                 cancel.addProperty("label", cancelLabel);
-                cancel.addProperty("enabled", cancelEnabled);
+                cancel.addProperty("enabled", cancelEnabled && !asDialog);
                 prompt.add("ok", ok);
                 prompt.add("cancel", cancel);
                 prompt.addProperty("selectMin", sel.min());
@@ -772,7 +774,99 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     public void showPromptMessage(PlayerView playerView, String message, CardView card) {
         promptMessage = message == null ? "" : message;
         promptCardId = card == null ? null : card.getId();
+        askYesNoAsDialog(promptMessage, card);
         markDirty();
+    }
+
+    /** The yes/no question currently shown as a dialog, so it is asked only once. */
+    private volatile Object dialogInput = null;
+
+    /** True while that question is still the one Forge is waiting on (then the prompt buttons are switched off). */
+    private boolean yesNoDialogOpen() {
+        Object asked = dialogInput;
+        if (asked == null || !(getGameController() instanceof forge.player.PlayerControllerHuman pch)) {
+            return false;
+        }
+        try {
+            return pch.getInputQueue().getInput() == asked;
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    /**
+     * Forge's desktop version asks many yes/no questions through the two prompt buttons, relabelled
+     * "Yes" and "No": "put your commander into the command zone instead?", "you may ...", optional
+     * costs. On our table those look just like the usual Next / Cancel buttons and are easy to miss
+     * or to answer by accident. So whenever the active input is such a question, it is sent as a
+     * "confirm" request (a real dialog showing the card) and the answer presses the matching button.
+     */
+    private void askYesNoAsDialog(String message, CardView card) {
+        if (!(getGameController() instanceof forge.player.PlayerControllerHuman pch)) {
+            return;
+        }
+        final Object input;
+        try {
+            input = pch.getInputQueue().getInput();
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (!(input instanceof forge.gamemodes.match.input.InputConfirm) || input == dialogInput) {
+            return;
+        }
+        dialogInput = input;
+        // The commander question is the one players meet most: word it plainly.
+        final boolean commanderMove = message.contains("If a commander is in a graveyard or in exile")
+                || message.contains("If a commander would be");
+        final String title;
+        if (commanderMove) {
+            String where = message.contains("graveyard or in exile") ? "It was put into a graveyard or exile."
+                    : "It is about to go to a hand, library, graveyard or exile.";
+            title = "Put " + (card == null ? "your commander" : card.getCurrentState().getName())
+                    + " into the command zone instead?\n" + where;
+        } else {
+            title = message;
+        }
+        final String yes = commanderMove ? "Command zone" : okLabel, no = commanderMove ? "Leave it there" : cancelLabel;
+        final boolean defaultYes = okFocused;
+        Thread t = new Thread(() -> {
+            JsonObject body = new JsonObject();
+            body.addProperty("title", title);
+            body.addProperty("commanderMove", commanderMove);
+            body.add("card", card == null ? null : serializer.ref(card));
+            if (card != null) {
+                try {
+                    body.add("sourceCard", serializer.card(card, null));
+                } catch (RuntimeException ignored) {
+                }
+            }
+            JsonArray labels = new JsonArray();
+            labels.add(yes == null || yes.isEmpty() ? "Yes" : yes);
+            labels.add(no == null || no.isEmpty() ? "No" : no);
+            body.add("labels", labels);
+            body.addProperty("defaultYes", defaultYes);
+            JsonObject answer = ask("confirm", body);
+            boolean value = answer == null || !answer.has("value") ? defaultYes : answer.get("value").getAsBoolean();
+            try {
+                // only if that question is still the one being asked (it may have been answered or cancelled meanwhile)
+                if (pch.getInputQueue().getInput() == input) {
+                    if (value) {
+                        pch.selectButtonOk();
+                    } else {
+                        pch.selectButtonCancel();
+                    }
+                }
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            } finally {
+                if (dialogInput == input) {
+                    dialogInput = null;
+                }
+                markDirty();
+            }
+        }, "planes-yes-no");
+        t.setDaemon(true);
+        t.start();
     }
 
     @Override
@@ -781,6 +875,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         cancelLabel = label2;
         okEnabled = enable1;
         cancelEnabled = enable2;
+        okFocused = focus1;
         markDirty();
     }
 

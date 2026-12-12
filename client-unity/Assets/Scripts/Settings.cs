@@ -116,6 +116,7 @@ namespace Planes
             PlayerPrefs.Save();
             Apply();
             Playmats.Refresh();
+            MenuWallpapers.ResetSettings();
             if (Changed != null) Changed();
         }
     }

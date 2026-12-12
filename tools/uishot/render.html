@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<!-- Draws one screen written out by uishot.exe (Stage.Dump) onto a canvas, the way Unity's UI would:
+     rectangles from anchors and pivots, 9-sliced sprites, tints, repeating textures, masks, and text
+     in the game's own fonts with wrapping, best fit and rich text. Opened by shoot.js. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #000; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const params = new URLSearchParams(location.search);
+const K = parseFloat(params.get('scale') || '1');
+const W = 1920, H = 1080;
+const canvas = document.getElementById('c');
+canvas.width = W * K; canvas.height = H * K;
+canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+const ctx = canvas.getContext('2d');
+const images = new Map(), tints = new Map(), lineHeights = new Map();
+
+function walk(n, f) { f(n); (n.k || []).forEach(k => walk(k, f)); }
+
+function loadImage(src) {
+  if (images.has(src)) return images.get(src);
+  const p = new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => { console.log('missing picture ' + src.slice(0, 80)); resolve(null); };
+    im.src = src;
+  });
+  images.set(src, p);
+  return p;
+}
+
+async function prepare(scene) {
+  const srcs = new Set(), fonts = new Set();
+  walk(scene, n => {
+    if (n.g && n.g.src) srcs.add(n.g.src);
+    if (n.g && n.g.t === 'text') fonts.add(n.g.font);
+  });
+  for (const f of [...fonts]) if (f.startsWith('AlegreyaSans')) ['Regular', 'Bold', 'Italic', 'Medium'].forEach(s => fonts.add('AlegreyaSans-' + s));
+  await Promise.all([...fonts].filter(f => f !== 'sans-serif').map(async f => {
+    try { const face = new FontFace(f, `url(/res/Fonts/${f}.ttf)`); await face.load(); document.fonts.add(face); }
+    catch (e) { console.log('missing font ' + f); }
+  }));
+  const loaded = await Promise.all([...srcs].map(async s => [s, await loadImage(s)]));
+  loaded.forEach(([s, im]) => images.set(s, im));
+}
+
+function tinted(src, c) {
+  const im = images.get(src);
+  if (!im) return null;
+  if (c[0] > 0.995 && c[1] > 0.995 && c[2] > 0.995) return im;
+  const key = src + '|' + c.slice(0, 3).map(v => Math.round(v * 255)).join(',');
+  if (tints.has(key)) return tints.get(key);
+  const cv = document.createElement('canvas');
+  cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const x = cv.getContext('2d');
+  x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'multiply';
+  x.fillStyle = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`;
+  x.fillRect(0, 0, cv.width, cv.height);
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(im, 0, 0);
+  tints.set(key, cv);
+  return cv;
+}
+
+const size = im => [im.naturalWidth || im.width, im.naturalHeight || im.height];
+const mul = (c, t) => t ? [c[0] * t[0], c[1] * t[1], c[2] * t[2], c[3] * t[3]] : c;
+const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${Math.max(0, Math.min(1, c[3] * a))})`;
+
+function drawImg(g, w, h, alpha, tint) {
+  const c = mul(g.c, tint);
+  if (c[3] * alpha <= 0.004) return;
+  if (g.src === undefined) { ctx.fillStyle = css(c, alpha); ctx.fillRect(0, 0, w, h); return; }
+  const im = tinted(g.src, c);
+  if (!im) return;
+  const [iw, ih] = size(im);
+  ctx.globalAlpha = Math.min(1, c[3] * alpha);
+  if (g.b) {
+    const k = (g.ppu || 100) / 100;
+    let [l, b, r, t] = g.b, dl = l / k, db = b / k, dr = r / k, dt = t / k;
+    if (dl + dr > w) { const f = w / (dl + dr); dl *= f; dr *= f; }
+    if (dt + db > h) { const f = h / (dt + db); dt *= f; db *= f; }
+    const sx = [0, l, iw - r, iw], sy = [0, t, ih - b, ih], dx = [0, dl, w - dr, w], dy = [0, dt, h - db, h];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (i === 1 && j === 1 && !g.fill) continue;
+      const sw = sx[i + 1] - sx[i], sh = sy[j + 1] - sy[j], dw = dx[i + 1] - dx[i], dh = dy[j + 1] - dy[j];
+      if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) continue;
+      ctx.drawImage(im, sx[i], sy[j], sw, sh, dx[i], dy[j], dw, dh);
+    }
+  } else if (g.keep) {
+    const f = Math.min(w / iw, h / ih), dw = iw * f, dh = ih * f;
+    ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  } else ctx.drawImage(im, 0, 0, w, h);
+  ctx.globalAlpha = 1;
+}
+
+function drawRaw(g, w, h, alpha) {
+  const c = g.c;
+  if (c[3] * alpha <= 0.004) return;
+  if (!g.src) { if (g.src === null) { ctx.fillStyle = css(c, alpha); ctx.fillRect(0, 0, w, h); } return; }
+  const im = tinted(g.src, c);
+  if (!im) return;
+  const [iw, ih] = size(im), [u, v, uw, vh] = g.uv;
+  ctx.globalAlpha = Math.min(1, c[3] * alpha);
+  if (g.rep || uw > 1.0001 || vh > 1.0001) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+    const tw = w / uw, th = h / vh;
+    for (let i = Math.floor(u); (i - u) * tw < w; i++)
+      for (let j = Math.floor(v); (j - v) * th < h; j++)
+        ctx.drawImage(im, (i - u) * tw, h - (j + 1 - v) * th, tw + 0.5, th + 0.5);
+    ctx.restore();
+  } else ctx.drawImage(im, u * iw, (1 - v - vh) * ih, uw * iw, vh * ih, 0, 0, w, h);
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- text
+function fontOf(name, px, bold, italic) {
+  let f = name;
+  if (name.startsWith('AlegreyaSans')) { if (bold) f = 'AlegreyaSans-Bold'; else if (italic) f = 'AlegreyaSans-Italic'; bold = italic = false; }
+  return `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${px}px "${f}", sans-serif`;
+}
+function metrics(font) {
+  if (lineHeights.has(font)) return lineHeights.get(font);
+  ctx.font = font;
+  const m = ctx.measureText('Mg');
+  const r = { a: m.fontBoundingBoxAscent, d: m.fontBoundingBoxDescent };
+  lineHeights.set(font, r);
+  return r;
+}
+function parseRich(text, g) {
+  const runs = [], stack = [{ size: null, color: null, bold: false, italic: false }];
+  const re = /<(\/?)(size|color|b|i)(?:=([^>]*))?>/g;
+  let last = 0, m;
+  const push = s => { if (s) runs.push(Object.assign({ text: s }, stack[stack.length - 1])); };
+  while ((m = re.exec(text))) {
+    push(text.slice(last, m.index)); last = re.lastIndex;
+    if (m[1]) { if (stack.length > 1) stack.pop(); continue; }
+    const top = Object.assign({}, stack[stack.length - 1]);
+    if (m[2] === 'size') top.size = parseFloat(m[3]);
+    else if (m[2] === 'color') { const hx = m[3].replace('#', ''); top.color = [0, 2, 4].map(i => parseInt(hx.substr(i, 2), 16) / 255).concat([hx.length >= 8 ? parseInt(hx.substr(6, 2), 16) / 255 : 1]); }
+    else if (m[2] === 'b') top.bold = true; else top.italic = true;
+    stack.push(top);
+  }
+  push(text.slice(last));
+  return runs;
+}
+function layout(g, runs, base, maxW) {
+  const lines = [[]];
+  let x = 0;
+  for (const run of runs) {
+    const px = run.size ? run.size * (base / g.size) : base;
+    const font = fontOf(g.font, px, run.bold || g.st === 1, run.italic || g.st === 2);
+    ctx.font = font;
+    const parts = run.text.split(/(\n| +)/);
+    for (const part of parts) {
+      if (part === '') continue;
+      if (part === '\n') { lines.push([]); x = 0; continue; }
+      const wd = ctx.measureText(part).width;
+      const blank = part.trim() === '';
+      if (!g.ho && !blank && x + wd > maxW + 0.5 && x > 0) { lines.push([]); x = 0; }
+      if (blank && x === 0 && lines.length > 1 && lines[lines.length - 1].length === 0 && !run.text.startsWith(part)) continue;
+      lines[lines.length - 1].push({ text: part, font, px, color: run.color, w: wd, blank });
+      x += wd;
+    }
+  }
+  let widest = 0;
+  const out = lines.map(segs => {
+    while (segs.length && segs[segs.length - 1].blank) segs.pop();
+    let a = 0, d = 0, w = 0;
+    for (const s of segs) { const m = metrics(s.font); a = Math.max(a, m.a); d = Math.max(d, m.d); w += s.w; }
+    if (!segs.length) { const m = metrics(fontOf(g.font, base)); a = m.a; d = m.d; }
+    widest = Math.max(widest, w);
+    return { segs, a, d, w };
+  });
+  return { lines: out, height: out.reduce((s, l) => s + l.a + l.d, 0), widest };
+}
+function drawText(n, w, h, alpha) {
+  const g = n.g;
+  if (!g.text || g.c[3] * alpha <= 0.004) return;
+  const runs = g.rich ? parseRich(g.text, g) : [{ text: g.text }];
+  let lay;
+  if (g.fit) {
+    for (let s = Math.max(g.fit[1], g.fit[0]); s >= g.fit[0]; s--) {
+      lay = layout(g, runs, s, w);
+      if (lay.height <= h + 1 && lay.widest <= w + 1) break;
+    }
+  } else lay = layout(g, runs, g.size, w);
+  let lines = lay.lines, total = lay.height;
+  if (!g.vo) while (lines.length > 1 && total > h + (lines[lines.length - 1].a + lines[lines.length - 1].d) * 0.3) { const l = lines.pop(); total -= l.a + l.d; }
+  const col = g.al % 3, row = Math.floor(g.al / 3);
+  let y = row === 0 ? 0 : row === 1 ? (h - total) / 2 : h - total;
+  const pass = (dx, dy, color) => {
+    let yy = y;
+    for (const line of lines) {
+      let x = col === 0 ? 0 : col === 1 ? (w - line.w) / 2 : w - line.w;
+      for (const s of line.segs) {
+        ctx.font = s.font;
+        ctx.fillStyle = color || css(s.color || g.c, alpha * (s.color ? g.c[3] : 1));
+        ctx.fillText(s.text, x + dx, yy + line.a + dy);
+        x += s.w;
+      }
+      yy += line.a + line.d;
+    }
+  };
+  ctx.textBaseline = 'alphabetic';
+  if (n.shadow) {
+    const sc = css(n.shadow.c, alpha * g.c[3]), [dx, dy] = n.shadow.d;
+    if (n.shadow.o) [[dx, dy], [-dx, dy], [dx, -dy], [-dx, -dy]].forEach(([a, b]) => pass(a, -b, sc));
+    else pass(dx, -dy, sc);
+  }
+  pass(0, 0, null);
+}
+
+function drawNode(n, pw, ph, alpha) {
+  const [x, y, w, h] = n.r, [px, py] = n.p;
+  ctx.save();
+  ctx.translate(x + px * w, ph - y - h + (1 - py) * h);
+  if (n.rot) ctx.rotate(-n.rot * Math.PI / 180);
+  if (n.s) ctx.scale(n.s[0], n.s[1]);
+  ctx.translate(-px * w, -(1 - py) * h);
+  if (n.alpha !== undefined) alpha *= n.alpha;
+  if (n.clip) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
+  if (n.g) {
+    if (n.g.t === 'img') drawImg(n.g, w, h, alpha, n.off || n.tint);
+    else if (n.g.t === 'raw') drawRaw(n.g, w, h, alpha);
+    else drawText(n, w, h, alpha);
+  }
+  for (const k of n.k || []) drawNode(k, w, h, alpha);
+  ctx.restore();
+}
+
+(async () => {
+  const scene = await (await fetch('/shots/' + params.get('scene') + '.json')).json();
+  await prepare(scene);
+  ctx.scale(K, K);
+  ctx.fillStyle = '#0a0c1c'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = 'high';
+  drawNode(scene, W, H, 1);
+  window.done = true;
+})().catch(e => { console.log('render failed: ' + e.stack); window.done = true; });
+</script>
+</body>
+</html>

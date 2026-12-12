@@ -19,9 +19,9 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 
 | Part | State |
 |------|-------|
-| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. |
-| Protocol (`protocol/README.md`) | v0.1 documented: game state, events, every player decision. |
-| Unity client (`client-unity/`) | First version: main menu with deck picker, playmat, cards that glide between zones, glow for playable cards and targets, hover preview with card art, dialogs for choices, the stack, a game log, victory/defeat screen. Compiles against Unity's real UI library; **not yet run inside the Unity editor** (that's step 6 below). |
+| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. |
+| Protocol (`protocol/README.md`) | v0.3 documented: game state, events, every player decision, card search and the deck editor. |
+| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), eight battlefields (six lit 3D boards, two painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
 
 ---
 
@@ -85,25 +85,60 @@ Java runs the rules engine.
    things. If Unity asks about the "new Input System" or to restart, click **Yes**.
 5. When the editor is open, press the **▶ Play** button at the top center.
 6. The game starts the rules engine by itself (the first start takes 20–60 seconds while it loads every
-   card), then shows the main menu. Pick a deck on the left, press **START GAME**.
+   card), then shows the main menu:
+   - **Home** shows the deck you'll play with and your record against the AI.
+   - **Decks** shows every deck with its commander's art. Click a deck to select it, then **Use this
+     deck**, or **Edit deck** to open it in the deck editor (a ready-made deck opens as your own copy).
+     **New deck** starts a Commander deck or a 60-card deck, empty or from a pasted decklist;
+     **Clone** makes your own editable copy; **Delete** removes one of your own decks.
+   - **About** has the credits and the fan content notice.
+   - The big **PLAY** button at the bottom opens the game modes. Pick **Commander Duel**, choose the AI's
+     deck, and press **START GAME**. With a 60-card deck selected it is a **60-card Duel** instead
+     (20 life, no commanders).
 
 That's it. To stop, press **▶** again.
+
+### The deck editor
+
+The card collection is on the left, your deck on the right.
+
+- **Find cards:** type in the search box (a name, or words like `t:dragon`, `o:flying`, `mv>=5`), switch
+  the color gems and card-type buttons in the marble bar, and open **Filters** for mana value, rarity,
+  set, sorting and card size. Only cards your deck is allowed to hold are shown unless you say otherwise.
+- **Add and remove:** click a card to add a copy, right-click it to take one out. The studs under a card
+  show how many copies the deck holds. In the list on the right, click a row to take a copy out and
+  right-click it for more (move to the sideboard, choose another printing, make it the commander).
+- **Look closer:** rest the mouse on any card or row for a large view. The second view button lays the
+  deck out on the table in piles by cost. The small columns under the deck's name are its mana curve;
+  click them for the full statistics.
+- **Stay legal:** the line at the bottom of the deck panel says "Ready to play" or what is still wrong
+  (click it for the full list). The mountain button adds basic lands in your spells' colors.
+- **Undo, redo** (Ctrl+Z, Ctrl+Y), **paste a decklist**, **copy the decklist** and the **...** menu
+  (save a copy, rename, clear) are at the bottom. **DONE** saves and closes; the back arrow asks first
+  if there is anything unsaved.
 
 **If something goes wrong:** at the bottom of the Unity editor there is a **Console** tab. Red lines there
 are errors. Copy them (click a line, then Ctrl+C) and send them to Claude.
 
 ### How to play
 
-- **Glowing teal** card = you can play it right now. Click it.
-- **Glowing orange** card or life orb = the game is asking you to pick it (a target, an attacker, a
-  blocker, a card to discard...). Click it.
-- The panel on the right tells you what the game wants and has the **OK** / **Cancel** buttons (their
-  labels change, e.g. *Keep* / *Mulligan*). OK with nothing else to do = pass.
-- Paying for spells: Forge pays automatically when you press **OK** ("Auto"), or click your lands.
-- Attacking: on your turn, click the creatures you want to attack with, then OK.
-- Blocking: click the attacking creature, then the creature of yours that should block it, then OK.
-- Hover over any card to see it large. **Graveyard** / **Exile** buttons under each player show those
-  zones.
+- **Glowing teal** card = you can play it right now. **Drag it from your hand onto the table** to play it:
+  its mana is paid for you automatically. (Clicking it works too; then you pay yourself, or press **Auto**.)
+- Hover over a card in your hand to hold it up large. Drag cards along your hand to put them in the
+  order you like.
+- **Glowing orange** card or portrait = the game is asking you to pick it (a target, a card to discard...).
+  Click it.
+- The players are the round portraits in the middle of the table (the opponent's at the top, yours at the
+  bottom), with their life on the plate beneath. Click a portrait to pick that player.
+- **Attacking**: on your turn the creatures that can attack glow and the rest dim. Click each one you want
+  to attack with, then press **"2 Attackers"** (or **All Attack** / **No Attacks**, **Cancel Attacks** to
+  start over). Each attacker then lunges at what it hits.
+- **Blocking**: drag a line from one of your glowing creatures onto an attacker (or click your creature,
+  then the attacker), then press **"1 Blocker"** (or **No Blocks**, **Cancel Blocks**).
+- **Targets**: the spell shows large on the right with an arc to the target under the pointer. Click a
+  glowing target, then **Submit** (or **Cancel**).
+- Hover over any card to see it large, with what its keywords mean. **Graveyard** / **Exile** buttons
+  under each player show those zones.
 - **Pass until my turn** skips ahead.
 
 ### Updating later
@@ -121,9 +156,21 @@ then double-click `build-server.bat` again.
 
 ## Look and feel
 
-The goal is the *feel* of a polished digital card game: a rich playmat, smooth card motion, glows,
+The goal is the *feel* of a polished digital card game: a rich battlefield, smooth card motion, glows,
 satisfying feedback. The *look* is our own, though: the "aether night" theme (deep indigo, teal and brass),
-the playmat and the card back are all original, drawn by code in `client-unity/Assets/Scripts/UIKit.cs`.
+the framed windows, buttons, icons, emblem and card back are all original, drawn by code
+(`tools/ui/make_ui.py` writes them to `client-unity/Assets/Resources/UI`). Titles are set in Cinzel and text
+in Alegreya Sans, both under the SIL Open Font License (`client-unity/Assets/Resources/Fonts`).
+The deck editor is built like a small temple: a white marble frieze over the collection, and the deck
+standing between two fluted columns under a cornice, with its commander in an arched niche
+(`tools/ui/make_editor.py`). Mana costs are shown with our own lettered discs, not Wizards' symbols.
+
+There are eight battlefields to play on, picked from a gallery in the menu or the pause menu:
+six 3D boards lit in-engine behind the cards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
+Frostbound Keep, Emberforge Caldera, Moonlit Crypt), with glowing floor inlays, small coloured lights and
+drifting motes, and two painted boards (Sandstone Medallion, River Valley). Each menu page sits on a
+full-screen render of one of those scenes. All of it is original and CC0; how it was made is in
+`client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.
 
@@ -135,6 +182,8 @@ server/           planes-server: runs Forge with no window and talks to the clie
 protocol/         README.md - the message format between server and client (versioned)
 client-unity/     the Unity project (open this folder in Unity Hub)
 tools/            smoke_test_client.py - a bot that plays a full game against the server
+                  deck_editor_test.py, constructed_game_test.py - checks of the deck editor's engine side
+                  ui/ - draws the interface art     uishot/ - pictures of the deck editor without Unity
 build-server.bat  builds server/target/planes-server.jar (Windows); build-server.sh for macOS/Linux
 run-server.bat    starts the engine by hand (Unity normally does this itself)
 ```
@@ -158,6 +207,9 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
   `--port 7777`, `--forge-dir path/to/forge/forge-gui`.
 - Test it without Unity: `python tools/smoke_test_client.py` (plays a whole game as a bot and prints
   what happens; add `--debug` to print the hand each turn).
+- Test the deck editor's engine side: `python tools/deck_editor_test.py` (search, filters, every edit,
+  saving) and `python tools/constructed_game_test.py` (builds a 60-card deck and plays a few turns with it).
+- See the deck editor without Unity: [tools/uishot](tools/uishot/README.md).
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule
   commit.
@@ -168,7 +220,7 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
 2. Interactive combat damage assignment and "divide X" effects (currently automatic, see protocol).
 3. Better animations: attack swings, damage numbers, spell casting effects, card draw.
 4. Sound and music (original or properly licensed).
-5. Deck builder and importing your own decklists.
+5. Deck editor: drag and drop, and a way to mark favourite cards.
 6. Bundle Java with the game so players don't need to install it; a one-click Windows build.
 
 ## Ground rules
@@ -177,9 +229,9 @@ These follow the [Wizards of the Coast Fan Content Policy](https://company.wizar
 and the licenses we build on. None of this is legal advice.
 
 1. **Always free.** No charge for the game, no paid cosmetics, no paid early access, no ads.
-2. **The Fan Content Policy notice** (top of this page) appears in the README and in the game's main menu.
+2. **The Fan Content Policy notice** (top of this page) appears in the README and on the About page of the game's main menu.
 3. **No Wizards logos or trademarks, and no copies of their official games' look.** Our name, theme,
-   playmat and card back are original.
+   battlefields, interface art and card back are original.
 4. **No bundled card art.** Images are fetched at runtime from the [Scryfall API](https://scryfall.com/docs/api),
    following its guidelines (rate limit, User-Agent, local cache, attribution, never paywalled).
 5. **GPL-3.0.** Forge is GPL-3.0; it is used unmodified as a submodule, with its license and credits
@@ -193,3 +245,7 @@ and the licenses we build on. None of this is legal advice.
 - [Forge](https://github.com/Card-Forge/forge) and its many contributors: rules engine, card scripts, AI,
   Commander precon decklists.
 - [Scryfall](https://scryfall.com): card images and data.
+- Battlefield, menu and interface art: original, made for this project with Blender and Python, CC0
+  (see `tools/playmats/` and `tools/ui/`).
+- Fonts: [Cinzel](https://github.com/NDISCOVER/Cinzel) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans),
+  SIL Open Font License 1.1.

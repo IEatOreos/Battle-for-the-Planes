@@ -110,7 +110,9 @@ namespace Planes
         Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack, pAttack, pBlock;
         bool selectable, chosen, actionable, attacking, blocking;
         Color? targeted;
-        RawImage pArt, pArtCap;
+        RawImage pArt, pArtCap, pCostPatch;
+        /// <summary>How many mana symbols the card's cost has (a tile covers them over).</summary>
+        int tileCostSymbols;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
         string pieceArtKey;
@@ -473,6 +475,10 @@ namespace Planes
             if (total > 0) badgeText.text = total.ToString();
 
             bool token = card.Value<bool?>("token") == true;
+            string cost = card.Value<string>("manaCost") ?? "";
+            int symbols = 0;
+            foreach (char ch in cost) if (ch == '{') symbols++;
+            tileCostSymbols = token ? 0 : symbols;
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
             {
@@ -586,6 +592,10 @@ namespace Planes
             pArtCap = UIKit.Rect("ArtCap", pMask.transform).gameObject.AddComponent<RawImage>();
             pArtCap.raycastTarget = false;
             pArtCap.enabled = false;
+            // a card tile shows no mana cost: the name bar's own plain end, stretched over the symbols
+            pCostPatch = UIKit.Rect("CostPatch", pMask.transform).gameObject.AddComponent<RawImage>();
+            pCostPatch.raycastTarget = false;
+            pCostPatch.enabled = false;
             pPlate = Layer("Plate", f);
             pRim = Layer("Rim", f);
 
@@ -653,19 +663,32 @@ namespace Planes
                 float b = TileBezel;
                 At(pArt.rectTransform, w / 2, h / 2, w - 2 * b, h - 2 * b);
                 At(pArtCap.rectTransform, w / 2, b, w - 2 * b, 0);
+                pBase.color = new Color32(19, 17, 14, 255);       // the black of a card's border: the tile's base
                 At(pNoArt.rectTransform, w / 2, h / 2, w - 20, h - 24);
                 pSub.gameObject.SetActive(false);
-                // power/toughness (or loyalty) over the lower right corner, as on the card; the tapped mark at the
-                // lower left; counters and the stack's count under the name bar
-                At(pBadge.rectTransform, w - 27, 9, 50, 26);
+                // power/toughness (or loyalty) on a plaque in front of the lower right corner, standing on the black
+                // base below the art; the tapped mark at the lower left; counters and the stack's count under the name bar
+                At(pBadge.rectTransform, w - b - 3 - 25, b + 1.5f + 12, 50, 24);
+                pBadgeText.font = Theme.FontTitle;
+                pBadgeText.fontStyle = FontStyle.Italic;
+                pBadgeText.fontSize = 16;
+                pBadgeText.resizeTextMaxSize = 16;
                 At(pTap.rectTransform, 15, 15, 22, 22);
                 At(pCounter.rectTransform, 26, h - 30, 38, 20);
                 At(pStack.rectTransform, w - 24, h - 30, 38, 22);
-                pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
+                pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_plaque") ? "piece_badge_plaque" : "piece_badge_light");
                 hasPieceArt = false;
                 pieceArtKey = null;
-                pArt.enabled = pArtCap.enabled = false;
+                pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
                 return;
+            }
+            pBase.color = new Color32(14, 15, 26, 255);
+            if (pBadgeText.font == Theme.FontTitle)
+            {
+                pBadgeText.font = Theme.FontBold;
+                pBadgeText.fontStyle = FontStyle.Normal;
+                pBadgeText.fontSize = 17;
+                pBadgeText.resizeTextMaxSize = 17;
             }
             // the art fills everything beside the plate (and tucks a little under its edge)
             if (s.PlateTop)
@@ -717,7 +740,7 @@ namespace Planes
             pBadge.sprite = Skin.Sprite(s.PlateTop && Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
             hasPieceArt = false;      // the art window changed shape: fit the picture again
             pieceArtKey = null;
-            pArt.enabled = pArtCap.enabled = false;
+            pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
         }
 
         void ApplyPiece(JObject card, int stack)
@@ -757,14 +780,14 @@ namespace Planes
                 pBadgeText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
                 bool pale = shape.PlateTop || shape.Tile;
                 pBadgeText.color = dmg > 0 ? (pale ? (Color)new Color32(176, 22, 18, 255) : (Color)new Color32(255, 128, 122, 255))
-                                 : pale ? (Color)new Color32(22, 20, 30, 255) : Color.white;
+                                 : pale ? (shape.Tile ? (Color)new Color32(30, 26, 20, 255) : (Color)new Color32(22, 20, 30, 255)) : Color.white;
                 var outline = pBadgeText.GetComponent<Outline>();
                 if (outline != null) outline.enabled = !pale;
                 // two-digit numbers ("12/12"): the badge grows inward, staying on the frame's edge
                 if (pale)
                 {
                     float bw = 50f + Mathf.Max(0, pBadgeText.text.Length - 3) * 8f;
-                    if (shape.Tile) At(pBadge.rectTransform, shape.Size.x - 2 - bw / 2f, 9, bw, 26);
+                    if (shape.Tile) At(pBadge.rectTransform, shape.Size.x - TileBezel - 3 - bw / 2f, TileBezel + 1.5f + 12, bw, 24);
                     else At(pBadge.rectTransform, shape.Size.x - 4 - bw / 2f, 17, bw, 28);
                 }
             }
@@ -776,15 +799,11 @@ namespace Planes
                 if (outline != null) outline.enabled = !shape.Tile;
                 if (shape.Tile)
                 {
-                    // a planeswalker's loyalty: a small shield at the lower right instead of power/toughness
+                    // a planeswalker's loyalty on the same plaque, a little narrower
                     float bw = 36f + Mathf.Max(0, pBadgeText.text.Length - 1) * 8f;
-                    pBadge.sprite = Skin.Sprite("piece_badge");
-                    pBadgeText.color = Color.white;
-                    if (outline != null) outline.enabled = true;
-                    At(pBadge.rectTransform, shape.Size.x - 2 - bw / 2f, 9, bw, 26);
+                    At(pBadge.rectTransform, shape.Size.x - TileBezel - 3 - bw / 2f, TileBezel + 1.5f + 12, bw, 24);
                 }
             }
-            if (shape.Tile && creature) pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
 
             string counters = Pieces.CounterText(card);
             pCounter.gameObject.SetActive(counters.Length > 0);
@@ -808,7 +827,7 @@ namespace Planes
             {
                 pieceArtKey = key;
                 hasPieceArt = false;
-                pArt.enabled = pArtCap.enabled = false;
+                pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
                 var back = card.Value<bool?>("faceDown") == true ? Skin.Texture("UI/cardback") : null;
                 if (back != null)
                 {
@@ -840,37 +859,53 @@ namespace Planes
         }
 
         /// <summary>The dark edge around a card tile's picture, in layout units (make_pieces.py TILE_BEZEL).</summary>
-        const float TileBezel = 1.6f;
+        const float TileBezel = 1.0f;
 
-        /// <summary>How much of a card tile is cut from the card, as shares of the card's height: its top down to
-        /// the bottom of the art (just above the type line), and the border along its top edge (the black edge and
-        /// the colored frame), which is turned over to close the tile at the bottom the same way.</summary>
-        const float TileArtShare = 0.553f, TileCapShare = 0.046f;
+        /// <summary>A card tile, from the bottom up: a black base (a share of the tile's width) for the stat plaque
+        /// to stand on, the card's own top border turned over (a share of the card's height: its black edge and
+        /// colored frame), then the top of the card - its border, name bar and as much art as fits.</summary>
+        const float TileBaseShare = 0.06f, TileCapShare = 0.046f;
 
-        /// <summary>Shows a whole card in a tile: the top of the card (its border, name bar and art) and, under it,
-        /// the card's own top border turned over, so the tile is framed all round by the card's own colors.</summary>
+        /// <summary>Where a card's mana cost sits in its name bar, as shares of the card (M15 frame, measured):
+        /// the symbols end at 0.934 of the width, each about 0.05 wide, between 0.051 and 0.092 of the height;
+        /// the bar's own plain end, used to cover them, is at 0.9355.</summary>
+        const float CostRight = 0.934f, CostSymbol = 0.05f, CostTop = 0.051f, CostBottom = 0.092f, BarEnd = 0.9355f;
+
+        /// <summary>Shows a whole card in a tile (see TileBaseShare), framed all round by the card's own colors, with
+        /// its mana cost covered over by the plain end of its name bar.</summary>
         void TileCrop(Texture tex)
         {
-            pArt.texture = pArtCap.texture = tex;
+            pArt.texture = pArtCap.texture = pCostPatch.texture = tex;
             float b = TileBezel, w = shape.Size.x - 2 * b, h = shape.Size.y - 2 * b;
             if (tex == null || tex.width > tex.height)
             {
                 // a sideways card (a battle, a split card's picture): its middle, filling the window
                 At(pArt.rectTransform, shape.Size.x / 2, shape.Size.y / 2, w, h);
                 MenuKit.Cover(pArt, tex, 1f, 0.5f);
-                pArtCap.enabled = false;
+                pArtCap.enabled = pCostPatch.enabled = false;
                 return;
             }
             float cardH = w * tex.height / tex.width;            // the whole card's height at the tile's width
+            float bottom = TileBaseShare * w;
             float cap = Mathf.Min(TileCapShare * cardH, h * 0.2f);
-            float art = h - cap;
+            float art = h - cap - bottom;
             float share = Mathf.Clamp01(art / cardH);
-            At(pArt.rectTransform, shape.Size.x / 2, b + cap + art / 2, w, art);
+            At(pArt.rectTransform, shape.Size.x / 2, b + bottom + cap + art / 2, w, art);
             pArt.uvRect = new Rect(0, 1f - share, 1, share);
-            At(pArtCap.rectTransform, shape.Size.x / 2, b + cap / 2, w, cap);
+            At(pArtCap.rectTransform, shape.Size.x / 2, b + bottom + cap / 2, w, cap);
             float capShare = cap / cardH;
             pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
             pArtCap.enabled = true;
+
+            // the mana cost: a thin slice of the bar's plain end, stretched over the symbols
+            pCostPatch.enabled = tileCostSymbols > 0;
+            if (tileCostSymbols > 0)
+            {
+                float left = Mathf.Max(0.55f, CostRight - tileCostSymbols * CostSymbol - 0.006f), right = CostRight + 0.001f;
+                float top = shape.Size.y - b - CostTop * cardH, low = shape.Size.y - b - CostBottom * cardH;
+                At(pCostPatch.rectTransform, b + (left + right) / 2 * w, (top + low) / 2, (right - left) * w, top - low);
+                pCostPatch.uvRect = new Rect(BarEnd, 1f - CostBottom, 0.0015f, CostBottom - CostTop);
+            }
         }
 
         /// <summary>Tints the piece: the board's light, darker while tapped.</summary>
@@ -880,6 +915,7 @@ namespace Planes
             var light = new Color(tint.r * shade, tint.g * shade, tint.b * shade, 1f);
             pArt.color = light;
             pArtCap.color = light;
+            pCostPatch.color = light;
             pRim.color = light;
             pPlate.color = new Color(plateTint.r * light.r, plateTint.g * light.g, plateTint.b * light.b, 1f);
         }

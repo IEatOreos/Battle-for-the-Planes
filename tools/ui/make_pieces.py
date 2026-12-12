@@ -33,7 +33,7 @@ SHAPES.update({
     'tile_low': (124, 104, 0),
 })
 TILES = {'tile', 'tile_low'}
-TILE_BEZEL = 1.6   # units of dark edge around the picture (CardWidget.TileBezel)
+TILE_BEZEL = 1.0   # units of dark edge around the picture (CardWidget.TileBezel)
 # shapes whose name plate is a narrow strip along the top (the art fills everything under it)
 PLATE_TOP = {'creature', 'token'}
 
@@ -142,24 +142,37 @@ def piece(shape):
     save(im, 'piece_%s_soft.png' % shape, (1, 1, 1))
 
 def tile(shape, x, y, w, h, d):
-    """a card tile: the mask, an empty plate, a thin dark bezel with a faint lit edge, and the soft picture"""
+    """a card tile: the mask, an empty plate, a plain dark edge (the card's own black border does the rest), and
+    the soft picture"""
     im = blank(w, h); im[..., 3] = aa(d / 1.0)
     save(im, 'piece_%s_mask.png' % shape, (1, 1, 1))
     save(blank(w, h), 'piece_%s_plate.png' % shape, (1, 1, 1))
-    # the bezel: dark, a little lighter toward its outer edge, its inner edge rounded over the picture's corners
-    dark = np.array([0.055, 0.055, 0.07], f32)
+    dark = np.array([0.075, 0.068, 0.055], f32)           # the black of a card's border
     im = blank(w, h, dark)
-    inner = sd_rrect(x, y, w / 2, h / 2, w / 2 - (1.0 + TILE_BEZEL) * S, h / 2 - (1.0 + TILE_BEZEL) * S, 4.4 * S)
+    inner = sd_rrect(x, y, w / 2, h / 2, w / 2 - (1.0 + TILE_BEZEL) * S, h / 2 - (1.0 + TILE_BEZEL) * S, 5.0 * S)
     im = over(im, dark, aa(d) * aa(-inner))
-    lit = np.clip(1.15 - (y / h) * 1.2, 0.25, 1)
-    im = over(im, (0.42, 0.42, 0.48), aa(np.abs(d + 0.75 * S) - 0.3 * S) * 0.55 * lit)       # faint lit outer lip
-    im = over(im, (0.0, 0.0, 0.0), aa(np.abs(inner) - 0.35 * S) * 0.6)                      # hairline round the picture
     save(im, 'piece_%s_rim.png' % shape, dark)
     W2, H2 = w + 2 * PAD * S, h + 2 * PAD * S
     x2, y2 = grid(W2, H2)
     d2 = silhouette(shape, x2 - PAD * S, y2 - PAD * S, w, h)
     im = blank(W2, H2); im[..., 3] = np.clip(1 - np.maximum(d2, 0) / (PAD * 0.86 * S), 0, 1) ** 2.2
     save(im, 'piece_%s_soft.png' % shape, (1, 1, 1))
+
+def badge_plaque():
+    """the power/toughness plaque of a card tile: a muted pale face in a darker bevelled rim, like the stat box
+    printed on a card"""
+    w, h = 50 * S, 24 * S; x, y = grid(w, h)
+    d = sd_rrect(x, y, w / 2, h / 2, w / 2 - 1.0 * S, h / 2 - 1.0 * S, 5.5 * S)
+    rim_hi = np.array([0.46, 0.42, 0.36], f32); rim_lo = np.array([0.17, 0.15, 0.12], f32)
+    im = blank(w, h, rim_lo)
+    im = over(im, (0.03, 0.03, 0.03), aa(d))                                   # dark outline
+    t = (y / h)[..., None]
+    im = over(im, rim_hi + (rim_lo - rim_hi) * t, aa(d + 0.8 * S))            # the bevel, lit from above
+    face_hi = np.array([0.88, 0.86, 0.80], f32); face_lo = np.array([0.74, 0.71, 0.64], f32)
+    face = sd_rrect(x, y, w / 2, h / 2, w / 2 - 3.6 * S, h / 2 - 3.6 * S, 3.6 * S)
+    im = over(im, (0.10, 0.09, 0.07), aa(face - 0.45 * S) * 0.9)              # a dark line round the face
+    im = over(im, face_hi + (face_lo - face_hi) * t, aa(face))
+    save(im, 'piece_badge_plaque.png', rim_lo)
 
 def badge():
     """the power/toughness plate: dark glass with a brass edge"""
@@ -242,4 +255,4 @@ def block_shield():
 if __name__ == '__main__':
     make_ui.OUT = sys.argv[1] if len(sys.argv) > 1 else './'
     for s in SHAPES: piece(s)
-    badge(); badge_light(); tap_icon(); attack_crest(); block_shield()
+    badge(); badge_light(); badge_plaque(); tap_icon(); attack_crest(); block_shield()

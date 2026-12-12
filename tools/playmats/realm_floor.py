@@ -25,6 +25,13 @@ edge2 = smoothstep(0.5, 0.98, rr)
 U = 2160 * S                                   # one board height, in pixels
 bd = np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy))   # distance to the board's edge
 TAU = 2 * np.pi
+# A quiet middle: the central medallion is a soft floor engraving at about 30% of full strength, so cards on the
+# battlefield read clearly; richer colour and glow stay toward the sides and corners.
+K = 0.3
+mpp_ = 16.0 / W
+xm, ym = dx * mpp_, -dy * mpp_                          # table metres, y toward the far side
+Q = smoothstep(0.9, 0.0, np.maximum(np.maximum(np.abs(xm) - 5.5, 0), np.maximum(np.maximum(-1.5 - ym, ym - 2.5), 0)))   # behind the creature rows
+def seam_shade(f): return f + (1 - f) * 0.6 * Q        # seams in the quiet box are 60% softer
 
 def N(cells, octv=4, seed=0): return fbm(Ht, Wt, cells, octv, seed)
 def line(d, w, soft=1.5): return smoothstep(w + soft * S, w, np.abs(d))
@@ -174,7 +181,9 @@ if THEME == 'astral':
     # --- height: polished, almost flat; fine seams, inlay nearly flush
     h = np.where(dist < seam, -3 * S, 0.6 * S * hash1(sid, 1))
     h += (N(30, 4, 23) - 0.5) * 1.2 * S
-    h += blur(brass, 1.0 * S) * 1.6 * S + blur(stars_m + silver, 0.8 * S) * 1.0 * S
+    medm = smoothstep(R3 + 60 * S, R3 + 20 * S, r)
+    brass_in = brass * medm; brass_out = brass * (1 - medm)      # the medallion is engraved; the border stays brass
+    h += blur(brass_out, 1.0 * S) * 1.6 * S - blur(brass_in, 1.0 * S) * 1.2 * S + blur(stars_m + silver, 0.8 * S) * 1.0 * S
     h -= blur(runes, 1.0 * S) * 2.5 * S
     # --- albedo: midnight marble with pale veins
     n1 = N(5, 5, 41); n2 = N(160, 2, 42)
@@ -188,20 +197,21 @@ if THEME == 'astral':
     alb = np.where(inside[..., None], alb * np.array([0.80, 0.86, 1.05], f32), alb)
     v_ = np.clip(vein + vein2, 0, 1)[..., None]
     alb = alb * (1 - 0.38 * v_) + np.array([0.50, 0.60, 0.84], f32) * 0.38 * v_
-    alb *= (0.35 + 0.65 * smoothstep(seam * 0.4, seam * 1.5, dist))[..., None]
+    alb *= seam_shade(0.35 + 0.65 * smoothstep(seam * 0.4, seam * 1.5, dist))[..., None]
     bcol = np.array([0.86, 0.66, 0.30], f32) * (0.82 + 0.3 * N(60, 3, 48))[..., None]
-    alb = alb * (1 - brass[..., None]) + bcol * brass[..., None]
+    alb = alb * (1 - brass_out[..., None]) + bcol * brass_out[..., None]
+    alb = (alb * (1 - K * brass_in[..., None]) + bcol * K * brass_in[..., None]) * (1 - 0.22 * brass_in[..., None])
     scol = np.array([0.74, 0.80, 0.90], f32)
     sm = np.clip(silver * 0.8 + stars_m, 0, 1)[..., None]
     alb = alb * (1 - sm) + scol * sm
     alb *= (1 - 0.18 * edge2)[..., None]
-    alb = alb * (1 - 0.75 * runes[..., None]) + np.array([0.30, 0.85, 0.80], f32) * 0.75 * runes[..., None]
-    # --- emission: the runes and the stars
-    glow = runes + blur(runes, 6 * S) * 0.9 + blur(runes, 22 * S) * 0.5
+    alb = alb * (1 - 0.75 * K * runes[..., None]) + np.array([0.30, 0.85, 0.80], f32) * 0.75 * K * runes[..., None]
+    # --- emission: the runes (dim, with little bloom) and the stars
+    glow = (runes + blur(runes, 6 * S) * 0.45 + blur(runes, 22 * S) * 0.15) * K
     emis = glow[..., None] * np.array([0.20, 0.95, 0.86], f32)
     sg = stars_m * 0.55 + blur(stars_m, 9 * S) * 0.6
     emis += sg[..., None] * np.array([0.70, 0.82, 1.0], f32)
-    cg = disc(cx, cy, R0 * 0.2, 30 * S) * 0.25
+    cg = disc(cx, cy, R0 * 0.2, 30 * S) * 0.25 * K
     emis += cg[..., None] * np.array([0.25, 0.9, 0.85], f32)
     layout = {"R0": R0, "R1": R1, "R2": R2, "R3": R3}
 
@@ -246,7 +256,7 @@ elif THEME == 'frost':
     chips = np.clip((hi_n - 0.47) * 4, 0, 1) * (1 - smoothstep(0, 40 * S, dist)) * (0.8 + 0.8 * edge2)
     t_ = np.clip((dist - seam) / (10 * S), 0, 1)
     prof = np.sqrt(1 - (1 - t_) ** 2)
-    h = np.where(dist < seam, -6 * S, 3 * S * hash1(sid, 1) + 6 * S * prof - 10 * S * chips)
+    h = np.where(dist < seam, -6 * S * (1 - 0.5 * Q), 3 * S * hash1(sid, 1) + 6 * S * prof - 10 * S * chips)
     h += (N(40, 5, 23) - 0.5) * 4 * S
     crn = N(12, 4, 31)
     crack = np.exp(-((crn - 0.5) / 0.0022) ** 2) * (N(4, 2, 32) > 0.55)
@@ -268,10 +278,10 @@ elif THEME == 'frost':
     alb = alb * (1 + (hash1(sid, 9) - 0.5)[..., None] * np.array([0.06, 0.0, -0.08], f32))
     alb *= (1 - 0.34 * engs)[..., None]
     ia = np.clip(inlay, 0, 1) * (0.7 + 0.3 * N(40, 3, 45))
-    alb = alb * (1 - 0.8 * ia[..., None]) + np.array([0.78, 0.84, 0.92], f32) * 0.8 * ia[..., None]
+    alb = alb * (1 - 0.8 * 0.45 * ia[..., None]) + np.array([0.78, 0.84, 0.92], f32) * 0.8 * 0.45 * ia[..., None]
     pa = engs * smoothstep(0.25, 0.6, N(30, 3, 44)) * (r < R2)
-    alb = alb * (1 - 0.6 * pa[..., None]) + np.array([0.20, 0.42, 0.68], f32) * 0.6 * pa[..., None]
-    alb *= (0.32 + 0.68 * smoothstep(seam * 0.5, seam * 1.6, dist))[..., None]
+    alb = alb * (1 - 0.6 * K * pa[..., None]) + np.array([0.20, 0.42, 0.68], f32) * 0.6 * K * pa[..., None]
+    alb *= seam_shade(0.32 + 0.68 * smoothstep(seam * 0.5, seam * 1.6, dist))[..., None]
     alb *= (1 - 0.45 * crack)[..., None]
     alb *= (1 - 0.18 * chips)[..., None]
     fcol = np.array([0.86, 0.92, 0.98], f32)
@@ -280,7 +290,7 @@ elif THEME == 'frost':
     scol = scol * (1 - 0.10 * smoothstep(0.3, 0.9, blur(drift, 30 * S) - drift + 0.5))[..., None]
     alb = alb * (1 - drift[..., None]) + scol * drift[..., None]
     # faint cold light in the carved snowflake
-    g = (blur(arm, 2 * S) + blur(arm, 16 * S) * 0.7) * (1 - drift)
+    g = (blur(arm, 2 * S) + blur(arm, 16 * S) * 0.35) * K * (1 - drift)
     emis = g[..., None] * np.array([0.25, 0.62, 1.0], f32) * 0.55
     layout = {"R0": R0, "R1": R1, "R2": R2}
 
@@ -297,7 +307,7 @@ elif THEME == 'ember':
     idx, u, v, band = polar_cells(32, R1 + 16 * S, R2 - 10 * S)
     tooth = line((np.abs(u - 0.5) * 2 - (1 - v) * 0.92) * 0.5 * TAU * r / 32, 2.4 * S) * band
     eng = np.maximum(eng, tooth)
-    copper = ((np.abs(u - 0.5) * 2 < (1 - v) * 0.92 - 0.16) & band).astype(f32)
+    copper = ((np.abs(u - 0.5) * 2 < (1 - v) * 0.92 - 0.16) & band).astype(f32) * K
     # lava: a ring channel at R1, eight spokes from the heart, and the heart itself
     chan = np.maximum(ring(R1, 9), spokes(8, 7, R0, R1, TAU / 16))
     chan = np.maximum(chan, ring(R0, 8))
@@ -307,10 +317,10 @@ elif THEME == 'ember':
     # lava seams between the columns, more of them toward the edges and in a few veins across the floor
     ln_ = N(4, 4, 61); ln2 = N(14, 3, 62)
     field = smoothstep(0.52, 0.86, rr * 0.75 + (ln_ - 0.5) * 0.9 + (ln2 - 0.5) * 0.2)
-    field = np.maximum(field, np.exp(-((N(3, 3, 63) - 0.5) / 0.035) ** 2) * 0.9) * (r > R2 + 60 * S)
+    field = np.maximum(field, np.exp(-((N(3, 3, 63) - 0.5) / 0.035) ** 2) * 0.9) * (r > R2 + 60 * S) * (1 - 0.75 * Q)
     seamz = 1 - smoothstep(seam * 0.6, seam * 2.2, dist)
     lava = np.clip(seamz * field * 1.4, 0, 1)
-    lava = np.maximum(lava, chan)
+    lava = np.maximum(lava, chan * K * 0.5)      # the medallion's channels glow only faintly
     bv, along = border_band(150 * S, 200 * S)
     eng = np.maximum(eng, (line(bd - 150 * S, 2.6 * S) + line(bd - 200 * S, 2.6 * S)) * (1 - field))
     eng *= (rr < 1.0)
@@ -320,7 +330,7 @@ elif THEME == 'ember':
     prof = np.sqrt(1 - (1 - t_) ** 2)
     hi_n = N(90, 4, 21)
     chips = np.clip((hi_n - 0.5) * 4, 0, 1) * (1 - smoothstep(0, 36 * S, dist))
-    h = np.where(dist < seam, -9 * S, 9 * S * colh * (r > R2 + 34 * S) + 7 * S * prof - 9 * S * chips)
+    h = np.where(dist < seam, -9 * S * (1 - 0.5 * Q), 9 * S * colh * (r > R2 + 34 * S) + 7 * S * prof - 9 * S * chips)
     h += (N(45, 5, 23) - 0.5) * 5 * S
     pits = smoothstep(0.74, 0.84, N(380, 2, 63))
     h -= pits * 3.5 * S
@@ -342,7 +352,7 @@ elif THEME == 'ember':
     cm = copper * (0.75 + 0.25 * N(50, 3, 49))
     alb = alb * (1 - 0.85 * cm[..., None]) + np.array([0.74, 0.40, 0.20], f32) * 0.85 * cm[..., None]
     alb *= (1 - 0.4 * engs)[..., None]
-    alb *= (0.25 + 0.75 * smoothstep(seam * 0.5, seam * 1.8, dist))[..., None]
+    alb *= seam_shade(0.25 + 0.75 * smoothstep(seam * 0.5, seam * 1.8, dist))[..., None]
     alb *= (1 - 0.2 * pits)[..., None] * (1 - 0.4 * crk)[..., None]
     # emission: white-yellow core, orange body, deep red halo that warms the stone beside it
     core = blur(lava, 1.2 * S); body = blur(lava, 5 * S); halo = blur(lava, 22 * S); wide = blur(lava, 70 * S)
@@ -402,7 +412,7 @@ elif THEME == 'crypt':
     chips = np.clip((hi_n - 0.44) * 4, 0, 1) * (1 - smoothstep(0, 46 * S, dist)) * (0.8 + 0.8 * edge2)
     t_ = np.clip((dist - seam) / (10 * S), 0, 1)
     prof = np.sqrt(1 - (1 - t_) ** 2)
-    h = np.where(dist < seam, -7 * S, 4 * S * hash1(sid, 1) + 6 * S * prof - 12 * S * chips)
+    h = np.where(dist < seam, -7 * S * (1 - 0.5 * Q), 4 * S * hash1(sid, 1) + 6 * S * prof - 12 * S * chips)
     h += (N(40, 5, 23) - 0.5) * 6 * S
     h -= smoothstep(0.55, 0.78, N(12, 4, 64)) * 5 * S
     crack = np.exp(-((N(12, 4, 31) - 0.5) / 0.0026) ** 2) * (N(4, 2, 32) > 0.48)
@@ -416,9 +426,9 @@ elif THEME == 'crypt':
     alb = base * (0.86 + 0.26 * hash1(sid, 5))[..., None] * (0.78 + 0.42 * n1[..., None]) * (0.92 + 0.14 * n2[..., None])
     alb = alb * (1 + (hash1(sid, 9) - 0.5)[..., None] * np.array([0.05, -0.03, 0.10], f32))
     alb *= (1 - 0.36 * engs)[..., None]
-    sv = silver * (0.80 + 0.2 * N(40, 3, 45)) * smoothstep(0.2, 0.45, N(22, 3, 46) + 0.25)
+    sv = silver * (0.80 + 0.2 * N(40, 3, 45)) * smoothstep(0.2, 0.45, N(22, 3, 46) + 0.25) * K
     alb = alb * (1 - 0.88 * sv[..., None]) + np.array([0.80, 0.83, 0.92], f32) * 0.88 * sv[..., None]
-    alb *= (0.28 + 0.72 * smoothstep(seam * 0.5, seam * 1.6, dist))[..., None]
+    alb *= seam_shade(0.28 + 0.72 * smoothstep(seam * 0.5, seam * 1.6, dist))[..., None]
     alb *= (1 - 0.5 * crack)[..., None] * (1 - 0.22 * chips)[..., None]
     # lichen and damp soil in the seams near the edges
     seamz = 1 - smoothstep(seam, seam + 18 * S, dist)
@@ -428,11 +438,11 @@ elif THEME == 'crypt':
     lcol = np.array([0.22, 0.29, 0.24], f32) * (0.8 + 0.4 * N(400, 2, 57))[..., None]
     alb = alb * (1 - 0.85 * lich[..., None]) + lcol * 0.85 * lich[..., None]
     alb *= (1 - 0.22 * edge2)[..., None]
-    g = runes + blur(runes, 6 * S) * 0.8 + blur(runes, 24 * S) * 0.5
+    g = (runes + blur(runes, 6 * S) * 0.4 + blur(runes, 24 * S) * 0.15) * K
     emis = g[..., None] * np.array([0.62, 0.42, 1.0], f32) * 0.9
-    mg = (silver * 0.16 + blur(silver, 20 * S) * 0.22)
+    mg = (silver * 0.16 + blur(silver, 20 * S) * 0.08) * K
     emis += mg[..., None] * np.array([0.62, 0.72, 1.0], f32)
-    alb = alb * (1 - 0.6 * runes[..., None]) + np.array([0.60, 0.45, 0.95], f32) * 0.6 * runes[..., None]
+    alb = alb * (1 - 0.6 * K * runes[..., None]) + np.array([0.60, 0.45, 0.95], f32) * 0.6 * K * runes[..., None]
     layout = {"R0": R0, "R1": R1, "R2": R2, "R3": R3}
 else:
     raise SystemExit('unknown theme ' + THEME)

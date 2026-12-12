@@ -105,6 +105,8 @@ namespace Planes
         Text okSubtitle, waitText;
         string nextSubtitle = "";
         GameObject waitBar;
+        /// <summary>Holds the menu and log buttons and the log in the top right corner of any window.</summary>
+        RectTransform topRight;
         /// <summary>The log lines on screen (newest last) and when each was written: they fade away.</summary>
         readonly Text[] logLines = new Text[LogShown];
         readonly List<float> logTimes = new List<float>();
@@ -138,6 +140,9 @@ namespace Planes
         // piece of a stack peeks out from under the one in front, and how many of them show
         const float PieceGap = 12, SectionGap = 34, StackStepX = 9, StackStepY = 7, AttachPeek = 20;
         const int StackShown = 4;
+        /// <summary>A crowded row: how far the room between pieces may close up, and how small its pieces may get,
+        /// before they start to overlap.</summary>
+        const float MinGapShare = 0.33f, MinCrowdScale = 0.8f;
         /// <summary>How far a tapped piece leans over, in degrees (it also dims and shows an arrow chip).</summary>
         const float TappedLean = -13f;
         /// <summary>The slight tilt of a declared attacker that is not tapped (yet, or ever: vigilance). The card
@@ -205,8 +210,9 @@ namespace Planes
         /// its other side, under the row of creatures. Table units unless marked "screen".</summary>
         class Layout
         {
-            /// <summary>How far the camera comes in (TableView.Zoom).</summary>
-            public float Zoom = 1f;
+            /// <summary>How far the camera comes in (TableView.Zoom), its tilt off straight overhead (degrees) and
+            /// its distance from the table (metres): nearer gives a stronger perspective.</summary>
+            public float Zoom = 1f, CamTilt = TableView.WideTilt, CamDist = TableView.WideDist;
             /// <summary>The size of creatures (and piles and whole cards), of the other permanents, and of the
             /// portraits (screen), against the wide view's; and how much smaller the opponent's pieces are.</summary>
             public float Scale = 1f, PermScale = 1f, AvatarScale = 1f, OppScale = 1f;
@@ -252,16 +258,19 @@ namespace Planes
             /// bottom right corner with the phase emblems over them, and the log folded away.</summary>
             public static readonly Layout Close = new Layout
             {
-                Zoom = 1.4f, Scale = 1f, PermScale = 0.84f, AvatarScale = 1.3f, OppScale = 0.92f, LandGap = 24,
-                HandY = -389, HandTop = -271, HandX = 0, HandWidth = 720, HandSize = new Vector2(132, 185),
+                // 15 degrees off overhead from 11 m: the same untapped creature is about 190 px wide in your row
+                // and 174 px in the opponent's at 1920 x 1080 (perspective gives 0.97 of that, OppScale the rest)
+                Zoom = 1.4f, CamTilt = 15f, CamDist = 11f,
+                Scale = 1f, PermScale = 0.84f, AvatarScale = 1.3f, OppScale = 0.935f, LandGap = 24,
+                HandY = -370, HandTop = -266, HandX = 0, HandWidth = 658, HandSize = new Vector2(120, 168),
                 AvatarYou = new Vector2(0, -290), AvatarOpp = new Vector2(0, 450),
-                TheirHand = new Vector2(0, 411), TheirCard = new Vector2(67, 94), TheirStep = 38, TheirSpread = 300,
-                YouCreatures = new Spot(-39, -455, 455), OppCreatures = new Spot(141, -462, 462),
-                YouLands = new Spot(-170, -555, -160, 1), OppLands = new Spot(249, -576, -165, 1),
-                YouOthers = new Spot(-170, 70, 394, -1), OppOthers = new Spot(249, 73, 277, -1),
-                YouCommand = new Vector2(-618, -109), OppCommand = new Vector2(-630, 110), CommandWidth = 150,
-                YouPiles = new Vector2(-548, -313), OppPiles = new Vector2(411, 341), OppName = new Vector2(-663, 380),
-                StackCentre = new Vector2(556, 166), StackCardSize = new Vector2(100, 140), StackPeek = 28,
+                TheirHand = new Vector2(0, 435), TheirCard = new Vector2(67, 94), TheirStep = 38, TheirSpread = 300,
+                YouCreatures = new Spot(-39, -452, 452), OppCreatures = new Spot(145, -469, 469),
+                YouLands = new Spot(-168.5f, -544, -156, 1), OppLands = new Spot(259, -591, -170, 1),
+                YouOthers = new Spot(-168.5f, 69, 386, -1), OppOthers = new Spot(259, 75, 284, -1),
+                YouCommand = new Vector2(-610, -109), OppCommand = new Vector2(-637, 112), CommandWidth = 150,
+                YouPiles = new Vector2(-505, -306), OppPiles = new Vector2(427, 358), OppName = new Vector2(-692, 401),
+                StackCentre = new Vector2(559, 168), StackCardSize = new Vector2(100, 140), StackPeek = 28,
                 StackSignY = -90, StackSignScale = 0.72f,
                 Banner = new Vector2(0, 72), FieldLeft = -700, FieldRight = 660,
                 Next = new Vector2(815, -409), LogShown = false,
@@ -299,9 +308,11 @@ namespace Planes
         void BuildStatic()
         {
             // ---- right column
-            var menuBtn = MenuKit.IconBtn("Menu", layer, "pause", TogglePause, 46);
+            // (pinned to the top right corner of any window: see Pin)
+            topRight = Corner("TopRight", new Vector2(1, 1));
+            var menuBtn = MenuKit.IconBtn("Menu", topRight, "pause", TogglePause, 46);
             menuBtn.GetComponent<RectTransform>().Place(922, 510, 46, 46);
-            var menuHint = UIKit.Label("MenuHint", layer, "Menu  (Esc)", 15, Theme.Text, TextAnchor.MiddleRight);
+            var menuHint = UIKit.Label("MenuHint", topRight, "Menu  (Esc)", 15, Theme.Text, TextAnchor.MiddleRight);
             menuHint.rectTransform.Place(820, 510, 140, 24);
             MenuKit.Shadowed(menuHint);
 
@@ -885,6 +896,31 @@ namespace Planes
             BuildArrows(game);
         }
 
+        /// <summary>A holder that keeps its children at the same distance from one corner of the screen (corner:
+        /// (1, 0) bottom right, (1, 1) top right) whatever the window's shape. Its children are placed in the
+        /// usual centred 1920 x 1080 units: at 1920 x 1080 nothing moves; a wider or taller window carries them
+        /// out to its corner instead of leaving them inside it.</summary>
+        RectTransform Corner(string name, Vector2 corner)
+        {
+            var rt = UIKit.Rect(name, layer);
+            rt.anchorMin = rt.anchorMax = corner;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.zero;
+            rt.anchoredPosition = new Vector2((0.5f - corner.x) * 1920f, (0.5f - corner.y) * 1080f);
+            return rt;
+        }
+
+        /// <summary>Moves pieces of the screen into a corner holder (see Corner), keeping their places and their
+        /// order of drawing.</summary>
+        void Pin(RectTransform corner, params Component[] parts)
+        {
+            var list = parts.Where(c => c != null).Select(c => c.transform)
+                            .Where(t => t.parent == layer).OrderBy(t => t.GetSiblingIndex()).ToList();
+            if (list.Count == 0) return;
+            corner.SetSiblingIndex(list[0].GetSiblingIndex());
+            foreach (var t in list) t.SetParent(corner, false);
+        }
+
         /// <summary>Sets the table's layout for this game (chosen once, by the number of players) and brings the
         /// camera in to match.</summary>
         void UseLayout(Layout l)
@@ -892,6 +928,8 @@ namespace Planes
             layoutChosen = true;
             L = l;
             TableView.Zoom = l.Zoom;
+            TableView.Tilt = l.CamTilt;
+            TableView.Dist = l.CamDist;
             banner.anchoredPosition = l.Banner;
             float k = l.StackCardSize.x / Layout.Wide.StackCardSize.x;
             stackHalo.rectTransform.anchoredPosition = l.StackCentre;
@@ -916,6 +954,9 @@ namespace Planes
                 stepText.rectTransform.anchoredPosition = new Vector2(n.x + 123 - 80 - (n.x + 24), 26);
                 promptText.rectTransform.Place(n.x - 15, n.y + 213, 300, 92);
                 columnShade.Place(n.x - 15, n.y + 90, 440, 420);
+                // the whole cluster keeps to the bottom right corner on any window
+                Pin(Corner("BottomRight", new Vector2(1, 0)), columnShade, promptText, turnRow, topPill, bottomPill,
+                    waitBar.transform, waitText, cancelButton, passButton, okButton);
             }
             if (!l.LogShown) BuildLogButton();
         }
@@ -925,7 +966,7 @@ namespace Planes
         {
             if (logButton != null) return;
             if (logPanel != null) logPanel.gameObject.SetActive(false);
-            var b = MenuKit.Btn("Log", layer, "Log", ToggleHistory, 16, new Color32(34, 38, 74, 230));
+            var b = MenuKit.Btn("Log", topRight, "Log", ToggleHistory, 16, new Color32(34, 38, 74, 230));
             b.GetComponent<RectTransform>().Place(898, 462, 92, 32);
             logButton = b.gameObject;
         }
@@ -933,7 +974,7 @@ namespace Planes
         void ToggleHistory()
         {
             if (historyPanel != null) { Object.Destroy(historyPanel); historyPanel = null; return; }
-            var panel = MenuKit.RoundPanel("GameLog", layer, new Color32(12, 14, 30, 240));
+            var panel = MenuKit.RoundPanel("GameLog", topRight, new Color32(12, 14, 30, 240));
             panel.rectTransform.Place(700, 250, 460, 380);
             var title = UIKit.Title("Title", panel.transform, "Game log", 20, Theme.Brass);
             title.rectTransform.Place(0, 166, 420, 30);
@@ -942,6 +983,7 @@ namespace Planes
             historyText.verticalOverflow = VerticalWrapMode.Truncate;
             historyText.rectTransform.Place(0, -14, 420, 320);
             historyPanel = panel.gameObject;
+            topRight.SetAsLastSibling();       // the open log lies over the rest of the screen
             ShowHistory();
         }
 
@@ -1714,8 +1756,8 @@ namespace Planes
                 }
         }
 
-        /// <summary>Lays one row of pieces, centred on the field; a row too long for the table is squeezed so
-        /// the pieces overlap instead of running off it.</summary>
+        /// <summary>Lays one row of pieces in its stretch of the table. A crowded row closes up, then shrinks a
+        /// little, and only a row still too long is squeezed so the pieces overlap instead of running off it.</summary>
         void PieceRow(List<JObject> first, List<JObject> second, Spot spot, int order, HashSet<int> seen, float attackDir,
                       float side = 1f, float? gap = null)
         {
@@ -1724,13 +1766,30 @@ namespace Planes
             AddSlots(slots, first, false, side);
             AddSlots(slots, second, true, side);
             if (slots.Count == 0) return;
+            // a crowded row uses its whole stretch first, then closes up the room between pieces (to a third),
+            // then makes the pieces smaller (to 80%), and only then lets them overlap
+            float pieces = 0, gaps = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                pieces += slots[i].Width;
+                if (i > 0) gaps += slots[i].GapBefore ? SectionGap * sc : gap ?? PieceGap * sc;
+            }
+            float gapK = 1f, shrink = 1f;
+            if (pieces + gaps > spot.Width)
+            {
+                if (gaps > 0) gapK = Mathf.Clamp((spot.Width - pieces) / gaps, MinGapShare, 1f);
+                if (pieces + gaps * gapK > spot.Width)
+                    shrink = Mathf.Clamp((spot.Width - gaps * gapK) / pieces, MinCrowdScale, 1f);
+            }
             float x = 0;
             for (int i = 0; i < slots.Count; i++)
             {
-                if (i > 0) x += slots[i].GapBefore ? SectionGap * sc : gap ?? PieceGap * sc;
+                slots[i].Size *= shrink;
+                if (i > 0) x += (slots[i].GapBefore ? SectionGap * sc : gap ?? PieceGap * sc) * gapK;
                 slots[i].X = x;
                 x += slots[i].Width;
             }
+            sc *= shrink;
             float total = x, last = slots[slots.Count - 1].Width, squeeze = 1f;
             if (total > spot.Width && total > last) squeeze = (spot.Width - last) / (total - last);
             float left = spot.Start(total);
@@ -2505,8 +2564,9 @@ namespace Planes
             manaRow.Place(isYou ? at.x : nameX - 160 + 150, isYou ? nameY + 30 : nameY - 32, 300, 26);
 
             // the pop-up of a pile's top card, on screen: above your piles, below the opponent's
-            var screen = at * zoom;
-            float preY = isYou ? screen.y + ph * zoom / 2 + 270 : screen.y - ph * zoom / 2 - 270;
+            var screen = TableView.ToScreen(at);
+            float preY = isYou ? TableView.ToScreen(at + new Vector2(0, ph / 2)).y + 270
+                               : TableView.ToScreen(at - new Vector2(0, ph / 2)).y - 270;
             Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(screen.x, preY));
             // yours: graveyard left of the library and exile right of it; the opponent's the other way round
             float side = isYou ? -step : step;

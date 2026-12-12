@@ -16,8 +16,13 @@ namespace Planes
         /// <summary>Unity's built-in "UI" layer; only the card camera draws it.</summary>
         public const int CardLayer = 5;
 
-        // camera: looks at the table centre from DIST metres, tilted TILT degrees toward the near side
-        const float TILT = 12f, DIST = 20f, HALF_W = 8f, HALF_H = 4.5f;
+        // camera: looks at the table centre from Dist metres, tilted Tilt degrees toward the near side
+        // (straight down, then leaning back so it looks a little toward the far side); no sideways tilt
+        public const float WideTilt = 12f, WideDist = 20f;
+        const float HALF_W = 8f, HALF_H = 4.5f;
+        /// <summary>The camera's tilt off straight overhead (degrees) and its distance from the table centre
+        /// (metres). Nearer means stronger perspective: the far row looks smaller than the near one.</summary>
+        public static float Tilt = WideTilt, Dist = WideDist;
         /// <summary>Canvas units per metre: the 1920-unit wide layout spans the 16 m table.</summary>
         public const float UnitsPerMetre = 1920f / 16f;
 
@@ -45,9 +50,7 @@ namespace Planes
             main.orthographic = false;
             main.nearClipPlane = 1f;
             main.farClipPlane = 60f;
-            float t = TILT * Mathf.Deg2Rad;
-            main.transform.position = new Vector3(0, DIST * Mathf.Cos(t), -DIST * Mathf.Sin(t));
-            main.transform.rotation = Quaternion.Euler(90f - TILT, 0, 0);
+            Aim(main.transform);
             main.cullingMask &= ~(1 << CardLayer);
             if (main.GetComponent<TableCamera>() == null) main.gameObject.AddComponent<TableCamera>();
 
@@ -62,6 +65,32 @@ namespace Planes
                 cards.nearClipPlane = 1f;
                 cards.farClipPlane = 60f;
             }
+        }
+
+        static void Aim(Transform t)
+        {
+            float a = Tilt * Mathf.Deg2Rad;
+            t.position = new Vector3(0, Dist * Mathf.Cos(a), -Dist * Mathf.Sin(a));
+            t.rotation = Quaternion.Euler(90f - Tilt, 0, 0);
+        }
+
+        /// <summary>Where a point of the table (canvas units, x right, y toward the far side) lands on a
+        /// 1920 x 1080 screen (centred units, y up), for the current camera. Works without a camera, so
+        /// layouts can be worked out before the first frame.</summary>
+        public static Vector2 ToScreen(Vector2 table)
+        {
+            float a = Tilt * Mathf.Deg2Rad, z = Mathf.Max(1f, Zoom);
+            // the camera's frame: right = x; up and forward in the y-z plane of the world
+            var p = new Vector3(table.x, 0.03f * UnitsPerMetre, table.y) / UnitsPerMetre;
+            var cam = new Vector3(0, Dist * Mathf.Cos(a), -Dist * Mathf.Sin(a));
+            var fwd = new Vector3(0, -Mathf.Cos(a), Mathf.Sin(a));
+            var up = new Vector3(0, Mathf.Sin(a), Mathf.Cos(a));
+            var d = p - cam;
+            float depth = Vector3.Dot(d, fwd);
+            if (depth <= 0.01f) return Vector2.zero;
+            // the 1920 x 1080 reference screen shows the zoomed 9 m height at Dist
+            float k = 540f * Dist * z / HALF_H;
+            return new Vector2(d.x, Vector3.Dot(d, up)) * (k / depth);
         }
 
         /// <summary>Creates the world-space canvas the cards lie on. It belongs to <paramref name="owner"/>:
@@ -144,13 +173,14 @@ namespace Planes
             void LateUpdate()
             {
                 if (c == null || c.orthographic) return;
+                Aim(transform);
                 // keep the whole 16 x 9 m play area on screen at any window shape (the wider of "fit the
                 // width" and "fit the height"), like the UI canvas's Expand mode, so cards and panels line up
                 // (zoomed in, the same view cropped to its middle: the same perspective, only larger)
                 float z = Mathf.Max(1f, Zoom);
-                float hfov = 2f * Mathf.Atan(HALF_W / z / DIST) * Mathf.Rad2Deg;
+                float hfov = 2f * Mathf.Atan(HALF_W / z / Dist) * Mathf.Rad2Deg;
                 float fromWidth = Camera.HorizontalToVerticalFieldOfView(hfov, c.aspect);
-                float fromHeight = 2f * Mathf.Atan(HALF_H / z / DIST) * Mathf.Rad2Deg;
+                float fromHeight = 2f * Mathf.Atan(HALF_H / z / Dist) * Mathf.Rad2Deg;
                 c.fieldOfView = Mathf.Max(fromWidth, fromHeight);
                 if (cards != null) cards.fieldOfView = c.fieldOfView;
             }
@@ -167,7 +197,10 @@ namespace Planes
         void OnDestroy()
         {
             if (Target != null) Destroy(Target);
-            TableView.Zoom = 1f;         // the game is over: the menus see the whole board again
+            // the game is over: the menus see the whole board again
+            TableView.Zoom = 1f;
+            TableView.Tilt = TableView.WideTilt;
+            TableView.Dist = TableView.WideDist;
         }
     }
 }

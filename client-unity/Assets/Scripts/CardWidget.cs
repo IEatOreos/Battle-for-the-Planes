@@ -641,10 +641,24 @@ namespace Planes
             At(pGlow.rectTransform, w / 2, h / 2, w + 2 * Pieces.SoftPad, h + 2 * Pieces.SoftPad);
             if (shadow != null && Kind != PieceKind.Card) shadow.sprite = pGlow.sprite;
 
-            // the art fills everything above the plate (and tucks a little under its edge)
-            At(pArt.rectTransform, w / 2, (h + s.Plate - 1f) / 2, w, h - s.Plate + 1f);
-            At(pNoArt.rectTransform, w / 2, (h + seam) / 2 - 4, w - 30, h - seam - 30);
-            if (s.Tall)
+            // the art fills everything beside the plate (and tucks a little under its edge)
+            if (s.PlateTop)
+            {
+                At(pArt.rectTransform, w / 2, (h - s.Plate + 1f) / 2, w, h - s.Plate + 1f);
+                At(pNoArt.rectTransform, w / 2, (h - seam) / 2, w - 30, h - seam - 24);
+            }
+            else
+            {
+                At(pArt.rectTransform, w / 2, (h + s.Plate - 1f) / 2, w, h - s.Plate + 1f);
+                At(pNoArt.rectTransform, w / 2, (h + seam) / 2 - 4, w - 30, h - seam - 30);
+            }
+            if (s.PlateTop)
+            {
+                // the name in the strip along the top; the creature type moves to the full card on hover
+                pName.fontSize = 13;
+                At(pName.rectTransform, w / 2, h - s.Plate / 2f - 1f, w - 30, s.Plate - 6);
+            }
+            else if (s.Tall)
             {
                 pName.fontSize = 14;
                 At(pName.rectTransform, w / 2, s.Plate - 13.5f, w - 22, 17);
@@ -656,11 +670,25 @@ namespace Planes
                 At(pName.rectTransform, w / 2, 12.5f, w - 30, 15);
             }
             pName.resizeTextMaxSize = pName.fontSize;
-            pSub.gameObject.SetActive(s.Tall);
-            At(pBadge.rectTransform, w - 23, 12, 50, 28);
-            At(pTap.rectTransform, 9, seam + 16, 22, 22);
-            At(pCounter.rectTransform, w - 17, seam + 16, 38, 20);
-            At(pStack.rectTransform, w - 12, h - 9, 38, 22);
+            pSub.gameObject.SetActive(s.Tall && !s.PlateTop);
+            if (s.PlateTop)
+            {
+                // power/toughness docked at the lower right of the art, the tapped mark at the lower left,
+                // counters at the upper right under the strip
+                At(pBadge.rectTransform, w - 29, 17, 50, 28);
+                At(pTap.rectTransform, 15, 15, 22, 22);
+                At(pCounter.rectTransform, w - 24, h - seam - 14, 38, 20);
+                At(pStack.rectTransform, 22, h - seam - 13, 38, 22);
+            }
+            else
+            {
+                At(pBadge.rectTransform, w - 23, 12, 50, 28);
+                At(pTap.rectTransform, 9, seam + 16, 22, 22);
+                At(pCounter.rectTransform, w - 17, seam + 16, 38, 20);
+                At(pStack.rectTransform, w - 12, h - 9, 38, 22);
+            }
+            // a creature's badge is pale enamel with dark digits; a planeswalker's stays dark glass
+            pBadge.sprite = Skin.Sprite(s.PlateTop && Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
             hasPieceArt = false;      // the art window changed shape: fit the picture again
             pieceArtKey = null;
             pArt.enabled = false;
@@ -682,7 +710,7 @@ namespace Planes
             }
 
             // gems on the seam: one per color (up to three), a single gold one beyond that
-            float seam = shape.Plate + 1f, mid = shape.Size.x / 2;
+            float seam = shape.PlateTop ? shape.Size.y - shape.Plate - 1f : shape.Plate + 1f, mid = shape.Size.x / 2;
             int n = gems.Length > 3 ? 1 : gems.Length;
             float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 0.86f;
             for (int i = 0; i < pGems.Length; i++)
@@ -701,12 +729,24 @@ namespace Planes
             {
                 int dmg = card.Value<int?>("damage") ?? 0;
                 pBadgeText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
-                pBadgeText.color = dmg > 0 ? (Color)new Color32(255, 128, 122, 255) : Color.white;
+                bool pale = shape.PlateTop;
+                pBadgeText.color = dmg > 0 ? (pale ? (Color)new Color32(176, 22, 18, 255) : (Color)new Color32(255, 128, 122, 255))
+                                 : pale ? (Color)new Color32(22, 20, 30, 255) : Color.white;
+                var outline = pBadgeText.GetComponent<Outline>();
+                if (outline != null) outline.enabled = !pale;
+                // two-digit numbers ("12/12"): the badge grows inward, staying on the frame's edge
+                if (pale)
+                {
+                    float bw = 50f + Mathf.Max(0, pBadgeText.text.Length - 3) * 8f;
+                    At(pBadge.rectTransform, shape.Size.x - 4 - bw / 2f, 17, bw, 28);
+                }
             }
             else if (walker)
             {
                 pBadgeText.text = card.Value<string>("loyalty");
                 pBadgeText.color = Theme.Brass;
+                var outline = pBadgeText.GetComponent<Outline>();
+                if (outline != null) outline.enabled = true;
             }
 
             string counters = Pieces.CounterText(card);

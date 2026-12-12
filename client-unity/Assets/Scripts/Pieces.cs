@@ -2,7 +2,7 @@
 // its art fills a brass frame, with only what matters in play around it (name, power/toughness,
 // counters, tapped). The whole card is still one hover away, and cards in hand stay whole cards.
 // Each kind of permanent has its own outline so the table reads at a glance:
-//   creature  upright, soft corners        token     upright with an arched top
+//   creature  wide, soft corners, the name in a strip on top     token  the same with an arched top
 //   walker    upright with a pointed arch  land      a low tile
 //   artifact  a low tile with cut corners  enchant   a tile with round ends, deep enough for the whole art (and anything else)
 // The frames are drawn by tools/ui/make_pieces.py; the sizes here must match the ones there.
@@ -26,6 +26,9 @@ namespace Planes
             public float Plate;
             /// <summary>Upright pieces have room for a second line (the creature type) and a number badge.</summary>
             public bool Tall;
+            /// <summary>The name sits in a narrow strip along the top and the art fills the face under it, with the
+            /// power/toughness at its lower right (creatures and tokens: wide, like the big online clients').</summary>
+            public bool PlateTop;
         }
 
         /// <summary>Padding around the outline in the _soft picture (shadow and glow), in layout units.</summary>
@@ -33,9 +36,9 @@ namespace Planes
 
         static readonly Shape[] Shapes =
         {
-            new Shape { Art = "creature", Size = new Vector2(140, 166), Plate = 48, Tall = true },   // Card (not used as a piece)
-            new Shape { Art = "creature", Size = new Vector2(140, 166), Plate = 48, Tall = true },
-            new Shape { Art = "token", Size = new Vector2(140, 166), Plate = 48, Tall = true },
+            new Shape { Art = "creature", Size = new Vector2(136, 112), Plate = 24, PlateTop = true },   // Card (not used as a piece)
+            new Shape { Art = "creature", Size = new Vector2(136, 112), Plate = 24, PlateTop = true },
+            new Shape { Art = "token", Size = new Vector2(136, 112), Plate = 24, PlateTop = true },
             new Shape { Art = "walker", Size = new Vector2(124, 156), Plate = 44, Tall = true },
             new Shape { Art = "land", Size = new Vector2(124, 96), Plate = 24 },
             new Shape { Art = "artifact", Size = new Vector2(124, 96), Plate = 24 },

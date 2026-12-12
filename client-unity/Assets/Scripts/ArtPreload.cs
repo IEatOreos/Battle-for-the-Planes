@@ -34,6 +34,8 @@ namespace Planes
         public static ArtPreload Begin(RectTransform parent, JArray yourCards, JArray opponentCards, string yourDeck, string opponentDeck)
         {
             var p = new ArtPreload();
+            CardImages.Learn(yourCards);
+            CardImages.Learn(opponentCards);
             var cards = Cards(yourCards).Concat(Cards(opponentCards)).ToList();
             var images = CardImages.Instance;
             p.Build(parent, yourDeck, opponentDeck);

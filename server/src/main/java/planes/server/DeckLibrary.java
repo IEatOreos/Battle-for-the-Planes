@@ -28,11 +28,22 @@ import java.util.regex.Pattern;
  * ("my decks"), which Forge saves as .dck files in its user folder. Also turns pasted decklist
  * text into a deck and a deck back into text.
  *
- * Deck ids: "precon:Name" or "my:Name". A bare name is looked up in the precons, then in my decks.
+ * There are two kinds of deck: "commander" (a commander and 99 cards, one copy of each) and
+ * "constructed" (60 cards or more, up to four copies, an optional sideboard of up to 15).
+ *
+ * Deck ids: "precon:Name" (a ready-made Commander deck), "my:Name" (one of the player's Commander
+ * decks) or "con:Name" (one of the player's constructed decks). A bare name is looked up in the
+ * precons, then in the player's Commander decks.
  */
 final class DeckLibrary {
     static final String PRECON = "precon:";
     static final String MINE = "my:";
+    static final String CON = "con:";
+    static final String COMMANDER = "commander";
+    static final String CONSTRUCTED = "constructed";
+    /** Constructed with no list of allowed cards: anything goes, four copies each. */
+    static final String FREEFORM = "Freeform";
+    private static final String FORMAT_TAG = "format:";
 
     private DeckLibrary() { }
 
@@ -44,6 +55,76 @@ final class DeckLibrary {
         return FModel.getDecks().getCommander();
     }
 
+    static IStorage<Deck> constructed() {
+        return FModel.getDecks().getConstructed();
+    }
+
+    static IStorage<Deck> storage(String kind) {
+        return CONSTRUCTED.equals(kind) ? constructed() : mine();
+    }
+
+    static String prefix(String kind) {
+        return CONSTRUCTED.equals(kind) ? CON : MINE;
+    }
+
+    /** "commander" or "constructed", from a deck id. */
+    static String kindOf(String id) {
+        return id != null && id.startsWith(CON) ? CONSTRUCTED : COMMANDER;
+    }
+
+    static boolean isMine(String id) {
+        return id != null && (id.startsWith(MINE) || id.startsWith(CON));
+    }
+
+    /** The deck's name without the id prefix. */
+    static String nameOf(String id) {
+        int i = id == null ? -1 : id.indexOf(':');
+        return i < 0 ? id : id.substring(i + 1);
+    }
+
+    /** The constructed formats a deck can be built for: Freeform plus the ones Forge has lists for. */
+    static List<String> constructedFormats() {
+        List<String> l = new ArrayList<>();
+        l.add(FREEFORM);
+        for (String n : new String[] {"Standard", "Pioneer", "Modern", "Legacy", "Vintage", "Pauper", "Premodern"}) {
+            if (gameFormat(n) != null) {
+                l.add(n);
+            }
+        }
+        return l;
+    }
+
+    static forge.game.GameFormat gameFormat(String name) {
+        if (name == null || name.isEmpty() || FREEFORM.equals(name)) {
+            return null;
+        }
+        try {
+            return FModel.getFormats().contains(name) ? FModel.getFormats().get(name) : null;
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /** The format a constructed deck was built for (kept in the deck file as a tag). */
+    static String formatOf(Deck d, String kind) {
+        if (!CONSTRUCTED.equals(kind)) {
+            return "Commander";
+        }
+        for (String t : d.getTags()) {
+            if (t.startsWith(FORMAT_TAG) && gameFormat(t.substring(FORMAT_TAG.length())) != null) {
+                return t.substring(FORMAT_TAG.length());
+            }
+        }
+        return FREEFORM;
+    }
+
+    static void setFormat(Deck d, String format) {
+        d.getTags().removeIf(t -> t.startsWith(FORMAT_TAG));
+        if (gameFormat(format) != null) {
+            d.getTags().add(FORMAT_TAG + format);
+        }
+    }
+
     /** Finds a deck by id (or bare name). Null if there is no such deck. */
     static Deck find(String id) {
         if (id == null || id.isEmpty()) {
@@ -52,6 +133,10 @@ final class DeckLibrary {
         if (id.startsWith(MINE)) {
             String n = id.substring(MINE.length());
             return mine().contains(n) ? mine().get(n) : null;
+        }
+        if (id.startsWith(CON)) {
+            String n = id.substring(CON.length());
+            return constructed().contains(n) ? constructed().get(n) : null;
         }
         if (id.startsWith(PRECON)) {
             String n = id.substring(PRECON.length());
@@ -73,6 +158,12 @@ final class DeckLibrary {
                 arr.add(summary(MINE + name, d, "custom"));
             }
         }
+        for (String name : sorted(constructed().getItemNames())) {
+            Deck d = constructed().get(name);
+            if (d != null) {
+                arr.add(summary(CON + name, d, "custom"));
+            }
+        }
         for (String name : sorted(precons().getItemNames())) {
             Deck d = precons().get(name);
             if (d != null) {
@@ -90,28 +181,26 @@ final class DeckLibrary {
 
     /** Short description for the deck grid: name, commanders, colors and the art to show. */
     static JsonObject summary(String id, Deck d, String source) {
+        String kind = kindOf(id);
         JsonObject e = new JsonObject();
         e.addProperty("id", id);
         e.addProperty("name", d.getName());
         e.addProperty("source", source);
+        e.addProperty("kind", kind);
+        e.addProperty("format", formatOf(d, kind));
         JsonArray cmd = new JsonArray();
         int colors = 0;
-        PaperCard face = null;
         for (PaperCard pc : commanders(d)) {
             cmd.add(pc.getName());
             colors |= pc.getRules().getColorIdentity().getColor();
-            if (face == null) {
-                face = pc;
-            }
         }
-        if (face == null) {
-            // No commander: show the deck's priciest-looking card, the first legendary one, or any card.
+        if (CONSTRUCTED.equals(kind)) {
+            // no commander to go by: the colors of the spells in the deck
             for (Map.Entry<PaperCard, Integer> c : d.getMain()) {
-                if (face == null || (!face.getRules().getType().isLegendary() && c.getKey().getRules().getType().isLegendary())) {
-                    face = c.getKey();
-                }
+                colors |= c.getKey().getRules().getColor().getColor();
             }
         }
+        PaperCard face = face(d);
         e.add("commanders", cmd);
         e.addProperty("colors", colorLetters(colors));
         if (face != null) {
@@ -119,17 +208,47 @@ final class DeckLibrary {
             e.addProperty("artSet", face.getEdition());
         }
         e.addProperty("cards", d.getMain().countAll() + commanders(d).size());
-        String problem = problem(d);
+        String problem = problem(d, kind);
         if (problem != null) {
             e.addProperty("problem", problem);
         }
         return e;
     }
 
+    /** The card whose art stands for the deck: its commander, else its most striking card. */
+    static PaperCard face(Deck d) {
+        List<PaperCard> cmd = commanders(d);
+        if (!cmd.isEmpty()) {
+            return cmd.get(0);
+        }
+        PaperCard face = null;
+        int best = -1;
+        for (Map.Entry<PaperCard, Integer> c : d.getMain()) {
+            forge.card.CardRules r = c.getKey().getRules();
+            if (r.getType().isLand()) {
+                continue;
+            }
+            // legendary cards first, then the rarest, then the most expensive
+            int score = (r.getType().isLegendary() ? 1000 : 0)
+                    + 100 * Math.max(0, c.getKey().getRarity().ordinal())
+                    + Math.min(20, r.getManaCost().getCMC());
+            if (score > best) {
+                best = score;
+                face = c.getKey();
+            }
+        }
+        if (face == null) {
+            for (Map.Entry<PaperCard, Integer> c : d.getMain()) {
+                return c.getKey();
+            }
+        }
+        return face;
+    }
+
     /** Full deck: summary plus the decklist as text and counts per card type. */
     static JsonObject details(String id, Deck d, String source) {
         JsonObject e = summary(id, d, source);
-        e.addProperty("text", toText(d));
+        e.addProperty("text", toText(d, kindOf(id)));
         JsonObject counts = new JsonObject();
         for (Map.Entry<String, List<Map.Entry<PaperCard, Integer>>> g : groups(d).entrySet()) {
             int n = 0;
@@ -147,9 +266,20 @@ final class DeckLibrary {
         return l == null ? List.of() : l;
     }
 
-    static String problem(Deck d) {
+    /** Why the deck can't be played as it is, in Forge's words ("should have at least 99 cards"), or null. */
+    static String problem(Deck d, String kind) {
         try {
-            return DeckFormat.Commander.getDeckConformanceProblem(d);
+            if (!CONSTRUCTED.equals(kind)) {
+                return DeckFormat.Commander.getDeckConformanceProblem(d);
+            }
+            String p = DeckFormat.Constructed.getDeckConformanceProblem(d);
+            if (p == null) {
+                forge.game.GameFormat gf = gameFormat(formatOf(d, kind));
+                if (gf != null) {
+                    p = gf.getDeckConformanceProblem(d);
+                }
+            }
+            return p;
         } catch (RuntimeException ex) {
             return null;
         }
@@ -200,14 +330,18 @@ final class DeckLibrary {
         return m;
     }
 
-    /** Plain decklist text that the importer reads back: "Commander" and "Deck" sections, "1 Name (SET)" lines. */
-    static String toText(Deck d) {
+    /** Plain decklist text that the importer reads back: "Commander", "Deck" and "Sideboard" sections,
+     *  "1 Name (SET)" lines. */
+    static String toText(Deck d, String kind) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Commander\n");
-        for (PaperCard pc : commanders(d)) {
-            sb.append("1 ").append(pc.getName()).append(" (").append(pc.getEdition()).append(")\n");
+        if (!CONSTRUCTED.equals(kind) || !commanders(d).isEmpty()) {
+            sb.append("Commander\n");
+            for (PaperCard pc : commanders(d)) {
+                sb.append("1 ").append(pc.getName()).append(" (").append(pc.getEdition()).append(")\n");
+            }
+            sb.append("\n");
         }
-        sb.append("\nDeck\n");
+        sb.append("Deck\n");
         for (Map.Entry<String, List<Map.Entry<PaperCard, Integer>>> g : groups(d).entrySet()) {
             int n = 0;
             for (Map.Entry<PaperCard, Integer> c : g.getValue()) {
@@ -215,6 +349,19 @@ final class DeckLibrary {
             }
             sb.append("// ").append(g.getKey()).append(" (").append(n).append(")\n");
             for (Map.Entry<PaperCard, Integer> c : g.getValue()) {
+                sb.append(c.getValue()).append(' ').append(c.getKey().getName())
+                  .append(" (").append(c.getKey().getEdition()).append(")\n");
+            }
+        }
+        CardPool side = d.get(DeckSection.Sideboard);
+        if (side != null && !side.isEmpty()) {
+            sb.append("\nSideboard\n");
+            List<Map.Entry<PaperCard, Integer>> l = new ArrayList<>();
+            for (Map.Entry<PaperCard, Integer> c : side) {
+                l.add(c);
+            }
+            l.sort(Comparator.comparing(c -> c.getKey().getName(), String.CASE_INSENSITIVE_ORDER));
+            for (Map.Entry<PaperCard, Integer> c : l) {
                 sb.append(c.getValue()).append(' ').append(c.getKey().getName())
                   .append(" (").append(c.getKey().getEdition()).append(")\n");
             }
@@ -232,6 +379,10 @@ final class DeckLibrary {
     }
 
     private enum Section { NONE, COMMANDER, MAIN, SIDE, SKIP }
+
+    static ParseResult parse(String name, String text) {
+        return parse(name, text, COMMANDER);
+    }
 
     private static final class Entry {
         final int count;
@@ -252,7 +403,9 @@ final class DeckLibrary {
     private static final Pattern SET_AND_NUMBER = Pattern.compile("^(.+?)\\s+[\\(\\[]([A-Za-z0-9_]{2,8})[\\)\\]](?:\\s+[A-Za-z0-9\\-\\u2605]+)?$");
     private static final Pattern TAGS = Pattern.compile("(\\s+\\*[A-Za-z]+\\*|\\s+\\^[^\\^]*\\^|\\s+\\[[^\\]]*\\]\\s*$|\\s+#\\S.*$)+");
 
-    static ParseResult parse(String name, String text) {
+    /** Reads a pasted list as a deck of the given kind. A constructed deck keeps its sideboard and needs
+     *  no commander; a Commander deck needs one and drops any sideboard. */
+    static ParseResult parse(String name, String text, String kind) {
         ParseResult r = new ParseResult();
         CardDb db = FModel.getMagicDb().getCommonCards();
         List<Entry> entries = new ArrayList<>();
@@ -317,6 +470,18 @@ final class DeckLibrary {
             return r;
         }
 
+        if (CONSTRUCTED.equals(kind)) {
+            Deck deck = new Deck(cleanName(name));
+            for (Entry e : entries) {
+                if (e.section == Section.SIDE) {
+                    deck.getOrCreate(DeckSection.Sideboard).add(e.card, e.count);
+                } else {
+                    deck.getMain().add(e.card, e.count);
+                }
+            }
+            r.deck = deck;
+            return r;
+        }
         List<Entry> cmd = pickCommanders(entries, r.warnings);
         if (cmd.isEmpty()) {
             r.error = "Couldn't find a commander. Put your commander under a line that says \"Commander\".";
@@ -354,10 +519,16 @@ final class DeckLibrary {
         switch (s) {
             case "commander", "commanders", "command zone", "commander zone" -> { return Section.COMMANDER; }
             case "deck", "main", "maindeck", "main deck", "mainboard", "library" -> { return Section.MAIN; }
-            case "sideboard", "side", "maybeboard", "maybe", "considering", "tokens", "companion", "attractions",
+            case "sideboard", "side" -> { return Section.SIDE; }
+            case "maybeboard", "maybe", "considering", "tokens", "companion", "attractions",
                  "stickers" -> { return Section.SKIP; }
             default -> { return null; }
         }
+    }
+
+    /** Finds a card by name, in the given set if it was printed there, else in any set. Null if unknown. */
+    static PaperCard lookup(String name, String set) {
+        return lookup(FModel.getMagicDb().getCommonCards(), name, set);
     }
 
     private static PaperCard lookup(CardDb db, String name, String set) {
@@ -449,11 +620,17 @@ final class DeckLibrary {
         return n.isEmpty() ? "New deck" : n;
     }
 
-    /** A name not yet used by one of my decks: "Name", "Name (2)", ... */
+    /** A name not yet used by one of my Commander decks: "Name", "Name (2)", ... */
     static String freeName(String wanted, String except) {
+        return freeName(wanted, except, COMMANDER);
+    }
+
+    /** A name not yet used by one of my decks of that kind. */
+    static String freeName(String wanted, String except, String kind) {
+        IStorage<Deck> store = storage(kind);
         String base = cleanName(wanted);
         String n = base;
-        for (int i = 2; mine().contains(n) && !n.equals(except); i++) {
+        for (int i = 2; store.contains(n) && !n.equals(except); i++) {
             n = base + " (" + i + ")";
         }
         return n;
@@ -463,9 +640,26 @@ final class DeckLibrary {
         mine().add(d);
     }
 
+    static void save(Deck d, String kind) {
+        storage(kind).add(d);
+    }
+
+    /** Deletes one of my Commander decks by name. */
     static void delete(String name) {
         if (mine().contains(name)) {
             mine().delete(name);
+        }
+    }
+
+    /** Deletes one of my decks by id ("my:Name" or "con:Name"). */
+    static void deleteById(String id) {
+        if (!isMine(id)) {
+            return;
+        }
+        IStorage<Deck> store = storage(kindOf(id));
+        String name = nameOf(id);
+        if (store.contains(name)) {
+            store.delete(name);
         }
     }
 }

@@ -91,7 +91,6 @@ namespace Planes
             UIKit.Clear(layer);
             navButtons.Clear();
             editor = null;
-            MenuWallpapers.BeginVisit(); // Random mode: a new picture each time the menu opens
             BuildFrame();
             ShowPage(page);
         }
@@ -217,6 +216,7 @@ namespace Planes
 
         void BuildFrame()
         {
+            MenuWallpapers.BeginVisit(); // Random mode: a new picture each time the menu opens
             backdrop = Backdrop.Create(layer, BackdropFor(page), 0.42f, true);
             backdrop.OnCreditClick(OpenWallpapers);
 
@@ -952,7 +952,6 @@ namespace Planes
         void OpenWallpapers()
         {
             UIKit.Clear(overlay);
-            editor = null;
             WallpaperPicker.Open(overlay, () => { if (page == Page.Settings) ShowPage(page); });
         }
 
@@ -1005,7 +1004,7 @@ namespace Planes
             if (decks == null || StartingGame) return;
             UIKit.Clear(overlay);
             editor = null;
-            if (backdrop != null) backdrop.ShowMenu("battle", 0.30f);
+            if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuKit.Veil(overlay, CloseOverlay, 0.62f);
             var win = MenuKit.Window("BattleSetup", overlay);
             win.Place(0, 0, 1560, 920);

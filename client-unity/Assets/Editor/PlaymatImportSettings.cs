@@ -32,7 +32,7 @@ namespace Planes.EditorTools
                     ti.textureType = TextureImporterType.Default;
                     ti.sRGBTexture = true;
                 }
-                bool tiles = assetPath.Contains("stone_") || assetPath.Contains("mosaic_");
+                bool tiles = assetPath.Contains("stone_") || assetPath.Contains("mosaic_") || assetPath.Contains("ground_") || assetPath.Contains("bark_");
                 ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 if (assetPath.Replace('\\', '/').Contains("/thumbs/"))
                 {

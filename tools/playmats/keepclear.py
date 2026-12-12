@@ -1,12 +1,20 @@
 # Spots on the table that the game draws on: the card piles (library, graveyard, exile) of both players,
 # the opponent's name and the opponent's hand of card backs. Boards keep these free of raised props.
+#
+# RULE FOR EVERY BOARD: each player has a dedicated library spot - flat floor at table height, with nothing
+# under or around it. Plan the board's props around these spots, and keep this list in step with the game:
+# the wide view (kept for 4-player Commander) and the closer 1v1 view put the piles in different places.
 # Table metres, x right, y toward the far side; the table is 16 x 9 m centred on 0. Then a margin, and the height
 # a piece may reach there: the piles stand straight on the floor, so nothing at all may rise under them.
 import bmesh
 
 ZONES = [
+    # wide view
     ('your piles',      -7.50, -4.98, -3.77, -2.53, 0.15, 0.005),
     ('opponent piles',   1.61,  4.13,  3.16,  4.39, 0.15, 0.005),
+    # closer 1v1 view (only the middle 11.4 x 6.4 m shows)
+    ('your piles 1v1',  -5.55, -3.60, -3.10, -2.10, 0.15, 0.005),
+    ('opponent piles 1v1', 3.30, 5.25,  2.25,  3.25, 0.15, 0.005),
     ('opponent name',    4.10,  6.80,  3.50,  4.00, 0.10, 0.04),
     ('opponent hand',   -2.50,  1.50,  4.20,  5.50, 0.10, 0.04),
 ]
@@ -31,6 +39,9 @@ def clear(bm, label=''):
                 if b.index not in seen: seen.add(b.index); stack.append(b)
         if any(blocked(p.co.x, p.co.y, p.co.z) for p in island):
             doomed.extend(island); pieces += 1
+            xs = [p.co.x for p in island]; ys = [p.co.y for p in island]
+            if max(xs) - min(xs) > 0.35 or max(ys) - min(ys) > 0.35:      # a big piece: the layout should move it instead
+                print('keepclear: big piece in %s at x %.2f..%.2f y %.2f..%.2f, %.2f m high' % (label, min(xs), max(xs), min(ys), max(ys), max(p.co.z for p in island)))
     if doomed: bmesh.ops.delete(bm, geom=doomed, context='VERTS')
     if pieces: print('keepclear: removed %d pieces from %s' % (pieces, label))
     return pieces

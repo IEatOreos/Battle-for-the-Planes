@@ -240,9 +240,9 @@ if THEME == 'astral':
     ball('glowa', ax_, ay_, cz, 0.2); light(ax_, ay_, cz + 0.3, LOOK['glow_a'], 2.4, 6.5)
     # far-right: a low balustrade (behind the opponent's name) and a brass telescope on a stone drum
     for i in range(7):
-        x = 4.3 + 0.62 * i
-        box('stone', x, 4.25, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', x, 4.25, 0.7, 0.09)
-    box('stone', 6.15, 4.25, 0.5, 4.1, 0.16, 0.1, bev=0.02); box('stone', 6.15, 4.25, 0, 4.1, 0.3, 0.08, bev=0.02)
+        x = 4.5 + 0.6 * i
+        box('stone', x, 4.32, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', x, 4.32, 0.7, 0.09)
+    box('stone', 6.3, 4.32, 0.5, 3.8, 0.16, 0.1, bev=0.02); box('stone', 6.3, 4.32, 0, 3.8, 0.3, 0.08, bev=0.02)
     for j in range(4):
         y = 3.5 - 0.62 * j
         box('stone', 8.05, y, 0, 0.22, 0.22, 0.62, bev=0.03); ball('metal', 8.05, y, 0.7, 0.09)
@@ -300,17 +300,17 @@ elif THEME == 'frost':
     mound('accent', -6.0, 2.3, -0.05, 1.5, 0.9, 0.42); mound('accent', -7.2, 3.2, -0.05, 1.1, 0.8, 0.5)
     brazier(-5.0, 3.7, 0, 'glowb', power=2.6)
     # far-right: a frozen pond ringed with stones, and tall ice crystals
-    px_, py_ = 6.2, 2.0
+    px_, py_ = 7.1, 1.95      # pushed right: the opponent's 1v1 card piles sit to its left
     for k in range(18):
         a = k / 18 * 6.283; s = 0.26 + rnd.random() * 0.16
-        box('stone', px_ + math.cos(a) * 1.5, py_ + math.sin(a) * 1.05, -0.05, s * 1.4, s, s * 0.8, a + rnd.uniform(-0.3, 0.3), bev=0.05, jag=0.04)
+        box('stone', px_ + math.cos(a) * 1.3, py_ + math.sin(a) * 0.95, -0.05, s * 1.4, s, s * 0.8, a + rnd.uniform(-0.3, 0.3), bev=0.05, jag=0.04)
     bmw = bmesh.new(); bmesh.ops.create_circle(bmw, cap_ends=True, segments=40, radius=1.0)
-    for v in bmw.verts: v.co.x = v.co.x * 1.42 + px_; v.co.y = v.co.y * 0.98 + py_; v.co.z = 0.04
+    for v in bmw.verts: v.co.x = v.co.x * 1.22 + px_; v.co.y = v.co.y * 0.88 + py_; v.co.z = 0.04
     bmesh.ops.recalc_face_normals(bmw, faces=bmw.faces)
     for f in bmw.faces:
         if f.normal.z < 0: f.normal_flip()
     add_to(G['water'], bmw)
-    for (x, y, s) in [(7.9, 4.1, 1.5), (8.4, 3.3, 1.0), (7.3, 4.5, 0.9), (4.75, 4.6, 0.8), (8.5, 1.4, 0.7),
+    for (x, y, s) in [(7.9, 4.1, 1.5), (8.4, 3.3, 1.0), (7.3, 4.5, 0.9), (4.75, 4.6, 0.8), (8.55, 0.7, 0.7),
                       (-8.3, -3.7, 1.2), (-7.6, -4.3, 0.8), (-8.6, -2.6, 0.6), (8.0, -4.0, 1.1), (8.5, -3.2, 0.7), (6.9, -4.5, 0.6)]:
         shard('glowa', x, y, -0.05, 0.2 * s, 1.15 * s, 6, (rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2)), rnd.random() * 3)
         for k in range(4):
@@ -350,7 +350,7 @@ elif THEME == 'ember':
         u1 = rnd.uniform(-0.62, 0.62); u2 = rnd.uniform(-0.4, 0.35)
         ball('glowa' if k % 3 else 'glowb', hx + u2, hy + u1, 0.26, rnd.uniform(0.09, 0.16), 0.7)
     light(hx, hy, 1.0, LOOK['glow_a'], 3.2, 7.0)
-    box('metal', 4.5, 2.5, 0, 0.5, 0.36, 0.3, rotz=0.4, bev=0.03); box('metal', 4.5, 2.5, 0.3, 0.9, 0.3, 0.2, rotz=0.4, bev=0.04)
+    box('metal', 6.6, 2.45, 0, 0.5, 0.36, 0.3, rotz=0.4, bev=0.03); box('metal', 6.6, 2.45, 0.3, 0.9, 0.3, 0.2, rotz=0.4, bev=0.04)
     for (x, y, s) in [(8.55, 4.5, 1.5), (7.55, 4.55, 1.0), (6.95, 4.75, 0.7), (5.9, 4.7, 0.8), (-8.45, -3.05, 1.3), (-6.9, -4.6, 0.9), (-8.65, -1.75, 0.7),
                       (8.2, -3.9, 1.3), (8.7, -2.8, 0.8), (7.2, -4.6, 0.7), (-8.6, 0.6, 0.7), (8.6, 0.0, 0.6)]:
         shard('accent', x, y, -0.05, 0.22 * s, 1.1 * s, 5, (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)), rnd.random() * 3, 0.45)

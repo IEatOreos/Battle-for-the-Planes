@@ -118,13 +118,13 @@ for (bx, by) in [(-4.85, 2.1), (-8.2, 1.45)]:
 for i, x in enumerate([4.6 + 0.62 * k for k in range(6)]):
     tiers = 3 if i % 2 == 0 else 2
     for t in range(tiers):
-        box(stone_bm, x, 4.4 - t * 0.0, t * 0.32, 0.6, 0.55 - t * 0.1, 0.32, bev=0.03, jag=0.05 if t == tiers - 1 else 0)
-box(mosaic_bm, 6.15, 4.11, 0.08, 3.6, 0.03, 0.18, bev=0.005, uvs=1.6, cuts=0)
+        box(stone_bm, x, 4.45 - t * 0.0, t * 0.32, 0.6, 0.55 - t * 0.1, 0.32, bev=0.03, jag=0.05 if t == tiers - 1 else 0)
+box(mosaic_bm, 6.15, 4.16, 0.08, 3.6, 0.03, 0.18, bev=0.005, uvs=1.6, cuts=0)
 for j, y in enumerate([3.4 - 0.6 * k for k in range(5)]):
     for t in range(3 if j < 3 else 1 + (j % 2)):
         box(stone_bm, 7.85, y, t * 0.32, 0.6, 0.58, 0.32, bev=0.03, jag=0.05 if t == 2 else 0)
 # pool: rim blocks around a sunken basin with water
-px_, py_, pw, pd = 6.0, 2.05, 2.2, 1.45
+px_, py_, pw, pd = 6.6, 2.05, 1.7, 1.45      # narrower and further right: the opponent's 1v1 card piles sit to its left
 for (x, y, sx, sy) in [(px_, py_ + pd / 2, pw + 0.3, 0.3), (px_, py_ - pd / 2, pw + 0.3, 0.3),
                        (px_ - pw / 2, py_, 0.3, pd - 0.3), (px_ + pw / 2, py_, 0.3, pd - 0.3)]:
     box(stone_bm, x, y, 0, sx, sy, 0.24, bev=0.04)
@@ -139,7 +139,7 @@ box(mosaic_bm, 6.95, 2.05, 0.66, 0.04, 0.26, 0.2, bev=0.005, uvs=1.6, cuts=0)
 # ---------- near-left: fallen carved stele along the near edge and broken pieces, around your card piles
 box(stone_bm, -6.3, -4.45, 0, 2.5, 0.95, 0.32, rotz=0.03, bev=0.05, uvs=0.5, tilt=(0.03, -0.02))
 box(mosaic_bm, -6.3, -4.45, 0.30, 2.2, 0.7, 0.04, rotz=0.03, bev=0.01, uvs=1.2, cuts=0, tilt=(0.03, -0.02))
-box(stone_bm, -4.2, -3.4, 0, 0.75, 0.9, 0.3, rotz=0.5, bev=0.05, jag=0.08, tilt=(0.08, 0.1))
+box(stone_bm, -4.25, -4.05, 0, 0.75, 0.9, 0.3, rotz=0.5, bev=0.05, jag=0.08, tilt=(0.08, 0.1))
 for i in range(10):
     s = 0.08 + rnd.random() * 0.2
     box(stone_bm, -8.6 + rnd.random() * 0.9, -4.6 + rnd.random() * 2.6, -s * 0.15, s * 1.3, s, s * 0.7, rnd.random() * 3, bev=s * 0.15, jag=s * 0.2)
@@ -225,8 +225,8 @@ def plant(cx_, cy_, z0, size, kind, n=None):
 # corner jungles (bigger toward the far corners), plants hugging the ruins, a few in floor cracks
 for (x, y, s, k) in [(-4.6, 4.3, 0.9, 'ear'), (-4.9, 3.0, 0.7, 'flower'), (-6.4, 2.1, 0.8, 'fern'), (-8.6, 1.4, 1.0, 'ear'),
                      (-3.9, 4.6, 0.7, 'fern'), (-8.8, 3.6, 1.1, 'flower'),
-                     (4.6, 4.8, 0.9, 'flower'), (4.85, 2.55, 0.7, 'fern'), (8.1, 1.2, 1.0, 'ear'), (8.8, 3.6, 1.2, 'ear'),
-                     (5.4, 1.8, 0.6, 'fern'), (7.6, 4.6, 0.9, 'flower'),
+                     (4.6, 4.8, 0.9, 'flower'), (4.3, 0.9, 0.7, 'fern'), (8.1, 1.2, 1.0, 'ear'), (8.8, 3.6, 1.2, 'ear'),
+                     (5.9, 0.85, 0.6, 'fern'), (7.6, 4.6, 0.9, 'flower'),
                      (-8.7, -1.6, 1.0, 'ear'), (-8.5, -4.6, 0.9, 'flower'), (-3.8, -4.5, 0.7, 'fern'), (-8.9, -0.9, 0.7, 'fern'),
                      (8.5, -2.0, 1.0, 'flower'), (8.7, -4.0, 1.1, 'ear'), (5.0, -4.3, 0.7, 'fern'), (4.6, -3.6, 0.6, 'ear'),
                      (-3.3, 4.8, 0.6, 'fern'), (1.4, -4.75, 0.6, 'fern'), (6.9, 4.85, 0.5, 'ear')]:

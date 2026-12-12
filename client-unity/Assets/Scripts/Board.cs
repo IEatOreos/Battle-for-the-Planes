@@ -93,8 +93,8 @@ namespace Planes
         readonly List<string> log = new List<string>();
 
         Text turnText, stepText, promptText;
-        readonly Image[] stepDots = new Image[PhaseNames.Length];
-        Image stepLine;
+        /// <summary>The five phase emblems above the Next button (PhaseTrack.cs).</summary>
+        PhaseTrack phases;
         Button okButton, cancelButton, passButton;
         Text okSubtitle, waitText;
         string nextSubtitle = "";
@@ -288,25 +288,18 @@ namespace Planes
             shade.rectTransform.Place(ColumnCentre, -96, 420, 340);
             shade.raycastTarget = false;
 
-            // ---- whose turn it is, and where in the turn: one line of words and a row of dots, no box
+            // ---- whose turn it is and the step, on one line; under it the phase emblems, over the Next button
             var turn = UIKit.Rect("Turn", layer);
             turn.Place(ColumnCentre, -190, 340, 70);
             turnText = UIKit.Label("Who", turn, "", 17, Theme.Text, TextAnchor.MiddleLeft);
             turnText.supportRichText = true;
-            turnText.rectTransform.Place(ColumnLeft - ColumnCentre + 150, 16, 300, 26);
+            turnText.rectTransform.Place(ColumnLeft - ColumnCentre + 150, 26, 300, 26);
             MenuKit.Shadowed(turnText);
-            const float dotStep = 19f, dotsLeft = ColumnLeft - ColumnCentre + 8;
-            stepLine = UIKit.Panel("Line", turn, new Color(1, 1, 1, 0.22f));
-            stepLine.rectTransform.Place(dotsLeft + dotStep * 3, -14, dotStep * 6, 2);
-            for (int i = 0; i < stepDots.Length; i++)
-            {
-                stepDots[i] = UIKit.Panel("Step" + i, turn, Theme.TextDim, Theme.Round);
-                stepDots[i].rectTransform.Place(dotsLeft + i * dotStep, -14, 8, 8);
-            }
-            stepText = UIKit.Label("Step", turn, "", 16, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            stepText.rectTransform.Place(dotsLeft + dotStep * 6 + 20 + 100, -14, 200, 24);
+            stepText = UIKit.Label("Step", turn, "", 16, Theme.Text, TextAnchor.MiddleRight, FontStyle.Bold);
+            stepText.rectTransform.Place(92, 26, 160, 24);
             MenuKit.Shadowed(stepText);
             foreach (var g in turn.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            phases = new PhaseTrack(turn, new Vector2(-24, -14));
 
             // ---- the game log: its last few lines, no box; each line fades away after a while
             logPanel = UIKit.Rect("Log", layer);
@@ -762,12 +755,7 @@ namespace Planes
                             "<color=#" + ColorUtility.ToHtmlStringRGB(turnColor) + ">" + who + "</color>";
             string phase = game.Value<string>("phase");
             int step = PhaseIndex(phase);
-            for (int i = 0; i < stepDots.Length; i++)
-            {
-                bool on = i == step, past = step >= 0 && i < step;
-                stepDots[i].color = on ? turnColor : past ? new Color(turnColor.r, turnColor.g, turnColor.b, 0.55f) : new Color(1, 1, 1, 0.28f);
-                stepDots[i].rectTransform.sizeDelta = on ? new Vector2(13, 13) : new Vector2(7, 7);
-            }
+            phases.Show(PhaseTrack.SlotOf(step));
             stepText.text = step < 0 ? "" : step == 4 ? CombatStep(phase) : PhaseNames[step];
             stepText.color = turnColor;
 

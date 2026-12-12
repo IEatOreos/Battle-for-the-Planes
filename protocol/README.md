@@ -44,7 +44,8 @@ the current game.
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
 | `editor_text` | — | Answers `editor_text` with the list in the import format, for the clipboard. (0.3) |
 | `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. |
+| `ai_options` | — | Answers `ai_options`: what the AI opponent can be set up with (AI Opponent page). |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random), `opponent` (optional: `{ name, profile, avatar }`, see `ai_options`; missing parts get "Forge AI", `Default` and no avatar) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `ping` | — | Server answers `pong`. |
@@ -110,7 +111,8 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `sets` | `sets`: `[{ code, name, year, cards }]` (0.3) |
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
-| `game_starting` | `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown |
+| `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
+| `game_starting` | `opponentName`, `opponentProfile` (the AI profile it plays with, `Random` already resolved), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown |
 | `game_started` | `youId` |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |

@@ -50,6 +50,7 @@ static class Shots
             if (type == "decks") { decks = (JArray)msg["decks"]; if (menu != null) menu.SetDecks(decks); continue; }
             if (type == "welcome") { formats = ((JArray)msg["constructedFormats"]).Select(f => (string)f).ToArray(); builder.SetFormats(formats); continue; }
             if (type == "deck_deleted") continue;
+            if (type == "ai_options") { AiSetup.SetOptions(msg); if (menu != null) menu.OnAiOptions(); continue; }
             if (menu != null) { menu.OnMessage(msg); continue; }
             if (!builder.OnMessage(msg)) Console.WriteLine("  (unhandled " + type + ")");
         }
@@ -179,6 +180,7 @@ static class Shots
         Resources.Url = "/res/";
         CardImages.Folder = Environment.GetEnvironmentVariable("CARD_ART");
         CardImages.Url = "/art/";
+        Texture2D.LoadedDir = outDir;
 
         var tcp = new TcpClient("127.0.0.1", 7777);
         writer = new StreamWriter(tcp.GetStream(), new UTF8Encoding(false));
@@ -213,6 +215,7 @@ static class Shots
             if (only == null || only == "sixty") Sixty();
             if (only == null || only == "fresh") Fresh();
             if (only == null || only == "menu") Menu();
+            if (only == null || only == "opponent") Opponent();
         }
         catch (Exception e)
         {
@@ -424,6 +427,57 @@ static class Shots
         Shot("22-settings-getting-all-pictures");
         Click("GetAllArt");
         Check("Stop stops it", !CardImages.Instance.DownloadingAll);
+        menu = null;
+    }
+
+    // ------------------------------------------------------------------ the AI Opponent page
+    static void Opponent()
+    {
+        Console.WriteLine("== the AI Opponent page: portrait, name, difficulty and deck, then battle setup");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Check("the engine lists Forge's AI profiles and portraits", AiSetup.Profiles().Contains("Hard") && AiSetup.AvatarCount > 100);
+        Stage.Advance(1f);
+        Click("NavAI Opponent");
+        Stage.Advance(1f);
+        Check("the page shows portrait, difficulty and deck", Exists("PortraitPanel") && Exists("DifficultyPanel") && Exists("DeckPanel"));
+        Check("a new player faces Forge AI at Normal difficulty with a random deck",
+            One("Name").GetComponent<InputField>().text == "Forge AI" && Exists("ProfileDefault") && TextOf("AiDeckName") == "Random deck");
+        Shot("23-ai-opponent");
+
+        Click("ChoosePortrait");
+        Check("the portrait picker shows every Forge portrait plus commander art and random",
+            All(canvas, "Avatar7").Any() && Exists("AvatarRandom") && Exists("AvatarCommander") && Exists("Avatar" + (AiSetup.AvatarCount - 1)));
+        Shot("24-portraits");
+        Click("Avatar7");
+        Check("picking one closes the picker and shows it", !Exists("Portraits") && TextOf("PortraitLine").StartsWith("Forge portrait 8 of"));
+
+        Click("ProfileHard");
+        Check("Hard difficulty is kept", AiSetup.Profile == "Hard" && Exists("Check"));
+        var nameBox = All(One("PortraitPanel"), "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null);
+        nameBox.text = "Lady Elspeth";
+        nameBox.onEndEdit.Invoke(nameBox.text);
+        Check("the name is kept", AiSetup.Name == "Lady Elspeth");
+
+        Click(All(One("DeckMode"), "Option2").First());
+        Check("Pick one opens the list of decks for the AI", Exists("OpponentList"));
+        var pick = All(One("OpponentList"), "Deck").First(t => All(t, "Label").Any(l => l.GetComponent<Text>().text.StartsWith("Counter Intelligence")));
+        Click(pick);
+        Check("picking a deck returns to the AI Opponent page with it", Exists("DeckPanel") && TextOf("AiDeckName") == "Counter Intelligence");
+        Shot("25-ai-opponent-set");
+
+        Click("PlayVs");
+        Check("Play opens battle setup with the opponent summary", Exists("BattleSetup") && TextOf("OppName") == "Lady Elspeth"
+            && TextOf("OppLevel").StartsWith("Hard") && TextOf("OppDeck") == "Counter Intelligence");
+        Shot("26-battle-setup");
+        Click("EditOpponent");
+        Check("Edit opponent goes back to the AI Opponent page", !Exists("BattleSetup") && Exists("DifficultyPanel"));
         menu = null;
     }
 }

@@ -315,7 +315,13 @@ def icons():
     def arrow_down(x, y): return arrow_up(x, 128 - y)
     def pause(x, y): return np.maximum(aa(sd_rrect(x, y, 46, 64, 9, 32, 4)), aa(sd_rrect(x, y, 82, 64, 9, 32, 4)))
     def flag(x, y): return np.maximum(aa(sd_rrect(x, y, 38, 64, 4.5, 44, 3)), aa(sd_poly(x, y, [(44, 24), (100, 34), (84, 48), (100, 64), (44, 70)]) - 1))
-    for n, f in [('home', home), ('decks', decks), ('settings', gear), ('about', info), ('quit', power), ('play', play), ('search', search),
+    def opponent(x, y):            # the AI opponent: a hooded figure with two glowing eyes
+        hood = np.maximum(aa(np.hypot(x - 64, y - 50) - 31), aa(sd_poly(x, y, [(36, 56), (92, 56), (100, 98), (28, 98)])))
+        shoulders = aa(sd_rrect(x, y, 64, 104, 48, 14, 12))
+        face = aa((np.hypot((x - 64) / 17, (y - 60) / 22) - 1) * 17)
+        eyes = np.maximum(aa((np.hypot((x - 56) / 5.5, (y - 62) / 3.4) - 1) * 4), aa((np.hypot((x - 72) / 5.5, (y - 62) / 3.4) - 1) * 4))
+        return np.maximum(np.maximum(hood, shoulders) * (1 - face), eyes)
+    for n, f in [('opponent', opponent), ('home', home), ('decks', decks), ('settings', gear), ('about', info), ('quit', power), ('play', play), ('search', search),
                  ('close', close), ('back', back), ('check', check), ('swords', swords), ('graveyard', skull_free_tomb), ('exile', exile),
                  ('library', library), ('hand', hand), ('up', arrow_up), ('down', arrow_down), ('pause', pause), ('flag', flag),
                  ('hourglass', hourglass), ('skip', skip)]:

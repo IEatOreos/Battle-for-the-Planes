@@ -164,10 +164,9 @@ namespace Planes
             return removed;
         }
 
-        /// <summary>The pictures fetched ahead of a game: the whole card, and the illustration alone when
-        /// the battlefield shows board pieces.</summary>
-        static string[] PreloadVersions =>
-            Settings.ArtPieces ? new[] { "normal", "art_crop" } : new[] { "normal" };
+        /// <summary>The pictures fetched ahead of a game: the whole card. Board pieces are card tiles cut from
+        /// it, so the illustration alone is no longer needed.</summary>
+        static string[] PreloadVersions => new[] { "normal" };
 
         bool Have(string key) => memory.ContainsKey(key) || File.Exists(FileFor(key));
 

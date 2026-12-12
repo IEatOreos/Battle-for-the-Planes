@@ -62,6 +62,13 @@ namespace Planes.EditorTools
                 ti.filterMode = piece ? FilterMode.Trilinear : FilterMode.Bilinear;
                 ti.maxTextureSize = 2048;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
+                // the fantasy button plates (btn_*) are drawn much smaller than their files: mipmaps keep them smooth
+                // so are the phase emblems (phase_*)
+                if (System.IO.Path.GetFileName(assetPath).StartsWith("btn_") || System.IO.Path.GetFileName(assetPath).StartsWith("phase_"))
+                {
+                    ti.mipmapEnabled = true;
+                    ti.filterMode = FilterMode.Trilinear;
+                }
             }
         }
 

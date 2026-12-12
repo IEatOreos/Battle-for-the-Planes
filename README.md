@@ -101,16 +101,23 @@ are errors. Copy them (click a line, then Ctrl+C) and send them to Claude.
 
 ### How to play
 
-- **Glowing teal** card = you can play it right now. Click it.
-- **Glowing orange** card or life orb = the game is asking you to pick it (a target, an attacker, a
-  blocker, a card to discard...). Click it.
-- The panel on the right tells you what the game wants and has the **OK** / **Cancel** buttons (their
-  labels change, e.g. *Keep* / *Mulligan*). OK with nothing else to do = pass.
-- Paying for spells: Forge pays automatically when you press **OK** ("Auto"), or click your lands.
-- Attacking: on your turn, click the creatures you want to attack with, then OK.
-- Blocking: click the attacking creature, then the creature of yours that should block it, then OK.
-- Hover over any card to see it large. **Graveyard** / **Exile** buttons under each player show those
-  zones.
+- **Glowing teal** card = you can play it right now. **Drag it from your hand onto the table** to play it:
+  its mana is paid for you automatically. (Clicking it works too; then you pay yourself, or press **Auto**.)
+- Hover over a card in your hand to hold it up large. Drag cards along your hand to put them in the
+  order you like.
+- **Glowing orange** card or portrait = the game is asking you to pick it (a target, a card to discard...).
+  Click it.
+- The players are the round portraits in the middle of the table (the opponent's at the top, yours at the
+  bottom), with their life on the plate beneath. Click a portrait to pick that player.
+- **Attacking**: on your turn the creatures that can attack glow and the rest dim. Click each one you want
+  to attack with, then press **"2 Attackers"** (or **All Attack** / **No Attacks**, **Cancel Attacks** to
+  start over). Each attacker then lunges at what it hits.
+- **Blocking**: drag a line from one of your glowing creatures onto an attacker (or click your creature,
+  then the attacker), then press **"1 Blocker"** (or **No Blocks**, **Cancel Blocks**).
+- **Targets**: the spell shows large on the right with an arc to the target under the pointer. Click a
+  glowing target, then **Submit** (or **Cancel**).
+- Hover over any card to see it large, with what its keywords mean. **Graveyard** / **Exile** buttons
+  under each player show those zones.
 - **Pass until my turn** skips ahead.
 
 ### Updating later

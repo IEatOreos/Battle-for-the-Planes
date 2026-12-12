@@ -51,7 +51,7 @@ namespace Planes
             set { Set("ambience", value); Playmats.Refresh(); }
         }
 
-        /// <summary>Show cards on the battlefield as board pieces (art in a frame) instead of whole cards.</summary>
+        /// <summary>Show cards on the battlefield as board pieces (the top of the card in a tile) instead of whole cards.</summary>
         public static bool ArtPieces
         {
             get { return Get("artPieces", true); }

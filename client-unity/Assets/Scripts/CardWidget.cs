@@ -113,6 +113,8 @@ namespace Planes
         RawImage pArt, pArtCap, pCostPatch;
         /// <summary>How many mana symbols the card's cost has (a tile covers them over).</summary>
         int tileCostSymbols;
+        /// <summary>How long the card's name is, in letters (the cover over the cost must not reach it).</summary>
+        int tileNameChars;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
         string pieceArtKey;
@@ -479,6 +481,7 @@ namespace Planes
             int symbols = 0;
             foreach (char ch in cost) if (ch == '{') symbols++;
             tileCostSymbols = token ? 0 : symbols;
+            tileNameChars = name.Length;
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
             {
@@ -867,9 +870,10 @@ namespace Planes
         const float TileBaseShare = 0.06f, TileCapShare = 0.046f;
 
         /// <summary>Where a card's mana cost sits in its name bar, as shares of the card (M15 frame, measured):
-        /// the symbols end at 0.934 of the width, each about 0.05 wide, between 0.051 and 0.092 of the height;
-        /// the bar's own plain end, used to cover them, is at 0.9355.</summary>
-        const float CostRight = 0.934f, CostSymbol = 0.05f, CostTop = 0.051f, CostBottom = 0.092f, BarEnd = 0.9355f;
+        /// the symbols end at 0.934 of the width (with their shadow), each about 0.04 wide, between 0.050 and
+        /// 0.094 of the height. The name starts at 0.075 and takes at most about 0.03 a letter.</summary>
+        const float CostRight = 0.936f, CostSymbol = 0.04f, CostTop = 0.050f, CostBottom = 0.094f,
+                    NameLeft = 0.075f, NameLetter = 0.03f;
 
         /// <summary>Shows a whole card in a tile (see TileBaseShare), framed all round by the card's own colors, with
         /// its mana cost covered over by the plain end of its name bar.</summary>
@@ -897,14 +901,17 @@ namespace Planes
             pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
             pArtCap.enabled = true;
 
-            // the mana cost: a thin slice of the bar's plain end, stretched over the symbols
-            pCostPatch.enabled = tileCostSymbols > 0;
-            if (tileCostSymbols > 0)
+            // the mana cost: a thin slice of the name bar just left of the symbols (plain bar, in the bar's own
+            // color and shading), stretched over them. Only where the name surely ends before that slice: a long
+            // name with a long cost keeps its symbols rather than show a smear of letters.
+            float left = CostRight - 0.015f - tileCostSymbols * CostSymbol, sample = left - 0.02f;
+            bool cover = tileCostSymbols > 0 && NameLeft + tileNameChars * NameLetter + 0.02f < sample;
+            pCostPatch.enabled = cover;
+            if (cover)
             {
-                float left = Mathf.Max(0.55f, CostRight - tileCostSymbols * CostSymbol - 0.006f), right = CostRight + 0.001f;
                 float top = shape.Size.y - b - CostTop * cardH, low = shape.Size.y - b - CostBottom * cardH;
-                At(pCostPatch.rectTransform, b + (left + right) / 2 * w, (top + low) / 2, (right - left) * w, top - low);
-                pCostPatch.uvRect = new Rect(BarEnd, 1f - CostBottom, 0.0015f, CostBottom - CostTop);
+                At(pCostPatch.rectTransform, b + (left + CostRight) / 2 * w, (top + low) / 2, (CostRight - left) * w, top - low);
+                pCostPatch.uvRect = new Rect(sample, 1f - CostBottom, 0.002f, CostBottom - CostTop);
             }
         }
 

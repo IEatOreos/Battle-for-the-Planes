@@ -96,6 +96,11 @@ namespace Planes
         Text turnText, stepText, promptText;
         /// <summary>The five phase emblems above the Next button (PhaseTrack.cs).</summary>
         PhaseTrack phases;
+        RectTransform turnRow, columnShade;
+        /// <summary>The whole game log (the fading lines show only the last few), and the panel that shows it.</summary>
+        readonly List<string> history = new List<string>();
+        GameObject logButton, historyPanel;
+        Text historyText;
         Button okButton, cancelButton, passButton;
         Text okSubtitle, waitText;
         string nextSubtitle = "";
@@ -119,7 +124,7 @@ namespace Planes
         JObject previewOf;
         GameObject previewShadow;
         /// <summary>Size of the pop-up card, and where it sits when it is not beside a card on the table.</summary>
-        static readonly Vector2 PreviewSize = new Vector2(330, 460), PreviewHome = new Vector2(-640, 60);
+        static readonly Vector2 PreviewSize = new Vector2(360, 505), PreviewHome = new Vector2(-640, 60);
         GameObject dialog, pause;
         readonly Decisions decisions;
         JObject state;
@@ -202,8 +207,11 @@ namespace Planes
         {
             /// <summary>How far the camera comes in (TableView.Zoom).</summary>
             public float Zoom = 1f;
-            /// <summary>The size of pieces, cards on the field and piles, and of the portraits (screen), against the wide view's.</summary>
-            public float Scale = 1f, AvatarScale = 1f;
+            /// <summary>The size of creatures (and piles and whole cards), of the other permanents, and of the
+            /// portraits (screen), against the wide view's; and how much smaller the opponent's pieces are.</summary>
+            public float Scale = 1f, PermScale = 1f, AvatarScale = 1f, OppScale = 1f;
+            /// <summary>The room between neighbouring lands (table units; null: as between other pieces).</summary>
+            public float? LandGap;
             public float HandY = -505, HandTop = -345, HandX = -60, HandWidth = 1100;
             public Vector2 HandSize = new Vector2(150, 210);
             /// <summary>The portraits (screen).</summary>
@@ -220,7 +228,14 @@ namespace Planes
             /// <summary>The middle of each player's three piles (the library), and whether the opponent's name lies
             /// left of their piles (else right).</summary>
             public Vector2 YouPiles = new Vector2(-749, -378), OppPiles = new Vector2(344, 453);
-            public bool OppNameLeft;
+            /// <summary>Where the opponent's name starts (its left end), when it lies in a corner of its own
+            /// instead of beside their piles.</summary>
+            public Vector2? OppName;
+            /// <summary>The corner cluster: the turn buttons, the phase emblems and the turn line over them, and the
+            /// game's question above (screen). Null keeps the wide view's right-hand column.</summary>
+            public Vector2? Next;
+            /// <summary>The fading log lines stay on screen (else the log opens from a small button).</summary>
+            public bool LogShown = true;
             public Vector2 StackCentre = new Vector2(780, 356), StackCardSize = new Vector2(134, 188);
             public float StackPeek = 38, StackSignY = -156, StackSignScale = 1f;
             /// <summary>The banner across the middle of the table, and the left and right ends of the field (screen).</summary>
@@ -230,20 +245,26 @@ namespace Planes
             public static readonly Layout Wide = new Layout();
 
             /// <summary>Two players, at about the scale of the big online clients' one-on-one table.</summary>
+            /// <summary>Two players, laid out after the big online clients' one-on-one table (Marshall's layout
+            /// guide, measured at 1920 x 1080): your creatures about 190 x 156 on screen and the opponent's 92% of
+            /// that, both portraits on the middle line with their life plates at 15% and 84% down, the lands
+            /// spread out left of each portrait, the hand pinned to the bottom edge, the turn buttons in the
+            /// bottom right corner with the phase emblems over them, and the log folded away.</summary>
             public static readonly Layout Close = new Layout
             {
-                Zoom = 1.4f, Scale = 0.85f, AvatarScale = 1.3f,
-                HandY = -391, HandTop = -285, HandX = -39, HandWidth = 714, HandSize = new Vector2(128, 179),
-                AvatarYou = new Vector2(-60, -312), AvatarOpp = new Vector2(-60, 345),
-                TheirHand = new Vector2(-44, 391), TheirCard = new Vector2(67, 94), TheirStep = 38, TheirSpread = 300,
-                YouCreatures = new Spot(-100, -558, 396), OppCreatures = new Spot(102, -558, 396),
-                YouLands = new Spot(-215, -427, -108, 1), OppLands = new Spot(245, -444, -113, 1),
-                YouOthers = new Spot(-215, 24, 392, -1), OppOthers = new Spot(245, 25, 328, -1),
+                Zoom = 1.4f, Scale = 1f, PermScale = 0.84f, AvatarScale = 1.3f, OppScale = 0.92f, LandGap = 24,
+                HandY = -389, HandTop = -271, HandX = 0, HandWidth = 720, HandSize = new Vector2(132, 185),
+                AvatarYou = new Vector2(0, -290), AvatarOpp = new Vector2(0, 450),
+                TheirHand = new Vector2(0, 411), TheirCard = new Vector2(67, 94), TheirStep = 38, TheirSpread = 300,
+                YouCreatures = new Spot(-39, -455, 455), OppCreatures = new Spot(141, -462, 462),
+                YouLands = new Spot(-170, -555, -160, 1), OppLands = new Spot(249, -576, -165, 1),
+                YouOthers = new Spot(-170, 70, 394, -1), OppOthers = new Spot(249, 73, 277, -1),
                 YouCommand = new Vector2(-618, -109), OppCommand = new Vector2(-630, 110), CommandWidth = 150,
-                YouPiles = new Vector2(-548, -311), OppPiles = new Vector2(514, 337), OppNameLeft = true,
+                YouPiles = new Vector2(-548, -313), OppPiles = new Vector2(411, 341), OppName = new Vector2(-663, 380),
                 StackCentre = new Vector2(556, 166), StackCardSize = new Vector2(100, 140), StackPeek = 28,
                 StackSignY = -90, StackSignScale = 0.72f,
-                Banner = new Vector2(-84, 0), FieldLeft = -825, FieldRight = 610,
+                Banner = new Vector2(0, 72), FieldLeft = -700, FieldRight = 660,
+                Next = new Vector2(815, -409), LogShown = false,
             };
         }
         Layout L = Layout.Wide;
@@ -288,10 +309,12 @@ namespace Planes
             var shade = UIKit.Sliced("ColumnShade", layer, "shadow", new Color(0, 0, 0, 0.95f));
             shade.rectTransform.Place(ColumnCentre, -96, 420, 340);
             shade.raycastTarget = false;
+            columnShade = shade.rectTransform;
 
             // ---- whose turn it is and the step, on one line; under it the phase emblems, over the Next button
             var turn = UIKit.Rect("Turn", layer);
             turn.Place(ColumnCentre, -190, 340, 70);
+            turnRow = turn;
             turnText = UIKit.Label("Who", turn, "", 17, Theme.Text, TextAnchor.MiddleLeft);
             turnText.supportRichText = true;
             turnText.rectTransform.Place(ColumnLeft - ColumnCentre + 150, 26, 300, 26);
@@ -632,6 +655,13 @@ namespace Planes
                     : right + w / 2 <= area.xMax - 10 ? right : left;
             x = Mathf.Clamp(x, area.xMin + w / 2 + 10, area.xMax - w / 2 - 10);
             float y = Mathf.Clamp(r.center.y, area.yMin + h / 2 + 10, area.yMax - h / 2 - 10);
+            // never over the turn buttons in the corner: the choice being made stays in sight
+            if (L.Next != null)
+            {
+                var n = L.Next.Value;
+                if (x + w / 2 > n.x - 150 && y - h / 2 < n.y + 250)
+                    x = Mathf.Min(x, left, n.x - 150 - w / 2);
+            }
             return new Vector2(x, y);
         }
 
@@ -786,7 +816,7 @@ namespace Planes
                             : mode == Mode.Target ? TargetLine(message)
                             : payCost != null ? "Pay " + payCost + ":  tap your lands" + (okOn ? ", or press Auto" : "") : "";
             banner.gameObject.SetActive(mode != Mode.None || payCost != null);
-            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && mode != Mode.Target);
+            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && L.LogShown && mode != Mode.Target);
 
             // the turn buttons (while the game asks for attackers, blockers or targets, the mode's buttons instead)
             bool special = mode != Mode.None;
@@ -866,6 +896,58 @@ namespace Planes
             stackHalo.rectTransform.sizeDelta = new Vector2(400, 360) * k;
             stackSign.anchoredPosition = l.StackCentre + new Vector2(0, l.StackSignY);
             stackSign.localScale = Vector3.one * l.StackSignScale;
+
+            if (l.Next != null)
+            {
+                // the corner cluster, from the bottom up: Cancel, Next (and its step plate), the phase emblems,
+                // the turn line, the attack/block buttons, and the game's question above them
+                var n = l.Next.Value;
+                okButton.GetComponent<RectTransform>().Place(n.x, n.y, 245, 56);
+                passButton.GetComponent<RectTransform>().Place(n.x - 122 - 36, n.y, 52, 42);
+                cancelButton.GetComponent<RectTransform>().Place(n.x, n.y - 86, 170, 36);
+                waitBar.GetComponent<RectTransform>().Place(n.x, n.y, 245, 52);
+                waitText.rectTransform.Place(n.x, n.y - 44, 260, 22);
+                bottomPill.GetComponent<RectTransform>().Place(n.x, n.y, 260, 60);
+                topPill.GetComponent<RectTransform>().Place(n.x, n.y + 137, 210, 42);
+                turnRow.anchoredPosition = new Vector2(n.x + 24, n.y + 69);
+                turnText.rectTransform.anchoredPosition = new Vector2(n.x - 123 + 150 - (n.x + 24), 26);
+                stepText.rectTransform.anchoredPosition = new Vector2(n.x + 123 - 80 - (n.x + 24), 26);
+                promptText.rectTransform.Place(n.x - 15, n.y + 213, 300, 92);
+                columnShade.Place(n.x - 15, n.y + 90, 440, 420);
+            }
+            if (!l.LogShown) BuildLogButton();
+        }
+
+        /// <summary>The log folded away: a small button by the menu opens the whole game's log.</summary>
+        void BuildLogButton()
+        {
+            if (logButton != null) return;
+            if (logPanel != null) logPanel.gameObject.SetActive(false);
+            var b = MenuKit.Btn("Log", layer, "Log", ToggleHistory, 16, new Color32(34, 38, 74, 230));
+            b.GetComponent<RectTransform>().Place(898, 462, 92, 32);
+            logButton = b.gameObject;
+        }
+
+        void ToggleHistory()
+        {
+            if (historyPanel != null) { Object.Destroy(historyPanel); historyPanel = null; return; }
+            var panel = MenuKit.RoundPanel("GameLog", layer, new Color32(12, 14, 30, 240));
+            panel.rectTransform.Place(700, 250, 460, 380);
+            var title = UIKit.Title("Title", panel.transform, "Game log", 20, Theme.Brass);
+            title.rectTransform.Place(0, 166, 420, 30);
+            historyText = UIKit.Label("Lines", panel.transform, "", 15, Theme.Text, TextAnchor.LowerLeft);
+            historyText.supportRichText = true;
+            historyText.verticalOverflow = VerticalWrapMode.Truncate;
+            historyText.rectTransform.Place(0, -14, 420, 320);
+            historyPanel = panel.gameObject;
+            ShowHistory();
+        }
+
+        void ShowHistory()
+        {
+            if (historyText == null) return;
+            int from = Mathf.Max(0, history.Count - 15);
+            historyText.text = string.Join("\n", history.Skip(from));
         }
 
         void SortCards()
@@ -1180,8 +1262,8 @@ namespace Planes
             PlayerHud hud;
             if (!huds.TryGetValue(id, out hud))
             {
-                hud = new PlayerHud(pilesLayer, shadowsLayer, p, isYou, isYou ? L.YouPiles : L.OppPiles, L.Scale, L.Zoom,
-                                    !isYou && L.OppNameLeft, ShowZone, PreviewAt);
+                hud = new PlayerHud(pilesLayer, shadowsLayer, p, isYou, isYou ? L.YouPiles : L.OppPiles, L.PermScale, L.Zoom,
+                                    isYou ? null : L.OppName, ShowZone, PreviewAt);
                 huds[id] = hud;
             }
             hud.Apply(p);
@@ -1212,7 +1294,7 @@ namespace Planes
             else LayoutTheirHand(hand, seen);
             var command = zones["Command"].Cast<JObject>().ToList();
             var cmd = isYou ? L.YouCommand : L.OppCommand;
-            Row(command, cmd.y, new Vector2(92, 129) * L.Scale, new Spot(cmd.y, cmd.x - L.CommandWidth / 2, cmd.x + L.CommandWidth / 2), 30, seen);
+            Row(command, cmd.y, new Vector2(92, 129) * L.PermScale, new Spot(cmd.y, cmd.x - L.CommandWidth / 2, cmd.x + L.CommandWidth / 2), 30, seen);
         }
 
         /// <summary>The opponent's hand: card backs fanned out behind their portrait at the far edge, held
@@ -1578,20 +1660,27 @@ namespace Planes
                     default: others.Add(c); break;
                 }
             }
-            PieceRow(creatures, walkers, isYou ? L.YouCreatures : L.OppCreatures, 20, seen, isYou ? -1 : 1);
+            float side = isYou ? 1f : L.OppScale;
+            PieceRow(creatures, walkers, isYou ? L.YouCreatures : L.OppCreatures, 20, seen, isYou ? -1 : 1, side);
             var others2 = isYou ? L.YouOthers : L.OppOthers;
-            if (others2 == null) PieceRow(lands, others, isYou ? L.YouLands : L.OppLands, 10, seen, 0);
+            if (others2 == null) PieceRow(lands, others, isYou ? L.YouLands : L.OppLands, 10, seen, 0, side);
             else
             {
-                // lands on one side of the portrait, the other permanents on the other
-                PieceRow(lands, new List<JObject>(), isYou ? L.YouLands : L.OppLands, 10, seen, 0);
-                PieceRow(others, new List<JObject>(), others2, 12, seen, 0);
+                // lands on one side of the portrait, spread out; the other permanents on the other side
+                PieceRow(lands, new List<JObject>(), isYou ? L.YouLands : L.OppLands, 10, seen, 0, side, L.LandGap);
+                PieceRow(others, new List<JObject>(), others2, 12, seen, 0, side);
             }
         }
 
         /// <summary>Turns cards into slots. Identical ones (see Pieces.StackKey) share a slot; the untapped and
         /// the tapped ones of a kind sit side by side, so tapping a land moves it one stack over.</summary>
-        void AddSlots(List<Slot> slots, List<JObject> cards, bool newSection)
+        /// <summary>How large a piece of this kind lies on the table, against its shape's own size.</summary>
+        float KindScale(PieceKind kind)
+        {
+            return kind == PieceKind.Creature || kind == PieceKind.Token || kind == PieceKind.Card ? L.Scale : L.PermScale;
+        }
+
+        void AddSlots(List<Slot> slots, List<JObject> cards, bool newSection, float side)
         {
             var order = new List<string>();
             var groups = new Dictionary<string, List<JObject>[]>();
@@ -1616,7 +1705,7 @@ namespace Planes
                     var kind = Pieces.KindOf(half[0]);
                     slots.Add(new Slot
                     {
-                        Cards = half, Kind = kind, Size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * L.Scale,
+                        Cards = half, Kind = kind, Size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * KindScale(kind) * side,
                         GapBefore = newSection && first && slots.Count > 0,
                     });
                     first = false;
@@ -1625,17 +1714,18 @@ namespace Planes
 
         /// <summary>Lays one row of pieces, centred on the field; a row too long for the table is squeezed so
         /// the pieces overlap instead of running off it.</summary>
-        void PieceRow(List<JObject> first, List<JObject> second, Spot spot, int order, HashSet<int> seen, float attackDir)
+        void PieceRow(List<JObject> first, List<JObject> second, Spot spot, int order, HashSet<int> seen, float attackDir,
+                      float side = 1f, float? gap = null)
         {
-            float y = spot.Y, sc = L.Scale;
+            float y = spot.Y, sc = L.Scale * side;
             var slots = new List<Slot>();
-            AddSlots(slots, first, false);
-            AddSlots(slots, second, true);
+            AddSlots(slots, first, false, side);
+            AddSlots(slots, second, true, side);
             if (slots.Count == 0) return;
             float x = 0;
             for (int i = 0; i < slots.Count; i++)
             {
-                if (i > 0) x += (slots[i].GapBefore ? SectionGap : PieceGap) * sc;
+                if (i > 0) x += slots[i].GapBefore ? SectionGap * sc : gap ?? PieceGap * sc;
                 slots[i].X = x;
                 x += slots[i].Width;
             }
@@ -1687,7 +1777,8 @@ namespace Planes
                 {
                     int host = AttachedTo(c).Value;
                     var kind = Pieces.KindOf(c);
-                    var size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * L.Scale;
+                    float side = IntOrNull(c["controllerId"]) == youId ? 1f : L.OppScale;
+                    var size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * KindScale(kind) * side;
                     var w = Widget(c, seen);
                     if (pass == 0) w.Apply(c, kind, 0);
                     CardWidget hw;
@@ -2145,6 +2236,9 @@ namespace Planes
             if (line == null) return;
             log.Add(line.Contains("<") ? line : Shorten(line, 44));
             logTimes.Add(Time.unscaledTime);
+            history.Add(line.Contains("<") ? line : Shorten(line, 56));
+            if (history.Count > 200) history.RemoveAt(0);
+            ShowHistory();
             if (log.Count > LogShown) { log.RemoveAt(0); logTimes.RemoveAt(0); }
             for (int i = 0; i < LogShown; i++)
             {
@@ -2256,7 +2350,7 @@ namespace Planes
             if (pause != null) Object.Destroy(pause);
             pause = null;
             // settings may have changed while the menu was open
-            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog);
+            if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && L.LogShown);
             if (state != null && piecesShown != Settings.ArtPieces) ApplyState(state);
         }
 
@@ -2371,7 +2465,8 @@ namespace Planes
         readonly Text name;
         readonly RectTransform manaRow;
         readonly ZonePile library, grave, exile;
-        readonly bool isYou;
+        readonly Image plate;
+        readonly bool isYou, plateCentred;
         string playerName;
         JObject data;
         string manaShown;
@@ -2379,9 +2474,9 @@ namespace Planes
         /// <param name="at">The library's place on the table; the graveyard and exile lie either side of it.</param>
         /// <param name="scale">The piles' size against the wide table's.</param>
         /// <param name="zoom">How far the camera is zoomed in (to place the pop-up card on screen beside the piles).</param>
-        /// <param name="nameLeft">The opponent's name lies left of their piles (else right).</param>
+        /// <param name="nameAt">Where the opponent's name starts, in a corner of its own (else right of their piles).</param>
         public PlayerHud(RectTransform table, RectTransform shadows, JObject p, bool isYou, Vector2 at, float scale, float zoom,
-                         bool nameLeft, Action<JObject, string> showZone, Action<JObject, Vector2> preview)
+                         Vector2? nameAt, Action<JObject, string> showZone, Action<JObject, Vector2> preview)
         {
             this.isYou = isYou;
             playerName = p.Value<string>("name");
@@ -2389,10 +2484,15 @@ namespace Planes
             float step = PileStep * scale, pw = ZonePile.W * scale, ph = ZonePile.H * scale;
             // the name lies on the table beside the piles: yours above them, the opponent's to one side
             // (with their hand size); any floating mana next to it
-            float nameX = isYou ? at.x : nameLeft ? at.x - step - pw / 2 - 14 - 160 : at.x + step + pw / 2 + 14 + 160;
-            float nameY = isYou ? at.y + ph / 2 + 22 : at.y + 14;
+            float nameX = isYou ? at.x : nameAt != null ? nameAt.Value.x + 160 : at.x + step + pw / 2 + 14 + 160;
+            float nameY = isYou ? at.y + ph / 2 + 22 : nameAt != null ? nameAt.Value.y : at.y + 14;
+            // a dark plate behind it (sized to the words in Apply), so it reads as a nameplate on any board
+            plate = UIKit.Sliced("NamePlate", table, "pill", new Color(0.03f, 0.03f, 0.08f, 0.72f));
+            plate.raycastTarget = false;
+            plate.rectTransform.Place(nameX, nameY, 200, 34);
+            plateCentred = isYou;
             name = UIKit.Title("Name", table, playerName, 19, accent,
-                isYou ? TextAnchor.MiddleCenter : nameLeft ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                isYou ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
             name.rectTransform.Place(nameX, nameY, 320, 28);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             name.supportRichText = true;
@@ -2400,7 +2500,7 @@ namespace Planes
             MenuKit.Shadowed(name, 0.95f);
 
             manaRow = UIKit.Rect("Mana", table);
-            manaRow.Place(isYou ? at.x : nameLeft ? nameX + 160 - 90 : nameX - 160 + 150, isYou ? nameY + 28 : nameY - 30, 300, 26);
+            manaRow.Place(isYou ? at.x : nameX - 160 + 150, isYou ? nameY + 30 : nameY - 32, 300, 26);
 
             // the pop-up of a pile's top card, on screen: above your piles, below the opponent's
             var screen = at * zoom;
@@ -2424,7 +2524,16 @@ namespace Planes
             // the opponent's hand is hidden: how many cards it holds goes with the name
             string label = isYou ? playerName : playerName + "   <size=15><color=#C9CBE0>" + z.Value<int>("hand") +
                 (z.Value<int>("hand") == 1 ? " card" : " cards") + " in hand</color></size>";
-            if (name.text != label) name.text = label;
+            if (name.text != label)
+            {
+                name.text = label;
+                // the plate hugs the words: centred under yours, from the left end under the opponent's
+                float w = name.preferredWidth + 34;
+                var r = name.rectTransform;
+                plate.rectTransform.sizeDelta = new Vector2(w, 34);
+                plate.rectTransform.anchoredPosition = plateCentred ? r.anchoredPosition
+                    : new Vector2(r.anchoredPosition.x - r.sizeDelta.x / 2 + w / 2 - 17, r.anchoredPosition.y);
+            }
 
             // mana pool: one gem per color that holds mana, with its amount
             var pool = (JObject)p["manaPool"];

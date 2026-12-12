@@ -17,14 +17,16 @@ PAD = 28         # units of padding around the silhouette in the _soft picture
 
 # shape -> (width, height, plate height) in layout units
 SHAPES = {
-    'creature': (140, 166, 48),   # a card that is a creature: upright, soft corners
-    'token':    (140, 166, 48),   # a creature token: upright with an arched top
+    'creature': (136, 112, 24),   # a card that is a creature: wide (1.22 : 1), soft corners, the name in a strip on top
+    'token':    (136, 112, 24),   # a creature token: the same, with an arched top and a flatter base
     'walker':   (124, 156, 44),   # a planeswalker: upright with a pointed arch
     'land':     (124, 96, 24),    # a land: a low tile
     'artifact': (124, 96, 24),    # an artifact: a low tile with cut corners
     'enchant':  (124, 114, 24),   # an enchantment (and anything else): a tile with round ends, as deep as
                                   # Scryfall's art crop is tall, so its whole picture shows
 }
+# shapes whose name plate is a narrow strip along the top (the art fills everything under it)
+PLATE_TOP = {'creature', 'token'}
 
 def sd_rrect4(x, y, cx, cy, hw, hh, r_top, r_bottom):
     """rounded rectangle with one radius for the two top corners and another for the two bottom ones"""
@@ -52,8 +54,8 @@ def silhouette(shape, x, y, w, h, grow=0.0):
     """signed distance (pixels, negative inside) to the outline of a shape on a w x h pixel canvas"""
     cx, cy = w / 2, h / 2
     hw, hh = w / 2 - 1.0 * S, h / 2 - 1.0 * S              # one unit of margin for the soft edge
-    if shape == 'creature': d = sd_rrect(x, y, cx, cy, hw, hh, 11 * S)
-    elif shape == 'token':  d = sd_rrect4(x, y, cx, cy, hw, hh, hw - 0.01, 11 * S)
+    if shape == 'creature': d = sd_rrect(x, y, cx, cy, hw, hh, 10 * S)
+    elif shape == 'token':  d = sd_rrect4(x, y, cx, cy, hw, hh, 34 * S, 7 * S)
     elif shape == 'walker': d = sd_ogive(x, y, cx, 1.0 * S, hw, h - 1.0 * S, 22 * S, 10 * S)
     elif shape == 'land':   d = sd_rrect(x, y, cx, cy, hw, hh, 9 * S)
     elif shape == 'artifact': d = sd_chamfer(x, y, cx, cy, hw, hh, 15 * S)
@@ -65,7 +67,9 @@ def piece(shape):
     w, h = wu * S, hu * S
     x, y = grid(w, h)
     d = silhouette(shape, x, y, w, h)
-    seam = h - (plate_u + 1.0) * S                       # y of the line between the art and the plate
+    top = shape in PLATE_TOP
+    seam = (plate_u + 1.0) * S if top else h - (plate_u + 1.0) * S   # y of the line between the art and the plate
+    art_side = (lambda v: aa(v)) if not top else (lambda v: aa(-v))   # 1 on the art's side of a line y - seam = v
 
     # ---- mask: the whole silhouette
     im = blank(w, h); im[..., 3] = aa(d / 1.0)
@@ -74,12 +78,14 @@ def piece(shape):
     # ---- plate (white, tinted in the game): the name plate, lit from above, and a trim line around the art
     im = blank(w, h)
     inside = aa(d + 2.0 * S)
-    t = np.clip((y - seam) / (plate_u * S), 0, 1)[..., None]
+    on_plate = aa(seam - y) if not top else aa(y - seam)
+    t = np.clip(((y - seam) if not top else y) / (plate_u * S), 0, 1)[..., None]
     v = 1.0 - 0.20 * t                                    # a little darker toward the bottom
-    v = v + 0.10 * np.exp(-((y - seam - 3.0 * S) / (2.2 * S)) ** 2)[..., None]   # a lit lip under the seam
-    im = over(im, np.repeat(v, 3, -1), inside * aa(seam - y))
-    im = over(im, (0.55, 0.55, 0.55), inside * aa(seam - y) * np.clip(1 - (-d - 4.4 * S) / (5.0 * S), 0, 1) * 0.35)  # shade toward the rim
-    trim = aa(np.abs(d + 5.6 * S) - 0.55 * S) * aa(y - seam + 1.5 * S)
+    lip = (y - seam - 3.0 * S) if not top else (y - 3.0 * S)
+    v = v + 0.10 * np.exp(-(lip / (2.2 * S)) ** 2)[..., None]   # a lit lip along the plate's upper edge
+    im = over(im, np.repeat(v, 3, -1), inside * on_plate)
+    im = over(im, (0.55, 0.55, 0.55), inside * on_plate * np.clip(1 - (-d - 4.4 * S) / (5.0 * S), 0, 1) * 0.35)  # shade toward the rim
+    trim = aa(np.abs(d + 5.6 * S) - 0.55 * S) * art_side(y - seam + 1.5 * S if not top else y - seam - 1.5 * S)
     im = over(im, (1, 1, 1), trim * 0.95)
     save(im, 'piece_%s_plate.png' % shape, (1, 1, 1))
 
@@ -102,7 +108,7 @@ def piece(shape):
     dd = np.abs(x - w / 2) + np.abs(y - seam); dia = (6.6 if plate_u > 30 else 5.8) * S
     im = over(im, (0.02, 0.02, 0.05), aa(dd - dia - 0.9 * S))
     im = over(im, BRASS_HI, aa(dd - dia)); im = over(im, BRASS_LO, aa(dd - dia + 1.6 * S)); im = over(im, BRASS_HI, aa(dd - dia + 3.6 * S) * 0.8)
-    if shape in ('token', 'walker'):                       # a keystone at the top of the arch
+    if shape == 'walker':                                  # a keystone at the top of the arch
         ky = 3.4 * S
         dd = np.abs(x - w / 2) * 0.85 + np.abs(y - ky)
         im = over(im, (0.02, 0.02, 0.05), aa(dd - 5.0 * S) * aa(d))
@@ -137,6 +143,21 @@ def badge():
     im = over(im, (0.02, 0.02, 0.05), aa(np.abs(d + 3.8 * S) - 0.3 * S) * 0.8)
     im = over(im, (1, 1, 1), aa(d + 4.4 * S) * np.clip(1 - y / (h * 0.5), 0, 1) ** 2 * 0.10)     # glassy top
     save(im, 'piece_badge.png', BRASS)
+
+def badge_light():
+    """the power/toughness plate of a creature: pale enamel with a brass edge, for dark digits"""
+    w, h = 50 * S, 28 * S; x, y = grid(w, h)
+    d = sd_rrect(x, y, w / 2, h / 2, w / 2 - 1.0 * S, h / 2 - 1.0 * S, 8.5 * S)
+    im = blank(w, h, BRASS)
+    im = over(im, (0.02, 0.02, 0.05), aa(d))
+    t = (y / h)[..., None]
+    hi = np.array([0.97, 0.95, 0.89], f32); lo = np.array([0.80, 0.76, 0.66], f32)
+    im = over(im, hi + (lo - hi) * t, aa(d + 0.9 * S))
+    band = aa(np.abs(d + 2.2 * S) - 1.25 * S)
+    bevel = np.clip(1 - np.abs(d + 2.2 * S) / (1.25 * S), 0, 1)[..., None]
+    im = over(im, brass_grad(x, y, w, h) * (0.78 + 0.34 * bevel), band)
+    im = over(im, (0.02, 0.02, 0.05), aa(np.abs(d + 3.8 * S) - 0.3 * S) * 0.5)
+    save(im, 'piece_badge_light.png', BRASS)
 
 def tap_icon():
     """a bent arrow: this permanent is tapped (white, tintable)"""
@@ -188,4 +209,4 @@ def block_shield():
 if __name__ == '__main__':
     make_ui.OUT = sys.argv[1] if len(sys.argv) > 1 else './'
     for s in SHAPES: piece(s)
-    badge(); tap_icon(); attack_crest(); block_shield()
+    badge(); badge_light(); tap_icon(); attack_crest(); block_shield()

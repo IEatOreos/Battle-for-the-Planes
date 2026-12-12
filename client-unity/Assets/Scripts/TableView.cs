@@ -21,6 +21,10 @@ namespace Planes
         /// <summary>Canvas units per metre: the 1920-unit wide layout spans the 16 m table.</summary>
         public const float UnitsPerMetre = 1920f / 16f;
 
+        /// <summary>How far the camera is zoomed in on the middle of the table: 1 shows the whole 16 x 9 m
+        /// (the wide view, for games of three or more), more shows less of it, larger (two-player games).</summary>
+        public static float Zoom = 1f;
+
         static Camera main, cards;
         static Sprite shadowSprite;
 
@@ -142,9 +146,11 @@ namespace Planes
                 if (c == null || c.orthographic) return;
                 // keep the whole 16 x 9 m play area on screen at any window shape (the wider of "fit the
                 // width" and "fit the height"), like the UI canvas's Expand mode, so cards and panels line up
-                float hfov = 2f * Mathf.Atan(HALF_W / DIST) * Mathf.Rad2Deg;
+                // (zoomed in, the same view cropped to its middle: the same perspective, only larger)
+                float z = Mathf.Max(1f, Zoom);
+                float hfov = 2f * Mathf.Atan(HALF_W / z / DIST) * Mathf.Rad2Deg;
                 float fromWidth = Camera.HorizontalToVerticalFieldOfView(hfov, c.aspect);
-                float fromHeight = 2f * Mathf.Atan(HALF_H / DIST) * Mathf.Rad2Deg;
+                float fromHeight = 2f * Mathf.Atan(HALF_H / z / DIST) * Mathf.Rad2Deg;
                 c.fieldOfView = Mathf.Max(fromWidth, fromHeight);
                 if (cards != null) cards.fieldOfView = c.fieldOfView;
             }
@@ -158,6 +164,10 @@ namespace Planes
         public GameObject Target;
         void OnEnable() { if (Target != null) Target.SetActive(true); }
         void OnDisable() { if (Target != null) Target.SetActive(false); }
-        void OnDestroy() { if (Target != null) Destroy(Target); }
+        void OnDestroy()
+        {
+            if (Target != null) Destroy(Target);
+            TableView.Zoom = 1f;         // the game is over: the menus see the whole board again
+        }
     }
 }

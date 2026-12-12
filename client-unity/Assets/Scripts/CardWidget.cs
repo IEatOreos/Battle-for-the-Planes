@@ -110,7 +110,7 @@ namespace Planes
         Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack, pAttack, pBlock;
         bool selectable, chosen, actionable, attacking, blocking;
         Color? targeted;
-        RawImage pArt;
+        RawImage pArt, pArtCap;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
         readonly Image[] pGems = new Image[3];
         string pieceArtKey;
@@ -582,6 +582,10 @@ namespace Planes
             pArt = UIKit.Rect("Art", pMask.transform).gameObject.AddComponent<RawImage>();
             pArt.raycastTarget = false;
             pArt.enabled = false;
+            // a card tile's bottom edge: the card's own top border, turned over (see TileCrop)
+            pArtCap = UIKit.Rect("ArtCap", pMask.transform).gameObject.AddComponent<RawImage>();
+            pArtCap.raycastTarget = false;
+            pArtCap.enabled = false;
             pPlate = Layer("Plate", f);
             pRim = Layer("Rim", f);
 
@@ -648,6 +652,7 @@ namespace Planes
                 // the top of the card fills the bezel; its own name bar and border say what it is
                 float b = TileBezel;
                 At(pArt.rectTransform, w / 2, h / 2, w - 2 * b, h - 2 * b);
+                At(pArtCap.rectTransform, w / 2, b, w - 2 * b, 0);
                 At(pNoArt.rectTransform, w / 2, h / 2, w - 20, h - 24);
                 pSub.gameObject.SetActive(false);
                 // power/toughness (or loyalty) over the lower right corner, as on the card; the tapped mark at the
@@ -659,7 +664,7 @@ namespace Planes
                 pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
                 hasPieceArt = false;
                 pieceArtKey = null;
-                pArt.enabled = false;
+                pArt.enabled = pArtCap.enabled = false;
                 return;
             }
             // the art fills everything beside the plate (and tucks a little under its edge)
@@ -712,7 +717,7 @@ namespace Planes
             pBadge.sprite = Skin.Sprite(s.PlateTop && Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
             hasPieceArt = false;      // the art window changed shape: fit the picture again
             pieceArtKey = null;
-            pArt.enabled = false;
+            pArt.enabled = pArtCap.enabled = false;
         }
 
         void ApplyPiece(JObject card, int stack)
@@ -803,11 +808,13 @@ namespace Planes
             {
                 pieceArtKey = key;
                 hasPieceArt = false;
-                pArt.enabled = false;
+                pArt.enabled = pArtCap.enabled = false;
                 var back = card.Value<bool?>("faceDown") == true ? Skin.Texture("UI/cardback") : null;
                 if (back != null)
                 {
                     // a face-down permanent: the middle of the card back in the art window
+                    if (shape.Tile)
+                        At(pArt.rectTransform, shape.Size.x / 2, shape.Size.y / 2, shape.Size.x - 2 * TileBezel, shape.Size.y - 2 * TileBezel);
                     MenuKit.Cover(pArt, back, 1f, 0.5f);
                     pArt.enabled = true;
                     hasPieceArt = true;
@@ -820,7 +827,7 @@ namespace Planes
                     CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;
-                        if (tile) TileCrop(pArt, tex);
+                        if (tile) TileCrop(tex);
                         else MenuKit.Cover(pArt, tex, 1f, 0.5f);
                         pArt.enabled = true;
                         hasPieceArt = true;
@@ -835,23 +842,35 @@ namespace Planes
         /// <summary>The dark edge around a card tile's picture, in layout units (make_pieces.py TILE_BEZEL).</summary>
         const float TileBezel = 1.6f;
 
-        /// <summary>Shows the top of a whole card in a tile's window: the card's full width, and as much of its
-        /// top as the window's shape allows (on a tile, its frame, name bar and art, down to the type line).</summary>
-        static void TileCrop(RawImage img, Texture tex)
+        /// <summary>How much of a card tile is cut from the card, as shares of the card's height: its top down to
+        /// the bottom of the art (just above the type line), and the border along its top edge (the black edge and
+        /// the colored frame), which is turned over to close the tile at the bottom the same way.</summary>
+        const float TileArtShare = 0.553f, TileCapShare = 0.040f;
+
+        /// <summary>Shows a whole card in a tile: the top of the card (its border, name bar and art) and, under it,
+        /// the card's own top border turned over, so the tile is framed all round by the card's own colors.</summary>
+        void TileCrop(Texture tex)
         {
-            img.texture = tex;
-            var r = img.rectTransform.rect;
-            float w = r.width > 0 ? r.width : img.rectTransform.sizeDelta.x;
-            float h = r.height > 0 ? r.height : img.rectTransform.sizeDelta.y;
-            if (tex == null || w <= 0 || h <= 0) { img.uvRect = new Rect(0, 0, 1, 1); return; }
-            float share = Mathf.Clamp01((h / w) * ((float)tex.width / tex.height));
-            if (tex.width > tex.height)
+            pArt.texture = pArtCap.texture = tex;
+            float b = TileBezel, w = shape.Size.x - 2 * b, h = shape.Size.y - 2 * b;
+            if (tex == null || tex.width > tex.height)
             {
                 // a sideways card (a battle, a split card's picture): its middle, filling the window
-                MenuKit.Cover(img, tex, 1f, 0.5f);
+                At(pArt.rectTransform, shape.Size.x / 2, shape.Size.y / 2, w, h);
+                MenuKit.Cover(pArt, tex, 1f, 0.5f);
+                pArtCap.enabled = false;
                 return;
             }
-            img.uvRect = new Rect(0, 1f - share, 1, share);
+            float cardH = w * tex.height / tex.width;            // the whole card's height at the tile's width
+            float cap = Mathf.Min(TileCapShare * cardH, h * 0.2f);
+            float art = h - cap;
+            float share = Mathf.Clamp01(art / cardH);
+            At(pArt.rectTransform, shape.Size.x / 2, b + cap + art / 2, w, art);
+            pArt.uvRect = new Rect(0, 1f - share, 1, share);
+            At(pArtCap.rectTransform, shape.Size.x / 2, b + cap / 2, w, cap);
+            float capShare = cap / cardH;
+            pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
+            pArtCap.enabled = true;
         }
 
         /// <summary>Tints the piece: the board's light, darker while tapped.</summary>
@@ -860,6 +879,7 @@ namespace Planes
             shadeShown = shade;
             var light = new Color(tint.r * shade, tint.g * shade, tint.b * shade, 1f);
             pArt.color = light;
+            pArtCap.color = light;
             pRim.color = light;
             pPlate.color = new Color(plateTint.r * light.r, plateTint.g * light.g, plateTint.b * light.b, 1f);
         }

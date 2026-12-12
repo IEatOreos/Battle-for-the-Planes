@@ -38,10 +38,11 @@ namespace Planes
         /// <summary>Padding around the outline in the _soft picture (shadow and glow), in layout units.</summary>
         public const float SoftPad = 28f;
 
-        // card tiles: creatures a little larger than the rest, both cut from the top of the card at its own
-        // proportions (the picture inside the bezel is 488 wide to about 372 tall on a 488 x 680 card)
-        static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 105), Tile = true };
-        static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 96), Tile = true };
+        // card tiles: creatures a little larger than the rest, both cut from the card at its own proportions:
+        // inside the bezel, the card's top 55.3% (down to the bottom of the art) and 4% of border under it
+        // (CardWidget.TileCrop), 488 wide to about 289 tall on a 488 x 680 card
+        static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 113), Tile = true };
+        static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 103), Tile = true };
 
         static readonly Shape[] Shapes =
         {

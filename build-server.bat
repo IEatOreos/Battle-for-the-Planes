@@ -7,6 +7,9 @@ if not exist "forge\pom.xml" (
   echo Fetching the Forge engine submodule...
   git submodule update --init --depth 1 || goto :fail
 )
+rem An engine left running from an earlier Play would keep the old jar in use, and Unity would
+rem connect to it instead of starting the new one. Close it first.
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'java*' -and $_.CommandLine -like '*planes-server.jar*' } | ForEach-Object { Write-Host ('Closing the engine that is still running (process ' + $_.ProcessId + ')'); Stop-Process -Id $_.ProcessId -Force }"
 call mvnw.cmd -B -pl server -am package -DskipTests -Dcheckstyle.skip || goto :fail
 echo.
 echo Done! The engine is at server\target\planes-server.jar

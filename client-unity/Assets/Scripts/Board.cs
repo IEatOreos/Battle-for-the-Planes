@@ -310,6 +310,8 @@ namespace Planes
             shade.rectTransform.Place(ColumnCentre, -96, 420, 340);
             shade.raycastTarget = false;
             columnShade = shade.rectTransform;
+            // Marshall wants the corner clear: no box behind the buttons and words (their own shadows carry them)
+            shade.gameObject.SetActive(false);
 
             // ---- whose turn it is and the step, on one line; under it the phase emblems, over the Next button
             var turn = UIKit.Rect("Turn", layer);

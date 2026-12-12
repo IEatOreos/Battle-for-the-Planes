@@ -29,8 +29,8 @@ SHAPES = {
 # just above the type line, closed by the card's own top border turned over - in a thin dark bezel, like the big online clients' board. No plate: the card's
 # own picture carries the name and the color. 'tile' for creatures, 'tile_low' for everything else.
 SHAPES.update({
-    'tile':     (136, 113, 0),
-    'tile_low': (124, 103, 0),
+    'tile':     (136, 114, 0),
+    'tile_low': (124, 104, 0),
 })
 TILES = {'tile', 'tile_low'}
 TILE_BEZEL = 1.6   # units of dark edge around the picture (CardWidget.TileBezel)

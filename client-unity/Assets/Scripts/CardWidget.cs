@@ -845,7 +845,7 @@ namespace Planes
         /// <summary>How much of a card tile is cut from the card, as shares of the card's height: its top down to
         /// the bottom of the art (just above the type line), and the border along its top edge (the black edge and
         /// the colored frame), which is turned over to close the tile at the bottom the same way.</summary>
-        const float TileArtShare = 0.553f, TileCapShare = 0.040f;
+        const float TileArtShare = 0.553f, TileCapShare = 0.046f;
 
         /// <summary>Shows a whole card in a tile: the top of the card (its border, name bar and art) and, under it,
         /// the card's own top border turned over, so the tile is framed all round by the card's own colors.</summary>

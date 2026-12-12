@@ -39,10 +39,10 @@ namespace Planes
         public const float SoftPad = 28f;
 
         // card tiles: creatures a little larger than the rest, both cut from the card at its own proportions:
-        // inside the bezel, the card's top 55.3% (down to the bottom of the art) and 4% of border under it
-        // (CardWidget.TileCrop), 488 wide to about 289 tall on a 488 x 680 card
-        static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 113), Tile = true };
-        static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 103), Tile = true };
+        // inside the bezel, the card's top 55.3% (down to the bottom of the art) and 4.6% of border under it
+        // (CardWidget.TileCrop, as thick as the card's border at its top and sides), 488 wide to about 293 tall
+        static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 114), Tile = true };
+        static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 104), Tile = true };
 
         static readonly Shape[] Shapes =
         {

@@ -92,6 +92,9 @@ for k in range(N1):
         da_i = gap / 2 / ri; a_i = min(max(a, a0 + da_i), a1 - da_i)
         pts.append((ri * math.cos(a_i), ri * math.sin(a_i)))
     hgt = 0.09 + rnd.random() * 0.03
+    if any(keepclear.in_piles(rr_ * math.cos(a0 + (a1 - a0) * j / 60), rr_ * math.sin(a0 + (a1 - a0) * j / 60))
+           for j in range(61) for rr_ in (R0, (R0 + R1) / 2, R1)):
+        hgt = 0.004      # a worn, sunken stone under a card pile
     vs = [bm.verts.new((x, y, 0)) for x, y in pts]
     face = bm.faces.new(vs)
     ext = bmesh.ops.extrude_face_region(bm, geom=[face])

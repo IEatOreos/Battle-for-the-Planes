@@ -20,6 +20,10 @@ r = np.hypot(dx, dy); th = np.arctan2(dy, dx)
 ex = np.abs(dx) / (W / 2); ey = np.abs(dy) / (H / 2)
 rr = (ex ** 4 + ey ** 4) ** 0.25
 edge2 = smoothstep(0.5, 0.98, rr)
+# A quiet middle: behind the creature rows the seams and carved rays are softer, and the medallion's paint is faded
+mpp_ = 16.0 / W
+xm, ym = dx * mpp_, -dy * mpp_                          # table metres, y toward the far side
+Q = smoothstep(0.9, 0.0, np.maximum(np.maximum(np.abs(xm) - 5.5, 0), np.maximum(np.maximum(-1.5 - ym, ym - 2.5), 0)))
 def line(d, w, soft=1.5):
     return smoothstep(w + soft * S, w, np.abs(d))
 
@@ -155,7 +159,7 @@ hi_n = fbm(Ht, Wt, 90, 4, 21)
 chips = np.clip((hi_n - 0.47) * 4, 0, 1) * (1 - smoothstep(0, 40 * S, dist)) * (0.8 + 0.8 * edge2)
 t_ = np.clip((dist - seam) / (10 * S), 0, 1)
 prof = np.sqrt(1 - (1 - t_) ** 2)
-h = np.where(dist < seam, -6 * S, 3 * S * hash1(sid, 1) + 6 * S * prof - 11 * S * chips)
+h = np.where(dist < seam, -6 * S * (1 - 0.5 * Q), 3 * S * hash1(sid, 1) + 6 * S * prof - 11 * S * chips)
 h += (fbm(Ht, Wt, 40, 5, 23) - 0.5) * (3 + 3 * edge2) * S
 h -= smoothstep(0.55, 0.78, fbm(Ht, Wt, 12, 4, 64)) * 4 * S
 pits = smoothstep(0.80, 0.88, fbm(Ht, Wt, 420, 2, 63)) * (0.3 + 0.7 * edge2)
@@ -166,7 +170,8 @@ crn2 = fbm(Ht, Wt, 26, 3, 33)
 crack = np.maximum(crack, np.exp(-((crn2 - 0.5) / 0.0015) ** 2) * smoothstep(0.6, 0.95, rr) * (fbm(Ht, Wt, 5, 2, 34) > 0.55))
 h -= crack * 4 * S
 engs = blur(eng, 1.0 * S)
-h -= engs * 4.5 * S
+h -= engs * 4.5 * S * (1 - 0.4 * Q)
+medm = smoothstep(R2 + 60 * S, R2 + 20 * S, r)          # the central medallion
 print('height', time.time() - t0)
 
 # albedo: warm sandstone, sun-bleached centre, red ochre in carved frets, faded turquoise inlay
@@ -175,12 +180,13 @@ n1 = fbm(Ht, Wt, 8, 5, 41); n2 = fbm(Ht, Wt, 300, 2, 42)
 alb = base * (0.95 + 0.10 * hash1(sid, 5))[..., None] * (0.86 + 0.26 * n1[..., None]) * (0.93 + 0.12 * n2[..., None])
 alb = alb * (1 - 0.25 * edge2[..., None]) + np.array([0.62, 0.42, 0.26], f32) * 0.25 * edge2[..., None]
 alb *= (1 + 0.08 * (1 - smoothstep(0.0, 0.6, rr)))[..., None]
-alb *= (1 - 0.30 * engs)[..., None]
-pa = paint * smoothstep(0.30, 0.65, fbm(Ht, Wt, 30, 3, 44)) * (0.6 + 0.4 * fbm(Ht, Wt, 200, 2, 46))
+alb *= (1 - 0.30 * engs * (1 - 0.6 * Q))[..., None]
+pa = paint * smoothstep(0.30, 0.65, fbm(Ht, Wt, 30, 3, 44)) * (0.6 + 0.4 * fbm(Ht, Wt, 200, 2, 46)) * (1 - 0.65 * medm)
 alb = alb * (1 - 0.5 * pa[..., None]) + np.array([0.60, 0.25, 0.16], f32) * 0.5 * pa[..., None]
-ia = np.maximum(inlay, teal * 0.8) * smoothstep(0.30, 0.55, fbm(Ht, Wt, 40, 3, 45))
+ia = np.maximum(inlay, teal * 0.8) * smoothstep(0.30, 0.55, fbm(Ht, Wt, 40, 3, 45)) * (1 - 0.65 * medm)
 alb = alb * (1 - 0.6 * ia[..., None]) + np.array([0.30, 0.62, 0.56], f32) * 0.6 * ia[..., None]
-alb *= (0.30 + 0.70 * smoothstep(seam * 0.5, seam * 1.6, dist))[..., None]
+f_ = 0.30 + 0.70 * smoothstep(seam * 0.5, seam * 1.6, dist)
+alb *= (f_ + (1 - f_) * 0.6 * Q)[..., None]
 alb *= (1 - 0.45 * crack)[..., None]
 alb *= (1 - 0.20 * chips)[..., None]
 alb *= (1 - 0.15 * pits)[..., None]

@@ -1,7 +1,9 @@
 # Builds the jungle sun-temple board in Blender (bpy), renders a preview, exports FBX for Unity.
 # Usage: python3 build_temple.py <texdir/> <out_png> <res_x> <samples> [fbx_path]
-import sys, json, math, random
+import sys, os, json, math, random
 import bpy, bmesh
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import keepclear
 from mathutils import Vector, Matrix, Euler
 
 TEX = sys.argv[1]; OUTPNG = sys.argv[2]; RX = int(sys.argv[3]); SAMPLES = int(sys.argv[4])
@@ -112,17 +114,17 @@ for (bx, by) in [(-4.85, 2.1), (-8.2, 1.45)]:
     cyl(stone_bm, bx, by, 0.55, 0.3, 0.16, 16, 0.8, r2=0.36)
     cyl(mosaic_bm, bx, by, 0.12, 0.29, 0.16, 16, 2.0)
 
-# ---------- far-right: stepped wall, carved spout and a shallow pool
-for i, x in enumerate([4.4 + 0.62 * k for k in range(6)]):
+# ---------- far-right: stepped wall (behind the opponent's name and card piles), carved spout and a shallow pool
+for i, x in enumerate([4.6 + 0.62 * k for k in range(6)]):
     tiers = 3 if i % 2 == 0 else 2
     for t in range(tiers):
-        box(stone_bm, x, 3.95 - t * 0.0, t * 0.32, 0.6, 0.55 - t * 0.1, 0.32, bev=0.03, jag=0.05 if t == tiers - 1 else 0)
-box(mosaic_bm, 5.95, 3.66, 0.08, 3.6, 0.03, 0.18, bev=0.005, uvs=1.6, cuts=0)
+        box(stone_bm, x, 4.45 - t * 0.0, t * 0.32, 0.6, 0.55 - t * 0.1, 0.32, bev=0.03, jag=0.05 if t == tiers - 1 else 0)
+box(mosaic_bm, 6.15, 4.16, 0.08, 3.6, 0.03, 0.18, bev=0.005, uvs=1.6, cuts=0)
 for j, y in enumerate([3.4 - 0.6 * k for k in range(5)]):
     for t in range(3 if j < 3 else 1 + (j % 2)):
         box(stone_bm, 7.85, y, t * 0.32, 0.6, 0.58, 0.32, bev=0.03, jag=0.05 if t == 2 else 0)
 # pool: rim blocks around a sunken basin with water
-px_, py_, pw, pd = 6.0, 2.05, 2.2, 1.45
+px_, py_, pw, pd = 6.6, 2.05, 1.7, 1.45      # narrower and further right: the opponent's 1v1 card piles sit to its left
 for (x, y, sx, sy) in [(px_, py_ + pd / 2, pw + 0.3, 0.3), (px_, py_ - pd / 2, pw + 0.3, 0.3),
                        (px_ - pw / 2, py_, 0.3, pd - 0.3), (px_ + pw / 2, py_, 0.3, pd - 0.3)]:
     box(stone_bm, x, y, 0, sx, sy, 0.24, bev=0.04)
@@ -134,13 +136,13 @@ add_to(water_bm, bmw)
 box(stone_bm, 7.3, 2.05, 0.62, 0.7, 0.34, 0.28, bev=0.04)
 box(mosaic_bm, 6.95, 2.05, 0.66, 0.04, 0.26, 0.2, bev=0.005, uvs=1.6, cuts=0)
 
-# ---------- near-left: fallen carved stele and broken pieces
-box(stone_bm, -6.3, -3.5, 0, 2.5, 0.95, 0.32, rotz=0.32, bev=0.05, uvs=0.5, tilt=(0.03, -0.02))
-box(mosaic_bm, -6.3, -3.5, 0.30, 2.2, 0.7, 0.04, rotz=0.32, bev=0.01, uvs=1.2, cuts=0, tilt=(0.03, -0.02))
-box(stone_bm, -4.75, -3.0, 0, 0.75, 0.9, 0.3, rotz=0.5, bev=0.05, jag=0.08, tilt=(0.08, 0.1))
+# ---------- near-left: fallen carved stele along the near edge and broken pieces, around your card piles
+box(stone_bm, -6.3, -4.45, 0, 2.5, 0.95, 0.32, rotz=0.03, bev=0.05, uvs=0.5, tilt=(0.03, -0.02))
+box(mosaic_bm, -6.3, -4.45, 0.30, 2.2, 0.7, 0.04, rotz=0.03, bev=0.01, uvs=1.2, cuts=0, tilt=(0.03, -0.02))
+box(stone_bm, -4.25, -4.05, 0, 0.75, 0.9, 0.3, rotz=0.5, bev=0.05, jag=0.08, tilt=(0.08, 0.1))
 for i in range(10):
     s = 0.08 + rnd.random() * 0.2
-    box(stone_bm, -7.8 + rnd.random() * 3.6, -4.3 + rnd.random() * 1.4, -s * 0.15, s * 1.3, s, s * 0.7, rnd.random() * 3, bev=s * 0.15, jag=s * 0.2)
+    box(stone_bm, -8.6 + rnd.random() * 0.9, -4.6 + rnd.random() * 2.6, -s * 0.15, s * 1.3, s, s * 0.7, rnd.random() * 3, bev=s * 0.15, jag=s * 0.2)
 
 # ---------- near-right: round stepped altar with a mosaic band
 ax_, ay_ = 6.3, -3.0
@@ -163,6 +165,8 @@ for i in range(36):
     s = 0.05 + rnd.random() * 0.08
     box(stone_bm, x, y, -s * 0.2, s * 1.3, s, s * 0.6, rnd.random() * 3, bev=s * 0.2)
 
+for bm_, label_ in [(stone_bm, 'Masonry'), (mosaic_bm, 'Mosaic'), (water_bm, 'Water')]:
+    keepclear.clear(bm_, label_)      # the card piles, the opponent's name and hand stay clear
 bmesh.ops.dissolve_degenerate(stone_bm, dist=1e-4, edges=list(stone_bm.edges))
 bmesh.ops.triangulate(stone_bm, faces=list(stone_bm.faces))
 new_obj('Masonry', stone_bm, M_STONE)
@@ -221,11 +225,11 @@ def plant(cx_, cy_, z0, size, kind, n=None):
 # corner jungles (bigger toward the far corners), plants hugging the ruins, a few in floor cracks
 for (x, y, s, k) in [(-4.6, 4.3, 0.9, 'ear'), (-4.9, 3.0, 0.7, 'flower'), (-6.4, 2.1, 0.8, 'fern'), (-8.6, 1.4, 1.0, 'ear'),
                      (-3.9, 4.6, 0.7, 'fern'), (-8.8, 3.6, 1.1, 'flower'),
-                     (4.1, 4.2, 0.9, 'flower'), (5.3, 3.4, 0.7, 'fern'), (8.1, 1.2, 1.0, 'ear'), (8.8, 3.6, 1.2, 'ear'),
-                     (5.4, 1.8, 0.6, 'fern'), (7.6, 4.6, 0.9, 'flower'),
-                     (-8.5, -2.5, 1.0, 'ear'), (-7.8, -4.4, 0.9, 'flower'), (-4.0, -4.3, 0.7, 'fern'), (-8.9, -0.9, 0.7, 'fern'),
+                     (4.6, 4.8, 0.9, 'flower'), (4.3, 0.9, 0.7, 'fern'), (8.1, 1.2, 1.0, 'ear'), (8.8, 3.6, 1.2, 'ear'),
+                     (5.9, 0.85, 0.6, 'fern'), (7.6, 4.6, 0.9, 'flower'),
+                     (-8.7, -1.6, 1.0, 'ear'), (-8.5, -4.6, 0.9, 'flower'), (-3.8, -4.5, 0.7, 'fern'), (-8.9, -0.9, 0.7, 'fern'),
                      (8.5, -2.0, 1.0, 'flower'), (8.7, -4.0, 1.1, 'ear'), (5.0, -4.3, 0.7, 'fern'), (4.6, -3.6, 0.6, 'ear'),
-                     (-1.2, 4.75, 0.6, 'fern'), (1.4, -4.75, 0.6, 'fern'), (0.9, 4.8, 0.5, 'ear')]:
+                     (-3.3, 4.8, 0.6, 'fern'), (1.4, -4.75, 0.6, 'fern'), (6.9, 4.85, 0.5, 'ear')]:
     plant(x, y, 0.0, s * 1.25, k)
     if rnd.random() < 0.7: plant(x + rnd.gauss(0, 0.5), y + rnd.gauss(0, 0.4), 0.0, s * 0.9, rnd.choice(['ear', 'fern', 'flower']))
 # plants on top of the temple tiers
@@ -246,6 +250,7 @@ for i in range(220):
     z = rnd.uniform(6, 9)
     p = Vector((sx, sy, 0)) + to_light * (z / to_light.z)
     leaf(canopy_bm, p.x, p.y, z, rnd.uniform(0.9, 1.8), rnd.uniform(0.3, 0.6), rnd.uniform(0, 6.283), 0, pitch=rnd.uniform(-0.3, 0.3), shape='heart')
+keepclear.clear(leaf_bm, 'Leaves')
 leaves = new_obj('Leaves', leaf_bm, M_LEAF)
 canopy = new_obj('CanopyShadow', canopy_bm, M_LEAF)
 canopy.visible_camera = False; canopy.visible_glossy = False; canopy.visible_diffuse = False

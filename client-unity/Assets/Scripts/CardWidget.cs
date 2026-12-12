@@ -29,7 +29,7 @@ namespace Planes
         Image frame;
         RawImage art;
         Image back;
-        Outline glow;
+        Image glow;
         Text nameText, costText, typeText, ptText, badgeText;
         Image badge;
         string artKey;
@@ -39,7 +39,9 @@ namespace Planes
         float lift, rotation;
         int siblingBefore = -1;
         Image shadow;
-        Color tint = Color.white;
+        /// <summary>Shrinks the rounded-corner art so a card's corners look like a real card's.</summary>
+        const float CornerScale = 3f;
+        Color tint = Color.white, glowColor = Color.white;
 
         /// <summary>Creates a card. Pass <paramref name="shadows"/> (a layer drawn beneath the cards) to give it a
         /// contact shadow on the table.</summary>
@@ -81,14 +83,27 @@ namespace Planes
         {
             rt = (RectTransform)transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            // the card body: a rounded rectangle in the card's color
             frame = gameObject.AddComponent<Image>();
+            frame.sprite = Skin.Sprite("panel_soft");
+            frame.type = Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = CornerScale;
             frame.color = new Color32(40, 40, 50, 255);
-            glow = gameObject.AddComponent<Outline>();
-            glow.effectDistance = new Vector2(5, -5);
-            glow.enabled = false;
 
-            art = UIKit.Rect("Art", transform).gameObject.AddComponent<RawImage>();
-            art.rectTransform.Fill(3);
+            // a soft halo around the card when it can be played or chosen
+            glow = UIKit.Sliced("Glow", transform, "frame_glow", Theme.Aether);
+            glow.raycastTarget = false;
+            glow.rectTransform.Fill(-24);
+            glow.gameObject.SetActive(false);
+
+            // the picture, cut to the card's rounded corners
+            var window = UIKit.Sliced("ArtWindow", transform, "panel_soft", Color.white);
+            window.pixelsPerUnitMultiplier = CornerScale * 1.15f;
+            window.raycastTarget = false;
+            window.rectTransform.Fill(2.5f);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            art = UIKit.Rect("Art", window.transform).gameObject.AddComponent<RawImage>();
+            art.rectTransform.Fill();
             art.raycastTarget = false;
             art.enabled = false;
 
@@ -129,7 +144,7 @@ namespace Planes
             back.gameObject.SetActive(hidden);
             if (hidden)
             {
-                glow.enabled = false;
+                glow.gameObject.SetActive(false);
                 return;
             }
             string name = card.Value<string>("name") ?? "";
@@ -168,8 +183,8 @@ namespace Planes
             bool selectable = card.Value<bool?>("selectable") == true;
             bool chosen = card.Value<bool?>("chosen") == true;
             bool actionable = card.Value<bool?>("actionable") == true;
-            glow.enabled = selectable || chosen || actionable;
-            glow.effectColor = chosen ? Color.white : selectable ? Theme.Ember : Theme.Aether;
+            glow.gameObject.SetActive(selectable || chosen || actionable);
+            glowColor = chosen ? Color.white : selectable ? Theme.Ember : Theme.Aether;
 
             string key = name + "|" + card.Value<string>("setCode");
             if (key != artKey && CardImages.Instance != null)
@@ -200,7 +215,7 @@ namespace Planes
 
         void Update()
         {
-            float k = 1f - Mathf.Exp(-Time.deltaTime * 12f);
+            float k = 1f - Mathf.Exp(-Time.deltaTime * Settings.CardGlide);
             if (!placed)
             {
                 rt.anchoredPosition = TargetPos;
@@ -222,11 +237,11 @@ namespace Planes
                 rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
                 UpdateShadow();
             }
-            if (glow.enabled)
+            if (glow.gameObject.activeSelf)
             {
-                var c = glow.effectColor;
-                c.a = 0.6f + 0.4f * Mathf.Sin((Time.time - spawnTime) * 5f);
-                glow.effectColor = c;
+                var c = glowColor;
+                c.a = 0.62f + 0.38f * Mathf.Sin((Time.time - spawnTime) * 5f);
+                glow.color = c;
             }
             float scale = Mathf.Min(1f, (Time.time - spawnTime) * 5f);
             nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
@@ -246,14 +261,14 @@ namespace Planes
             shadow.color = new Color(0, 0, 0, a * Mathf.Min(1f, (Time.time - spawnTime) * 4f));
         }
 
-        public void OnPointerClick(PointerEventData e) => Clicked?.Invoke(this);
+        public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(this); }
 
         public void OnPointerEnter(PointerEventData e)
         {
             hovered = true;
             // a raised card comes to the front of its neighbours
             if (shadow != null) { siblingBefore = transform.GetSiblingIndex(); transform.SetAsLastSibling(); }
-            Hovered?.Invoke(this, true);
+            if (Hovered != null) Hovered(this, true);
         }
 
         public void OnPointerExit(PointerEventData e)
@@ -261,7 +276,7 @@ namespace Planes
             hovered = false;
             if (siblingBefore >= 0 && siblingBefore < transform.parent.childCount) transform.SetSiblingIndex(siblingBefore);
             siblingBefore = -1;
-            Hovered?.Invoke(this, false);
+            if (Hovered != null) Hovered(this, false);
         }
     }
 }

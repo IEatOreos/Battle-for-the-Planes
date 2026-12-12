@@ -1,42 +1,103 @@
-// Import settings for the playmat art in Assets/Resources/Playmats, applied automatically when Unity
-// imports the files: normal maps are marked as normal maps, big images keep their 4K size, and the
-// 3D board models import without materials, cameras or lights (Playmats.cs builds the materials).
+// Import settings for the game's art in Assets/Resources, applied automatically when Unity imports the
+// files, so nothing has to be set by hand in the Inspector:
+//   Playmats/     battlefield textures keep their 4K size, normal maps are marked as normal maps, and the
+//                 3D board models import without materials, cameras or lights (Playmats.cs builds those)
+//   Backgrounds/  the full-screen menu pictures stay sharp at 4K
+//   UI/           frames, buttons and icons stay crisp: no resizing, no compression artifacts
 using UnityEditor;
+using UnityEngine;
 
 namespace Planes.EditorTools
 {
     public class PlaymatImportSettings : AssetPostprocessor
     {
-        static bool IsPlaymat(string path) => path.Replace('\\', '/').Contains("/Resources/Playmats/");
+        static bool In(string path, string folder) { return path.Replace('\\', '/').Contains("/Resources/" + folder + "/"); }
 
         void OnPreprocessTexture()
         {
-            if (!IsPlaymat(assetPath)) return;
             var ti = (TextureImporter)assetImporter;
-            ti.maxTextureSize = 4096;
-            ti.mipmapEnabled = true;
-            ti.anisoLevel = 4;
-            if (assetPath.EndsWith("_normal.png"))
+            if (In(assetPath, "Playmats"))
             {
-                ti.textureType = TextureImporterType.NormalMap;
+                ti.maxTextureSize = 4096;
+                ti.mipmapEnabled = true;
+                ti.anisoLevel = 4;
+                if (assetPath.EndsWith("_normal.png"))
+                {
+                    ti.textureType = TextureImporterType.NormalMap;
+                }
+                else
+                {
+                    ti.textureType = TextureImporterType.Default;
+                    ti.sRGBTexture = true;
+                }
+                bool tiles = assetPath.Contains("stone_") || assetPath.Contains("mosaic_") || assetPath.Contains("ground_") || assetPath.Contains("bark_");
+                ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                if (assetPath.Replace('\\', '/').Contains("/thumbs/"))
+                {
+                    ti.npotScale = TextureImporterNPOTScale.None;
+                    ti.mipmapEnabled = false;
+                }
             }
-            else
+            else if (In(assetPath, "Backgrounds"))
             {
                 ti.textureType = TextureImporterType.Default;
                 ti.sRGBTexture = true;
+                ti.maxTextureSize = 4096;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = true;          // they are shown smaller than 4K on most screens
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Trilinear;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
             }
-            ti.wrapMode = (assetPath.Contains("stone_") || assetPath.Contains("mosaic_")) ? UnityEngine.TextureWrapMode.Repeat : UnityEngine.TextureWrapMode.Clamp;
+            else if (In(assetPath, "UI"))
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.alphaIsTransparency = true;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.maxTextureSize = 2048;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+            }
         }
 
         void OnPreprocessModel()
         {
-            if (!IsPlaymat(assetPath)) return;
+            if (!In(assetPath, "Playmats")) return;
             var mi = (ModelImporter)assetImporter;
             mi.materialImportMode = ModelImporterMaterialImportMode.None;
             mi.importCameras = false;
             mi.importLights = false;
             mi.importAnimation = false;
             mi.isReadable = false;
+        }
+    }
+
+    /// <summary>Art that Unity imported before the rules above were in place (for example on the first
+    /// pull of an update, when the pictures can be imported before the new scripts are compiled) is
+    /// imported once more, so menu pictures and interface art never end up resized or blurred.</summary>
+    [InitializeOnLoad]
+    public static class ArtImportCheck
+    {
+        static ArtImportCheck()
+        {
+            EditorApplication.delayCall += Run;
+        }
+
+        static void Run()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            foreach (var folder in new[] { "Assets/Resources/UI", "Assets/Resources/Backgrounds", "Assets/Resources/Playmats/thumbs" })
+            {
+                if (!AssetDatabase.IsValidFolder(folder)) continue;
+                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+                {
+                    var importer = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+                    if (importer != null && importer.npotScale != TextureImporterNPOTScale.None) importer.SaveAndReimport();
+                }
+            }
         }
     }
 }

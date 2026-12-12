@@ -33,7 +33,7 @@ namespace Planes
         bool launchedEngine;
 
         Canvas canvas;
-        RectTransform root, menuLayer, gameLayer, overlayLayer, toastLayer;
+        RectTransform root, menuLayer, gameLayer, overlayLayer, loadingLayer, toastLayer;
         Text statusText;
 
         // menu
@@ -50,6 +50,7 @@ namespace Planes
         void Start()
         {
             Application.runInBackground = true;
+            Settings.Apply();
             gameObject.AddComponent<CardImages>();
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
@@ -59,10 +60,10 @@ namespace Planes
             menuLayer = UIKit.Rect("Menu", root).Fill();
             gameLayer = UIKit.Rect("Game", root).Fill();
             overlayLayer = UIKit.Rect("Overlay", root).Fill();
+            loadingLayer = UIKit.Rect("Loading", root).Fill();
             toastLayer = UIKit.Rect("Toasts", root).Fill();
 
-            statusText = UIKit.Label("Status", menuLayer, "Starting the rules engine...", 28, Theme.TextDim);
-            statusText.rectTransform.Place(0, 0, 1400, 300);
+            ShowSplash("Starting the rules engine...");
 
             engine = new EngineConnection();
             connectStarted = Time.time;
@@ -99,10 +100,9 @@ namespace Planes
                 engine = new EngineConnection();
                 // The menu is rebuilt from scratch once the engine is back.
                 menu = null;
-                UIKit.Clear(menuLayer);
+                UIKit.Clear(loadingLayer);
                 menuLayer.gameObject.SetActive(true);
-                statusText = UIKit.Label("Status", menuLayer, "Reconnecting...", 28, Theme.TextDim);
-                statusText.rectTransform.Place(0, 0, 1400, 300);
+                ShowSplash("Reconnecting...");
             }
         }
 
@@ -115,7 +115,7 @@ namespace Planes
                 engine.Send(new { type = "hello", protocol = "0.2", client = "Battle for the Planes Unity client" });
                 engine.Send(new { type = "list_decks" });
                 screen = AppScreen.Menu;
-                statusText.text = "Loading decks...";
+                SetStatus("Loading decks...", false);
                 return;
             }
             if (!launchedEngine)
@@ -123,18 +123,25 @@ namespace Planes
                 launchedEngine = true;
                 if (!EngineLauncher.Start())
                 {
-                    statusText.text = EngineLauncher.LastError;
+                    SetStatus(EngineLauncher.LastError, true);
                     return;
                 }
             }
             if (!EngineLauncher.IsRunning && EngineLauncher.LastError != null)
             {
-                statusText.text = EngineLauncher.LastError;
+                SetStatus(EngineLauncher.LastError, true);
                 return;
             }
             int secs = (int)(Time.time - connectStarted);
-            statusText.text = "Starting the rules engine and loading 30,000+ cards... " + secs + "s\n" +
-                              "(first start takes about 20-60 seconds)";
+            SetStatus("Starting the rules engine and loading 30,000+ cards...  " + secs + "s\n" +
+                      "The first start takes about 20 to 60 seconds.", false);
+        }
+
+        void SetStatus(string text, bool problem)
+        {
+            if (statusText == null) return;
+            statusText.text = text;
+            statusText.color = problem ? Theme.Ember : Theme.Text;
         }
 
         // ------------------------------------------------------------------ messages
@@ -160,16 +167,20 @@ namespace Planes
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
                     menu?.SetStartStatus("Shuffling up...");
-                    ShowToast("Shuffling up: " + msg.Value<string>("yourDeck") + "  vs  " + msg.Value<string>("opponentDeck"), Theme.Brass);
-                    preload = ArtPreload.Begin(toastLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
-                        msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"));
-                    if (preload.Done) preload = null;
+                    ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
+                        MainMenu.DisplayName(msg.Value<string>("opponentDeck")), Theme.Brass);
+                    if (Settings.WaitForArt)
+                    {
+                        preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
+                            msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"));
+                        if (preload.Done) preload = null;
+                    }
                     break;
                 case "game_started":
                     screen = AppScreen.Game;
                     menuLayer.gameObject.SetActive(false);
                     UIKit.Clear(gameLayer);
-                    board = new Board(gameLayer, overlayLayer, engine);
+                    board = new Board(gameLayer, overlayLayer, engine, ShowToast);
                     break;
                 case "state":
                     lastState = msg;
@@ -199,40 +210,114 @@ namespace Planes
             }
         }
 
+        // ------------------------------------------------------------------ title screen
+        // Shown while the rules engine starts (and again if the connection drops).
+
+        void ShowSplash(string status)
+        {
+            UIKit.Clear(menuLayer);
+            Backdrop.Create(menuLayer, "home", 0.46f);
+
+            var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f), Skin.Sprite("glow"));
+            glow.raycastTarget = false;
+            glow.rectTransform.Place(0, 190, 620, 620);
+            var emblem = UIKit.Panel("Emblem", menuLayer, Color.white, Skin.Sprite("emblem"));
+            emblem.raycastTarget = false;
+            emblem.preserveAspect = true;
+            emblem.rectTransform.Place(0, 190, 300, 300);
+
+            var title = UIKit.Title("Title", menuLayer, "BATTLE FOR THE PLANES", 68, Theme.Brass);
+            title.rectTransform.Place(0, -30, 1700, 90);
+            MenuKit.Shadowed(title, 0.9f);
+            var tag = UIKit.Label("Tagline", menuLayer, "A free, fan-made Commander game", 24, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Italic);
+            tag.rectTransform.Place(0, -92, 1200, 34);
+            MenuKit.Shadowed(tag);
+            MenuKit.Divider(menuLayer, 0, -130, 560);
+
+            var spinner = UIKit.Panel("Spinner", menuLayer, Color.white, Skin.Sprite("orb_ring"));
+            spinner.raycastTarget = false;
+            spinner.rectTransform.Place(0, -200, 56, 56);
+            spinner.gameObject.AddComponent<Spin>();
+            statusText = UIKit.Label("Status", menuLayer, status, 23, Theme.Text, TextAnchor.UpperCenter);
+            statusText.rectTransform.Place(0, -310, 1400, 130);
+            MenuKit.Shadowed(statusText);
+
+            var legal = UIKit.Label("Legal", menuLayer, Disclaimer, 14, new Color(1, 1, 1, 0.55f));
+            legal.rectTransform.Place(0, -500, 1700, 40);
+        }
+
         // ------------------------------------------------------------------ main menu
         // The menu itself (Home, Decks, About, Play and the game-mode picker) lives in MainMenu.cs.
 
         void ShowGameOver(bool won, string winner)
         {
-            var shade = UIKit.Panel("GameOver", overlayLayer, new Color(0, 0, 0, 0.75f));
-            shade.rectTransform.Fill();
-            var t = UIKit.Label("Result", shade.transform, won ? "VICTORY" : "DEFEAT", 110, won ? Theme.Brass : Theme.Danger,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.rectTransform.Place(0, 80, 1200, 160);
-            var w = UIKit.Label("Winner", shade.transform, (winner ?? "?") + " wins", 30, Theme.Text);
-            w.rectTransform.Place(0, -20, 1000, 50);
             menu?.RecordResult(won, yourDeckName);
-            var b = UIKit.Button("Back", shade.transform, "Back to menu", () =>
-            {
-                UIKit.Clear(overlayLayer);
-                UIKit.Clear(gameLayer);
-                board = null;
-                screen = AppScreen.Menu;
-                menu?.Show();
-            }, null, 28);
-            b.GetComponent<RectTransform>().Place(0, -130, 340, 70);
+            UIKit.Clear(loadingLayer);
+            var screenRoot = UIKit.Rect("GameOver", overlayLayer).Fill();
+            Backdrop.Create(screenRoot, won ? "victory" : "defeat", won ? 0.30f : 0.46f);
+            var accent = won ? Theme.Brass : Theme.Danger;
+
+            var glow = UIKit.Panel("Glow", screenRoot, new Color(accent.r, accent.g, accent.b, 0.20f), Skin.Sprite("glow"));
+            glow.raycastTarget = false;
+            glow.rectTransform.Place(0, 120, 1500, 620);
+            var t = UIKit.Title("Result", screenRoot, won ? "VICTORY" : "DEFEAT", 132, accent);
+            t.rectTransform.Place(0, 120, 1500, 170);
+            var outline = t.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.8f);
+            outline.effectDistance = new Vector2(3, -3);
+            MenuKit.Divider(screenRoot, 0, 14, 640);
+            var w = UIKit.Label("Winner", screenRoot, (winner ?? "?") + " wins the game", 30, Theme.Text);
+            w.rectTransform.Place(0, -34, 1200, 46);
+            MenuKit.Shadowed(w);
+            int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
+            string deck = string.IsNullOrEmpty(yourDeckName) ? "" : MainMenu.DisplayName(yourDeckName) + "   ·   ";
+            var rec = UIKit.Label("Record", screenRoot, deck + "Your record: " + wins + (wins == 1 ? " win, " : " wins, ") + losses + (losses == 1 ? " loss" : " losses"), 22, Theme.TextDim);
+            rec.rectTransform.Place(0, -84, 1400, 34);
+            MenuKit.Shadowed(rec);
+
+            var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
+            again.GetComponent<RectTransform>().Place(-190, -200, 340, 78);
+            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 26);
+            back.GetComponent<RectTransform>().Place(190, -200, 340, 78);
+            MenuKit.FadeIn(screenRoot, 0.45f, 0f);
+        }
+
+        void LeaveGame(bool playAgain)
+        {
+            UIKit.Clear(overlayLayer);
+            UIKit.Clear(gameLayer);
+            board = null;
+            screen = AppScreen.Menu;
+            if (menu == null) return;
+            menu.Show();
+            if (playAgain) menu.OpenPlay();
         }
 
         public void ShowToast(string text, Color color)
         {
             if (string.IsNullOrEmpty(text)) return;
-            var p = UIKit.Panel("Toast", toastLayer, new Color(0.05f, 0.05f, 0.12f, 0.92f));
+            var p = MenuKit.RoundPanel("Toast", toastLayer, new Color32(10, 12, 30, 242));
             int index = toastLayer.childCount - 1;
-            p.rectTransform.Place(0, 300 - index * 70, 900, 60);
+            p.rectTransform.Place(0, 452 - index * 66, 920, 56);
             p.raycastTarget = false;
-            var t = UIKit.Label("Text", p.transform, text, 20, color);
+            var bar = MenuKit.RoundPanel("Accent", p.transform, color);
+            bar.raycastTarget = false;
+            bar.rectTransform.Place(-448, 0, 8, 36);
+            var t = UIKit.Label("Text", p.transform, text, 20, Theme.Text);
             t.rectTransform.Fill(8);
+            t.rectTransform.offsetMin = new Vector2(28, 4);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 14;
+            t.resizeTextMaxSize = 20;
+            MenuKit.FadeIn(p, 0.18f, -12f);
             Destroy(p.gameObject, 4f);
         }
+    }
+
+    /// <summary>Turns its object steadily (the busy ring on the title screen).</summary>
+    public class Spin : MonoBehaviour
+    {
+        public float DegreesPerSecond = -140f;
+        void Update() { transform.Rotate(0, 0, DegreesPerSecond * Time.unscaledDeltaTime); }
     }
 }

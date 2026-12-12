@@ -623,19 +623,31 @@ namespace Planes
 
         // ================================================================== the table view: piles by mana value
 
+        /// <summary>Switches between the collection grid and the split layout: one row of the collection along
+        /// the top and the deck laid out by cost under it. Both draw the same deck from the engine and keep the
+        /// search, its filters and the section being edited; switching saves nothing.</summary>
         void SetTableView(bool on)
         {
             ClosePopups();
+            if (tableView == on) return;
+            int first = offset;
             tableView = on;
-            grid.gameObject.SetActive(!on);
             tableHolder.gameObject.SetActive(on);
-            prevBtn.gameObject.SetActive(!on);
-            nextBtn.gameObject.SetActive(!on);
+            // the page arrows follow the collection: beside the cards, or beside the single row in the split
+            float arrowsY = on ? (GridTop + SplitY) / 2f - 10f : -36f;
+            foreach (var b in new[] { prevBtn, nextBtn })
+            {
+                var rt = b.GetComponent<RectTransform>();
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, arrowsY);
+            }
             pageLabel.gameObject.SetActive(!on);
-            countLabel.gameObject.SetActive(!on);
             UpdateFilterMarks();
             if (on) BuildTable();
-            if (results != null) ShowResults();
+            else UIKit.Clear(tableHolder);
+            // the page size changes: start on the page that holds the first card shown before
+            offset = first - first % PageSize;
+            cells.Clear();
+            if (results != null) Search();
         }
 
         void BuildTable()
@@ -644,7 +656,11 @@ namespace Planes
             HidePreview();
             if (deck == null) return;
             var entries = Section(tab).ToList();
-            const float areaW = 1392, top = 428, bottom = -504;
+            const float areaW = 1392, top = SplitY - 24, bottom = -504;
+            // the seam between the collection row and the deck
+            var seam = UIKit.Panel("Divider", tableHolder, new Color(0.62f, 0.72f, 1f, 0.35f));
+            seam.raycastTarget = false;
+            seam.rectTransform.Place(LeftX, SplitY - 10, areaW, 2);
             if (entries.Count == 0)
             {
                 var none = UIKit.Label("None", tableHolder, tab == "sideboard" ? "The sideboard is empty." : "No cards in the deck yet.", 26, Theme.Text);

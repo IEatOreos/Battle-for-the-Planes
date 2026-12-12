@@ -284,8 +284,10 @@ static class Shots
         // table view
         Click("ViewTable");
         Check("the table view lays out piles", All(One("Table"), "Card").Count() > 40);
+        Check("the split view keeps one row of 7 collection cards over the deck", All(One("Collection"), "Card").Count() == 7);
         Shot("06-table-view");
         Click("ViewCollection");
+        Check("back in the grid: a full page of the collection again", All(One("Collection"), "Card").Count() > 7);
 
         // printings of a card in the deck
         var sol = All(One("List"), "Plate").First(p => All(p, "Name").First().GetComponent<Text>().text == "Sol Ring");

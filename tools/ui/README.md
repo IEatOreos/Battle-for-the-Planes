@@ -11,7 +11,8 @@ Needs Python 3 with `numpy`, `scipy` and `pillow`.
 python3 tools/ui/make_ui.py client-unity/Assets/Resources/UI/
 ```
 
-`make_pieces.py` draws the frames of the board pieces (what a card becomes on the battlefield): for each
+`make_pieces.py` draws the frames of the board pieces (what a card becomes on the battlefield, including the
+arched `tile_token` for creature tokens; `python3 tools/ui/make_pieces.py <out>/ tile_token` redraws just that one): for each
 outline (creature, token, planeswalker, land, artifact, enchantment) a mask, a tintable name plate, a brass
 rim and a soft shadow, plus the power/toughness badge and the "tapped" icon. It reuses the helpers of
 `make_ui.py` and writes to the same folder. The sizes in it are repeated in `Pieces.cs`; keep them in step.

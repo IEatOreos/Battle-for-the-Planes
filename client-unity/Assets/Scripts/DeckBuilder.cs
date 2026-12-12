@@ -24,6 +24,11 @@ namespace Planes
         const float LeftX = -250, LeftW = 1420;                           // the collection, on the left
         const float BarY = 488, GridTop = 424, GridBottom = -496, GridW = 1264;
         const float ListX = 710, ListW = 404, ListBottom = -394;
+        /// <summary>The deck laid out by cost (the table view) keeps one row of the collection above it, so cards
+        /// can still be added while the deck is studied: SplitCols cards between GridTop and SplitY, the cost
+        /// columns under it.</summary>
+        const float SplitY = 120;
+        const int SplitCols = 7;
 
         const string PrefSize = "planes.deckEditor.cardSize";
 
@@ -57,6 +62,11 @@ namespace Planes
         string sort = "name";
         bool descending, legalOnly = true, commandersOnly, inName = true, inType = true, inText = true;
         int offset, total, cols = 6, rows = 3, searchTag;
+        /// <summary>The collection as it is shown now: the chosen card size, or one row over the deck's table.</summary>
+        int Cols { get { return tableView ? SplitCols : cols; } }
+        int Rows { get { return tableView ? 1 : rows; } }
+        int PageSize { get { return Cols * Rows; } }
+        float GridLow { get { return tableView ? SplitY : GridBottom; } }
         float searchAt = -1f, noticeUntil = -1f;
         JArray results;
         readonly List<Cell> cells = new List<Cell>();
@@ -567,7 +577,7 @@ namespace Planes
                 ["rarities"] = new JArray(rarities.ToArray()),
                 ["sort"] = sort, ["desc"] = descending, ["legalOnly"] = legalOnly, ["commandersOnly"] = commandersOnly,
                 ["inName"] = inName, ["inType"] = inType, ["inText"] = inText,
-                ["offset"] = offset, ["limit"] = cols * rows,
+                ["offset"] = offset, ["limit"] = PageSize,
             };
             if (setCode != null) m["set"] = setCode;
             send(m);
@@ -579,17 +589,17 @@ namespace Planes
         /// <summary>Asks for the page after the one shown, only to fetch its pictures while this page is looked at.</summary>
         void SearchAhead()
         {
-            if (lastSearch == null || tableView || offset + cols * rows >= total) return;
+            if (lastSearch == null || offset + PageSize >= total) return;
             var m = (JObject)lastSearch.DeepClone();
             m["tag"] = -searchTag;
-            m["offset"] = offset + cols * rows;
+            m["offset"] = offset + PageSize;
             send(m);
         }
 
         void Page(int delta)
         {
-            if (tableView || total == 0) return;
-            int size = cols * rows;
+            if (total == 0) return;
+            int size = PageSize;
             int next = Mathf.Clamp(offset + delta * size, 0, Mathf.Max(0, ((total - 1) / size) * size));
             if (next == offset) return;
             offset = next;
@@ -599,14 +609,14 @@ namespace Planes
 
         void ShowResults()
         {
-            int size = cols * rows;
+            int size = PageSize;
             countLabel.text = total.ToString("N0") + (total == 1 ? " card" : " cards");
             int pages = Mathf.Max(1, (total + size - 1) / size);
             pageLabel.text = total == 0 ? "" : "Page " + (offset / size + 1).ToString("N0") + " of " + pages.ToString("N0");
             prevBtn.interactable = offset > 0;
             nextBtn.interactable = offset + size < total;
             bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
-            hintLabel.text = tableView ? "Click a card to take it out  ·  Right-click for more"
+            hintLabel.text = tableView ? "Click a card above to add it  ·  Click one below to take it out"
                 : pickLeader ? "Click a card to make it your commander"
                 : "Click a card to add it  ·  Right-click to take a copy out";
 
@@ -636,7 +646,8 @@ namespace Planes
                 return;
             }
 
-            float pitchX = GridW / cols, pitchY = (GridTop - GridBottom) / rows;
+            int cols = Cols;
+            float pitchX = GridW / cols, pitchY = (GridTop - GridLow) / Rows;
             float w = Mathf.Min(pitchX - 20, (pitchY - 40) * 200f / 280f), h = w * 280f / 200f;
             var faces = new List<KeyValuePair<CardFace, JObject>>();
             for (int i = 0; i < results.Count; i++)

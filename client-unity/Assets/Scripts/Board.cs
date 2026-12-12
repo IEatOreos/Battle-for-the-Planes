@@ -183,6 +183,15 @@ namespace Planes
             public float Width { get { return Size.x + (Mathf.Min(Cards.Count, StackShown) - 1) * StackStepX; } }
         }
 
+        /// <summary>A slot as it was placed in a creature row this state (see PairBlockers): its pieces, where it
+        /// sits and how wide it is, and the stretch of table the row may use.</summary>
+        class PlacedSlot
+        {
+            public List<CardWidget> Widgets = new List<CardWidget>();
+            public float X, Width;
+        }
+        readonly List<KeyValuePair<Spot, List<PlacedSlot>>> creatureRows = new List<KeyValuePair<Spot, List<PlacedSlot>>>();
+
         // ---- where everything lies on the table
         /// <summary>A row of the battlefield: its line across the table and the stretch it may fill (table
         /// units). Anchor 0 centres the row in that stretch; 1 keeps it against the right end (it grows to the
@@ -867,9 +876,11 @@ namespace Planes
 
             var seen = new HashSet<int>();
             piecesShown = Settings.ArtPieces;
+            creatureRows.Clear();
             FindAttachments(opp, you);
             if (opp != null) LayoutPlayer(opp, false, seen);
             if (you != null) LayoutPlayer(you, true, seen);
+            PairBlockers(game);
             PlaceAttachments(seen);
             BuildStack(game["stack"] as JArray, seen);
 
@@ -1795,14 +1806,27 @@ namespace Planes
             if (total > spot.Width && total > last) squeeze = (spot.Width - last) / (total - last);
             float left = spot.Start(total);
 
+            List<PlacedSlot> placed = null;
+            if (attackDir != 0)
+            {
+                placed = new List<PlacedSlot>();
+                creatureRows.Add(new KeyValuePair<Spot, List<PlacedSlot>>(spot, placed));
+            }
             for (int i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
                 float sx = left + slot.X * squeeze + slot.Size.x / 2f;
+                PlacedSlot ps = null;
+                if (placed != null)
+                {
+                    ps = new PlacedSlot { X = sx - slot.Size.x / 2f + slot.Width / 2f, Width = slot.Width };
+                    placed.Add(ps);
+                }
                 for (int k = 0; k < slot.Cards.Count; k++)
                 {
                     var c = slot.Cards[k];
                     var w = Widget(c, seen);
+                    if (ps != null) ps.Widgets.Add(w);
                     w.Facing = attackDir > 0 ? -1f : 1f;       // the opponent's pieces face down the table
                     // the first piece of a stack lies in front and carries the count
                     w.Apply(c, slot.Kind, k == 0 ? slot.Cards.Count : 0);
@@ -1823,6 +1847,82 @@ namespace Planes
                     w.TargetLift = ll;
                     w.HoverLift = k == 0 ? 0.12f : 0f;
                     w.RaiseOnHover = k == 0;
+                }
+            }
+        }
+
+        /// <summary>Blockers step across from the attacker they block, as at a real table: each creature row with
+        /// a blocker in it is laid out again with every blocker as close as it fits to its attacker (two blockers
+        /// on one attacker side by side, centred on it), and the other pieces of the row moving aside to make room.
+        /// Only the positions change; which creature blocks which comes from the engine's combat list, by id.</summary>
+        void PairBlockers(JObject game)
+        {
+            var combat = game["combat"] as JArray;
+            if (combat == null || combat.Count == 0 || creatureRows.Count == 0) return;
+            // where each blocker would like to stand: across from its attacker, spread out when there are several
+            var want = new Dictionary<int, float>();
+            foreach (var a in combat.OfType<JObject>())
+            {
+                int? att = IntOrNull(a["attackerId"]);
+                var blockers = a["blockerIds"] as JArray;
+                CardWidget aw;
+                if (att == null || blockers == null || blockers.Count == 0 || !widgets.TryGetValue(att.Value, out aw)) continue;
+                int n = blockers.Count;
+                for (int j = 0; j < n; j++)
+                {
+                    int b = (int)blockers[j];
+                    CardWidget bw;
+                    if (!widgets.TryGetValue(b, out bw) || want.ContainsKey(b)) continue;
+                    float step = bw.TargetSize.x + PieceGap * L.Scale;
+                    want[b] = aw.TargetPos.x + (j - (n - 1) / 2f) * step;
+                }
+            }
+            if (want.Count == 0) return;
+            foreach (var row in creatureRows)
+            {
+                var slots = row.Value;
+                if (!slots.Any(ps => ps.Widgets.Count == 1 && want.ContainsKey(ps.Widgets[0].Id))) continue;
+                // the slots in the order they will stand: by where each wants to be (a blocker across from its
+                // attacker, anything else where it already is), keeping the row's order among equals
+                var desired = slots.Select(ps =>
+                {
+                    float wish;
+                    return ps.Widgets.Count == 1 && want.TryGetValue(ps.Widgets[0].Id, out wish) ? wish : ps.X;
+                }).ToList();
+                var order = Enumerable.Range(0, slots.Count).OrderBy(i => desired[i]).ThenBy(i => i).ToList();
+                // left to right, each as near its wish as the one before allows; then back from the right end,
+                // and finally against the left end, so the row stays inside its stretch of the table
+                float gap = PieceGap * L.Scale * 0.5f;
+                var spot = row.Key;
+                // a row already squeezed to fit keeps its places (the lines still show who blocks whom)
+                if (slots.Sum(ps => ps.Width) + gap * (slots.Count - 1) > spot.Width) continue;
+                var x = new float[order.Count];
+                for (int k = 0; k < order.Count; k++)
+                {
+                    var ps = slots[order[k]];
+                    x[k] = desired[order[k]];
+                    if (k > 0) x[k] = Mathf.Max(x[k], x[k - 1] + slots[order[k - 1]].Width / 2f + gap + ps.Width / 2f);
+                }
+                for (int k = order.Count - 1; k >= 0; k--)
+                {
+                    var ps = slots[order[k]];
+                    float limit = k == order.Count - 1 ? spot.Right - ps.Width / 2f
+                                : x[k + 1] - slots[order[k + 1]].Width / 2f - gap - ps.Width / 2f;
+                    x[k] = Mathf.Min(x[k], limit);
+                }
+                for (int k = 0; k < order.Count; k++)
+                {
+                    var ps = slots[order[k]];
+                    float limit = k == 0 ? spot.Left + ps.Width / 2f : x[k - 1] + slots[order[k - 1]].Width / 2f + gap + ps.Width / 2f;
+                    x[k] = Mathf.Max(x[k], limit);
+                }
+                for (int k = 0; k < order.Count; k++)
+                {
+                    var ps = slots[order[k]];
+                    float dx = x[k] - ps.X;
+                    if (Mathf.Abs(dx) < 0.01f) continue;
+                    ps.X = x[k];
+                    foreach (var w in ps.Widgets) w.TargetPos = new Vector2(w.TargetPos.x + dx, w.TargetPos.y);
                 }
             }
         }

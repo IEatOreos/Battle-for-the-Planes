@@ -180,6 +180,8 @@ The library is never sent, only its size.
   "name": "Llanowar Elves", "manaCost": "{G}", "typeLine": "Creature - Elf Druid",
   "oracleText": "{T}: Add {G}.", "isCreature": true, "isLand": false,
   "power": 1, "toughness": 1,      // creatures only
+  "basePower": 1, "baseToughness": 1,   // creatures on the battlefield, when the card has fixed printed numbers:
+                                   // power/toughness above these show in blue, below in red (optional, additive)
   "loyalty": "3",                  // planeswalkers only
   "setCode": "M19", "colors": "G",
   "tapped": false, "summoningSick": true, "token": false, "commander": false, "faceDown": false,

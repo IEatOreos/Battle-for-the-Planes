@@ -156,6 +156,14 @@ namespace Planes
         public static bool ShowAvatar(RawImage img, int index)
         {
             if (img == null || index < 0 || index >= cells.Count) return false;
+            var portrait = ArtSlots.Texture("avatar/" + index.ToString("D3"));
+            if (portrait != null)
+            {
+                img.texture = portrait;
+                img.uvRect = new Rect(0f, 0f, 1f, 1f);
+                img.color = Color.white;
+                return true;
+            }
             var tex = Sprite();
             if (tex == null || tex.width <= 0 || tex.height <= 0) return false;
             var c = cells[index];

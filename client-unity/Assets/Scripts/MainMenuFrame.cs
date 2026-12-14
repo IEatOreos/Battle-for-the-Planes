@@ -250,6 +250,7 @@ namespace Planes
             pageTick = null;
             UIKit.Clear(pageHolder);
             UIKit.Clear(overlay);
+            AiSetup.TrimPortraits();
             builder = null;
             grid = null;
             setGrid = null;

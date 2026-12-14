@@ -84,6 +84,7 @@ namespace Planes
         void Update()
         {
             if (screen == AppScreen.Connecting) UpdateConnecting();
+            if (AiSetup.TrimDue()) Resources.UnloadUnusedAssets();   // portraits no page shows any more
             JObject msg;
             int handled = 0;
             if (preload != null && preload.Done) preload = null;

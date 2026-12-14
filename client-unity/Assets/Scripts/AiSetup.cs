@@ -152,11 +152,49 @@ namespace Planes
             return sprite;
         }
 
-        /// <summary>Shows Forge avatar number <paramref name="index"/> in img. False if there is no such avatar.</summary>
-        public static bool ShowAvatar(RawImage img, int index)
+        /// <summary>Rings this size or smaller (in 1920 x 1080 units) use the 512 x 512 copy of a portrait.</summary>
+        public const float SmallPortrait = 256f;
+
+        static int portraitLoads, trimFrame = -1;
+
+        /// <summary>The remastered portrait for Forge avatar <paramref name="index"/>: Resources/Art/avatar/NNN.png,
+        /// or its small copy (avatar/small/NNN) for a ring of <paramref name="size"/> up to SmallPortrait. Null if
+        /// there is none. Portraits are not kept in a cache of our own, so the ones no page shows any more can be
+        /// freed (TrimPortraits).</summary>
+        public static Texture2D Portrait(int index, float size = 0f)
+        {
+            if (index < 0) return null;
+            string n = index.ToString("D3");
+            Texture2D t = null;
+            if (size > 0f && size <= SmallPortrait) t = Resources.Load<Texture2D>("Art/avatar/small/" + n);
+            if (t == null) t = Resources.Load<Texture2D>("Art/avatar/" + n);
+            if (t != null) portraitLoads++;
+            return t;
+        }
+
+        /// <summary>Called when a page is cleared: after a page that showed many portraits (the Store, a picker),
+        /// asks Unity to free the ones nothing shows any more, on the next frame (once the old page is gone).</summary>
+        public static void TrimPortraits()
+        {
+            if (portraitLoads >= 24) trimFrame = Time.frameCount + 1;
+        }
+
+        /// <summary>From the app's Update: true once when the trim asked for by TrimPortraits is due.</summary>
+        public static bool TrimDue()
+        {
+            if (trimFrame < 0 || Time.frameCount < trimFrame) return false;
+            trimFrame = -1;
+            portraitLoads = 0;
+            return true;
+        }
+
+        /// <summary>Shows Forge avatar number <paramref name="index"/> in img: the remastered portrait when there
+        /// is one, else the square from Forge's sheet. <paramref name="size"/> is the ring's size, for picking the
+        /// small copy (0: unknown, use the full one). False if there is no such avatar.</summary>
+        public static bool ShowAvatar(RawImage img, int index, float size = 0f)
         {
             if (img == null || index < 0 || index >= cells.Count) return false;
-            var portrait = ArtSlots.Texture("avatar/" + index.ToString("D3"));
+            var portrait = Portrait(index, size);
             if (portrait != null)
             {
                 img.texture = portrait;
@@ -218,7 +256,7 @@ namespace Planes
             mark.gameObject.SetActive(avatar == AiSetup.RandomAvatar);
             if (avatar >= 0)
             {
-                if (AiSetup.ShowAvatar(art, avatar)) emblem.gameObject.SetActive(false);
+                if (AiSetup.ShowAvatar(art, avatar, Root.sizeDelta.x)) emblem.gameObject.SetActive(false);
             }
             else if (avatar == AiSetup.CommanderArt && deck != null)
             {

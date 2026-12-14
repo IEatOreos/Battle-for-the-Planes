@@ -223,7 +223,8 @@ function drawNode(n, pw, ph, alpha) {
   if (n.s) ctx.scale(n.s[0], n.s[1]);
   ctx.translate(-px * w, -(1 - py) * h);
   if (n.alpha !== undefined) alpha *= n.alpha;
-  if (n.clip) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
+  if (n.clip === 2) { ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI); ctx.clip(); }
+  else if (n.clip) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
   if (n.g) {
     if (n.g.t === 'img') drawImg(n.g, w, h, alpha, n.off || n.tint);
     else if (n.g.t === 'raw') drawRaw(n.g, w, h, alpha);

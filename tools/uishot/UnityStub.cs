@@ -532,8 +532,12 @@ namespace UnityEngine
         }
     }
 
+    public class AsyncOperation { }
+
     public static class Resources
     {
+        public static int Unloads;
+        public static AsyncOperation UnloadUnusedAssets() { Unloads++; return null; }
         /// <summary>Folder that holds the game's Resources (client-unity/Assets/Resources), and its web address for render.html.</summary>
         public static string Root = ".", Url = "";
         public static T Load<T>(string path) where T : Object
@@ -581,6 +585,7 @@ namespace UnityEngine
     public static class Time
     {
         public static float unscaledTime, time, unscaledDeltaTime = 1f / 60f, deltaTime = 1f / 60f;
+        public static int frameCount;
     }
 
     public static class Input
@@ -701,6 +706,12 @@ namespace UnityEngine
             if (t.localScale.x != 1 || t.localScale.y != 1) sb.Append(",\"s\":[").Append(F(t.localScale.x)).Append(',').Append(F(t.localScale.y)).Append(']');
             if (t.localEulerAngles.z != 0) sb.Append(",\"rot\":").Append(F(t.localEulerAngles.z));
             if (go.GetComponent<UI.RectMask2D>() != null) sb.Append(",\"clip\":1");
+            else if (go.GetComponent<UI.Mask>() != null)
+            {
+                // a Mask clips to its graphic: the round windows of portraits and avatars clip to a circle
+                var maskImg = go.GetComponent<UI.Image>();
+                sb.Append(",\"clip\":").Append(maskImg != null && maskImg.sprite != null && maskImg.sprite == Planes.Theme.Round ? 2 : 1);
+            }
             var cg = go.GetComponent<CanvasGroup>();
             if (cg != null && cg.alpha < 1) sb.Append(",\"alpha\":").Append(F(cg.alpha));
             var sel = go.GetComponent<UI.Selectable>();
@@ -915,7 +926,7 @@ namespace UnityEngine.UI
 
     public class RectMask2D : MonoBehaviour { }
     public static class LayoutRebuilder { public static void ForceRebuildLayoutImmediate(RectTransform rt) { } }
-    public class Mask : MonoBehaviour { public bool showMaskGraphic = true; }   // drawn unclipped here
+    public class Mask : MonoBehaviour { public bool showMaskGraphic = true; }   // clips to its rectangle, or to a circle for Theme.Round
     public class Shadow : MonoBehaviour { public Color effectColor = new Color(0, 0, 0, 0.5f); public Vector2 effectDistance = new Vector2(1, -1); }
     public class Outline : Shadow { }
 

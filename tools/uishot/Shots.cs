@@ -506,8 +506,14 @@ static class Shots
         Check("the portrait picker shows every Forge portrait plus commander art and random",
             All(canvas, "Avatar7").Any() && Exists("AvatarRandom") && Exists("AvatarCommander") && Exists("Avatar" + (AiSetup.AvatarCount - 1)));
         Shot("24-portraits");
+        Check("picker tiles use the 512 x 512 copy of the remastered portraits",
+            PortraitFile(One("Avatar7")).EndsWith("Art/avatar/small/007.jpg") && PortraitFile(One("Avatar124")).EndsWith("Art/avatar/small/124.jpg"));
         Click("Avatar7");
         Check("picking one closes the picker and shows it", !Exists("Portraits") && TextOf("PortraitLine").StartsWith("Forge portrait 8 of"));
+        Check("the big ring on the AI's page uses the full 1024 x 1024 portrait", PortraitFile(One("PortraitPanel")).EndsWith("Art/avatar/007.png"));
+        AiSetup.TrimPortraits();
+        Check("after a page of portraits, unused ones are freed on the next frame (not the same one)",
+            !AiSetup.TrimDue() && (Time.frameCount += 2) > 0 && AiSetup.TrimDue() && !AiSetup.TrimDue());
 
         Click("ProfileHard");
         Check("Hard difficulty is kept", AiSetup.Profile == "Hard" && Exists("Check"));
@@ -533,6 +539,13 @@ static class Shots
     }
 
     // ------------------------------------------------------------------ the progression pages
+    /// <summary>The picture file of the first portrait ring under root ("" when it shows none).</summary>
+    static string PortraitFile(Transform root)
+    {
+        var img = root == null ? null : All(root, "Art").Select(t => t.GetComponent<RawImage>()).FirstOrDefault(r => r != null && r.texture != null);
+        return img == null ? "" : img.texture.file ?? "";
+    }
+
     static string Label(string name) => One(name).GetComponentInChildren<Text>().text;
 
     static JObject FakeState(int turn, int active, int stackId, string colors, bool creature, int oppLife, int lands, int attacker)
@@ -639,6 +652,18 @@ static class Shots
         Check("buying a sleeve takes its 500 coins and gives it", Profile.Stat("coinsSpent") == 500 && Profile.OwnsSleeve("ember"));
         Check("its tile now says owned", All(One("Offersleeve-ember"), "Owned").Any());
         Shot("37-store-cosmetics");
+        Check("the Store sells portraits from 018 on at 1,000 coins: not the 8 free ones or Mastery's 009-017",
+            Exists("Offeravatar-17") && !Exists("Offeravatar-7") && !Exists("Offeravatar-8") && !Exists("Offeravatar-16")
+            && All(One("Offeravatar-17"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "1,000"));
+        Check("Store portraits use the small copy", PortraitFile(One("Offeravatar-17")).EndsWith("Art/avatar/small/017.jpg"));
+        Click("StoreNext");
+        Click("StoreNext");
+        Shot("38-store-portraits");
+        var masteryAvatars = Catalog.Data["mastery"]["levels"].SelectMany(l => l["items"].Select(i => new { l, i }))
+            .Where(x => x.i.Value<string>("kind") == "avatar").Select(x => x.l.Value<int>("level") + ":" + x.i.Value<string>("id"));
+        Check("Mastery still gives portraits 009-017 at levels 1, 10, 20 ... 80, with 8 free and 1,000 coins each in the Store",
+            string.Join(",", masteryAvatars) == "1:8,10:9,20:10,30:11,40:12,50:13,60:14,70:15,80:16"
+            && Catalog.Eco("avatarPrice", 0) == 1000 && Catalog.Eco("freeAvatars", 0) == 8);
         Click("Catpacks");
         Check("packs offer 1, 3, 6 and 10 of the chosen set", All(canvas, "Buy").Count() == 4 && Exists("StoreSet" + Profile.NewestSet));
         Check("ready-made decks aren't sold: they belong to the AI", !Exists("Catdecks") && !All(canvas, "Badge" + "FREE").Any());
@@ -648,6 +673,16 @@ static class Shots
         Check("the overview shows name, Mastery and record", Exists("PlayerName") && Exists("MasteryPanel") && Exists("StatsPanel"));
         Shot("39-profile");
         Click("ViewCustomization");
+        Profile.Grant(new JObject { ["kind"] = "avatar", ["id"] = "20" });
+        Click("AvatarRegion");
+        Check("the avatar picker uses the small copies", PortraitFile(One("Pick20")).EndsWith("Art/avatar/small/020.jpg"));
+        Click("Pick20");
+        Shot("40a-avatar-picker");
+        Check("its big preview uses the full portrait", PortraitFile(One("PreviewArt")).EndsWith("Art/avatar/020.png"));
+        Click("UseThis");
+        Check("Use this puts the portrait on", Profile.Data.Avatar == 20 && Exists("AvatarRegion")
+            && PortraitFile(One("AvatarRegion")).EndsWith("Art/avatar/020.png"));
+        Shot("40b-customization");
         Click("SleeveRegion");
         Check("the sleeve picker shows every sleeve, locked ones too", All(canvas, "Lock").Any() && Exists("Pickember"));
         Click("Pickember");

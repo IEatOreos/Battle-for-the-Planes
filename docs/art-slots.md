@@ -128,7 +128,12 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 
 | Key | Size | Notes |
 |---|---|---|
-| `avatar/<NNN>` | 1024 x 1024 | A portrait by Forge avatar number, three digits from 000: `avatar/000` is the first portrait in Forge's sheet. Shown round everywhere a portrait appears (Profile, AI opponent, battle setup, the table). Without a file the portrait is cut from Forge's own sheet. Done so far: 000 to 007, the eight starter portraits. |
+| `avatar/<NNN>` | 1024 x 1024 | A portrait by Forge avatar number, three digits from 000: `avatar/000` is the first portrait in Forge's sheet. Shown round everywhere a portrait appears (Profile, AI opponent, battle setup, the table). Without a file the portrait is cut from Forge's own sheet. All 125 are done: 000 to 007 are the free starters, 008 to 016 come from Mastery (levels 1, 10, 20 ... 80) and 017 to 124 are sold in the Store. |
+| `avatar/small/<NNN>` | 512 x 512 | Made from `avatar/<NNN>` by `python3 tools/art/portrait_thumbs.py`; run it again after adding or changing a portrait. Rings up to 256 px (the Store, the pickers, the top bar, battle setup) use this copy, bigger ones the full portrait. |
+
+Unity imports both with `Assets/Editor/PortraitImportSettings.cs`: high-quality compression (BC7 on PC) with mipmaps, at most
+1024 px (512 for the small copies). A full portrait takes about 1.4 MB of memory and a small one about 0.35 MB. Portraits
+aren't cached by the game, and after a page that showed many of them Unity frees the ones nothing shows any more.
 
 ### Card sleeves
 

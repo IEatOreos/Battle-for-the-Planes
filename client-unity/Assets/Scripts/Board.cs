@@ -2673,6 +2673,7 @@ namespace Planes
             float side = isYou ? -step : step;
             grave = new ZonePile(table, shadows, "Graveyard", new Vector2(at.x + side, at.y), scale, () => showZone(data, "Graveyard"), hover);
             library = new ZonePile(table, shadows, "Library", at, scale, null, null);
+            if (isYou) library.UseSleeve(Profile.Data.Sleeve);   // your own sleeve on your library
             exile = new ZonePile(table, shadows, "Exile", new Vector2(at.x - side, at.y), scale, () => showZone(data, "Exile"), hover);
         }
 
@@ -2841,6 +2842,15 @@ namespace Planes
 
         /// <summary>This pile's size (W x H times the layout's scale) and how much higher each card makes it.</summary>
         readonly float w, h, s;
+
+        /// <summary>Shows a sleeve (Profile, Customization) on the library's top card.</summary>
+        public void UseSleeve(string id)
+        {
+            if (backTop == null) return;
+            Color tint;
+            backTop.sprite = ArtSlots.SleeveSprite(id, out tint);
+            backTop.color = tint;
+        }
 
         public ZonePile(RectTransform table, RectTransform shadows, string zone, Vector2 at, float scale, Action onClick, Action<JObject, bool> onHoverTop)
         {

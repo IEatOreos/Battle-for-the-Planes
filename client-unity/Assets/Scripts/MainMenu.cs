@@ -16,7 +16,7 @@ namespace Planes
 {
     public partial class MainMenu
     {
-        enum Page { Home, Decks, Opponent, Settings, About }
+        enum Page { Home, Profile, Decks, Packs, Store, Mastery, Achievements, Opponent }
         enum Opponent { Random, Mirror, Chosen }
 
         // ----- saved between sessions (Unity PlayerPrefs)
@@ -69,6 +69,7 @@ namespace Planes
         {
             bool first = decks == null;
             decks = list;
+            if (first) RequestPackSets();
             if (!string.IsNullOrEmpty(PlayDeckId) && Find(PlayDeckId) == null) PlayerPrefs.DeleteKey(PrefPlayDeck);
             if (selectedId != null && Find(selectedId) == null) selectedId = null;
             if (first || pageHolder == null) Show();
@@ -102,12 +103,14 @@ namespace Planes
         /// <summary>Messages from the engine about decks.</summary>
         public void OnMessage(JObject msg)
         {
+            if (OnMetaMessage(msg)) return;
             if (BuilderOpen && builder.OnMessage(msg)) return;
             switch (msg.Value<string>("type"))
             {
                 case "deck":
                 {
                     var d = (JObject)msg["deck"];
+                    FillDeckContents(d);
                     if (pendingClipboardDeck != null && d.Value<string>("id") == pendingClipboardDeck)
                     {
                         GUIUtility.systemCopyBuffer = d.Value<string>("text");
@@ -121,6 +124,7 @@ namespace Planes
                     var d = (JObject)msg["deck"];
                     string id = d.Value<string>("id");
                     selectedId = id;
+                    Profile.NoteDeckSaved();
                     var warnings = msg["warnings"] as JArray;
                     string extra = warnings != null && warnings.Count > 0 ? " (" + warnings.Count + " note" + (warnings.Count > 1 ? "s" : "") + ")" : "";
                     toast("Saved \"" + d.Value<string>("name") + "\"" + extra, Theme.Aether);
@@ -207,304 +211,12 @@ namespace Planes
 
         static string GameLine(JObject d) { return IsConstructed(d) ? "60-card Duel" : "Commander Duel"; }
 
-        // ================================================================== frame: backdrop, rail, pages
-
-        static string BackdropFor(Page p)
-        {
-            switch (p)
-            {
-                case Page.Decks: return "decks";
-                case Page.Opponent: return "battle";
-                case Page.Settings: return "settings";
-                case Page.About: return "about";
-                default: return "home";
-            }
-        }
-
-        void BuildFrame()
-        {
-            MenuWallpapers.BeginVisit(); // Random mode: a new picture each time the menu opens
-            backdrop = Backdrop.Create(layer, BackdropFor(page), 0.42f, true);
-            backdrop.OnCreditClick(OpenWallpapers);
-
-            // Navigation rail (left): full screen height even when the window is taller than 16:9.
-            var rail = UIKit.Panel("Rail", layer, MenuKit.Rail);
-            var railRt = rail.rectTransform;
-            railRt.anchorMin = new Vector2(0.5f, 0);
-            railRt.anchorMax = new Vector2(0.5f, 1);
-            railRt.pivot = new Vector2(0.5f, 0.5f);
-            railRt.anchoredPosition = new Vector2(-830, 0);
-            railRt.sizeDelta = new Vector2(260, 0);
-            var edge = UIKit.Panel("RailEdge", rail.transform, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.55f));
-            edge.raycastTarget = false;
-            edge.rectTransform.anchorMin = new Vector2(1, 0);
-            edge.rectTransform.anchorMax = new Vector2(1, 1);
-            edge.rectTransform.anchoredPosition = new Vector2(-1, 0);
-            edge.rectTransform.sizeDelta = new Vector2(2, 0);
-
-            var glow = UIKit.Panel("EmblemGlow", rail.transform, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.20f), Skin.Sprite("glow"));
-            glow.raycastTarget = false;
-            glow.rectTransform.Place(0, 410, 300, 300);
-            var emblem = UIKit.Panel("Emblem", rail.transform, Color.white, Skin.Sprite("emblem"));
-            emblem.raycastTarget = false;
-            emblem.preserveAspect = true;
-            emblem.rectTransform.Place(0, 410, 170, 170);
-            var mark1 = UIKit.Title("Wordmark1", rail.transform, "BATTLE", 32, Theme.Brass);
-            mark1.rectTransform.Place(0, 296, 250, 40);
-            var mark2 = UIKit.Label("Wordmark2", rail.transform, "for the", 18, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Italic);
-            mark2.rectTransform.Place(0, 266, 250, 24);
-            var mark3 = UIKit.Title("Wordmark3", rail.transform, "PLANES", 32, Theme.Brass);
-            mark3.rectTransform.Place(0, 236, 250, 40);
-            MenuKit.Divider(rail.transform, 0, 200, 220);
-
-            NavItem(rail.transform, Page.Home, "Home", "home", 140);
-            NavItem(rail.transform, Page.Decks, "Decks", "decks", 68);
-            NavItem(rail.transform, Page.Opponent, "AI Opponent", "opponent", -4);
-            NavItem(rail.transform, Page.Settings, "Settings", "settings", -76);
-            NavItem(rail.transform, Page.About, "About", "about", -148);
-
-            var quit = RailButton(rail.transform, "Quit", "quit", ConfirmQuit);
-            quit.GetComponent<RectTransform>().Place(0, -410, 236, 58);
-            var free = UIKit.Label("Free", rail.transform, "Free forever  ·  Fan-made", 15, Theme.TextDim);
-            free.rectTransform.Place(0, -486, 250, 30);
-
-            // The page, and the layer for pop-ups (battle setup, deck viewer, dialogs).
-            pageHolder = UIKit.Rect("Pages", layer);
-            pageHolder.Place(130, 0, 1660, 1080);
-            overlay = UIKit.Rect("MenuOverlay", layer).Fill();
-        }
-
-        Button RailButton(Transform rail, string text, string icon, Action onClick)
-        {
-            var b = MenuKit.Btn("Nav" + text, rail, text, onClick, 24, new Color(0, 0, 0, 0));
-            var t = b.GetComponentInChildren<Text>();
-            t.alignment = TextAnchor.MiddleLeft;
-            t.rectTransform.Fill(0);
-            t.rectTransform.offsetMin = new Vector2(78, 0);
-            var ic = UIKit.Icon("Icon", b.transform, icon, Theme.TextDim, 30);
-            ic.rectTransform.Place(-80, 0, 30, 30);
-            // a faint highlight under the mouse (the selected page keeps its own, stronger one)
-            var img = b.GetComponent<Image>();
-            MenuKit.OnHover(b, () => { if (img != null && img.color.a < 0.5f) img.color = new Color32(40, 46, 92, 130); },
-                               () => { if (img != null && img.color.a < 0.9f) img.color = new Color(0, 0, 0, 0); });
-            return b;
-        }
-
-        void NavItem(Transform rail, Page p, string text, string icon, float y)
-        {
-            var b = RailButton(rail, text, icon, () => ShowPage(p));
-            b.GetComponent<RectTransform>().Place(0, y, 236, 62);
-            var mark = UIKit.Panel("Marker", b.transform, Theme.Brass);
-            mark.rectTransform.Place(-114, 0, 5, 38);
-            mark.raycastTarget = false;
-            navButtons[p] = b;
-        }
-
-        void UpdateNav()
-        {
-            foreach (var kv in navButtons)
-            {
-                bool on = kv.Key == page;
-                kv.Value.GetComponent<Image>().color = on ? (Color)new Color32(40, 46, 92, 235) : new Color(0, 0, 0, 0);
-                kv.Value.transform.Find("Marker").gameObject.SetActive(on);
-                kv.Value.transform.Find("Icon").GetComponent<Image>().color = on ? Theme.Brass : Theme.TextDim;
-                kv.Value.GetComponentInChildren<Text>().color = on ? Theme.Brass : Theme.Text;
-            }
-        }
-
-        void UpdatePlaySub()
-        {
-            if (playSub == null) return;
-            var d = Find(PlayDeckId);
-            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck") +
-                           "  vs  " + AiSetup.Name;
-        }
-
-        void ShowPage(Page p)
-        {
-            page = p;
-            if (pageHolder == null) return;
-            UIKit.Clear(pageHolder);
-            UIKit.Clear(overlay);
-            builder = null;
-            grid = null;
-            playSub = null;
-            useBtn = null;
-            startBtn = null;
-            startStatus = null;
-            content = UIKit.Rect(p.ToString(), pageHolder).Fill();
-            UpdateNav();
-            if (backdrop != null) backdrop.ShowMenu(BackdropFor(p), p == Page.Home ? 0.34f : 0.50f);
-            switch (p)
-            {
-                case Page.Home: BuildHome(); break;
-                case Page.Decks: BuildDecks(); break;
-                case Page.Opponent: BuildOpponent(); break;
-                case Page.Settings: BuildSettings(); break;
-                case Page.About: BuildAbout(); break;
-            }
-            MenuKit.FadeIn(content, 0.20f, 12f);
-        }
-
         /// <summary>A small all-caps caption above a block ("YOUR DECK").</summary>
         static Text Caption(Transform parent, string text, float x, float y, float width)
         {
             var t = UIKit.Label("Caption", parent, text, 16, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
             t.rectTransform.Place(x + width / 2, y, width, 24);
             return t;
-        }
-
-        // ================================================================== Home
-
-        static readonly string[] Tips =
-        {
-            "In a game, hover a card to see it large. Glowing cards can be played.",
-            "Have a list from another site? Use Import on the Decks page and paste it in.",
-            "Open any ready-made deck in the editor to get your own copy of it, then change what you like.",
-            "In the deck editor, type t:dragon or o:flying in the search box to look in types and rules text.",
-            "Press Esc during a game for the pause menu: settings, battlefield and concede.",
-            "Each battlefield lights the cards its own way. Try a few and keep your favorite.",
-            "Card pictures download once and are kept on your PC, so later games start faster.",
-        };
-
-        void BuildHome()
-        {
-            MenuKit.Heading(content, "Ready for battle?", -790, 468, 1000, 44);
-            var sub = UIKit.Label("SubHeading", content, "Pick a deck, set up your AI opponent, choose a battlefield, and play.", 22, Theme.Text, TextAnchor.MiddleLeft);
-            sub.rectTransform.Place(-290, 422, 1000, 30);
-            MenuKit.Shadowed(sub);
-
-            if (decks == null)
-            {
-                var wait = UIKit.Label("Loading", content, "Loading decks...", 28, Theme.Text);
-                wait.rectTransform.Place(0, 0, 800, 60);
-                return;
-            }
-
-            // ---- featured deck: the one Play will use
-            var d = Find(PlayDeckId);
-            var hero = MenuKit.Window("Hero", content);
-            hero.Place(-250, 80, 1080, 620);
-            var mask = UIKit.Rect("ArtMask", hero).Fill(14);
-            mask.gameObject.AddComponent<RectMask2D>();
-            var art = MenuKit.Art("Art", mask);
-            art.rectTransform.Fill();
-            var scrim = UIKit.Panel("Scrim", mask, new Color(0.02f, 0.02f, 0.07f, 0.94f), MenuKit.FadeUp);
-            scrim.rectTransform.anchorMin = new Vector2(0, 0);
-            scrim.rectTransform.anchorMax = new Vector2(1, 0);
-            scrim.rectTransform.pivot = new Vector2(0.5f, 0);
-            scrim.rectTransform.anchoredPosition = Vector2.zero;
-            scrim.rectTransform.sizeDelta = new Vector2(0, 340);
-            scrim.raycastTarget = false;
-            MenuKit.Badge(hero, "YOUR DECK", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.96f), new Color32(30, 22, 10, 255), -430, 272, 150)
-                .rectTransform.sizeDelta = new Vector2(150, 34);
-
-            string title = d != null ? DisplayName(d.Value<string>("name")) : "Random deck";
-            string line2 = d != null ? Subtitle(d) : "A different ready-made deck each game. Choose one on the Decks page.";
-            var name = UIKit.Title("DeckName", hero, title, 46, Theme.Text, TextAnchor.MiddleLeft);
-            name.rectTransform.Place(-110, -150, 800, 62);
-            name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            MenuKit.Shadowed(name, 0.95f);
-            var cmd = UIKit.Label("Commander", hero, line2, 24, Theme.Aether, TextAnchor.MiddleLeft);
-            cmd.rectTransform.Place(-110, -202, 800, 34);
-            MenuKit.Shadowed(cmd);
-            if (d != null)
-            {
-                MenuKit.LoadArt(art, d.Value<string>("artCard"), d.Value<string>("artSet"), "art_crop", 1f, 0.65f, true);
-                var gems = MenuKit.Gems(hero, d.Value<string>("colors"), 0, -252, 30);
-                gems.anchoredPosition = new Vector2(-510 + gems.sizeDelta.x / 2, -252); // left-aligned with the name
-                var info = UIKit.Label("Info", hero, d.Value<int>("cards") + " cards" +
-                    (IsMine(d) ? "  ·  your deck" : "  ·  " + NameTags(d.Value<string>("name"))), 18, Theme.TextDim, TextAnchor.MiddleLeft);
-                info.rectTransform.Place(-510 + gems.sizeDelta.x + 16 + 280, -252, 560, 28);
-            }
-            else
-            {
-                // no deck chosen: the game's emblem stands in for the art
-                var em = UIKit.Panel("Emblem", mask, new Color(1, 1, 1, 0.5f), Skin.Sprite("emblem"));
-                em.raycastTarget = false;
-                em.preserveAspect = true;
-                em.rectTransform.Place(0, 60, 360, 360);
-            }
-            var change = MenuKit.Btn("ChangeDeck", hero, "Change deck", () => ShowPage(Page.Decks), 22);
-            change.GetComponent<RectTransform>().Place(400, -238, 210, 56);
-            if (d != null)
-            {
-                var view = MenuKit.Btn("ViewDeck", hero, IsMine(d) ? "Edit deck" : "Open a copy", () => OpenBuilder(d.Value<string>("id")), 22);
-                view.GetComponent<RectTransform>().Place(400, -172, 210, 56);
-            }
-
-            // ---- Play
-            var playBtn = MenuKit.Btn("Play", content, "", OpenBattleSetup, 46, null, true);
-            playBtn.GetComponent<RectTransform>().Place(-250, -330, 640, 120);
-            var label = playBtn.GetComponentInChildren<Text>();
-            label.font = Theme.FontTitle;
-            label.text = "PLAY";
-            label.rectTransform.Place(0, 16, 600, 60);
-            var playIcon = UIKit.Icon("Icon", playBtn.transform, "swords", new Color(1, 1, 1, 0.9f), 54);
-            playIcon.rectTransform.Place(-230, 0, 54, 54);
-            playSub = UIKit.Label("PlaySub", playBtn.transform, "", 19, new Color(0.88f, 1f, 0.97f, 0.95f));
-            playSub.rectTransform.Place(0, -30, 600, 26);
-            UpdatePlaySub();
-
-            // ---- a tip that changes when clicked
-            var tip = MenuKit.RoundPanel("Tip", content, new Color32(10, 12, 28, 200));
-            tip.rectTransform.Place(-250, -452, 1080, 56);
-            var tipText = UIKit.Label("Text", tip.transform, "", 19, Theme.Text, TextAnchor.MiddleLeft);
-            tipText.supportRichText = true;
-            tipText.rectTransform.Place(-20, 0, 960, 40);
-            tipIndex = UnityEngine.Random.Range(0, Tips.Length);
-            Action showTip = () => tipText.text = "<color=#DEB868><b>TIP</b></color>    " + Tips[tipIndex % Tips.Length];
-            showTip();
-            var next = MenuKit.IconBtn("NextTip", tip.transform, "play", () => { tipIndex++; showTip(); }, 40);
-            next.GetComponent<RectTransform>().Place(506, 0, 40, 40);
-
-            // ---- right column: battlefield and record
-            var field = MenuKit.Window("Battlefield", content);
-            field.Place(555, 222, 470, 336);
-            Caption(field, "BATTLEFIELD", -205, 136, 300);
-            var cur = Playmats.Current;
-            var pic = UIKit.Panel("Picture", field, new Color32(8, 10, 24, 255));
-            pic.rectTransform.Place(0, 4, 416, 234);
-            var picBtn = pic.gameObject.AddComponent<Button>();
-            picBtn.transition = Selectable.Transition.None;
-            picBtn.onClick.AddListener(OpenBattlefields);
-            var thumb = MenuKit.Art("Art", pic.transform);
-            thumb.rectTransform.Fill();
-            MenuKit.Cover(thumb, Playmats.Thumbnail(cur));
-            MenuKit.Frame(pic.transform);
-            var fieldName = UIKit.Title("Name", field, cur.Name, 21, Theme.Text, TextAnchor.MiddleLeft);
-            fieldName.rectTransform.Place(-58, -138, 300, 30);
-            var fieldBtn = MenuKit.Btn("Change", field, "Change", OpenBattlefields, 18);
-            fieldBtn.GetComponent<RectTransform>().Place(148, -138, 120, 40);
-
-            var rec = MenuKit.Window("Record", content);
-            rec.Place(555, -178, 470, 424);
-            Caption(rec, "YOUR RECORD AGAINST THE AI", -205, 178, 400);
-            int wins = PlayerPrefs.GetInt(PrefWins), losses = PlayerPrefs.GetInt(PrefLosses);
-            int total = wins + losses;
-            Stat(rec, -138, 88, wins.ToString(), "wins", Theme.Aether);
-            Stat(rec, 0, 88, losses.ToString(), "losses", Theme.Danger);
-            Stat(rec, 138, 88, total == 0 ? "-" : Mathf.RoundToInt(100f * wins / total) + "%", "win rate", Theme.Brass);
-            var track = MenuKit.RoundPanel("Track", rec, new Color32(46, 50, 84, 255));
-            track.rectTransform.Place(0, -2, 410, 10);
-            track.raycastTarget = false;
-            if (total > 0 && wins > 0)
-            {
-                var fill = MenuKit.RoundPanel("Fill", track.transform, Theme.Aether);
-                fill.raycastTarget = false;
-                fill.rectTransform.anchorMin = new Vector2(0, 0);
-                fill.rectTransform.anchorMax = new Vector2(Mathf.Max(0.04f, (float)wins / total), 1);
-                fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
-            }
-            var last = UIKit.Label("Last", rec, "Last game:  " + PlayerPrefs.GetString(PrefLast, "none yet"), 18, Theme.Text, TextAnchor.MiddleLeft);
-            last.rectTransform.Place(0, -42, 410, 28);
-            MenuKit.Divider(rec, 0, -74, 410);
-            int mine = decks.OfType<JObject>().Count(IsMine);
-            var lib = UIKit.Label("Library", rec, (decks.Count - mine) + " ready-made Commander decks\n" +
-                (mine == 0 ? "None of your own yet" : mine + (mine == 1 ? " deck of your own" : " decks of your own")), 18, Theme.TextDim, TextAnchor.MiddleLeft);
-            lib.rectTransform.Place(0, -112, 410, 50);
-            var browse = MenuKit.Btn("Browse", rec, "Browse decks", () => ShowPage(Page.Decks), 18);
-            browse.GetComponent<RectTransform>().Place(0, -166, 230, 42);
         }
 
         static void Stat(Transform parent, float x, float y, string value, string label, Color color)
@@ -831,67 +543,6 @@ namespace Planes
             cancel.GetComponent<RectTransform>().Place(-330, -256, 200, 60);
         }
 
-        // ================================================================== Settings
-
-        void BuildSettings()
-        {
-            MenuKit.Heading(content, "Settings", -790, 468, 600, 44);
-            var body = UIKit.Rect("Body", content);
-            body.Place(0, -40, 1660, 800);
-            SettingsView.Build(body, toast, () => { if (page == Page.Settings) ShowPage(Page.Settings); }, OpenBattlefields, false);
-            var wall = MenuKit.Btn("MenuBackground", content, "Menu background", OpenWallpapers, 20);
-            wall.GetComponent<RectTransform>().Place(680, 468, 260, 52);
-        }
-
-        /// <summary>The menu's wallpaper: Random, Rotating or Static, and the folder it comes from.</summary>
-        void OpenWallpapers()
-        {
-            UIKit.Clear(overlay);
-            WallpaperPicker.Open(overlay, () => { if (page == Page.Settings) ShowPage(page); });
-        }
-
-        // ================================================================== About
-
-        void BuildAbout()
-        {
-            MenuKit.Heading(content, "About Battle for the Planes", -790, 468, 1300, 44);
-
-            var panel = MenuKit.Window("AboutPanel", content, 0.97f);
-            panel.Place(0, -20, 1500, 840);
-            string body =
-                "A free, open-source, fan-made Commander game. You play against a computer opponent on a 3D battlefield.\n\n" +
-                "<b>Free forever.</b> No purchases, no ads, no paid extras of any kind.\n\n" +
-                "<b>Rules engine:</b> Forge, licensed GPL-3.0. It knows the rules of 30,000+ cards and brings the AI opponent. It runs as its own program beside the game.\n" +
-                "<b>Card images:</b> downloaded while you play from Scryfall. They are not included with the game.\n" +
-                "<b>Ready-made decks:</b> the Commander precon lists that come with Forge.\n" +
-                "<b>Battlefields, menus and interface art:</b> original work made for this game.\n" +
-                "<b>Fonts:</b> Cinzel and Alegreya Sans, both under the SIL Open Font License.\n\n" +
-                "<color=#DEB868><b>Fan Content notice</b></color>\n" + PlanesApp.Disclaimer;
-            var t = UIKit.Label("Body", panel, body, 23, Theme.Text, TextAnchor.UpperLeft);
-            t.supportRichText = true;
-            t.lineSpacing = 1.08f;
-            t.rectTransform.Place(0, 40, 1400, 680);
-
-            MenuKit.Divider(panel, 0, -300, 1400);
-            Caption(panel, "OPEN IN YOUR BROWSER", -700, -330, 400);
-            LinkButton(panel, "Forge on GitHub", "https://github.com/Card-Forge/forge", -560, 280);
-            LinkButton(panel, "Scryfall", "https://scryfall.com", -280, 240);
-            LinkButton(panel, "Fan Content Policy", "https://company.wizards.com/en/legal/fancontentpolicy", 10, 300);
-            LinkButton(panel, "Font license (OFL)", "https://openfontlicense.org", 330, 300);
-            var ver = UIKit.Label("Version", panel, "Version " + Application.version + "  ·  Unity " + Application.unityVersion, 16, Theme.TextDim, TextAnchor.MiddleRight);
-            ver.rectTransform.Place(500, -330, 400, 24);
-        }
-
-        void LinkButton(Transform parent, string text, string url, float x, float w)
-        {
-            var b = MenuKit.Btn("Link" + text, parent, text, () =>
-            {
-                Application.OpenURL(url);
-                toast("Opening " + url, Theme.TextDim);
-            }, 20);
-            b.GetComponent<RectTransform>().Place(x, -376, w, 52);
-        }
-
         // ================================================================== battle setup
 
         void OpenBattleSetup()
@@ -1066,6 +717,7 @@ namespace Planes
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
+            Profile.NotePlayed(deck);
             send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 

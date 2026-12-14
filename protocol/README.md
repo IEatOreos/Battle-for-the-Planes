@@ -39,6 +39,9 @@ the current game.
 | `card_printings` | `name` | Answers `printings`: every printing of one card. (0.3) |
 | `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
 | `card_pictures` | — | Answers `card_pictures`: every card in the collection with its picture path, for "download all card pictures". (0.3) |
+| `pack_sets` | `limit` (optional, default 24, at most 200) | Answers `pack_sets`: the sets that make booster packs, newest first, for the Packs and Store pages. (0.3) |
+| `open_pack` | `set` (a set code), `tag` (optional, echoed) | Opens one pack with Forge's own booster rules for that set, cut to eight cards. Answers `pack`. Packs are bought with coins earned in play; the client keeps the collection. (0.3) |
+| `set_info` | `set` | Answers `set_info`: how many different cards of each rarity the set has, for Set Collection. (0.3) |
 | `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
 | `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
@@ -109,6 +112,9 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year, img? }]`, newest first (0.3) |
 | `card_pictures` | `cards`: `[[name, set, img or null], ...]`, one entry per card in its default printing (0.3) |
 | `sets` | `sets`: `[{ code, name, year, cards }]` (0.3) |
+| `pack_sets` | `sets`: `[{ code, name, year }]`, newest first (0.3) |
+| `pack` | `set`, `tag` (if one was sent), `cards`: eight cards as in `cards` (each with `rarity`: `C` `U` `R` `M`), rarest first. On failure `cards` is empty and `error` says why (0.3) |
+| `set_info` | `set`, `info`: `{ code, name, year, counts: { C, U, R, M } }` (distinct names, basic lands and tokens left out; special rarity counts as `R`). `info` is missing for an unknown set (0.3) |
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
 | `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |

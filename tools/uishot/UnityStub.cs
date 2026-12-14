@@ -126,6 +126,9 @@ namespace UnityEngine
         public static int RoundToInt(float f) => (int)Math.Round(f);
         public static float Round(float f) => (float)Math.Round(f);
         public static int CeilToInt(float f) => (int)Math.Ceiling(f);
+        public static float Ceil(float f) => (float)Math.Ceiling(f);
+        public static float Sign(float f) => f >= 0f ? 1f : -1f;
+        public const float PI = (float)Math.PI;
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float Exp(float f) => (float)Math.Exp(f);
         public static float SmoothStep(float a, float b, float t)
@@ -512,6 +515,22 @@ namespace UnityEngine
     }
 
     public class Font : Object { internal string file; }
+    public class TextAsset : Object { public string text = ""; }
+    public static class ColorUtility
+    {
+        public static bool TryParseHtmlString(string s, out Color c)
+        {
+            c = new Color(1, 1, 1, 1);
+            if (string.IsNullOrEmpty(s) || s[0] != '#' || (s.Length != 7 && s.Length != 9)) return false;
+            try
+            {
+                Func<int, float> at = i => Convert.ToInt32(s.Substring(i, 2), 16) / 255f;
+                c = new Color(at(1), at(3), at(5), s.Length == 9 ? at(7) : 1f);
+                return true;
+            }
+            catch { return false; }
+        }
+    }
 
     public static class Resources
     {
@@ -525,6 +544,15 @@ namespace UnityEngine
                 {
                     string f = Path.Combine(Root, path + ext);
                     if (File.Exists(f)) { var t = Texture2D.FromFile(f, Url + path + ext); t.name = Path.GetFileName(path); return t as T; }
+                }
+                return null;
+            }
+            if (typeof(T) == typeof(TextAsset))
+            {
+                foreach (string ext in new[] { ".json", ".txt" })
+                {
+                    string f = Path.Combine(Root, path + ext);
+                    if (File.Exists(f)) return new TextAsset { name = Path.GetFileName(path), text = File.ReadAllText(f) } as T;
                 }
                 return null;
             }
@@ -882,6 +910,7 @@ namespace UnityEngine.UI
         public RectTransform viewport, content;
         public void OnScroll(PointerEventData e) { }
         public float verticalNormalizedPosition = 1f;
+        public UnityEvent<Vector2> onValueChanged = new UnityEvent<Vector2>();
     }
 
     public class RectMask2D : MonoBehaviour { }
@@ -901,7 +930,37 @@ namespace UnityEngine.UI
     public class GraphicRaycaster : MonoBehaviour { }
 
     public class LayoutGroup : MonoBehaviour { public RectOffset padding; public TextAnchor childAlignment; }
-    public class VerticalLayoutGroup : LayoutGroup { public float spacing; public bool childForceExpandHeight, childForceExpandWidth, childControlHeight, childControlWidth; }
+    /// <summary>Stacks its children top to bottom at their LayoutElement height (or their own height), stretched
+    /// across when childControlWidth is set; with a ContentSizeFitter beside it, it grows its own height to fit.</summary>
+    public class VerticalLayoutGroup : LayoutGroup
+    {
+        public float spacing; public bool childForceExpandHeight, childForceExpandWidth, childControlHeight, childControlWidth;
+        void Update() { Arrange(); }
+        public void Arrange()
+        {
+            var rt = (RectTransform)transform;
+            var pad = padding ?? new RectOffset(0, 0, 0, 0);
+            float width = rt.rect.width, y = pad.top;
+            int n = 0;
+            for (int i = 0; i < rt.childCount; i++)
+            {
+                var k = (RectTransform)rt.GetChild(i);
+                if (!k.gameObject.activeSelf) continue;
+                var le = k.GetComponent<LayoutElement>();
+                float h = le != null && le.preferredHeight > 0 ? le.preferredHeight : le != null && le.minHeight > 0 ? le.minHeight : k.sizeDelta.y;
+                float w = childControlWidth ? width - pad.left - pad.right : k.sizeDelta.x;
+                if (n++ > 0) y += spacing;
+                k.anchorMin = k.anchorMax = new Vector2(0, 1);
+                k.pivot = new Vector2(0.5f, 0.5f);
+                k.sizeDelta = new Vector2(w, h);
+                k.anchoredPosition = new Vector2(pad.left + w / 2, -(y + h / 2));
+                y += h;
+            }
+            var fit = GetComponent<ContentSizeFitter>();
+            if (fit != null && fit.verticalFit == ContentSizeFitter.FitMode.PreferredSize)
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, y + pad.bottom);
+        }
+    }
     /// <summary>Lays its children out in rows of equal cells, as Unity's does with a flexible column count;
     /// with a ContentSizeFitter beside it, it also grows its own height to fit.</summary>
     public class GridLayoutGroup : LayoutGroup

@@ -59,6 +59,11 @@ namespace Planes
         public void OnAiOptions()
         {
             if (page == Page.Opponent && pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0) ShowPage(Page.Opponent);
+            else if (pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0 && (layers == null || layers.Count == 0))
+            {
+                if (page == Page.Profile || page == Page.Store) ShowPage(page);   // portraits and avatar offers
+                else BuildFooter();                                               // the AI opponent's portrait
+            }
         }
 
         // ================================================================== the summary in battle setup

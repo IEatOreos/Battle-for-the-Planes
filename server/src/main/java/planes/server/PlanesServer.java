@@ -139,6 +139,7 @@ public final class PlanesServer {
                         case "card_sets" -> cardSets();
                         case "pack_sets" -> packSets(msg);
                         case "open_pack" -> openPack(msg);
+                        case "set_info" -> setInfo(msg);
                         case "card_pictures" -> cardPictures();
                         case "editor_open" -> editorOpen(msg);
                         case "editor_op" -> editorOp(msg);
@@ -330,14 +331,20 @@ public final class PlanesServer {
         private void openPack(JsonObject msg) {
             String set = str(msg, "set");
             JsonArray cards = set == null ? null : CardCatalog.openPack(set);
-            if (cards == null) {
-                conn.send(Messages.error("No packs for set " + set));
-                return;
-            }
             JsonObject o = Messages.of("pack");
             o.addProperty("set", set);
             if (msg.has("tag")) o.add("tag", msg.get("tag"));
-            o.add("cards", cards);
+            o.add("cards", cards == null ? new JsonArray() : cards);
+            if (cards == null) o.addProperty("error", "No packs for set " + set);
+            conn.send(o);
+        }
+
+        /** How many different cards of each rarity a set has ("set"). Answers "set_info". */
+        private void setInfo(JsonObject msg) {
+            JsonObject info = CardCatalog.setInfo(str(msg, "set"));
+            JsonObject o = Messages.of("set_info");
+            o.addProperty("set", str(msg, "set"));
+            if (info != null) o.add("info", info);
             conn.send(o);
         }
 

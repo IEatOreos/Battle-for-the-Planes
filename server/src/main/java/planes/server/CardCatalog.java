@@ -637,6 +637,40 @@ final class CardCatalog {
         return a;
     }
 
+    /**
+     * A set's size for the collection book: how many different cards of each rarity (C, U, R, M) its main
+     * card list has, leaving out basic lands and tokens. Null for an unknown set.
+     */
+    static JsonObject setInfo(String code) {
+        CardEdition ed = code == null ? null : FModel.getMagicDb().getEditions().get(code);
+        if (ed == null) return null;
+        Map<String, Set<String>> by = new HashMap<>();
+        for (String r : new String[] {"C", "U", "R", "M"}) by.put(r, new HashSet<>());
+        List<CardEdition.EditionEntry> entries = ed.getCards();
+        if (entries != null) {
+            for (CardEdition.EditionEntry e : entries) {
+                if (e.rarity() == null || e.rarity() == CardRarity.BasicLand || e.rarity() == CardRarity.Token) continue;
+                if (item(e.name()) == null) continue;
+                String r = rarityLetter(e.rarity());
+                if (r.equals("S")) r = "R";
+                Set<String> names = by.get(r);
+                if (names != null) names.add(e.name());
+            }
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("code", ed.getCode());
+        o.addProperty("name", ed.getName());
+        if (ed.getDate() != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(ed.getDate());
+            o.addProperty("year", c.get(Calendar.YEAR));
+        }
+        JsonObject counts = new JsonObject();
+        for (String r : new String[] {"C", "U", "R", "M"}) counts.addProperty(r, by.get(r).size());
+        o.add("counts", counts);
+        return o;
+    }
+
     /** Sets that have cards, newest first, for the set filter. */
     static JsonArray sets() {
         Map<String, Integer> counts = new HashMap<>();

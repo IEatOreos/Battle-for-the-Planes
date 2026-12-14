@@ -1,0 +1,495 @@
+// Battle for the Planes - the Profile page, with three views along the bottom:
+//   Overview        your name and title, Mastery level, record and collection numbers, and your portrait
+//   Customization   avatar, sleeve and title, each opening a picker; locked items say how to earn them
+//   Set Collection  every set with packs, how much of it you own, by rarity
+// Pickers keep a draft (the item you clicked) apart from what is equipped: nothing changes until "Use this".
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Planes
+{
+    public partial class MainMenu
+    {
+        int profileView;            // 0 overview, 1 customization, 2 set collection
+        string picker;              // "avatar", "sleeve", "title" while a picker is open
+        string pickDraft;
+        string collectionSet;
+        JArray packSets;            // from the engine: sets that make packs, newest first
+        readonly Dictionary<string, JObject> setInfos = new Dictionary<string, JObject>();
+
+        void BuildProfile()
+        {
+            string[] views = { "Overview", "Customization", "Set Collection" };
+            for (int i = 0; i < views.Length; i++)
+            {
+                int k = i;
+                var t = MetaUI.TextTab("View" + views[i].Replace(" ", ""), content, views[i], () => { profileView = k; picker = null; ShowPage(Page.Profile); }, i == profileView, 22);
+                t.GetComponent<RectTransform>().Place(-230 + i * 230, -462, 220, 52);
+            }
+            if (profileView == 1 && picker != null) BuildPicker();
+            else if (profileView == 1) BuildCustomization();
+            else if (profileView == 2) BuildSetCollection();
+            else BuildOverview();
+        }
+
+        // ------------------------------------------------------------------ overview
+
+        void BuildOverview()
+        {
+            var d = Profile.Data;
+            var name = UIKit.Title("PlayerName", content, d.Name, 46, Theme.Text, TextAnchor.MiddleLeft);
+            name.rectTransform.Place(-480, 412, 900, 60);
+            MenuKit.Shadowed(name, 0.9f);
+            var rename = MenuKit.IconBtn("Rename", content, "pencil", RenameDialog, 40);
+            rename.GetComponent<RectTransform>().Place(-56, 412, 40, 40);
+            var title = UIKit.Label("PlayerTitle", content, d.Title == "none" ? "No title" : Catalog.TitleName(d.Title), 24, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Italic);
+            title.rectTransform.Place(-480, 364, 900, 32);
+            MenuKit.Shadowed(title);
+
+            // Mastery
+            var m = MenuKit.Window("MasteryPanel", content);
+            m.Place(-500, 190, 860, 250);
+            var crest = new ArtSlot("Crest", m, "profile/crest", new Color32(40, 46, 92, 255), "");
+            crest.Root.Place(-310, 0, 170, 170);
+            var lv = UIKit.Title("Level", crest.TextLayer, Profile.Level.ToString(), 64, Theme.Brass);
+            lv.rectTransform.Fill();
+            Caption(m, Catalog.MasteryName.ToUpperInvariant(), -190, 84, 500);
+            var lvl = UIKit.Label("LevelLine", m, "Level " + Profile.Level + " of " + Catalog.MaxLevel, 26, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            lvl.rectTransform.Place(60, 40, 500, 36);
+            var bar = MetaUI.Progress(m, "Xp", Profile.XpIntoLevel, Profile.XpForLevel, Theme.Aether, true, 20);
+            bar.Place(60, -6, 500, 20);
+            var view = MenuKit.Btn("ViewMastery", m, "Reward track", () => ShowPage(Page.Mastery), 20);
+            view.GetComponent<RectTransform>().Place(190, -70, 240, 50);
+
+            // numbers
+            var s = MenuKit.Window("StatsPanel", content);
+            s.Place(-500, -160, 860, 380);
+            Caption(s, "YOUR RECORD", -400, 158, 400);
+            int games = Profile.Stat("games"), wins = Profile.Stat("wins");
+            int total = Achievements.Groups().SelectMany(Achievements.Goals).Count();
+            var stats = new[]
+            {
+                new[] { games.ToString("N0"), "games" }, new[] { wins.ToString("N0"), "wins" },
+                new[] { games == 0 ? "-" : Mathf.RoundToInt(100f * wins / games) + "%", "win rate" }, new[] { Profile.Stat("questsDone").ToString("N0"), "quests done" },
+                new[] { Profile.Stat("packsOpened").ToString("N0"), "packs opened" }, new[] { Profile.UniqueCards.ToString("N0"), "cards collected" },
+                new[] { d.Achieved.Count + " / " + total, "achievements" }, new[] { (d.Sleeves.Count + d.Titles.Count + d.Avatars.Count).ToString(), "cosmetics" },
+            };
+            for (int i = 0; i < stats.Length; i++)
+            {
+                float x = -300 + (i % 4) * 200, y = 70 - (i / 4) * 150;
+                var v = UIKit.Title("Value", s, stats[i][0], 40, i % 2 == 0 ? Theme.Aether : Theme.Brass);
+                v.rectTransform.Place(x, y, 190, 54);
+                var l = UIKit.Label("Label", s, stats[i][1], 17, Theme.TextDim);
+                l.rectTransform.Place(x, y - 42, 190, 24);
+            }
+
+            // portrait
+            var p = new AiPortrait(content, 430, "PlayerPortrait");
+            p.Root.anchoredPosition = new Vector2(450, 120);
+            p.Show(d.Avatar, Find(PlayDeckId));
+            var plate = MenuKit.RoundPanel("NamePlate", content, new Color32(10, 12, 30, 220));
+            plate.rectTransform.Place(450, -170, 520, 96);
+            var pn = UIKit.Title("Name", plate.transform, d.Name, 30, Theme.Text);
+            pn.rectTransform.Place(0, 16, 500, 40);
+            var pt = UIKit.Label("Title", plate.transform, d.Title == "none" ? "" : Catalog.TitleName(d.Title), 19, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Italic);
+            pt.rectTransform.Place(0, -22, 500, 28);
+            var custom = MenuKit.Btn("Customize", content, "Customize", () => { profileView = 1; ShowPage(Page.Profile); }, 20, null, true);
+            custom.GetComponent<RectTransform>().Place(330, -280, 220, 54);
+            var coll = MenuKit.Btn("OpenCollection", content, "Set Collection", () => { profileView = 2; ShowPage(Page.Profile); }, 20);
+            coll.GetComponent<RectTransform>().Place(570, -280, 220, 54);
+        }
+
+        void RenameDialog()
+        {
+            var l = layers.Push("Rename");
+            var win = LayerWindow(l, "RenameWindow", 640, 300, "Your name");
+            var box = MenuKit.Input("NameBox", win, "Your name", 24);
+            box.GetComponent<RectTransform>().Place(0, 10, 540, 56);
+            box.text = Profile.Data.Name;
+            box.characterLimit = 24;
+            var ok = MenuKit.Btn("SaveName", win, "Save", () => { Profile.SetName(box.text); layers.Pop(); ShowPage(Page.Profile); }, 22, null, true);
+            ok.GetComponent<RectTransform>().Place(0, -90, 220, 56);
+        }
+
+        // ------------------------------------------------------------------ customization
+
+        void BuildCustomization()
+        {
+            var d = Profile.Data;
+            MenuKit.Heading(content, "Customization", -900, 430, 800, 40);
+
+            var sleeveBtn = Region("SleeveRegion", -560, 40, 300, 520, "SLEEVE", Catalog.SleeveName(d.Sleeve), () => OpenPicker("sleeve", d.Sleeve));
+            var sl = ArtSlots.Sleeve("Sleeve", sleeveBtn.transform, d.Sleeve);
+            sl.rectTransform.Place(0, 20, 220, 308);
+
+            var avBtn = Region("AvatarRegion", 0, 40, 520, 600, "AVATAR", d.Avatar < 0 ? "Your commander's art" : "Portrait " + (d.Avatar + 1), () => OpenPicker("avatar", d.Avatar.ToString()));
+            var p = new AiPortrait(avBtn.transform, 380, "Portrait");
+            p.Root.anchoredPosition = new Vector2(0, 30);
+            p.Show(d.Avatar, Find(PlayDeckId));
+
+            var tBtn = Region("TitleRegion", 560, 40, 380, 300, "TITLE", "", () => OpenPicker("title", d.Title));
+            var plaque = new ArtSlot("Plaque", tBtn.transform, "profile/title_plaque", new Color32(46, 40, 30, 255), "");
+            plaque.Root.Place(0, 10, 320, 80);
+            var tt = UIKit.Title("Title", plaque.TextLayer, d.Title == "none" ? "No title" : Catalog.TitleName(d.Title), 22, Theme.Brass);
+            tt.rectTransform.Fill(8);
+        }
+
+        Button Region(string name, float x, float y, float w, float h, string caption, string value, Action click)
+        {
+            var win = MenuKit.Window(name, content);
+            win.Place(x, y, w, h);
+            var b = win.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => click());
+            var cap = UIKit.Label("Caption", win, caption, 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+            cap.rectTransform.Place(0, h / 2 - 28, w - 40, 24);
+            var v = UIKit.Label("Value", win, value, 19, Theme.Text);
+            v.rectTransform.Place(0, -h / 2 + 52, w - 30, 26);
+            var hint = UIKit.Label("Hint", win, "Click to change", 15, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            hint.rectTransform.Place(0, -h / 2 + 24, w - 30, 22);
+            var pop = win.gameObject.AddComponent<HoverPop>();
+            pop.Scale = 1.02f;
+            return b;
+        }
+
+        void OpenPicker(string kind, string equipped)
+        {
+            picker = kind;
+            pickDraft = equipped;
+            ShowPage(Page.Profile);
+        }
+
+        /// <summary>Every item of one kind: id, name, owned.</summary>
+        List<string[]> PickerItems(string kind)
+        {
+            var list = new List<string[]>();
+            if (kind == "sleeve")
+                foreach (var s in Catalog.Sleeves) list.Add(new[] { s.Value<string>("id"), s.Value<string>("name") });
+            else if (kind == "title")
+                foreach (var t in Catalog.Titles) list.Add(new[] { t.Value<string>("id"), t.Value<string>("name") });
+            else
+            {
+                list.Add(new[] { "-1", "Your commander's art" });
+                for (int i = 0; i < AiSetup.AvatarCount; i++) list.Add(new[] { i.ToString(), "Portrait " + (i + 1) });
+            }
+            return list;
+        }
+
+        static bool Owns(string kind, string id)
+        {
+            if (kind == "sleeve") return Profile.OwnsSleeve(id);
+            if (kind == "title") return Profile.OwnsTitle(id);
+            int a;
+            return int.TryParse(id, out a) && Profile.OwnsAvatar(a);
+        }
+
+        static string Equipped(string kind)
+        {
+            var d = Profile.Data;
+            return kind == "sleeve" ? d.Sleeve : kind == "title" ? d.Title : d.Avatar.ToString();
+        }
+
+        /// <summary>Coins to buy a cosmetic in the Store, or 0 when it can't be bought.</summary>
+        static int PriceOf(string kind, string id)
+        {
+            if (kind == "avatar") return Catalog.MasteryLevelFor("avatar", id) > 0 || id == "-1" ? 0 : Catalog.Eco("avatarPrice", 1000);
+            var item = kind == "sleeve" ? Catalog.Sleeve(id) : Catalog.Title(id);
+            return item != null && item.Value<string>("unlock") == "store" ? item.Value<int?>("price") ?? 0 : 0;
+        }
+
+        void BuildPicker()
+        {
+            string kind = picker;
+            string label = kind == "sleeve" ? "sleeve" : kind == "title" ? "title" : "avatar";
+            var back = MenuKit.IconBtn("PickerBack", content, "back", () => { picker = null; ShowPage(Page.Profile); }, 46);
+            back.GetComponent<RectTransform>().Place(-910, 432, 46, 46);
+            MenuKit.Heading(content, "Choose " + (kind == "avatar" ? "an " : "a ") + label, -870, 432, 800, 40);
+
+            var items = PickerItems(kind);
+            if (kind == "avatar" && AiSetup.AvatarCount == 0)
+            {
+                var none = UIKit.Label("NoPortraits", content, "Forge's portraits load once the engine has started.", 22, Theme.TextDim);
+                none.rectTransform.Place(-300, 0, 900, 40);
+            }
+            Vector2 cell = kind == "title" ? new Vector2(370, 90) : kind == "sleeve" ? new Vector2(160, 240) : new Vector2(140, 160);
+            ScrollRect scroll;
+            var grid = MenuKit.ScrollGrid("PickerGrid", content, cell, new Vector2(16, 16), out scroll);
+            ((RectTransform)scroll.transform).Place(-290, -20, 1240, 800);
+            string equipped = Equipped(kind);
+
+            // the preview on the right: big view, name, status, actions
+            var right = MenuKit.Window("PickerPreview", content);
+            right.Place(650, -20, 520, 800);
+            var previewArt = UIKit.Rect("PreviewArt", right);
+            previewArt.Place(0, 130, 460, 460);
+            var pname = UIKit.Title("PreviewName", right, "", 28, Theme.Text);
+            pname.rectTransform.Place(0, -150, 480, 40);
+            var pstate = UIKit.Label("PreviewState", right, "", 19, Theme.TextDim);
+            pstate.rectTransform.Place(0, -196, 480, 52);
+            var actions = UIKit.Rect("Actions", right);
+            actions.Place(0, -300, 480, 120);
+
+            Action paintPreview = null;
+            paintPreview = () =>
+            {
+                UIKit.Clear(previewArt);
+                UIKit.Clear(actions);
+                string id = pickDraft;
+                var it = items.FirstOrDefault(x => x[0] == id);
+                pname.text = it != null ? it[1] : "";
+                bool own = Owns(kind, id);
+                if (kind == "sleeve") ArtSlots.Sleeve("Sleeve", previewArt, id).rectTransform.Place(0, 0, 300, 420);
+                else if (kind == "title")
+                {
+                    var plaque = new ArtSlot("Plaque", previewArt, "profile/title_plaque", new Color32(46, 40, 30, 255), "");
+                    plaque.Root.Place(0, 0, 420, 100);
+                    var tt = UIKit.Title("Title", plaque.TextLayer, it != null ? it[1] : "", 26, Theme.Brass);
+                    tt.rectTransform.Fill(8);
+                    var nm = UIKit.Label("WithName", previewArt, Profile.Data.Name, 22, Theme.Text);
+                    nm.rectTransform.Place(0, 80, 420, 30);
+                }
+                else
+                {
+                    int a; int.TryParse(id, out a);
+                    var p = new AiPortrait(previewArt, 360, "Portrait");
+                    p.Show(a, Find(PlayDeckId));
+                }
+                if (id == equipped) pstate.text = "In use";
+                else if (own) pstate.text = "Yours";
+                else pstate.text = "Locked  ·  " + Catalog.HowToUnlock(kind, id);
+                if (own && id != equipped)
+                {
+                    var use = MenuKit.Btn("UseThis", actions, "Use this", () =>
+                    {
+                        Profile.Equip(kind, id);
+                        toast(pname.text + " is now your " + label + ".", Theme.Aether);
+                        picker = null;
+                        ShowPage(Page.Profile);
+                    }, 22, null, true);
+                    use.GetComponent<RectTransform>().Place(0, 20, 260, 60);
+                }
+                int price = own ? 0 : PriceOf(kind, id);
+                if (price > 0)
+                {
+                    var buy = MenuKit.Btn("Buy", actions, "Buy for " + price.ToString("N0") + " coins", () => BuyCosmetic(kind, id, pname.text, price, () => ShowPage(Page.Profile)), 20, null, true);
+                    buy.GetComponent<RectTransform>().Place(0, 20, 300, 60);
+                    buy.interactable = Profile.Coins >= price;
+                }
+            };
+
+            foreach (var it in items)
+            {
+                string id = it[0];
+                bool own = Owns(kind, id);
+                var cellRoot = UIKit.Rect("Pick" + id, grid);
+                var img = cellRoot.gameObject.AddComponent<Image>();
+                img.color = id == pickDraft ? (Color)MenuKit.CardHover : (Color)MenuKit.Card;
+                img.sprite = MenuKit.Rounded;
+                img.type = Image.Type.Sliced;
+                var b = cellRoot.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                MenuKit.PassScroll(b, scroll);
+                var art = UIKit.Rect("Art", cellRoot).Fill(6);
+                if (kind == "sleeve") ArtSlots.Sleeve("Sleeve", art, id).rectTransform.Fill(4);
+                else if (kind == "title")
+                {
+                    var t = UIKit.Title("Name", art, it[1], 20, own ? Theme.Brass : Theme.TextDim);
+                    t.rectTransform.Fill(6);
+                }
+                else
+                {
+                    int a; int.TryParse(id, out a);
+                    var p = new AiPortrait(art, 110, "Portrait");
+                    p.Root.anchoredPosition = new Vector2(0, 8);
+                    p.Show(a, Find(PlayDeckId));
+                }
+                var fx = UIKit.Rect("Fx", cellRoot).Fill();
+                if (!own)
+                {
+                    var dim = UIKit.Panel("Dim", fx, new Color(0, 0, 0, 0.55f));
+                    dim.raycastTarget = false;
+                    dim.rectTransform.Fill();
+                    var lk = ArtSlots.Icon("Lock", fx, "lock", Theme.Aether, 30);
+                    lk.anchorMin = lk.anchorMax = new Vector2(1, 1);
+                    lk.anchoredPosition = new Vector2(-22, -22);
+                }
+                if (id == equipped)
+                {
+                    var ck = UIKit.Icon("Equipped", fx, "check", Theme.Aether, 30);
+                    ck.rectTransform.anchorMin = ck.rectTransform.anchorMax = new Vector2(0, 1);
+                    ck.rectTransform.anchoredPosition = new Vector2(22, -22);
+                }
+                b.onClick.AddListener(() =>
+                {
+                    pickDraft = id;
+                    foreach (Transform c in grid) c.GetComponent<Image>().color = c.name == "Pick" + id ? (Color)MenuKit.CardHover : (Color)MenuKit.Card;
+                    paintPreview();
+                });
+            }
+            paintPreview();
+        }
+
+        /// <summary>Asks, then spends the coins and gives the item.</summary>
+        void BuyCosmetic(string kind, string id, string name, int price, Action after)
+        {
+            if (Profile.Coins < price) { toast("Not enough coins yet. Win games and finish quests to earn more.", Theme.Ember); return; }
+            Dialog("Buy " + name + " for " + price.ToString("N0") + " coins?", "Buy", () =>
+            {
+                if (!Profile.TrySpend(price)) return;
+                Profile.Record("purchases", 1);
+                Profile.Grant(new JObject { ["kind"] = kind, ["id"] = id });
+                toast(name + " is yours.", Theme.Brass);
+                if (after != null) after();
+            }, false);
+        }
+
+        // ------------------------------------------------------------------ set collection
+
+        void BuildSetCollection()
+        {
+            MenuKit.Heading(content, "Set Collection", -900, 430, 800, 40);
+            if (packSets == null || packSets.Count == 0)
+            {
+                RequestPackSets();
+                var wait = UIKit.Label("Loading", content, "Asking the engine for its sets...", 24, Theme.TextDim);
+                wait.rectTransform.Place(0, 0, 900, 40);
+                return;
+            }
+            var sets = packSets.OfType<JObject>().ToList();
+            if (collectionSet == null || !sets.Any(s => s.Value<string>("code") == collectionSet)) collectionSet = sets[0].Value<string>("code");
+
+            ScrollRect scroll;
+            var grid = MenuKit.ScrollGrid("SetGrid", content, new Vector2(180, 190), new Vector2(18, 18), out scroll);
+            setGrid = grid;
+            ((RectTransform)scroll.transform).Place(-330, -20, 1120, 800);
+            foreach (var s in sets)
+            {
+                string code = s.Value<string>("code");
+                if (!setInfos.ContainsKey(code) && setInfoAsked.Add(code)) send(new { type = "set_info", set = code });
+                var cell = UIKit.Rect("Set" + code, grid);
+                var bg = cell.gameObject.AddComponent<Image>();
+                bg.color = new Color(0, 0, 0, 0.001f);
+                var b = cell.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                MenuKit.PassScroll(b, scroll);
+                var halo = UIKit.Panel("Halo", cell, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, code == collectionSet ? 0.55f : 0f), Skin.Sprite("glow"));
+                halo.raycastTarget = false;
+                halo.rectTransform.Place(0, 24, 190, 190);
+                var symbol = new ArtSlot("Symbol", cell, "set/" + code, ArtSlots.TintFor(code, 0.4f, 0.5f), "");
+                symbol.Root.Place(0, 24, 120, 120);
+                var cd = UIKit.Title("Code", symbol.TextLayer, code, 28, Color.white);
+                cd.rectTransform.Fill();
+                MenuKit.Shadowed(cd, 1f);
+                int pct = SetPercent(code);
+                var pc = UIKit.Label("Percent", cell, pct < 0 ? Profile.OwnedIn(code, null) + " cards" : pct + "%", 17, pct > 0 ? Theme.Aether : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                pc.rectTransform.Place(0, -60, 170, 24);
+                var nm = UIKit.Label("Name", cell, s.Value<string>("name"), 14, Theme.TextDim);
+                nm.rectTransform.Place(0, -82, 176, 22);
+                b.onClick.AddListener(() => { collectionSet = code; ShowPage(Page.Profile); });
+            }
+
+            // the selected set
+            var sel = sets.First(x => x.Value<string>("code") == collectionSet);
+            var panel = MenuKit.Window("SetDetail", content);
+            panel.Place(630, -20, 560, 800);
+            var logo = new ArtSlot("Logo", panel, "set/" + collectionSet + "/logo", ArtSlots.TintFor(collectionSet, 0.35f, 0.35f), "set/" + collectionSet + "/logo");
+            logo.Root.Place(0, 300, 480, 130);
+            var lt = UIKit.Title("SetName", logo.TextLayer, sel.Value<string>("name"), 28, Theme.Text);
+            lt.rectTransform.Fill(10);
+            var year = UIKit.Label("Year", panel, collectionSet + "  ·  " + sel.Value<string>("year"), 18, Theme.TextDim);
+            year.rectTransform.Place(0, 214, 480, 26);
+            JObject info;
+            setInfos.TryGetValue(collectionSet, out info);
+            if (info == null)
+            {
+                if (setInfoAsked.Add(collectionSet)) send(new { type = "set_info", set = collectionSet });
+                var counting = UIKit.Label("Counting", panel, "Counting the set's cards...", 20, Theme.TextDim);
+                counting.rectTransform.Place(0, 60, 480, 30);
+            }
+            else
+            {
+                var counts = info["counts"] as JObject ?? new JObject();
+                string[] r = { "C", "U", "R", "M" };
+                string[] names = { "Common", "Uncommon", "Rare", "Mythic" };
+                int ownAll = 0, totAll = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    int tot = counts.Value<int?>(r[i]) ?? 0, own = Math.Min(tot, Profile.OwnedIn(collectionSet, r[i]));
+                    ownAll += own; totAll += tot;
+                    var l = UIKit.Label("Rarity" + r[i], panel, names[i], 19, Theme.Text, TextAnchor.MiddleLeft);
+                    l.rectTransform.Place(-140, 150 - i * 70, 200, 28);
+                    var bar = MetaUI.Progress(panel, "Bar" + r[i], own, tot, Theme.Aether, true, 18);
+                    bar.Place(90, 150 - i * 70, 260, 18);
+                }
+                var tl = UIKit.Label("Total", panel, "Total", 21, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
+                tl.rectTransform.Place(-140, -140, 200, 30);
+                var tb = MetaUI.Progress(panel, "BarTotal", ownAll, totAll, Theme.Brass, true, 22);
+                tb.Place(90, -140, 260, 22);
+            }
+            string set = collectionSet;
+            int packs = Profile.PackCount(set);
+            var open = MenuKit.Btn("OpenSetPacks", panel, packs > 0 ? "Open packs (" + packs + ")" : "No packs", () => { packSet = set; ShowPage(Page.Packs); }, 20, null, packs > 0);
+            open.GetComponent<RectTransform>().Place(-130, -320, 230, 56);
+            open.interactable = packs > 0;
+            var buy = MenuKit.Btn("BuySetPacks", panel, "Buy packs", () => { storeCategory = "packs"; storeSet = set; ShowPage(Page.Store); }, 20);
+            buy.GetComponent<RectTransform>().Place(130, -320, 230, 56);
+        }
+
+        /// <summary>Percent of a set's different cards you own, or -1 while its size is unknown.</summary>
+        int SetPercent(string code)
+        {
+            JObject info;
+            if (!setInfos.TryGetValue(code, out info)) return -1;
+            var c = info["counts"] as JObject;
+            int tot = c == null ? 0 : c.Properties().Sum(p => (int)p.Value);
+            return tot <= 0 ? 0 : Mathf.Min(100, Mathf.RoundToInt(100f * Profile.OwnedIn(code, null) / tot));
+        }
+
+        bool packSetsAsked;
+        RectTransform setGrid;
+        readonly HashSet<string> setInfoAsked = new HashSet<string>();
+
+        void RequestPackSets()
+        {
+            if (packSetsAsked) return;
+            packSetsAsked = true;
+            send(new { type = "pack_sets", limit = 40 });
+        }
+
+        /// <summary>The engine's answers for packs and sets.</summary>
+        bool OnMetaMessage(JObject msg)
+        {
+            switch (msg.Value<string>("type"))
+            {
+                case "pack_sets":
+                    packSets = msg["sets"] as JArray ?? new JArray();
+                    Profile.SetKnownSets(packSets.OfType<JObject>().Select(s => s.Value<string>("code")));
+                    if (page == Page.Packs || page == Page.Store || (page == Page.Profile && profileView == 2)) ShowPage(page);
+                    return true;
+                case "set_info":
+                {
+                    var info = msg["info"] as JObject;
+                    string set = msg.Value<string>("set");
+                    if (set != null) setInfos[set] = info ?? new JObject { ["counts"] = new JObject() };
+                    if (page == Page.Profile && profileView == 2 && set == collectionSet) ShowPage(page);
+                    else if (setGrid != null && set != null)
+                    {
+                        var cell = setGrid.Find("Set" + set);
+                        var label = cell != null ? cell.Find("Percent") : null;
+                        int pct = SetPercent(set);
+                        if (label != null) { var t = label.GetComponent<Text>(); t.text = pct + "%"; t.color = pct > 0 ? Theme.Aether : Theme.TextDim; }
+                    }
+                    return true;
+                }
+                case "pack":
+                    OnPackOpened(msg);
+                    return true;
+            }
+            return false;
+        }
+    }
+}

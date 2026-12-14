@@ -1,0 +1,603 @@
+// Battle for the Planes - the player's local profile: coins, Mastery XP, quests, daily and weekly wins, packs,
+// the card collection, cosmetics, the inbox and achievement progress. Saved as JSON beside Unity's other
+// files (Application.persistentDataPath/profile.json). Nothing is ever bought with real money: coins come
+// from wins, quests, Mastery and achievements, and buy everything in the Store.
+//
+// The amounts and lists come from Catalog (Resources/Meta/catalog.json). Games report what happened through
+// MatchTracker, which calls Record and RecordGame here.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Planes
+{
+    public class QuestState
+    {
+        public string Id;
+        public int Progress;
+    }
+
+    public class InboxMessage
+    {
+        public int Id;
+        public string Title, Body, Date;
+        public bool Read, Claimed;
+        public JArray Rewards = new JArray();
+        public bool HasRewards { get { return Rewards != null && Rewards.Count > 0; } }
+    }
+
+    public class ProfileData
+    {
+        public int Version = 1;
+        public string Name = "Planeswalker";
+        public int Coins;
+        public int Xp;
+        public int MasteryClaimed;      // the highest Mastery level whose rewards were given
+        public int InfinityClaimed;     // repeat rewards given past the last level
+        public Dictionary<string, int> Packs = new Dictionary<string, int>();      // set code -> unopened ("" = newest set)
+        public Dictionary<string, int> Stats = new Dictionary<string, int>();
+        public Dictionary<string, int> Collection = new Dictionary<string, int>(); // "SET|Card name" -> copies
+        public Dictionary<string, string> Rarity = new Dictionary<string, string>();  // "SET|Card name" -> C U R M
+        public List<string> Sleeves = new List<string>();
+        public List<string> Titles = new List<string>();
+        public List<int> Avatars = new List<int>();
+        public string Sleeve = "default";
+        public string Title = "none";
+        public int Avatar = -1;         // -1: your commander's art, as before
+        public List<QuestState> Quests = new List<QuestState>();
+        public string QuestDay = "";
+        public int RerollsUsed;
+        public string WinDay = "";
+        public int DailyWins;
+        public string WinWeek = "";
+        public int WeeklyWins;
+        public List<InboxMessage> Inbox = new List<InboxMessage>();
+        public int NextMessageId = 1;
+        public List<string> Achieved = new List<string>();
+        public List<string> TrackClaimed = new List<string>();     // "group@count"
+        public Dictionary<string, int> Seen = new Dictionary<string, int>(); // what each tab showed last visit
+        public List<string> RecentDecks = new List<string>();
+        public List<string> RecordedGames = new List<string>();
+        public List<string> DealsBought = new List<string>();
+        public string DealDay = "";
+        public List<string> KnownSets = new List<string>();        // newest first, from the engine
+    }
+
+    /// <summary>What one finished game added (shown on the result screen).</summary>
+    public class GameRewards
+    {
+        public bool Counted;
+        public int Coins, Xp, LevelsGained;
+        public List<string> Lines = new List<string>();
+    }
+
+    public static class Profile
+    {
+        static ProfileData data;
+        /// <summary>Tests point this at a scratch file.</summary>
+        public static string PathOverride;
+        /// <summary>The clock (tests move it on to see a new day).</summary>
+        public static Func<DateTime> Now = () => DateTime.Now;
+        /// <summary>Runs after every change (the top bar's coins, badges...).</summary>
+        public static event Action Changed;
+        /// <summary>Short notes for the player ("Quest complete: ..."), shown as toasts.</summary>
+        public static Action<string, Color> Notify;
+
+        static string FilePath { get { return PathOverride ?? Path.Combine(Application.persistentDataPath, "profile.json"); } }
+
+        public static ProfileData Data
+        {
+            get
+            {
+                if (data == null) Load();
+                return data;
+            }
+        }
+
+        public static void Load()
+        {
+            data = null;
+            try
+            {
+                if (File.Exists(FilePath)) data = JsonConvert.DeserializeObject<ProfileData>(File.ReadAllText(FilePath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("The profile could not be read, starting a new one: " + e.Message);
+                try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
+            }
+            if (data == null) data = NewProfile();
+            Tick();
+        }
+
+        public static void Reset()
+        {
+            data = NewProfile();
+            Tick();
+            Save();
+        }
+
+        static ProfileData NewProfile()
+        {
+            var d = new ProfileData();
+            d.Coins = Catalog.Eco("startCoins", 1500);
+            foreach (var s in Catalog.Sleeves.Where(s => s.Value<string>("unlock") == "free")) d.Sleeves.Add(s.Value<string>("id"));
+            foreach (var t in Catalog.Titles.Where(t => t.Value<string>("unlock") == "free")) d.Titles.Add(t.Value<string>("id"));
+            for (int i = 0; i < Catalog.Eco("freeAvatars", 8); i++) d.Avatars.Add(i);
+            data = d;
+            // level 1's rewards come with the profile
+            d.MasteryClaimed = 1;
+            foreach (var r in Catalog.MasteryRewards(1).OfType<JObject>()) Apply(r, false);
+            var w = Catalog.Data["welcome"] as JObject;
+            if (w != null)
+                AddMessage(w.Value<string>("title"), w.Value<string>("body"), w["rewards"] as JArray);
+            return d;
+        }
+
+        public static void Save()
+        {
+            if (data == null) return;
+            try
+            {
+                string dir = Path.GetDirectoryName(FilePath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                string tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, JsonConvert.SerializeObject(data, Formatting.Indented));
+                if (File.Exists(FilePath)) File.Delete(FilePath);
+                File.Move(tmp, FilePath);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("The profile could not be saved: " + e.Message);
+            }
+        }
+
+        static void Changes()
+        {
+            Save();
+            if (Changed != null) Changed();
+        }
+
+        static void Say(string text, Color color) { if (Notify != null) Notify(text, color); }
+
+        // ------------------------------------------------------------------ days and weeks
+
+        public static string Today { get { return Now().ToString("yyyy-MM-dd"); } }
+
+        public static string ThisWeek
+        {
+            get
+            {
+                var d = Now().Date;
+                return d.AddDays(-(((int)d.DayOfWeek + 6) % 7)).ToString("yyyy-MM-dd"); // the week's Monday
+            }
+        }
+
+        /// <summary>Starts a new day or week when the clock has moved on: daily wins reset, a new quest arrives.</summary>
+        public static void Tick()
+        {
+            var d = Data;
+            bool changed = false;
+            if (d.WinDay != Today) { d.WinDay = Today; d.DailyWins = 0; changed = true; }
+            if (d.WinWeek != ThisWeek) { d.WinWeek = ThisWeek; d.WeeklyWins = 0; changed = true; }
+            if (d.QuestDay != Today)
+            {
+                bool first = string.IsNullOrEmpty(d.QuestDay);
+                d.QuestDay = Today;
+                d.RerollsUsed = 0;
+                int slots = Catalog.Eco("questSlots", 3);
+                int add = first ? slots : 1; // one new quest a day, up to the number of slots
+                for (int i = 0; i < add && d.Quests.Count < slots; i++)
+                {
+                    var q = PickQuest(null);
+                    if (q != null) d.Quests.Add(new QuestState { Id = q });
+                }
+                changed = true;
+            }
+            if (changed) Save();
+        }
+
+        static string PickQuest(string not)
+        {
+            var have = new HashSet<string>(Data.Quests.Select(q => q.Id));
+            var pool = Catalog.Quests.Select(q => q.Value<string>("id")).Where(id => id != not && !have.Contains(id)).ToList();
+            if (pool.Count == 0) return null;
+            var rng = new System.Random(Today.GetHashCode() ^ Data.Quests.Count * 7919 ^ (not ?? "").GetHashCode());
+            return pool[rng.Next(pool.Count)];
+        }
+
+        public static int RerollsLeft { get { return Math.Max(0, Catalog.Eco("questRerollsPerDay", 1) - Data.RerollsUsed); } }
+
+        /// <summary>Swaps a quest for a different one (once a day).</summary>
+        public static bool Reroll(int index)
+        {
+            var d = Data;
+            if (index < 0 || index >= d.Quests.Count || RerollsLeft <= 0) return false;
+            var next = PickQuest(d.Quests[index].Id);
+            if (next == null) return false;
+            d.Quests[index] = new QuestState { Id = next };
+            d.RerollsUsed++;
+            Changes();
+            return true;
+        }
+
+        // ------------------------------------------------------------------ coins, XP and Mastery
+
+        public static int Coins { get { return Data.Coins; } }
+        public static int Level { get { return Math.Min(Catalog.MaxLevel, 1 + Data.Xp / Catalog.XpPerLevel); } }
+        public static int XpIntoLevel { get { return Level >= Catalog.MaxLevel ? (Data.Xp - (Catalog.MaxLevel - 1) * Catalog.XpPerLevel) % Math.Max(1, Catalog.Eco("infinityEvery", 1000)) : Data.Xp % Catalog.XpPerLevel; } }
+        public static int XpForLevel { get { return Level >= Catalog.MaxLevel ? Catalog.Eco("infinityEvery", 1000) : Catalog.XpPerLevel; } }
+
+        public static bool TrySpend(int coins)
+        {
+            if (coins < 0 || Data.Coins < coins) return false;
+            Data.Coins -= coins;
+            Bump("coinsSpent", coins);
+            Changes();
+            return true;
+        }
+
+        /// <summary>Gives rewards (coins, XP, packs, cosmetics) and saves. Returns what was given, in words.</summary>
+        public static List<string> Grant(JArray rewards, bool announce = true)
+        {
+            var lines = new List<string>();
+            if (rewards == null) return lines;
+            foreach (var r in rewards.OfType<JObject>())
+            {
+                Apply(r, announce);
+                lines.Add(Catalog.Describe(r));
+            }
+            Evaluate();
+            Changes();
+            return lines;
+        }
+
+        public static void Grant(JObject reward, bool announce = true) { Grant(new JArray(reward), announce); }
+
+        static void Apply(JObject r, bool announce)
+        {
+            var d = Data;
+            int n = r.Value<int?>("n") ?? 1;
+            switch (r.Value<string>("kind"))
+            {
+                case "coins": d.Coins += n; break;
+                case "xp": AddXp(n, announce); break;
+                case "pack":
+                    string set = r.Value<string>("set") ?? NewestSet ?? "";
+                    d.Packs[set] = PackCount(set) + n;
+                    break;
+                case "sleeve": { string id = r.Value<string>("id"); if (!d.Sleeves.Contains(id)) d.Sleeves.Add(id); break; }
+                case "title": { string id = r.Value<string>("id"); if (!d.Titles.Contains(id)) d.Titles.Add(id); break; }
+                case "avatar": { int id = r.Value<int?>("id") ?? 0; if (!d.Avatars.Contains(id)) d.Avatars.Add(id); break; }
+            }
+        }
+
+        /// <summary>Adds Mastery XP and gives each level's rewards as it is reached. Returns the levels gained.</summary>
+        static int AddXp(int xp, bool announce)
+        {
+            var d = Data;
+            int before = Level;
+            d.Xp += Math.Max(0, xp);
+            int after = Level;
+            for (int lv = d.MasteryClaimed + 1; lv <= after; lv++)
+            {
+                d.MasteryClaimed = lv;
+                foreach (var r in Catalog.MasteryRewards(lv).OfType<JObject>()) Apply(r, announce);
+                if (announce) Say("Mastery level " + lv + "!  " + Catalog.Describe(Catalog.MasteryRewards(lv)), Theme.Brass);
+            }
+            if (after >= Catalog.MaxLevel)
+            {
+                int every = Math.Max(1, Catalog.Eco("infinityEvery", 1000));
+                int earned = Math.Max(0, (d.Xp - (Catalog.MaxLevel - 1) * Catalog.XpPerLevel) / every);
+                while (d.InfinityClaimed < earned)
+                {
+                    d.InfinityClaimed++;
+                    foreach (var r in Catalog.EcoRewards("infinityReward").OfType<JObject>()) Apply(r, false);
+                    if (announce) Say("Beyond level " + Catalog.MaxLevel + ": " + Catalog.Describe(Catalog.EcoRewards("infinityReward")), Theme.Brass);
+                }
+            }
+            return after - before;
+        }
+
+        // ------------------------------------------------------------------ cosmetics
+
+        public static bool OwnsSleeve(string id) { return id == "default" || Data.Sleeves.Contains(id); }
+        public static bool OwnsTitle(string id) { return id == "none" || Data.Titles.Contains(id); }
+        public static bool OwnsAvatar(int id) { return id < 0 || Data.Avatars.Contains(id); }
+
+        public static void Equip(string kind, string id)
+        {
+            var d = Data;
+            if (kind == "sleeve" && OwnsSleeve(id)) d.Sleeve = id;
+            else if (kind == "title" && OwnsTitle(id)) d.Title = id;
+            else if (kind == "avatar") { int a; if (int.TryParse(id, out a) && OwnsAvatar(a)) d.Avatar = a; }
+            else return;
+            Changes();
+        }
+
+        public static void SetName(string name)
+        {
+            name = (name ?? "").Trim();
+            if (name.Length == 0 || name.Length > 24) return;
+            Data.Name = name;
+            Changes();
+        }
+
+        /// <summary>The sleeve on your own card backs in games.</summary>
+        public static string SleeveKey { get { return "sleeve/" + (string.IsNullOrEmpty(Data.Sleeve) ? "default" : Data.Sleeve); } }
+
+        // ------------------------------------------------------------------ packs and the collection
+
+        public static string NewestSet { get { return Data.KnownSets.Count > 0 ? Data.KnownSets[0] : null; } }
+
+        /// <summary>The engine's list of sets with packs (newest first). Packs given before it was known go to the newest.</summary>
+        public static void SetKnownSets(IEnumerable<string> codes)
+        {
+            var d = Data;
+            d.KnownSets = codes.Where(c => !string.IsNullOrEmpty(c)).ToList();
+            int any;
+            if (NewestSet != null && d.Packs.TryGetValue("", out any) && any > 0)
+            {
+                d.Packs.Remove("");
+                d.Packs[NewestSet] = PackCount(NewestSet) + any;
+            }
+            Changes();
+        }
+
+        public static int PackCount(string set) { int n; return Data.Packs.TryGetValue(set ?? "", out n) ? n : 0; }
+        public static int TotalPacks { get { return Data.Packs.Values.Sum(); } }
+
+        /// <summary>Takes one pack of a set for opening (false if there is none).</summary>
+        public static bool TakePack(string set)
+        {
+            int n = PackCount(set);
+            if (n <= 0) return false;
+            if (n == 1) Data.Packs.Remove(set); else Data.Packs[set] = n - 1;
+            Changes();
+            return true;
+        }
+
+        /// <summary>Gives back a pack that could not be opened (the engine refused).</summary>
+        public static void ReturnPack(string set)
+        {
+            Data.Packs[set] = PackCount(set) + 1;
+            Changes();
+        }
+
+        public static int Copies(string set, string name) { int n; return Data.Collection.TryGetValue(set + "|" + name, out n) ? n : 0; }
+        public static int UniqueCards { get { return Data.Collection.Count; } }
+
+        /// <summary>Adds an opened pack's cards. Returns, for each card, whether it is the first copy.</summary>
+        public static List<bool> AddPack(string set, JArray cards)
+        {
+            var first = new List<bool>();
+            var d = Data;
+            foreach (var c in cards.OfType<JObject>())
+            {
+                string cs = set;    // counted under the set the pack came from, like the set's size
+                string key = cs + "|" + c.Value<string>("name");
+                int had;
+                d.Collection.TryGetValue(key, out had);
+                d.Collection[key] = had + 1;
+                string rarity = RarityLetter(c.Value<string>("rarity"));
+                if (!string.IsNullOrEmpty(rarity)) d.Rarity[key] = rarity;
+                first.Add(had == 0);
+                if (rarity == "M") Bump("mythicsOpened", 1);
+            }
+            Bump("packsOpened", 1);
+            Evaluate();
+            Changes();
+            return first;
+        }
+
+        public static string RarityLetter(string r)
+        {
+            if (string.IsNullOrEmpty(r)) return "";
+            char c = char.ToUpperInvariant(r[0]);
+            return c == 'C' || c == 'U' || c == 'R' || c == 'M' ? c.ToString() : c == 'S' ? "R" : "";
+        }
+
+        /// <summary>Owned different cards of one set and rarity.</summary>
+        public static int OwnedIn(string set, string rarity)
+        {
+            string prefix = set + "|";
+            return Data.Collection.Keys.Count(k => k.StartsWith(prefix, StringComparison.Ordinal)
+                && (rarity == null || (Data.Rarity.TryGetValue(k, out var r) && r == rarity)));
+        }
+
+        // ------------------------------------------------------------------ stats, quests, achievements
+
+        public static int Stat(string key) { int n; return Data.Stats.TryGetValue(key, out n) ? n : 0; }
+
+        static void Bump(string key, int n)
+        {
+            Data.Stats[key] = Stat(key) + n;
+        }
+
+        /// <summary>Something happened in a game: "spells" with the spell's colors, "lands", "attacks"...
+        /// Adds to the lifetime count (and per color), moves matching quests on and checks achievements.</summary>
+        public static void Record(string stat, int n = 1, string colors = null, bool save = true)
+        {
+            if (n <= 0) return;
+            Bump(stat, n);
+            if (!string.IsNullOrEmpty(colors))
+                foreach (char c in colors.ToUpperInvariant().Distinct()) if ("WUBRG".IndexOf(c) >= 0) Bump(stat + ":" + c, n);
+            AdvanceQuests(stat, n, colors);
+            Evaluate();
+            if (save) Changes();
+        }
+
+        static void AdvanceQuests(string stat, int n, string colors)
+        {
+            var d = Data;
+            for (int i = d.Quests.Count - 1; i >= 0; i--)
+            {
+                var q = d.Quests[i];
+                var def = Catalog.Quest(q.Id);
+                if (def == null) { d.Quests.RemoveAt(i); continue; }
+                if (def.Value<string>("stat") != stat) continue;
+                string want = def.Value<string>("colors");
+                if (!string.IsNullOrEmpty(want) && (string.IsNullOrEmpty(colors) || !colors.ToUpperInvariant().Any(c => want.IndexOf(c) >= 0))) continue;
+                int goal = def.Value<int?>("goal") ?? 1;
+                q.Progress = Math.Min(goal, q.Progress + n);
+                if (q.Progress >= goal)
+                {
+                    d.Quests.RemoveAt(i);
+                    Bump("questsDone", 1);
+                    var rewards = Catalog.EcoRewards("questRewards");
+                    foreach (var r in rewards.OfType<JObject>()) Apply(r, true);
+                    Say("Quest complete: " + def.Value<string>("text") + "   " + Catalog.Describe(rewards), Theme.Aether);
+                }
+            }
+        }
+
+        public static JObject QuestDef(QuestState q) { return Catalog.Quest(q.Id); }
+
+        /// <summary>Gives the rewards of every achievement and group milestone newly reached.</summary>
+        public static void Evaluate()
+        {
+            var d = Data;
+            Data.Stats["cardsCollected"] = d.Collection.Count;
+            Data.Stats["level"] = Level;
+            bool again = true;
+            int guard = 0;
+            while (again && guard++ < 5) // a reward can complete another goal (XP to a level, for example)
+            {
+                again = false;
+                foreach (var g in Achievements.Groups())
+                {
+                    foreach (var goal in Achievements.Goals(g))
+                    {
+                        string id = goal.Value<string>("id");
+                        if (d.Achieved.Contains(id) || Achievements.Progress(goal) < (goal.Value<int?>("goal") ?? 1)) continue;
+                        d.Achieved.Add(id);
+                        var r = goal["reward"] as JObject;
+                        if (r != null) Apply(r, true);
+                        Say("Achievement: " + goal.Value<string>("text") + (r != null ? "   " + Catalog.Describe(r) : ""), Theme.Brass);
+                        again = true;
+                    }
+                    int done = Achievements.Completed(g);
+                    foreach (var t in Achievements.Track(g))
+                    {
+                        string key = g.Value<string>("id") + "@" + t.Value<int>("at");
+                        if (done < t.Value<int>("at") || d.TrackClaimed.Contains(key)) continue;
+                        d.TrackClaimed.Add(key);
+                        var r = t["reward"] as JObject;
+                        if (r != null) Apply(r, true);
+                        Say(g.Value<string>("name") + " milestone: " + Catalog.Describe(r), Theme.Brass);
+                        again = true;
+                    }
+                }
+                d.Stats["level"] = Level;
+            }
+        }
+
+        /// <summary>A finished game: counts it once (by its token), gives game XP and the daily and weekly win
+        /// rewards. Returns what it added for the result screen.</summary>
+        public static GameRewards RecordGame(string token, bool won, bool commander, string deckColors)
+        {
+            var g = new GameRewards();
+            var d = Data;
+            Tick();
+            if (string.IsNullOrEmpty(token) || d.RecordedGames.Contains(token)) return g;
+            d.RecordedGames.Add(token);
+            if (d.RecordedGames.Count > 50) d.RecordedGames.RemoveRange(0, d.RecordedGames.Count - 50);
+            g.Counted = true;
+            int coins0 = d.Coins, xp0 = d.Xp, level0 = Level;
+
+            var rewards = new JArray();
+            rewards.Add(new JObject { ["kind"] = "xp", ["n"] = Catalog.Eco("xpPerGame", 50) });
+            Bump("games", 1);
+            AdvanceQuests("games", 1, null);
+            if (won)
+            {
+                Bump("wins", 1);
+                Bump(commander ? "winsCommander" : "winsSixty", 1);
+                foreach (char c in (deckColors ?? "").ToUpperInvariant().Distinct()) if ("WUBRG".IndexOf(c) >= 0) Bump("winsWith:" + c, 1);
+                AdvanceQuests("wins", 1, deckColors);
+                if (d.DailyWins < Catalog.Eco("dailyWinCount", 15))
+                {
+                    foreach (var r in Catalog.EcoRewards(d.DailyWins == 0 ? "dailyWinFirst" : "dailyWinRest")) rewards.Add(r);
+                    d.DailyWins++;
+                }
+                if (d.WeeklyWins < Catalog.Eco("weeklyWinCount", 15))
+                {
+                    foreach (var r in Catalog.EcoRewards("weeklyWin")) rewards.Add(r);
+                    d.WeeklyWins++;
+                }
+            }
+            else Bump("losses", 1);
+            foreach (var r in rewards.OfType<JObject>()) Apply(r, true);
+            Evaluate();
+            g.Coins = d.Coins - coins0;
+            g.Xp = d.Xp - xp0;
+            g.LevelsGained = Level - level0;
+            if (g.Coins > 0) g.Lines.Add("+" + g.Coins.ToString("N0") + " coins");
+            if (g.Xp > 0) g.Lines.Add("+" + g.Xp.ToString("N0") + " Mastery XP");
+            if (g.LevelsGained > 0) g.Lines.Add("Mastery level " + Level + "!");
+            Changes();
+            return g;
+        }
+
+        public static void NoteDeckSaved() { Record("decksSaved", 1); }
+
+        /// <summary>Saves after a batch of Record(..., save: false) calls.</summary>
+        public static void Flush() { Changes(); }
+
+        public static void NotePlayed(string deckId)
+        {
+            if (string.IsNullOrEmpty(deckId)) return;
+            var r = Data.RecentDecks;
+            r.Remove(deckId);
+            r.Insert(0, deckId);
+            if (r.Count > 6) r.RemoveRange(6, r.Count - 6);
+            Save();
+        }
+
+        // ------------------------------------------------------------------ inbox
+
+        public static InboxMessage AddMessage(string title, string body, JArray rewards)
+        {
+            var d = Data;
+            var m = new InboxMessage { Id = d.NextMessageId++, Title = title, Body = body, Date = Today, Rewards = rewards != null ? (JArray)rewards.DeepClone() : new JArray() };
+            d.Inbox.Insert(0, m);
+            if (d.Inbox.Count > 60) d.Inbox.RemoveRange(60, d.Inbox.Count - 60);
+            if (data != null) Save();
+            return m;
+        }
+
+        public static int Unread { get { return Data.Inbox.Count(m => !m.Read || (m.HasRewards && !m.Claimed)); } }
+
+        public static void MarkRead(InboxMessage m)
+        {
+            if (m == null || m.Read) return;
+            m.Read = true;
+            Changes();
+        }
+
+        public static List<string> Claim(InboxMessage m)
+        {
+            if (m == null || m.Claimed || !m.HasRewards) return new List<string>();
+            m.Claimed = true;
+            m.Read = true;
+            return Grant(m.Rewards);
+        }
+
+        // ------------------------------------------------------------------ tab badges
+
+        /// <summary>Remembers what a tab showed, so its badge goes out until something new arrives.</summary>
+        public static void MarkSeen(string tab, int value)
+        {
+            int had;
+            if (Data.Seen.TryGetValue(tab, out had) && had == value) return;
+            Data.Seen[tab] = value;
+            Save();
+        }
+
+        public static int SeenValue(string tab) { int n; return Data.Seen.TryGetValue(tab, out n) ? n : 0; }
+    }
+}

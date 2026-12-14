@@ -1,0 +1,483 @@
+// Runs the deck editor's real code (client-unity/Assets/Scripts/DeckBuilder*.cs) outside Unity, against a
+// running engine server, clicks through it the way a player would, and writes each screen out as JSON
+// for render.html to draw. See README.md.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Planes;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+static class Shots
+{
+    static StreamWriter writer;
+    static readonly Queue<JObject> inbox = new Queue<JObject>();
+    static RectTransform canvas, layer, toasts;
+    static DeckBuilder builder;
+    static MainMenu menu;            // set in the last walk, which goes through the game's menu
+    static string[] formats;
+    static string outDir;
+    static JArray decks;
+    static string closedWith = "(still open)";
+    static int failures;
+
+    static void Send(object m)
+    {
+        string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
+        writer.WriteLine(line);
+        writer.Flush();
+    }
+
+    /// <summary>Hands the engine's answers to the editor until the engine has been quiet for a moment.</summary>
+    static void Pump(int quietMs = 350, int maxMs = 20000)
+    {
+        var start = DateTime.UtcNow;
+        var last = DateTime.UtcNow;
+        while ((DateTime.UtcNow - last).TotalMilliseconds < quietMs && (DateTime.UtcNow - start).TotalMilliseconds < maxMs)
+        {
+            JObject msg = null;
+            lock (inbox) if (inbox.Count > 0) msg = inbox.Dequeue();
+            if (msg == null) { Thread.Sleep(15); continue; }
+            last = DateTime.UtcNow;
+            string type = msg.Value<string>("type");
+            if (type == "decks") { decks = (JArray)msg["decks"]; if (menu != null) menu.SetDecks(decks); continue; }
+            if (type == "welcome") { formats = ((JArray)msg["constructedFormats"]).Select(f => (string)f).ToArray(); builder.SetFormats(formats); continue; }
+            if (type == "deck_deleted") continue;
+            if (type == "ai_options") { AiSetup.SetOptions(msg); if (menu != null) menu.OnAiOptions(); continue; }
+            if (menu != null) { menu.OnMessage(msg); continue; }
+            if (!builder.OnMessage(msg)) Console.WriteLine("  (unhandled " + type + ")");
+        }
+        Stage.Advance(0.6f);
+    }
+
+    static void Toast(string text, Color color)
+    {
+        Console.WriteLine("  toast: " + text);
+        // drawn as PlanesApp.ShowToast draws it
+        var p = MenuKit.RoundPanel("Toast", toasts, new Color32(10, 12, 30, 242));
+        int index = toasts.childCount - 1;
+        p.rectTransform.Place(0, 452 - index * 66, 920, 56);
+        var bar = MenuKit.RoundPanel("Accent", p.transform, color);
+        bar.rectTransform.Place(-448, 0, 8, 36);
+        var t = UIKit.Label("Text", p.transform, text, 20, Theme.Text);
+        t.rectTransform.Fill(8);
+        t.rectTransform.offsetMin = new Vector2(28, 4);
+        t.resizeTextForBestFit = true;
+        t.resizeTextMinSize = 14;
+        t.resizeTextMaxSize = 20;
+    }
+
+    static void Shot(string name)
+    {
+        Stage.Advance(0.5f);
+        File.WriteAllText(Path.Combine(outDir, name + ".json"), Stage.Dump(canvas));
+        Console.WriteLine("shot " + name);
+        UIKit.Clear(toasts);
+    }
+
+    static void Check(string what, bool ok)
+    {
+        Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what);
+        if (!ok) failures++;
+    }
+
+    static IEnumerable<Transform> All(Transform root, string name)
+    {
+        foreach (Transform c in root.Kids())
+        {
+            if (!c.gameObject.activeSelf) continue;
+            if (c.name == name) yield return c;
+            foreach (var d in All(c, name)) yield return d;
+        }
+    }
+
+    static List<Transform> Kids(this Transform t)
+    {
+        var l = new List<Transform>();
+        for (int i = 0; i < t.childCount; i++) l.Add(t.GetChild(i));
+        return l;
+    }
+
+    static Transform One(string name, int index = 0)
+    {
+        var found = All(canvas, name).ToList();
+        if (found.Count <= index) throw new Exception("nothing on screen is called " + name + " (#" + index + ")");
+        return found[index];
+    }
+
+    static bool Exists(string name) => All(canvas, name).Any();
+
+    static string TextOf(string name, int index = 0) => One(name, index).GetComponent<Text>().text;
+
+    static void Click(Transform t, bool right = false)
+    {
+        var b = t.GetComponent<Button>();
+        if (b != null && !right)
+        {
+            if (!b.interactable) throw new Exception(t.name + " is switched off");
+            b.onClick.Invoke();
+        }
+        else
+        {
+            var hot = t.GetComponent<Hot>();
+            if (hot == null) throw new Exception(t.name + " can't be clicked");
+            hot.OnPointerClick(new PointerEventData { button = right ? PointerEventData.InputButton.Right : PointerEventData.InputButton.Left });
+        }
+        Pump();
+    }
+
+    static void Click(string name, int index = 0, bool right = false) => Click(One(name, index), right);
+
+    static void Hover(Transform t, bool on = true)
+    {
+        foreach (var h in t.gameObject.GetComponents<IPointerEnterHandler>()) if (on) h.OnPointerEnter(new PointerEventData());
+        foreach (var h in t.gameObject.GetComponents<IPointerExitHandler>()) if (!on) h.OnPointerExit(new PointerEventData());
+        Stage.Advance(0.6f);
+    }
+
+    static void Type(string inputName, string text)
+    {
+        One(inputName).GetComponent<InputField>().text = text;
+        Stage.Advance(0.6f);       // the pause after typing
+        Pump();
+    }
+
+    /// <summary>The collection card called name (it must be on the page).</summary>
+    static Transform Card(string name)
+    {
+        foreach (var c in All(One("Collection"), "Card"))
+        {
+            var label = All(c, "Name").FirstOrDefault();
+            if (label != null && label.GetComponent<Text>().text == name) return c;
+        }
+        throw new Exception("no card called " + name + " on this page");
+    }
+
+    static List<string> PageNames() => All(One("Collection"), "Card").Select(c => All(c, "Name").First().GetComponent<Text>().text).ToList();
+
+    static string DeckId(Func<JObject, bool> test) => decks.OfType<JObject>().First(test).Value<string>("id");
+
+    static void NewBuilder()
+    {
+        UIKit.Clear(layer);
+        closedWith = "(still open)";
+        builder = new DeckBuilder(layer, Send, Toast, id => closedWith = id ?? "(nothing saved)");
+    }
+
+    static int Main(string[] args)
+    {
+        outDir = args.Length > 0 ? args[0] : ".";
+        string only = args.Length > 1 ? args[1] : null;
+        Directory.CreateDirectory(outDir);
+        Resources.Root = Environment.GetEnvironmentVariable("RESOURCES") ?? "client-unity/Assets/Resources";
+        Resources.Url = "/res/";
+        CardImages.Folder = Environment.GetEnvironmentVariable("CARD_ART");
+        CardImages.Url = "/art/";
+        Texture2D.LoadedDir = outDir;
+
+        var tcp = new TcpClient("127.0.0.1", 7777);
+        writer = new StreamWriter(tcp.GetStream(), new UTF8Encoding(false));
+        var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8);
+        var thread = new Thread(() =>
+        {
+            string line;
+            try { while ((line = reader.ReadLine()) != null) lock (inbox) inbox.Enqueue(JObject.Parse(line)); }
+            catch (IOException) { }
+        }) { IsBackground = true };
+        thread.Start();
+
+        var root = new GameObject("Canvas", typeof(RectTransform));
+        canvas = (RectTransform)root.transform;
+        canvas.anchorMin = canvas.anchorMax = Vector2.zero;
+        canvas.pivot = Vector2.zero;
+        canvas.anchoredPosition = Vector2.zero;
+        canvas.sizeDelta = Stage.Size;
+        EventSystem.current = new GameObject("Events", typeof(RectTransform)).AddComponent<EventSystem>();
+        root.AddComponent<CardImages>();
+        layer = UIKit.Rect("MenuLayer", canvas).Fill();
+        toasts = UIKit.Rect("Toasts", canvas).Fill();
+
+        NewBuilder();
+        Send(new { type = "hello", protocol = "0.3", client = "uishot" });
+        Send(new { type = "list_decks" });
+        for (int i = 0; i < 60 && decks == null; i++) Pump(1000);        // a just-started engine takes a while to list its decks
+
+        try
+        {
+            if (only == null || only == "commander") Commander();
+            if (only == null || only == "sixty") Sixty();
+            if (only == null || only == "fresh") Fresh();
+            if (only == null || only == "menu") Menu();
+            if (only == null || only == "opponent") Opponent();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("STOPPED: " + e);
+            failures++;
+            try { Shot("zz-where-it-stopped"); } catch (Exception) { }
+        }
+        Console.WriteLine(failures == 0 ? "ALL STEPS PASSED" : failures + " STEP(S) FAILED");
+        return failures == 0 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ a ready-made Commander deck
+    static void Commander()
+    {
+        Console.WriteLine("== a ready-made Commander deck, opened as my own copy");
+        string id = DeckId(d => d.Value<string>("name").StartsWith("Abzan Armor"));
+        builder.Open(id);
+        Pump();
+        Check("the deck opened with 100 cards", TextOf("DeckCount").StartsWith("100"));
+        Check("it is ready to play", TextOf("Status") == "Ready to play");
+        Check("the collection shows a page of 18 cards", PageNames().Count == 18);
+        Check("a ready-made deck that was only looked at is not 'unsaved'", !Exists("BadgeNOT SAVED"));
+        Hover(Card(PageNames()[7]));
+        Shot("01-commander-deck");
+        Hover(Card(PageNames()[7]), false);
+
+        // search, filter by color, add a card, see the deck complain, undo
+        Type("Search", "t:angel");
+        Click("ColorW");
+        var names = PageNames();
+        Check("search and color filter give angels", names.Count > 0);
+        string angel = names[0];
+        int before = int.Parse(TextOf("DeckCount").Split('<')[0]);
+        Click(Card(angel));
+        Check("clicking a card adds it (" + angel + ")", TextOf("DeckCount").StartsWith((before + 1).ToString()));
+        Check("the deck now says what is wrong", TextOf("Status") != "Ready to play");
+        Check("it counts as changed", Exists("BadgeNOT SAVED"));
+        Click("Filters");
+        Shot("02-search-and-filters");
+        Click("Filters");
+        Click(Card(angel), true);
+        Check("right-click takes it out again", TextOf("DeckCount").StartsWith(before.ToString()) && TextOf("Status") == "Ready to play");
+        Click("Undo");
+        Check("undo brings it back", TextOf("DeckCount").StartsWith((before + 1).ToString()));
+        Click("Undo");
+        Check("with every change undone, nothing is unsaved any more", !Exists("BadgeNOT SAVED"));
+        Click("ColorW");
+        Type("Search", "");
+
+        // the list: hover a row, open its menu
+        var row = All(One("List"), "Plate").Skip(3).First();
+        Hover(row);
+        Shot("03-list-hover");
+        Hover(row, false);
+        Click(row, true);
+        Check("right-clicking a row opens its menu", Exists("Menu"));
+        Shot("04-row-menu");
+        Click("Veil");
+
+        // statistics
+        Click("Stats");
+        Check("statistics open", Exists("Statistics"));
+        Shot("05-statistics");
+        Click("Close");
+
+        // table view
+        Click("ViewTable");
+        Check("the table view lays out piles", All(One("Table"), "Card").Count() > 40);
+        Shot("06-table-view");
+        Click("ViewCollection");
+
+        // printings of a card in the deck
+        var sol = All(One("List"), "Plate").First(p => All(p, "Name").First().GetComponent<Text>().text == "Sol Ring");
+        Click(sol, true);
+        Click(All(One("Menu"), "Label").First(l => l.GetComponent<Text>().text == "Choose another printing").parent);
+        Check("the printings of Sol Ring are shown", Exists("Printings") && All(One("Printings"), "Printing").Count() > 5);
+        Shot("07-printings");
+        Click("Close");
+
+        // leaving: the two changes were undone, so there is nothing to ask about
+        Click("Back");
+        Check("leaving does not ask, because nothing changed", !Exists("Leave"));
+        Check("the editor closed without saving a copy", closedWith == "(nothing saved)");
+    }
+
+    // ------------------------------------------------------------------ a 60-card deck
+    static void Sixty()
+    {
+        Console.WriteLine("== a new 60-card Modern deck from a pasted list");
+        NewBuilder();
+        string list = "4 Llanowar Elves\n4 Elvish Mystic\n4 Steel Leaf Champion\n4 Rancor\n3 Aspect of Hydra\n4 Experiment One\n4 Avatar of the Resolute\n4 Pelt Collector\n" +
+                      "3 Vines of Vastwood\n4 Collected Company\n2 Blossoming Defense\n18 Forest\n\nSideboard\n3 Naturalize\n2 Pithing Needle\n";
+        builder.OpenNew("constructed", "Modern", "Stompy", list);
+        Pump();
+        Check("the list was read: 58 cards", TextOf("DeckCount").StartsWith("58"));
+        Check("Llanowar Elves is flagged (not Modern legal) or the deck is short", TextOf("Status") != "Ready to play");
+        Click("Status");
+        Check("clicking the status line lists what the deck still needs", Exists("Notes"));
+        Shot("11-what-is-wrong");
+        Click("Ok");
+        Click("ColorG");
+        Click("TypeCreatures");
+        Click("Filters");
+        Click(All(One("FilterDrawer"), "ChipCost").First());
+        Click("Veil");
+        Check("green creatures by cost", PageNames().Count == 18);
+        var first = PageNames()[0];
+        Click(Card(first)); Click(Card(first));
+        Check("two copies added", TextOf("DeckCount").StartsWith("60"));
+        Hover(Card(first));
+        Shot("09-sixty-card-deck");
+        Hover(Card(first), false);
+        Click("Tabsideboard");
+        Check("the sideboard tab lists 5 cards", All(One("List"), "Row").Count() == 2);
+        Shot("10-sideboard");
+        Click("Tabmain");
+        Click("Lands");
+        Click("ViewTable");
+        Shot("12-sixty-table");
+        Click("ViewCollection");
+        Click("Format");
+        Check("the format menu opens", Exists("Menu"));
+        Click(All(One("Menu"), "Label").First(l => l.GetComponent<Text>().text == "Legacy").parent);
+        Check("the format changed to Legacy", TextOf("Format").StartsWith("Legacy"));
+        Click("Done");
+        Check("Done saved the deck and closed the editor", closedWith != null && closedWith.StartsWith("con:"));
+        Check("the saved deck is in the list of decks", decks.OfType<JObject>().Any(d => d.Value<string>("id") == closedWith && d.Value<string>("kind") == "constructed"));
+        Send(new { type = "delete_deck", id = closedWith });
+        Pump();
+    }
+
+    // ------------------------------------------------------------------ a brand-new Commander deck
+    static void Fresh()
+    {
+        Console.WriteLine("== a brand-new Commander deck");
+        NewBuilder();
+        builder.OpenNew("commander", null, "Dragon Hoard", null);
+        Pump();
+        Check("it starts empty", TextOf("DeckCount").StartsWith("0"));
+        Check("there is no commander yet", Exists("NoCommander"));
+        Type("Search", "t:dragon");
+        Shot("13-new-deck-pick-a-commander");
+        var leader = PageNames()[2];
+        Click(Card(leader));
+        Check("clicking a card makes it the commander (" + leader + ")", Exists("Commander") && !Exists("NoCommander"));
+        Type("Search", "t:dragon");
+        var names = PageNames();
+        Click(Card(names[0])); Click(Card(names[1])); Click(Card(names[3]));
+        Click("Lands");
+        Shot("14-building");
+        Click("More");
+        Shot("15-more-menu");
+        Click("Veil");
+        Click("Import");
+        Shot("16-paste-a-list");
+        Click("Cancel");
+        Click("Back");
+        Check("leaving asks about the unsaved deck", Exists("Leave"));
+        Shot("17-leave");
+        Click("Drop");
+        Check("nothing was saved", closedWith == "(nothing saved)");
+    }
+
+    // ------------------------------------------------------------------ from the game's own menu
+    static void Menu()
+    {
+        Console.WriteLine("== the Decks page of the menu: starting a new deck, editing a ready-made one");
+        UIKit.Clear(layer);
+        builder = null;
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Stage.Advance(1f);
+        Click("NavDecks");
+        Stage.Advance(1f);
+        Check("the Decks page shows the decks", All(canvas, "Deck").Count() > 5 && Exists("NewDeck"));
+        Shot("18-decks-page");
+
+        Click("NewDeck");
+        Check("the New deck window opens", Exists("Start") && Exists("Paste"));
+        Shot("19-new-deck");
+        Click(All(One("Kind"), "Option1").First());
+        Check("a 60-card deck asks for its format", Exists("Format"));
+        Click(All(One("Format"), "Option3").First());
+        Shot("20-new-sixty-card-deck");
+        All(canvas, "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null).text = "Menu test deck";
+        Click("Start");
+        Check("Start building opens the editor on an empty 60-card deck", Exists("DeckCount") && TextOf("DeckCount").StartsWith("0") && TextOf("DeckName") == "Menu test deck");
+        Check("in the chosen format (" + formats[3] + ")", TextOf("Format").StartsWith(formats[3]));
+        Click(All(One("DeckBuilder"), "Back").First());
+        Check("leaving an untouched new deck goes straight back to the Decks page", !Exists("DeckCount") && Exists("NewDeck"));
+
+        var precon = All(canvas, "Deck").First(t => All(t, "Name").Any(n => n.GetComponent<Text>().text.StartsWith("Abzan Armor")));
+        Click(precon);
+        Click("Edit deck");
+        Check("a ready-made deck opens in the editor as my own copy", Exists("DeckName") && TextOf("DeckName").EndsWith("(my copy)"));
+        Click(All(One("DeckBuilder"), "Back").First());
+        Check("and closes again without saving anything", !Exists("DeckCount") && !decks.OfType<JObject>().Any(d => d.Value<string>("name").EndsWith("(my copy)")));
+
+        Console.WriteLine("== the Settings page: getting every card picture");
+        Click("NavSettings");
+        Stage.Advance(1f);
+        Check("Settings shows the saved card pictures with Get all and Clear", Exists("GetAllArt") && Exists("ClearArt"));
+        Shot("21-settings");
+        Click("GetAllArt");
+        Stage.Advance(1f);
+        Check("Get all starts the download and turns into Stop", CardImages.Instance.DownloadingAll && All(One("GetAllArt"), "Label").Any(l => l.GetComponent<Text>().text == "Stop"));
+        Check("and the row shows how far it has got", All(canvas, "RowLabel").Any(l => l.GetComponent<Text>().text.Contains("12,480 of 33,730")));
+        Shot("22-settings-getting-all-pictures");
+        Click("GetAllArt");
+        Check("Stop stops it", !CardImages.Instance.DownloadingAll);
+        menu = null;
+    }
+
+    // ------------------------------------------------------------------ the AI Opponent page
+    static void Opponent()
+    {
+        Console.WriteLine("== the AI Opponent page: portrait, name, difficulty and deck, then battle setup");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Check("the engine lists Forge's AI profiles and portraits", AiSetup.Profiles().Contains("Hard") && AiSetup.AvatarCount > 100);
+        Stage.Advance(1f);
+        Click("NavAI Opponent");
+        Stage.Advance(1f);
+        Check("the page shows portrait, difficulty and deck", Exists("PortraitPanel") && Exists("DifficultyPanel") && Exists("DeckPanel"));
+        Check("a new player faces Forge AI at Normal difficulty with a random deck",
+            One("Name").GetComponent<InputField>().text == "Forge AI" && Exists("ProfileDefault") && TextOf("AiDeckName") == "Random deck");
+        Shot("23-ai-opponent");
+
+        Click("ChoosePortrait");
+        Check("the portrait picker shows every Forge portrait plus commander art and random",
+            All(canvas, "Avatar7").Any() && Exists("AvatarRandom") && Exists("AvatarCommander") && Exists("Avatar" + (AiSetup.AvatarCount - 1)));
+        Shot("24-portraits");
+        Click("Avatar7");
+        Check("picking one closes the picker and shows it", !Exists("Portraits") && TextOf("PortraitLine").StartsWith("Forge portrait 8 of"));
+
+        Click("ProfileHard");
+        Check("Hard difficulty is kept", AiSetup.Profile == "Hard" && Exists("Check"));
+        var nameBox = All(One("PortraitPanel"), "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null);
+        nameBox.text = "Lady Elspeth";
+        nameBox.onEndEdit.Invoke(nameBox.text);
+        Check("the name is kept", AiSetup.Name == "Lady Elspeth");
+
+        Click(All(One("DeckMode"), "Option2").First());
+        Check("Pick one opens the list of decks for the AI", Exists("OpponentList"));
+        var pick = All(One("OpponentList"), "Deck").First(t => All(t, "Label").Any(l => l.GetComponent<Text>().text.StartsWith("Counter Intelligence")));
+        Click(pick);
+        Check("picking a deck returns to the AI Opponent page with it", Exists("DeckPanel") && TextOf("AiDeckName") == "Counter Intelligence");
+        Shot("25-ai-opponent-set");
+
+        Click("PlayVs");
+        Check("Play opens battle setup with the opponent summary", Exists("BattleSetup") && TextOf("OppName") == "Lady Elspeth"
+            && TextOf("OppLevel").StartsWith("Hard") && TextOf("OppDeck") == "Counter Intelligence");
+        Shot("26-battle-setup");
+        Click("EditOpponent");
+        Check("Edit opponent goes back to the AI Opponent page", !Exists("BattleSetup") && Exists("DifficultyPanel"));
+        menu = null;
+    }
+}

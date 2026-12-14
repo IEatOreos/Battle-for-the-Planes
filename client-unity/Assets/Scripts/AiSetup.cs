@@ -1,0 +1,228 @@
+// Battle for the Planes - the AI opponent you set up on the menu's AI Opponent page: its name, its portrait
+// and how well it plays, kept between sessions (the deck it plays is kept by MainMenu, beside your own).
+//
+// Difficulty is one of Forge's AI profiles (Forge calls them "AI personalities"); the engine lists them in
+// its "ai_options" message. Portraits are Forge's own avatars: one picture in Forge's skin folder holding
+// 100 x 100 squares, which the engine reads and describes, so the client only crops it.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Planes
+{
+    public static class AiSetup
+    {
+        const string PrefName = "planes.ai.name", PrefAvatar = "planes.ai.avatar", PrefProfile = "planes.ai.profile";
+        public const string DefaultName = "Forge AI";
+        /// <summary>Portrait choices besides Forge's avatars: the art of the AI's commander, or a random avatar each game.</summary>
+        public const int CommanderArt = -1, RandomAvatar = -2;
+        /// <summary>A different Forge AI profile each game (the engine picks it).</summary>
+        public const string RandomProfile = "Random";
+
+        // easiest to hardest, then the odd one; any profile the engine has that isn't listed goes at the end
+        static readonly string[] Order = { "Reckless", "Cautious", "Default", "Hard", "Hardest", "Experimental" };
+        static readonly List<string> profiles = new List<string> { "Default" };
+        static readonly List<Vector2Int> cells = new List<Vector2Int>();
+        static int cellSize = 100;
+        static string spritePath;
+        static Texture2D sprite;
+        static bool spriteTried;
+
+        /// <summary>The avatar on the AI's seat in the game being played (-1: its commander's art).</summary>
+        public static int GameAvatar = CommanderArt;
+
+        public static void SetOptions(JObject msg)
+        {
+            if (msg["profiles"] is JArray p && p.Count > 0)
+            {
+                profiles.Clear();
+                profiles.AddRange(p.Select(x => (string)x).Where(x => !string.IsNullOrEmpty(x)));
+            }
+            cells.Clear();
+            if (msg["avatars"] is JArray a)
+                foreach (var xy in a.OfType<JArray>())
+                    if (xy.Count >= 2) cells.Add(new Vector2Int((int)xy[0], (int)xy[1]));
+            cellSize = msg.Value<int?>("avatarSize") ?? 100;
+            string path = msg.Value<string>("avatarSprite");
+            if (path != spritePath) { spritePath = path; sprite = null; spriteTried = false; }
+        }
+
+        // ------------------------------------------------------------------ the saved choice
+
+        public static string Name
+        {
+            get { string n = PlayerPrefs.GetString(PrefName, DefaultName); return string.IsNullOrWhiteSpace(n) ? DefaultName : n.Trim(); }
+            set { PlayerPrefs.SetString(PrefName, string.IsNullOrWhiteSpace(value) ? DefaultName : value.Trim()); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>An index into Forge's avatars, or CommanderArt or RandomAvatar.</summary>
+        public static int Avatar
+        {
+            get
+            {
+                int a = PlayerPrefs.GetInt(PrefAvatar, CommanderArt);
+                return a == RandomAvatar || a == CommanderArt || (a >= 0 && (cells.Count == 0 || a < cells.Count)) ? a : CommanderArt;
+            }
+            set { PlayerPrefs.SetInt(PrefAvatar, value); PlayerPrefs.Save(); }
+        }
+
+        public static string Profile
+        {
+            get
+            {
+                string p = PlayerPrefs.GetString(PrefProfile, "Default");
+                return p == RandomProfile || profiles.Contains(p) ? p : "Default";
+            }
+            set { PlayerPrefs.SetString(PrefProfile, value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>The difficulties to offer, easiest first, with "Random" last.</summary>
+        public static List<string> Profiles()
+        {
+            var list = Order.Where(profiles.Contains).ToList();
+            list.AddRange(profiles.Where(p => !list.Contains(p)));
+            list.Add(RandomProfile);
+            return list;
+        }
+
+        public static string Label(string profile)
+        {
+            switch (profile)
+            {
+                case "Default": return "Normal";
+                case RandomProfile: return "Surprise me";
+                default: return profile;
+            }
+        }
+
+        public static string Blurb(string profile)
+        {
+            switch (profile)
+            {
+                case "Reckless": return "Attacks into trades and races you. Aggressive, and the easiest to punish.";
+                case "Cautious": return "Holds back, guards its life total and rarely trades. Longer, slower games.";
+                case "Default": return "Forge's standard AI. A fair, all-round opponent.";
+                case "Hard": return "Plays out a few lines in its head before it acts. Turns take a little longer.";
+                case "Hardest": return "Thinks deepest and plays most carefully. Expect long turns.";
+                case "Experimental": return "Forge's testing ground for new AI ideas. Strong at times, odd at others.";
+                case RandomProfile: return "A different difficulty each game. The loading screen tells you which.";
+                default: return "One of Forge's AI personalities.";
+            }
+        }
+
+        /// <summary>The opponent for "start_game". A random portrait is picked here, so the table shows the
+        /// same one the engine was told about.</summary>
+        public static object ForStart()
+        {
+            int avatar = Avatar;
+            if (avatar == RandomAvatar) avatar = cells.Count > 0 ? UnityEngine.Random.Range(0, cells.Count) : CommanderArt;
+            GameAvatar = avatar;
+            return new { name = Name, profile = Profile, avatar };
+        }
+
+        // ------------------------------------------------------------------ portraits
+
+        public static int AvatarCount => cells.Count;
+
+        /// <summary>Forge's avatar picture, read from its skin folder the first time it is needed.</summary>
+        static Texture2D Sprite()
+        {
+            if (sprite != null || spriteTried) return sprite;
+            spriteTried = true;
+            try
+            {
+                if (!string.IsNullOrEmpty(spritePath) && File.Exists(spritePath))
+                {
+                    var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    if (t.LoadImage(File.ReadAllBytes(spritePath)))
+                    {
+                        t.wrapMode = TextureWrapMode.Clamp;
+                        sprite = t;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Could not read Forge's avatars: " + e.Message);
+            }
+            return sprite;
+        }
+
+        /// <summary>Shows Forge avatar number <paramref name="index"/> in img. False if there is no such avatar.</summary>
+        public static bool ShowAvatar(RawImage img, int index)
+        {
+            if (img == null || index < 0 || index >= cells.Count) return false;
+            var tex = Sprite();
+            if (tex == null || tex.width <= 0 || tex.height <= 0) return false;
+            var c = cells[index];
+            float w = tex.width, h = tex.height;
+            img.texture = tex;
+            // Unity counts texture rows from the bottom; the engine counts pixels from the top
+            img.uvRect = new Rect(c.x / w, 1f - (c.y + cellSize) / h, cellSize / w, cellSize / h);
+            img.color = Color.white;
+            return true;
+        }
+    }
+
+    /// <summary>A round portrait in a brass ring, like the ones on the table: a Forge avatar, a commander's
+    /// art, or the game's emblem with a question mark for "random".</summary>
+    public class AiPortrait
+    {
+        public readonly RectTransform Root;
+        readonly RawImage art;
+        readonly Image emblem;
+        readonly Text mark;
+
+        public AiPortrait(Transform parent, float size, string name = "Portrait")
+        {
+            Root = UIKit.Rect(name, parent);
+            Root.sizeDelta = new Vector2(size, size);
+            var shade = UIKit.Panel("Shade", Root, new Color(0, 0, 0, 0.6f), Skin.Sprite("glow"));
+            shade.rectTransform.Place(0, -size * 0.06f, size * 1.7f, size * 1.7f);
+            var back = UIKit.Panel("Back", Root, MenuKit.Ink, Theme.Round);
+            back.rectTransform.Fill(size * 0.08f);
+            var window = UIKit.Panel("Window", Root, Color.white, Theme.Round);
+            window.rectTransform.Fill(size * 0.1f);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            art = MenuKit.Art("Art", window.transform);
+            art.rectTransform.Fill();
+            emblem = UIKit.Panel("Emblem", window.transform, new Color(1, 1, 1, 0.85f), Skin.Sprite("emblem"));
+            emblem.rectTransform.Fill(-size * 0.12f);
+            emblem.preserveAspect = true;
+            mark = UIKit.Title("Mark", window.transform, "?", Mathf.RoundToInt(size * 0.46f), Theme.Brass);
+            mark.rectTransform.Fill();
+            MenuKit.Shadowed(mark, 1f);
+            var ring = UIKit.Panel("Ring", Root, Color.white, Skin.Sprite("orb_ring"));
+            ring.rectTransform.Fill(-2);
+            foreach (var g in Root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        /// <summary>Shows a portrait choice. For the commander's art, <paramref name="deck"/> is the AI's deck
+        /// (from the deck list), or null when it isn't known before the game.</summary>
+        public void Show(int avatar, JObject deck)
+        {
+            art.color = new Color(1, 1, 1, 0);
+            emblem.gameObject.SetActive(true);
+            mark.gameObject.SetActive(avatar == AiSetup.RandomAvatar);
+            if (avatar >= 0)
+            {
+                if (AiSetup.ShowAvatar(art, avatar)) emblem.gameObject.SetActive(false);
+            }
+            else if (avatar == AiSetup.CommanderArt && deck != null)
+            {
+                string card = deck.Value<string>("artCard");
+                if (!string.IsNullOrEmpty(card))
+                {
+                    emblem.gameObject.SetActive(false);
+                    MenuKit.LoadArt(art, card, deck.Value<string>("artSet"), "art_crop", 1f, 0.62f, true);
+                }
+            }
+            if (avatar == AiSetup.RandomAvatar) emblem.color = new Color(1, 1, 1, 0.35f);
+            else emblem.color = new Color(1, 1, 1, 0.85f);
+        }
+    }
+}

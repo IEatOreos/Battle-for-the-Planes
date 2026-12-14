@@ -38,6 +38,8 @@ final class StateSerializer {
     final Map<Integer, StackItemView> knownStackItems = new ConcurrentHashMap<>();
 
     private final Predicate<CardView> mayView;
+    /** The player the client plays as (set with each state), who may peek at their own face-down cards. */
+    private volatile PlayerView viewer;
 
     StateSerializer(Predicate<CardView> mayView) {
         this.mayView = mayView;
@@ -56,6 +58,7 @@ final class StateSerializer {
         g.addProperty("mulligan", gv.isMulligan());
         g.addProperty("gameOver", gv.isGameOver());
         g.addProperty("youId", me == null ? null : me.getId());
+        viewer = me;
 
         JsonArray players = new JsonArray();
         for (PlayerView p : gv.getPlayers()) {
@@ -139,6 +142,9 @@ final class StateSerializer {
         o.addProperty("chosen", sel != null && sel.chosen().contains(c));
         o.addProperty("actionable", sel != null && sel.actionable().contains(c));
 
+        if (c.isFaceDown() && c.getZone() == ZoneType.Battlefield && mayView.test(c)) {
+            return faceDown(o, c);
+        }
         boolean visible = mayView.test(c) && !(c.isFaceDown() && !c.canFaceDownBeShownTo(null));
         if (!visible) {
             o.addProperty("hidden", true);
@@ -173,6 +179,58 @@ final class StateSerializer {
         o.add("counters", counters(c.getCounters()));
         CardView attachedTo = c.getAttachedTo();
         o.addProperty("attachedToId", attachedTo == null ? null : attachedTo.getId());
+        return o;
+    }
+
+    /**
+     * A face-down permanent (a manifest, a morph...): everyone sees what the rules say it is, a 2/2 creature
+     * with no name, text or cost (or whatever it has become), with its state on the table, so it can attack,
+     * block and be targeted like any creature. Only a player allowed to look at it (its controller) also
+     * gets the real card, under "real".
+     */
+    private JsonObject faceDown(JsonObject o, CardView c) {
+        CardStateView s = c.getCurrentState();
+        boolean creature = s == null || s.isCreature();
+        o.addProperty("hidden", false);
+        o.addProperty("faceDown", true);
+        o.addProperty("name", "Face-down creature");
+        o.addProperty("manaCost", "");
+        o.addProperty("typeLine", creature ? "Creature" : "");
+        o.addProperty("oracleText", "A face-down card: a 2/2 creature with no name, text, mana cost or color.");
+        o.addProperty("isCreature", creature);
+        o.addProperty("isLand", false);
+        if (creature) {
+            o.addProperty("power", s == null ? 2 : s.getPower());
+            o.addProperty("toughness", s == null ? 2 : s.getToughness());
+        }
+        o.addProperty("setCode", "");
+        o.addProperty("colors", "");
+        o.addProperty("tapped", c.isTapped());
+        o.addProperty("summoningSick", c.isSick());
+        o.addProperty("token", c.isToken());
+        o.addProperty("commander", false);
+        o.addProperty("attacking", c.isAttacking());
+        o.addProperty("blocking", c.isBlocking());
+        o.addProperty("damage", c.getDamage());
+        o.add("counters", counters(c.getCounters()));
+        CardView attachedTo = c.getAttachedTo();
+        o.addProperty("attachedToId", attachedTo == null ? null : attachedTo.getId());
+        PlayerView me = viewer;
+        CardStateView real = c.getAlternateState();
+        if (me != null && real != null && c.canFaceDownBeShownTo(me)) {
+            JsonObject r = new JsonObject();
+            r.addProperty("name", real.getName());
+            r.addProperty("manaCost", real.getManaCost() == null ? "" : real.getManaCost().getSimpleString());
+            r.addProperty("typeLine", real.getType() == null ? "" : real.getType().toString());
+            r.addProperty("oracleText", real.getOracleText());
+            r.addProperty("setCode", real.getSetCode());
+            r.addProperty("isCreature", real.isCreature());
+            if (real.isCreature()) {
+                r.addProperty("power", real.getPower());
+                r.addProperty("toughness", real.getToughness());
+            }
+            o.add("real", r);
+        }
         return o;
     }
 

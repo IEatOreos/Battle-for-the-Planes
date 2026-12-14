@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the game's CostCover.cs outside Unity, to check it against tools/ui/cost_cover2.py (see check.py). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Compile Include="../../../client-unity/Assets/Scripts/CostCover.cs" /></ItemGroup>
+</Project>

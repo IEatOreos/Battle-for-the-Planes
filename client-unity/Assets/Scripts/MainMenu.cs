@@ -38,7 +38,6 @@ namespace Planes
         // Decks page state
         string selectedId;
         string search = "";
-        string sourceFilter = "all"; // all | custom | precon
         readonly HashSet<char> colorFilter = new HashSet<char>();
         readonly Dictionary<char, Image> filterGems = new Dictionary<char, Image>();
         RectTransform grid;
@@ -70,9 +69,10 @@ namespace Planes
             bool first = decks == null;
             decks = list;
             if (first) RequestPackSets();
-            if (!string.IsNullOrEmpty(PlayDeckId) && Find(PlayDeckId) == null) PlayerPrefs.DeleteKey(PrefPlayDeck);
+            if (!string.IsNullOrEmpty(PlayDeckId) && !IsMine(Find(PlayDeckId))) PlayerPrefs.DeleteKey(PrefPlayDeck);
             if (selectedId != null && Find(selectedId) == null) selectedId = null;
             if (first || pageHolder == null) Show();
+            else if (page == Page.Decks && grid == null) ShowPage(Page.Decks);    // the starter picker gives way to the grid
             else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
             else if (page == Page.Home && !BuilderOpen) ShowPage(Page.Home);
             UpdatePlaySub();
@@ -124,6 +124,7 @@ namespace Planes
                     var d = (JObject)msg["deck"];
                     string id = d.Value<string>("id");
                     selectedId = id;
+                    if (StarterSaved(d)) break;
                     Profile.NoteDeckSaved();
                     var warnings = msg["warnings"] as JArray;
                     string extra = warnings != null && warnings.Count > 0 ? " (" + warnings.Count + " note" + (warnings.Count > 1 ? "s" : "") + ")" : "";
@@ -135,6 +136,7 @@ namespace Planes
                     break;
                 case "deck_error":
                 {
+                    StarterFailed();
                     string text = msg.Value<string>("message");
                     var warnings = msg["warnings"] as JArray;
                     if (warnings != null && warnings.Count > 0) text += "\n" + string.Join("\n", warnings.Select(w => (string)w));
@@ -165,7 +167,19 @@ namespace Planes
 
         // ================================================================== deck data helpers
 
-        string PlayDeckId { get { return PlayerPrefs.GetString(PrefPlayDeck, ""); } }
+        /// <summary>The deck Play uses: the one chosen on the Decks page, or else one of the player's decks that is
+        /// ready to play. Empty when the player has no deck yet (before picking a starter).</summary>
+        string PlayDeckId
+        {
+            get
+            {
+                string id = PlayerPrefs.GetString(PrefPlayDeck, "");
+                if (IsMine(Find(id))) return id;
+                var d = Profile.Data.RecentDecks.Select(Find).FirstOrDefault(x => IsMine(x) && Missing(x) == 0)
+                        ?? (decks != null ? decks.OfType<JObject>().FirstOrDefault(x => IsMine(x) && Missing(x) == 0) : null);
+                return d != null ? d.Value<string>("id") : "";
+            }
+        }
 
         JObject Find(string id)
         {
@@ -174,6 +188,9 @@ namespace Planes
         }
 
         static bool IsMine(JObject d) { return d != null && d.Value<string>("source") == "custom"; }
+
+        /// <summary>Cards in one of the player's decks that they haven't earned yet (0: ready to play).</summary>
+        static int Missing(JObject d) { return d != null ? d.Value<int?>("missing") ?? 0 : 0; }
 
         /// <summary>"Abzan Armor [TDC] [2025]" becomes "Abzan Armor".</summary>
         public static string DisplayName(string name)
@@ -231,6 +248,7 @@ namespace Planes
 
         void BuildDecks()
         {
+            if (NeedsStarter) { BuildStarterPicker(); return; }
             MenuKit.Heading(content, "Decks", -790, 468, 240, 44);
 
             var searchBox = MenuKit.Input("Search", content, "Search name, commander or format", 20);
@@ -240,10 +258,12 @@ namespace Planes
             var glass = UIKit.Icon("SearchIcon", searchBox.transform, "search", Theme.TextDim, 24);
             glass.rectTransform.Place(176, 0, 24, 24);
 
-            string[] sources = { "all", "custom", "precon" };
-            var seg = MenuKit.Segmented("Source", content, new[] { "All", "Mine", "Ready-made" }, Mathf.Max(0, Array.IndexOf(sources, sourceFilter)),
-                i => { sourceFilter = sources[i]; RebuildGrid(); }, 400, 48, 19);
-            seg.anchoredPosition = new Vector2(50, 468);
+            var owned = UIKit.Label("Collection", content, Profile.CollectionByName().Count.ToString("N0") + " different cards earned",
+                19, Theme.TextDim, TextAnchor.MiddleLeft);
+            owned.rectTransform.Place(50, 468, 400, 40);
+            tip.Attach(owned.gameObject.AddComponent<Button>(), () => "Your collection",
+                () => "Decks use the cards you've earned from packs, rewards and your starter decks. Basic lands are always free. " +
+                      "The ready-made decks belong to the AI opponents.", null, null, Tooltip.Side.Below, 360);
 
             string colors = "WUBRGC";
             filterGems.Clear();
@@ -314,7 +334,7 @@ namespace Planes
             string q = search.Trim().ToLowerInvariant();
             foreach (var d in decks.OfType<JObject>())
             {
-                if (sourceFilter != "all" && d.Value<string>("source") != sourceFilter) continue;
+                if (!IsMine(d)) continue;      // the ready-made decks belong to the AI opponents
                 string colors = d.Value<string>("colors") ?? "";
                 if (colorFilter.Count > 0)
                 {
@@ -397,8 +417,8 @@ namespace Planes
             var gems = MenuKit.Gems(tile.transform, d.Value<string>("colors"), 0, 96, 26);
             gems.anchoredPosition = new Vector2(148 - 8 - gems.sizeDelta.x / 2, 96); // top-right corner of the art
 
-            if (IsMine(d)) MenuKit.Badge(tile.transform, "MINE", Theme.Aether, new Color32(8, 30, 30, 255), -104, 94);
-            if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), IsMine(d) ? -16 : -94, 94, 96);
+            if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), -94, 94, 96);
+            if (Missing(d) > 0) MenuKit.Badge(tile.transform, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, -36, 150);
             if (!string.IsNullOrEmpty(d.Value<string>("problem"))) MenuKit.Badge(tile.transform, "!", Theme.Danger, Color.white, -128, -36, 26);
 
             var name = UIKit.Label("Name", tile.transform, DisplayName(d.Value<string>("name")), 20, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -413,19 +433,21 @@ namespace Planes
             if (selectedLabel != null)
                 selectedLabel.text = d == null ? "Select a deck (click it again to open it)" : DisplayName(d.Value<string>("name"));
             if (useBtn == null) return;
-            useBtn.interactable = d != null;
+            useBtn.interactable = d != null && Missing(d) == 0;
             viewBtn.interactable = d != null;
             cloneBtn.interactable = d != null;
             exportBtn.interactable = d != null;
             deleteBtn.interactable = IsMine(d);
-            UIKit.SetButtonText(useBtn, d != null && d.Value<string>("id") == PlayDeckId ? "In use for Play" : "Use this deck");
-            UIKit.SetButtonText(viewBtn, d == null || IsMine(d) ? "Edit deck" : "Open a copy");
+            UIKit.SetButtonText(useBtn, Missing(d) > 0 ? Missing(d) + " cards missing" : d != null && d.Value<string>("id") == PlayDeckId ? "In use for Play" : "Use this deck");
+            UIKit.SetButtonText(viewBtn, "Edit deck");
+            if (d != null && Missing(d) > 0 && selectedLabel != null)
+                selectedLabel.text = DisplayName(d.Value<string>("name")) + "  <size=17><color=#E07060>" + Missing(d) + " cards you haven't earned yet</color></size>";
         }
 
         void UseSelected()
         {
             var d = Find(selectedId);
-            if (d == null) return;
+            if (d == null || Missing(d) > 0) return;
             PlayerPrefs.SetString(PrefPlayDeck, d.Value<string>("id"));
             PlayerPrefs.Save();
             toast("Play will use \"" + DisplayName(d.Value<string>("name")) + "\"", Theme.Aether);
@@ -574,10 +596,10 @@ namespace Planes
             var art = MenuKit.Art("Art", mask);
             art.rectTransform.Fill();
             if (yours != null) MenuKit.LoadArt(art, yours.Value<string>("artCard"), yours.Value<string>("artSet"), "art_crop", 0.55f, 0.6f, true);
-            var yn = UIKit.Title("Name", deckBox.transform, yours != null ? DisplayName(yours.Value<string>("name")) : "Random ready-made deck", 26, Theme.Text, TextAnchor.MiddleLeft);
+            var yn = UIKit.Title("Name", deckBox.transform, yours != null ? DisplayName(yours.Value<string>("name")) : "No deck yet", 26, Theme.Text, TextAnchor.MiddleLeft);
             yn.rectTransform.Place(-10, 34, 580, 40);
             MenuKit.Shadowed(yn, 1f);
-            var yc = UIKit.Label("Cmd", deckBox.transform, yours != null ? Subtitle(yours) : "A different deck each game", 19, Theme.Aether, TextAnchor.MiddleLeft);
+            var yc = UIKit.Label("Cmd", deckBox.transform, yours != null ? Subtitle(yours) : "Pick your starter deck on the Decks page", 19, Theme.Aether, TextAnchor.MiddleLeft);
             yc.rectTransform.Place(-10, -4, 580, 28);
             MenuKit.Shadowed(yc, 1f);
             if (yours != null)
@@ -597,9 +619,11 @@ namespace Planes
             startBtn = MenuKit.Btn("Start", win, "START GAME", StartGame, 36, null, true);
             startBtn.GetComponent<RectTransform>().Place(-400, -326, 640, 112);
             startBtn.GetComponentInChildren<Text>().font = Theme.FontTitle;
-            bool canStart = mode != Opponent.Chosen || opp != null;
+            bool canStart = yours != null && Missing(yours) == 0 && (mode != Opponent.Chosen || opp != null);
             startBtn.interactable = canStart;
-            if (!canStart) startStatus.text = "Pick a deck for the AI to start.";
+            if (yours == null) startStatus.text = "Pick your starter deck on the Decks page first.";
+            else if (Missing(yours) > 0) startStatus.text = "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
+            else if (!canStart) startStatus.text = "Pick a deck for the AI to start.";
 
             // ---- right: the battlefield
             Caption(win, "BATTLEFIELD", -40, 290, 300);
@@ -707,7 +731,8 @@ namespace Planes
 
         void StartGame()
         {
-            string deck = string.IsNullOrEmpty(PlayDeckId) ? null : PlayDeckId;
+            string deck = PlayDeckId;
+            if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
             string opp = mode == Opponent.Mirror ? deck
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;

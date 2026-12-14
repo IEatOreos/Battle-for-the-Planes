@@ -316,26 +316,35 @@ namespace Planes
         {
             if (playSub == null) return;
             var d = Find(PlayDeckId);
-            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "random deck");
+            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "pick a starter deck");
         }
 
         /// <summary>The Home page's event tiles: pick the kind of game, then open battle setup.</summary>
         void PlayMode(string mode)
         {
             if (decks == null) return;
-            if (mode == "random") PlayerPrefs.DeleteKey(PrefPlayDeck);
+            if (mode == "random")
+            {
+                var ready = decks.OfType<JObject>().Where(d => IsMine(d) && Missing(d) == 0).ToList();
+                if (ready.Count == 0)
+                {
+                    toast("Pick your starter deck first.", Theme.Ember);
+                    ShowPage(Page.Decks);
+                    return;
+                }
+                PlayerPrefs.SetString(PrefPlayDeck, ready[UnityEngine.Random.Range(0, ready.Count)].Value<string>("id"));
+            }
             else
             {
                 bool sixty = mode == "sixty";
                 var cur = Find(PlayDeckId);
                 if (cur == null || IsConstructed(cur) != sixty)
                 {
-                    var pick = Profile.Data.RecentDecks.Select(Find).FirstOrDefault(d => d != null && IsConstructed(d) == sixty)
-                               ?? decks.OfType<JObject>().FirstOrDefault(d => IsMine(d) && IsConstructed(d) == sixty)
-                               ?? decks.OfType<JObject>().FirstOrDefault(d => IsConstructed(d) == sixty);
+                    var pick = Profile.Data.RecentDecks.Select(Find).FirstOrDefault(d => IsMine(d) && Missing(d) == 0 && IsConstructed(d) == sixty)
+                               ?? decks.OfType<JObject>().FirstOrDefault(d => IsMine(d) && Missing(d) == 0 && IsConstructed(d) == sixty);
                     if (pick == null)
                     {
-                        toast(sixty ? "You have no 60-card decks yet. Build one on the Decks page." : "No Commander decks found.", Theme.Ember);
+                        toast(sixty ? "You have no 60-card deck ready yet. Build one on the Decks page." : "You have no Commander deck ready yet. Pick a starter on the Decks page.", Theme.Ember);
                         ShowPage(Page.Decks);
                         return;
                     }
@@ -422,7 +431,7 @@ namespace Planes
                 "<b>Free forever.</b> No purchases, no ads, no paid extras of any kind. Coins are earned by playing and buy everything in the Store.\n\n" +
                 "<b>Rules engine:</b> Forge, licensed GPL-3.0. It knows the rules of 30,000+ cards and brings the AI opponent. It runs as its own program beside the game.\n" +
                 "<b>Card images:</b> downloaded while you play from Scryfall. They are not included with the game.\n" +
-                "<b>Ready-made decks:</b> the Commander precon lists that come with Forge.\n" +
+                "<b>Ready-made decks:</b> the Commander precon lists that come with Forge, played by the AI opponents.\n" +
                 "<b>Battlefields, menus and interface art:</b> original work made for this game.\n" +
                 "<b>Fonts:</b> Cinzel and Alegreya Sans, both under the SIL Open Font License.\n\n" +
                 "<color=#DEB868><b>Fan Content notice</b></color>\n" + PlanesApp.Disclaimer;

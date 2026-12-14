@@ -1227,10 +1227,6 @@
     "name": "Cosmetics"
    },
    {
-    "id": "decks",
-    "name": "Decks"
-   },
-   {
     "id": "deals",
     "name": "Daily Deals"
    }
@@ -2024,7 +2020,7 @@
    {
     "id": "decks",
     "title": "Build a deck",
-    "text": "Every card is yours to build with. Start from a ready-made deck or a blank list.",
+    "text": "Build your own decks from the cards you earn. Every pack adds to your collection.",
     "action": "route:Decks"
    },
    {
@@ -2056,9 +2052,69 @@
    {
     "id": "random",
     "title": "Random Duel",
-    "text": "A random ready-made deck",
+    "text": "One of your decks, picked at random",
     "action": "play:random"
    }
   ]
+ },
+ "starters": {
+  "title": "Choose your starter deck",
+  "text": "Pick one Commander deck to begin your collection. Its 100 cards become yours, along with a 60-card Standard starter. Every other card is earned from packs.",
+  "commander": [
+   {
+    "id": "first-flight",
+    "deck": "precon:First Flight [SCD] [2022]",
+    "name": "First Flight",
+    "commander": "Isperia, Supreme Judge",
+    "set": "SCD",
+    "colors": "WU",
+    "blurb": "White and blue fliers. Take to the skies and win in the air while your opponents stay grounded."
+   },
+   {
+    "id": "grave-danger",
+    "deck": "precon:Grave Danger [SCD] [2022]",
+    "name": "Grave Danger",
+    "commander": "Gisa and Geralf",
+    "set": "SCD",
+    "colors": "UB",
+    "blurb": "Blue and black zombies. Fill your graveyard, then bring the dead back to fight for you."
+   },
+   {
+    "id": "chaos-incarnate",
+    "deck": "precon:Chaos Incarnate [SCD] [2022]",
+    "name": "Chaos Incarnate",
+    "commander": "Kardur, Doomscourge",
+    "set": "SCD",
+    "colors": "BR",
+    "blurb": "Black and red mayhem. Force everyone to attack each other and profit from the chaos."
+   },
+   {
+    "id": "draconic-destruction",
+    "deck": "precon:Draconic Destruction [SCD] [2022]",
+    "name": "Draconic Destruction",
+    "commander": "Atarka, World Render",
+    "set": "SCD",
+    "colors": "RG",
+    "blurb": "Red and green dragons. Ramp up your mana and unleash huge flying threats."
+   },
+   {
+    "id": "token-triumph",
+    "deck": "precon:Token Triumph [SCD] [2022]",
+    "name": "Token Triumph",
+    "commander": "Emmara, Soul of the Accord",
+    "set": "SCD",
+    "colors": "WG",
+    "blurb": "Green and white tokens. Build a wide army of small creatures and overwhelm the table."
+   }
+  ],
+  "standard": {
+   "name": "Sunfire Charge",
+   "format": "Standard",
+   "colors": "WR",
+   "artCard": "Serra Angel",
+   "artSet": "FDN",
+   "blurb": "A red and white Foundations deck: fast creatures, angels and burn. Standard legal.",
+   "text": "Deck\n2 Healer's Hawk (FDN)\n2 Fanatical Firebrand (FDN)\n2 Bishop's Soldier (FDN)\n2 Viashino Pyromancer (FDN)\n2 Inspiring Overseer (FDN)\n2 Dazzling Angel (FDN)\n2 Brazen Scourge (FDN)\n2 Inspiring Paladin (FDN)\n2 Battlesong Berserker (FDN)\n2 Serra Angel (FDN)\n2 Gorehorn Raider (FDN)\n2 Burst Lightning (FDN)\n2 Scorching Dragonfire (FDN)\n2 Pacifism (FDN)\n2 Joust Through (FDN)\n2 Dragon Fodder (FDN)\n2 Goblin Surprise (FDN)\n2 Sure Strike (FDN)\n12 Plains (FDN)\n12 Mountain (FDN)\n"
+  }
  }
 }

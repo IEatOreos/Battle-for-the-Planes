@@ -57,6 +57,7 @@ namespace Planes
             gameObject.AddComponent<CardImages>();
             Profile.Notify = ShowToast;
             Profile.Load();
+            Profile.CollectionChanged += SendCollection;
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
@@ -118,6 +119,7 @@ namespace Planes
             if (engine.TryConnect())
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "collection", cards = Profile.CollectionByName() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
@@ -142,6 +144,13 @@ namespace Planes
             int secs = (int)(Time.time - connectStarted);
             SetStatus("Starting the rules engine and loading 30,000+ cards...  " + secs + "s\n" +
                       "The first start takes about 20 to 60 seconds.", false);
+        }
+
+        /// <summary>Tells the engine which cards the player has earned (it limits the deck editor to them).</summary>
+        void SendCollection()
+        {
+            if (engine == null || screen == AppScreen.Connecting) return;
+            engine.Send(new { type = "collection", cards = Profile.CollectionByName() });
         }
 
         void SetStatus(string text, bool problem)

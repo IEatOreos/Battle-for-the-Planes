@@ -28,6 +28,8 @@ static class Shots
     static string closedWith = "(still open)";
     static int failures;
 
+    static void SendCollection() { Send(new { type = "collection", cards = Profile.CollectionByName() }); }
+
     static void Send(object m)
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
@@ -392,16 +394,36 @@ static class Shots
     // ------------------------------------------------------------------ from the game's own menu
     static void Menu()
     {
-        Console.WriteLine("== the Decks page of the menu: starting a new deck, editing a ready-made one");
+        Console.WriteLine("== the Decks page of the menu: picking a starter deck, starting a new deck, editing my starter");
         UIKit.Clear(layer);
         builder = null;
+        Profile.CollectionChanged += SendCollection;    // as the game does: the engine limits the editor to earned cards
+        SendCollection();
+        Pump();
         menu = new MainMenu(layer, Send, Toast);
         menu.SetFormats(formats);
         menu.SetDecks(decks);
         Stage.Advance(1f);
         Click("NavDecks");
         Stage.Advance(1f);
-        Check("the Decks page shows the decks", All(canvas, "Deck").Count() > 5 && Exists("NewDeck"));
+        string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
+        Check("the first visit asks for a starter: the five Starter Commander Decks", starters.All(s => Exists("Starter" + s)) && !Exists("NewDeck"));
+        Check("with the Standard starter shown beside them", Exists("StandardStarter"));
+        Shot("18-starter-picker");
+        Click("Seegrave-danger");
+        Pump();
+        Check("See the cards lists the deck", Exists("ContentsList") && All(One("ContentsList"), "Card").Count() > 30);
+        Shot("18b-starter-contents");
+        Click("ChooseThis");
+        Check("choosing asks first", Exists("Yes"));
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        var mine = decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom").Select(d => d.Value<string>("name")).ToList();
+        Check("the starter and the Standard starter are now my decks", mine.Any(n => n.StartsWith("Grave Danger")) && mine.Any(n => n.StartsWith("Sunfire Charge")));
+        Check("their cards are in my collection (" + Profile.CollectionByName().Count + " different)", Profile.CollectionByName().Count > 70 && Profile.Data.StarterDeck == "grave-danger" && Profile.Data.StandardStarter);
+        Check("the Decks page shows only my own decks", Exists("NewDeck") && All(canvas, "Deck").Count() == mine.Count && !Exists("Starterfirst-flight"));
+        Check("both are ready to play, and Play uses the starter", !All(canvas, "Deck").Any(t => All(t, "Text").Any(x => x.GetComponent<Text>().text.StartsWith("MISSING"))) && Exists("BadgePLAYING"));
         Shot("18-decks-page");
 
         Click("NewDeck");
@@ -413,17 +435,34 @@ static class Shots
         Shot("20-new-sixty-card-deck");
         All(canvas, "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null).text = "Menu test deck";
         Click("Start");
+        Pump();
         Check("Start building opens the editor on an empty 60-card deck", Exists("DeckCount") && TextOf("DeckCount").StartsWith("0") && TextOf("DeckName") == "Menu test deck");
         Check("in the chosen format (" + formats[3] + ")", TextOf("Format").StartsWith(formats[3]));
+        int offered = int.Parse(new string(TextOf("Found").TakeWhile(c => char.IsDigit(c) || c == ',').Where(char.IsDigit).ToArray()));
+        Check("the editor offers only cards I've earned (" + offered + ")", offered > 50 && offered < 400);
+        Type("Search", "Lightning Bolt");
+        Pump();
+        Check("a card I haven't earned isn't offered", PageNames().Count == 0);
+        Type("Search", "");
+        Pump();
         Click(All(One("DeckBuilder"), "Back").First());
         Check("leaving an untouched new deck goes straight back to the Decks page", !Exists("DeckCount") && Exists("NewDeck"));
 
-        var precon = All(canvas, "Deck").First(t => All(t, "Name").Any(n => n.GetComponent<Text>().text.StartsWith("Abzan Armor")));
-        Click(precon);
+        var starter = All(canvas, "Deck").First(t => All(t, "Name").Any(n => n.GetComponent<Text>().text.StartsWith("Grave Danger")));
+        Click(starter);
         Click("Edit deck");
-        Check("a ready-made deck opens in the editor as my own copy", Exists("DeckName") && TextOf("DeckName").EndsWith("(my copy)"));
+        Pump();
+        Check("my starter opens in the editor, every card earned", Exists("DeckName") && TextOf("DeckName").StartsWith("Grave Danger") && TextOf("Status") == "Ready to play");
         Click(All(One("DeckBuilder"), "Back").First());
-        Check("and closes again without saving anything", !Exists("DeckCount") && !decks.OfType<JObject>().Any(d => d.Value<string>("name").EndsWith("(my copy)")));
+        Check("and closes again", !Exists("DeckCount"));
+
+        // leave the engine as it was: no starter decks, no limit
+        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+            Send(new { type = "delete_deck", id = d.Value<string>("id") });
+        Profile.CollectionChanged -= SendCollection;
+        Send(new { type = "collection", cards = (object)null });
+        Pump();
 
         Console.WriteLine("== the Settings page: getting every card picture");
         Click("NavSettings");
@@ -602,13 +641,7 @@ static class Shots
         Shot("37-store-cosmetics");
         Click("Catpacks");
         Check("packs offer 1, 3, 6 and 10 of the chosen set", All(canvas, "Buy").Count() == 4 && Exists("StoreSet" + Profile.NewestSet));
-        Click("Catdecks");
-        Click(All(canvas, "Contents").First());
-        Pump();
-        Check("a deck's contents list its cards", Exists("ContentsList") && All(One("ContentsList"), "Card").Count() > 20);
-        Shot("38-store-deck-contents");
-        Click(All(One("ContentsWindow"), "Back").First());
-        Check("closing the contents keeps the Decks category", !Exists("ContentsWindow") && Exists("Catdecks"));
+        Check("ready-made decks aren't sold: they belong to the AI", !Exists("Catdecks") && !All(canvas, "Badge" + "FREE").Any());
 
         Console.WriteLine("== Profile");
         Click("NavProfile");

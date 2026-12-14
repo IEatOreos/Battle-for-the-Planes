@@ -124,6 +124,12 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 | `starter/<id>` | 284 x 284 | The picture on each starter choice the first time the Decks page opens: `first-flight`, `grave-danger`, `chaos-incarnate`, `draconic-destruction`, `token-triumph`. Until it exists, the commander's card art is shown. |
 | `starter/standard` | 160 x 90 | Beside the 60-card Standard starter (Sunfire Charge) on the same screen. |
 
+### Portraits (avatars)
+
+| Key | Size | Notes |
+|---|---|---|
+| `avatar/<NNN>` | 1024 x 1024 | A portrait by Forge avatar number, three digits from 000: `avatar/000` is the first portrait in Forge's sheet. Shown round everywhere a portrait appears (Profile, AI opponent, battle setup, the table). Without a file the portrait is cut from Forge's own sheet. Done so far: 000 to 007, the eight starter portraits. |
+
 ### Card sleeves
 
 | Key | Size | Notes |

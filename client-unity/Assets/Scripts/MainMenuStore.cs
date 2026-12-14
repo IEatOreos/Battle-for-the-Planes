@@ -1,7 +1,7 @@
 // Battle for the Planes - the Store: everything costs coins earned by playing, and nothing costs real money.
 // Categories along the bottom: Featured, Packs (choose a set, then 1, 3, 6 or 10 packs), Bundles, Cosmetics
-// (sleeves, titles, avatars), Decks (every ready-made deck, free to copy, with its card list) and Daily
-// Deals (three cosmetics at a discount, new each day). Offers sit in a strip that pages left and right and
+// (sleeves, titles, avatars) and Daily Deals (three cosmetics at a discount, new each day). Ready-made decks
+// are not sold: they belong to the AI opponents, and the player builds from the cards they earn. Offers sit in a strip that pages left and right and
 // remembers where it was when a details window closes. Prices and bundles come from Catalog (store.*).
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,6 @@ namespace Planes
         string storeCategory = "featured";
         string storeSet;
         readonly Dictionary<string, int> storeOffsets = new Dictionary<string, int>();
-        string pendingContentsDeck;
 
         const float OfferW = 300, OfferH = 600, OfferGap = 24;
         const int OffersPerPage = 5;
@@ -29,7 +28,6 @@ namespace Planes
             public JArray Items = new JArray();
             public Action<Transform> Art;      // draws the picture into the tile's Art layer
             public bool Owned;
-            public string DeckId;               // a ready-made deck: free copy and contents
             public bool Deal;
         }
 
@@ -93,7 +91,6 @@ namespace Planes
                 case "packs": list.AddRange(PackOffers(storeSet)); break;
                 case "bundles": list.AddRange(Bundles(false)); break;
                 case "cosmetics": list.AddRange(SleeveOffers()); list.AddRange(TitleOffers()); list.AddRange(AvatarOffers(40)); break;
-                case "decks": list.AddRange(DeckOffers()); break;
                 case "deals": list.AddRange(DailyDeals()); break;
                 default:
                     list.AddRange(DailyDeals().Take(1));
@@ -101,7 +98,6 @@ namespace Planes
                     string newest = Profile.NewestSet;
                     if (newest != null) list.AddRange(PackOffers(newest).Skip(1).Take(1));
                     list.AddRange(SleeveOffers().Where(o => !o.Owned).Take(2));
-                    list.AddRange(DeckOffers().Take(2));
                     break;
             }
             return list;
@@ -203,30 +199,6 @@ namespace Planes
             }
         }
 
-        IEnumerable<Offer> DeckOffers()
-        {
-            if (decks == null) yield break;
-            foreach (var d in decks.OfType<JObject>().Where(x => !IsMine(x)))
-            {
-                var deck = d;
-                yield return new Offer
-                {
-                    Id = "deck-" + d.Value<string>("id"), Title = DisplayName(d.Value<string>("name")), Text = Subtitle(d),
-                    DeckId = d.Value<string>("id"), Badge = "FREE",
-                    Art = t =>
-                    {
-                        var mask = UIKit.Rect("Mask", t);
-                        mask.Place(0, 40, 280, 380);
-                        mask.gameObject.AddComponent<RectMask2D>();
-                        var art = MenuKit.Art("Art", mask);
-                        art.rectTransform.Fill();
-                        MenuKit.LoadArt(art, deck.Value<string>("artCard"), deck.Value<string>("artSet"), "art_crop", 1f, 0.6f);
-                        var gems = MenuKit.Gems(t, deck.Value<string>("colors"), 0, -150, 24);
-                    },
-                };
-            }
-        }
-
         /// <summary>Three cosmetics you don't own, picked by the date, at the catalog's discount.</summary>
         List<Offer> DailyDeals()
         {
@@ -305,7 +277,7 @@ namespace Planes
         {
             var root = UIKit.Rect("Offer" + o.Id, row);
             root.sizeDelta = new Vector2(OfferW, OfferH);
-            var bg = new ArtSlot("Frame", root, "store/tile", o.Deal ? new Color32(70, 40, 20, 235) : o.DeckId != null ? new Color32(20, 40, 80, 235) : (Color)MenuKit.Card, "");
+            var bg = new ArtSlot("Frame", root, "store/tile", o.Deal ? new Color32(70, 40, 20, 235) : (Color)MenuKit.Card, "");
             bg.Root.Fill();
             var art = UIKit.Rect("Art", root).Fill();
             if (o.Art != null) o.Art(art);
@@ -313,19 +285,14 @@ namespace Planes
             MenuKit.Frame(fx);
             var text = UIKit.Rect("Text", root).Fill();
             if (!string.IsNullOrEmpty(o.Badge))
-                MenuKit.Badge(text, o.Badge, o.Deal ? Theme.Ember : o.DeckId != null ? Theme.Aether : Theme.Brass, new Color32(20, 16, 10, 255), -84, 272, 110);
+                MenuKit.Badge(text, o.Badge, o.Deal ? Theme.Ember : Theme.Brass, new Color32(20, 16, 10, 255), -84, 272, 110);
             var title = UIKit.Title("Title", text, o.Title, 22, Theme.Text);
             title.rectTransform.Place(0, -172, OfferW - 24, 56);
             MenuKit.Shadowed(title, 1f);
             var sub = UIKit.Label("Sub", text, o.Text, 16, Theme.TextDim);
             sub.rectTransform.Place(0, -218, OfferW - 24, 40);
             var buttons = UIKit.Rect("Buttons", root).Fill();
-            if (o.DeckId != null)
-            {
-                var see = MenuKit.Btn("Contents", buttons, "Contents", () => OpenDeckContents(o.DeckId), 20, null, true);
-                see.GetComponent<RectTransform>().Place(0, -266, 240, 52);
-            }
-            else if (o.Owned)
+            if (o.Owned)
             {
                 var owned = UIKit.Label("Owned", buttons, "OWNED", 20, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Bold);
                 owned.rectTransform.Place(0, -266, 240, 52);
@@ -343,9 +310,8 @@ namespace Planes
                     was.rectTransform.Place(0, -236, 240, 20);
                 }
             }
-            var hit = bg.Clickable(() => { if (o.DeckId != null) OpenDeckContents(o.DeckId); });
-            tip.Attach(hit, () => o.Title, () => o.DeckId != null ? "A ready-made deck. Every card is free to build with: take a copy and change what you like."
-                : Catalog.Describe(o.Items), null, () => o.Owned ? "You own this." : null, Tooltip.Side.Above, 320);
+            var hit = bg.Clickable(() => { });
+            tip.Attach(hit, () => o.Title, () => Catalog.Describe(o.Items), null, () => o.Owned ? "You own this." : null, Tooltip.Side.Above, 320);
             var pop = root.gameObject.AddComponent<HoverPop>();
             pop.Scale = 1.02f;
             return root;
@@ -367,67 +333,6 @@ namespace Planes
                 toast("Bought: " + string.Join(", ", got), Theme.Brass);
                 ShowPage(Page.Store);
             }, false);
-        }
-
-        // ------------------------------------------------------------------ a deck's contents
-
-        void OpenDeckContents(string deckId)
-        {
-            var d = Find(deckId);
-            if (d == null) return;
-            if (tip != null) tip.Hide();
-            var l = layers.Push("DeckContents", 0.75f);
-            var win = LayerWindow(l, "ContentsWindow", 1400, 900, DisplayName(d.Value<string>("name")));
-            var left = UIKit.Rect("Left", win);
-            left.Place(-330, -30, 620, 740);
-            var mask = UIKit.Rect("Mask", left);
-            mask.Place(0, 120, 600, 420);
-            mask.gameObject.AddComponent<RectMask2D>();
-            var art = MenuKit.Art("Art", mask);
-            art.rectTransform.Fill();
-            MenuKit.LoadArt(art, d.Value<string>("artCard"), d.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);
-            MenuKit.Frame(mask);
-            var sub = UIKit.Label("Sub", left, Subtitle(d) + "\n" + d.Value<int>("cards") + " cards  ·  " + NameTags(d.Value<string>("name")), 20, Theme.Aether, TextAnchor.UpperLeft);
-            sub.rectTransform.Place(0, -150, 600, 60);
-            MenuKit.Gems(left, d.Value<string>("colors"), -240, -210, 30);
-            var free = UIKit.Label("Free", left, "Every card is free to build with. Your copy appears on the Decks page, ready to change.", 18, Theme.TextDim, TextAnchor.UpperLeft, FontStyle.Italic);
-            free.rectTransform.Place(0, -262, 600, 50);
-            var copy = MenuKit.Btn("CopyDeck", left, "Get a free copy", () =>
-            {
-                send(new { type = "clone_deck", id = deckId, name = DisplayName(d.Value<string>("name")) + " (my copy)" });
-                layers.Pop();
-            }, 22, null, true);
-            copy.GetComponent<RectTransform>().Place(-150, -330, 280, 60);
-            var edit = MenuKit.Btn("OpenInBuilder", left, "Open in the editor", () => { layers.Clear(); OpenBuilder(deckId); }, 20);
-            edit.GetComponent<RectTransform>().Place(150, -330, 280, 60);
-
-            Caption(win, "CONTENTS", 40, 370, 300);
-            ScrollRect scroll;
-            var list = UIKit.ScrollList("ContentsList", win, out scroll);
-            ((RectTransform)list.parent.parent).Place(370, -40, 620, 740);
-            var loading = UIKit.Label("Loading", list, "Loading the list...", 19, Theme.TextDim);
-            UIKit.Height(loading, 40);
-            pendingContentsDeck = deckId;
-            send(new { type = "get_deck", id = deckId });
-        }
-
-        /// <summary>The engine sent a deck's list: fill the open contents window.</summary>
-        void FillDeckContents(JObject deck)
-        {
-            if (pendingContentsDeck == null || deck.Value<string>("id") != pendingContentsDeck) return;
-            pendingContentsDeck = null;
-            var top = layers.Top;
-            var list = top != null ? FindDeep(top, "ContentsList") : null;
-            var content2 = list != null ? FindDeep(list, "Content") : null;
-            if (content2 == null) return;
-            UIKit.Clear(content2);
-            var lines = (deck.Value<string>("text") ?? "").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-            foreach (var line in lines)
-            {
-                bool head = !char.IsDigit(line[0]);
-                var t = UIKit.Label(head ? "Section" : "Card", content2, line, head ? 18 : 19, head ? Theme.Brass : Theme.Text, TextAnchor.MiddleLeft, head ? FontStyle.Bold : FontStyle.Normal);
-                UIKit.Height(t, head ? 34 : 28);
-            }
         }
 
         static RectTransform FindDeep(Transform t, string name)

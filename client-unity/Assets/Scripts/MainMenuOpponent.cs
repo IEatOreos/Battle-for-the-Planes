@@ -229,7 +229,7 @@ namespace Planes
             kind.rectTransform.Place(0, -262, 440, 70);
             var editDeck = MenuKit.Btn("EditAiDeck", right, "Open in the deck editor", () => { if (shown != null) OpenBuilder(shown.Value<string>("id")); }, 18);
             editDeck.GetComponent<RectTransform>().Place(0, -336, 280, 44);
-            editDeck.interactable = shown != null && mode == Opponent.Chosen;
+            editDeck.interactable = shown != null && mode == Opponent.Chosen && IsMine(shown);   // the AI's own decks stay as they are
 
             // ---- Play
             var playBtn = MenuKit.Btn("PlayVs", content, "", OpenBattleSetup, 34, null, true);

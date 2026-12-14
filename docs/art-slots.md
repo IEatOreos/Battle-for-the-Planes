@@ -117,6 +117,13 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 | `achievements/milestone` | 56 x 56 | A milestone marker on a group's progress bar. |
 | `achievements/card` | 430 x 156 | One goal card. The goal text, progress bar and prize icon are drawn on top. |
 
+### Starter decks
+
+| Key | Size | Notes |
+|---|---|---|
+| `starter/<id>` | 284 x 284 | The picture on each starter choice the first time the Decks page opens: `first-flight`, `grave-danger`, `chaos-incarnate`, `draconic-destruction`, `token-triumph`. Until it exists, the commander's card art is shown. |
+| `starter/standard` | 160 x 90 | Beside the 60-card Standard starter (Sunfire Charge) on the same screen. |
+
 ### Card sleeves
 
 | Key | Size | Notes |

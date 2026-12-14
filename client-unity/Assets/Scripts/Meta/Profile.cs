@@ -65,6 +65,8 @@ namespace Planes
         public List<string> DealsBought = new List<string>();
         public string DealDay = "";
         public List<string> KnownSets = new List<string>();        // newest first, from the engine
+        public string StarterDeck = "";     // the Commander starter the player picked ("" = not picked yet)
+        public bool StandardStarter;        // the 60-card Standard starter was given
     }
 
     /// <summary>What one finished game added (shown on the result screen).</summary>
@@ -84,6 +86,8 @@ namespace Planes
         public static Func<DateTime> Now = () => DateTime.Now;
         /// <summary>Runs after every change (the top bar's coins, badges...).</summary>
         public static event Action Changed;
+        /// <summary>Raised when cards are added to the collection (the engine limits the deck editor to it).</summary>
+        public static event Action CollectionChanged;
         /// <summary>Short notes for the player ("Quest complete: ..."), shown as toasts.</summary>
         public static Action<string, Color> Notify;
 
@@ -119,6 +123,7 @@ namespace Planes
             data = NewProfile();
             Tick();
             Save();
+            if (CollectionChanged != null) CollectionChanged();
         }
 
         static ProfileData NewProfile()
@@ -391,7 +396,52 @@ namespace Planes
             Bump("packsOpened", 1);
             Evaluate();
             Changes();
+            if (CollectionChanged != null) CollectionChanged();
             return first;
+        }
+
+        /// <summary>Adds the cards of a deck the player was given (a starter): "N Card name (SET)" lines, as the
+        /// engine writes deck lists. Basic lands are skipped: they are always free.</summary>
+        public static int AddDeckCards(string deckText)
+        {
+            int added = 0;
+            var d = Data;
+            foreach (var raw in (deckText ?? "").Split('\n'))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(raw.Trim(), @"^(\d+)\s+(.+?)\s+\(([^)]+)\)");
+                if (!m.Success) continue;
+                string name = m.Groups[2].Value;
+                if (BasicLands.Contains(name)) continue;
+                int n = int.Parse(m.Groups[1].Value);
+                string key = m.Groups[3].Value.ToUpperInvariant() + "|" + name;
+                int had;
+                d.Collection.TryGetValue(key, out had);
+                d.Collection[key] = had + n;
+                added += n;
+            }
+            Evaluate();
+            Changes();
+            if (CollectionChanged != null) CollectionChanged();
+            return added;
+        }
+
+        static readonly HashSet<string> BasicLands = new HashSet<string> {
+            "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes",
+            "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest" };
+
+        /// <summary>Copies owned of each card, all sets together: what the engine needs to limit the deck editor.</summary>
+        public static Dictionary<string, int> CollectionByName()
+        {
+            var byName = new Dictionary<string, int>();
+            foreach (var kv in Data.Collection)
+            {
+                int bar = kv.Key.IndexOf('|');
+                string name = bar >= 0 ? kv.Key.Substring(bar + 1) : kv.Key;
+                int had;
+                byName.TryGetValue(name, out had);
+                byName[name] = had + kv.Value;
+            }
+            return byName;
         }
 
         public static string RarityLetter(string r)

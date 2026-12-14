@@ -212,6 +212,9 @@ final class DeckLibrary {
         if (problem != null) {
             e.addProperty("problem", problem);
         }
+        if ("custom".equals(source) && PlayerCollection.active()) {
+            e.addProperty("missing", PlayerCollection.missing(d));
+        }
         return e;
     }
 

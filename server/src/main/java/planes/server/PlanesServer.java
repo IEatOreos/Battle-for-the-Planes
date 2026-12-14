@@ -140,6 +140,11 @@ public final class PlanesServer {
                         case "pack_sets" -> packSets(msg);
                         case "open_pack" -> openPack(msg);
                         case "set_info" -> setInfo(msg);
+                        case "collection" -> {
+                            PlayerCollection.set(msg);
+                            if (editor != null) sendEditor(null);
+                            listDecks();
+                        }
                         case "card_pictures" -> cardPictures();
                         case "editor_open" -> editorOpen(msg);
                         case "editor_op" -> editorOp(msg);
@@ -276,6 +281,11 @@ public final class PlanesServer {
                 q.commanderTest = it -> ed.canCommand(it.rules);
                 if (CardCatalog.bool(msg, "legalOnly", true)) {
                     q.deckFilter = ed.legalFilter();
+                }
+                if (PlayerCollection.active() && !CardCatalog.bool(msg, "unowned", false)) {
+                    // the editor offers only cards the player has earned
+                    java.util.function.Predicate<CardCatalog.Item> own = it -> PlayerCollection.owns(it.card);
+                    q.deckFilter = q.deckFilter == null ? own : q.deckFilter.and(own);
                 }
             }
             List<CardCatalog.Item> found = CardCatalog.search(q);

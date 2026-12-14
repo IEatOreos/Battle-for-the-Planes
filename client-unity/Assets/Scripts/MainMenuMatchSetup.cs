@@ -99,6 +99,8 @@ namespace Planes
         /// <summary>Why Start is off (null: the game can start).</summary>
         string StartBlocker(JObject yours, bool sixty)
         {
+            if (yours == null) return "Pick your starter deck on the Decks page first.";
+            if (Missing(yours) > 0) return "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
             if (OppMode == Opponent.Chosen && OppDeck(sixty) == null) return "Pick a deck for the AI to start.";
             return null;
         }
@@ -114,8 +116,8 @@ namespace Planes
 
             SetupText(text, "YourDeckLabel", "Your Deck", 24, Theme.Brass, CinzelMedium, 250, 222, 312, 34, 0f);
             var name = SetupText(text, "DeckName", "", 30, SetupCream, CinzelMedium, 250, 693, 312, 42, 0.9f);
-            FitLine(name, yours != null ? DisplayName(yours.Value<string>("name")) : "Random ready-made deck", 30, 16, 312, controls);
-            var sub = SetupText(text, "DeckLine", yours != null ? Subtitle(yours) : "A different deck each game", 23, SetupGold, Theme.Font, 250, 740, 312, 30, 0.9f);
+            FitLine(name, yours != null ? DisplayName(yours.Value<string>("name")) : "No deck yet", 30, 16, 312, controls);
+            var sub = SetupText(text, "DeckLine", yours != null ? Subtitle(yours) : "Pick your starter deck on the Decks page", 23, SetupGold, Theme.Font, 250, 740, 312, 30, 0.9f);
             FitLine(sub, sub.text, 23, 15, 312, controls);
             if (yours != null)
             {

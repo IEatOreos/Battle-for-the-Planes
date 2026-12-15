@@ -410,7 +410,7 @@ namespace Planes
             if (Root == null) return true;
             if (card != null) Take(card);
             if (current == null || hasPicture || CardImages.Instance == null) return true;
-            if (!CardImages.Instance.Has(current.Value<string>("name"), current.Value<string>("set"))) return false;
+            if (!CardImages.Instance.Has(current.Value<string>("name"), CardImages.SetOf(current))) return false;
             Request(true);
             return true;
         }
@@ -421,7 +421,7 @@ namespace Planes
             if (Root == null || current == null || hasPicture || asked || CardImages.Instance == null) return;
             asked = true;
             string key = shown;
-            CardImages.Instance.Request(current.Value<string>("name"), current.Value<string>("set"), tex =>
+            CardImages.Instance.Request(current.Value<string>("name"), CardImages.SetOf(current), tex =>
             {
                 if (art == null || shown != key) return;
                 hasPicture = true;
@@ -435,7 +435,7 @@ namespace Planes
         /// <summary>Makes card the one shown. Returns false if it already was.</summary>
         bool Take(JObject card)
         {
-            string key = card.Value<string>("name") + "|" + card.Value<string>("set");
+            string key = card.Value<string>("name") + "|" + CardImages.SetOf(card);
             if (key == shown) return false;
             CardImages.Learn(card);
             shown = key;

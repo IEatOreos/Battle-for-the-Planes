@@ -42,6 +42,7 @@ namespace Planes
         public Dictionary<string, int> Stats = new Dictionary<string, int>();
         public Dictionary<string, int> Collection = new Dictionary<string, int>(); // "SET|Card name" -> copies
         public Dictionary<string, string> Rarity = new Dictionary<string, string>();  // "SET|Card name" -> C U R M
+        public Dictionary<string, string> Shown = new Dictionary<string, string>();   // card name -> "SET#number": the version the collection shows
         public List<string> Sleeves = new List<string>();
         public List<string> Titles = new List<string>();
         public List<int> Avatars = new List<int>();
@@ -457,6 +458,7 @@ namespace Planes
                 int had;
                 d.Collection.TryGetValue(key, out had);
                 d.Collection[key] = had + 1;
+                Got(name, c.Value<string>("set") ?? cs, c, true);
                 string rarity = RarityLetter(c.Value<string>("rarity"));
                 if (!string.IsNullOrEmpty(rarity)) d.Rarity[key] = rarity;
                 first.Add(had == 0);
@@ -488,6 +490,7 @@ namespace Planes
                 int had;
                 d.Collection.TryGetValue(key, out had);
                 d.Collection[key] = had + n;
+                Got(name, m.Groups[3].Value.ToUpperInvariant(), null, false);
                 added += n;
             }
             Evaluate();
@@ -500,6 +503,38 @@ namespace Planes
             "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes",
             "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest",
             "Snow-Covered Wastes" };
+
+        /// <summary>
+        /// Remembers which version of a card the collection shows: the exact printing ("SET#number") of the first
+        /// copy, until a special version (full art, borderless, showcase...) comes out of a pack, which then shows.
+        /// Special versions only come from packs: a crafted card or a starter deck's card is the set's regular one
+        /// ("SET" alone, or its own number when it is the regular card).
+        /// </summary>
+        public static void Got(string name, string set, JObject card, bool fromPack)
+        {
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(set)) return;
+            var shown = Data.Shown;
+            string num = card == null ? null : card.Value<string>("num");
+            bool special = card != null && !string.IsNullOrEmpty(card.Value<string>("style"));
+            string exact = set.ToUpperInvariant() + (string.IsNullOrEmpty(num) || (special && !fromPack) ? "" : "#" + num);
+            if (special && fromPack) shown[name] = exact;
+            else if (!shown.ContainsKey(name)) shown[name] = exact;
+        }
+
+        /// <summary>Card name to the version the collection shows it in, for the engine. Cards earned before
+        /// versions were kept show in the set they came from.</summary>
+        public static Dictionary<string, string> ShownPrintings()
+        {
+            var all = new Dictionary<string, string>(Data.Shown);
+            foreach (var key in Data.Collection.Keys)
+            {
+                int bar = key.IndexOf('|');
+                if (bar <= 0) continue;
+                string name = key.Substring(bar + 1);
+                if (!all.ContainsKey(name)) all[name] = key.Substring(0, bar);
+            }
+            return all;
+        }
 
         /// <summary>Copies owned of each card, all sets together: what the engine needs to limit the deck editor.</summary>
         public static Dictionary<string, int> CollectionByName()

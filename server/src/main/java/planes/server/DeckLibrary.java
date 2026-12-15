@@ -559,9 +559,23 @@ final class DeckLibrary {
         return null;
     }
 
+    /** A printing as the client names it: "SET" or "SET#number" (one version within a set). [set, number or null]. */
+    static String[] printing(String set) {
+        if (set == null) return new String[] {null, null};
+        int hash = set.indexOf('#');
+        if (hash < 0) return new String[] {set, null};
+        String num = set.substring(hash + 1).trim();
+        return new String[] {set.substring(0, hash), num.isEmpty() ? null : num};
+    }
+
     private static PaperCard safeGet(CardDb db, String name, String set) {
         try {
-            return set == null ? db.getCard(name) : db.getCard(name, set);
+            String[] p = printing(set);
+            if (p[1] != null) {
+                PaperCard exact = db.getCard(name, p[0], p[1]);
+                if (exact != null) return exact;
+            }
+            return p[0] == null ? db.getCard(name) : db.getCard(name, p[0]);
         } catch (RuntimeException ex) {
             return null;
         }

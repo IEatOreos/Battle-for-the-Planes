@@ -209,20 +209,27 @@ final class DeckEditor {
         noteLevel = level;
     }
 
+    /** The card in the pool by name, preferably in this printing ("SET" or "SET#number"), else any copy. */
     private PaperCard find(CardPool pool, String name, String set) {
-        PaperCard any = null;
+        PaperCard any = null, inSet = null;
+        String[] p = DeckLibrary.printing(set);
         for (Map.Entry<PaperCard, Integer> e : pool) {
             if (!e.getKey().getName().equals(name)) {
                 continue;
             }
-            if (set != null && set.equalsIgnoreCase(e.getKey().getEdition())) {
-                return e.getKey();
+            if (p[0] != null && p[0].equalsIgnoreCase(e.getKey().getEdition())) {
+                if (p[1] == null || p[1].equalsIgnoreCase(e.getKey().getCollectorNumber())) {
+                    return e.getKey();
+                }
+                if (inSet == null) {
+                    inSet = e.getKey();
+                }
             }
             if (any == null) {
                 any = e.getKey();
             }
         }
-        return any;
+        return inSet != null ? inSet : any;
     }
 
     /** Adds copies of a card to a section. Returns false (with a note) if no copy could be added. */

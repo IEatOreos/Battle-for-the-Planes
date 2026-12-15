@@ -125,6 +125,7 @@ namespace Planes
             d.Collection.TryGetValue(key, out had);
             d.Collection[key] = had + n;
             d.Rarity[key] = r;
+            Got(name, set, card, false);    // crafting makes the set's regular version: special ones only come from packs
             Bump("cardsCrafted", n);
             Evaluate();
             Changes();
@@ -156,6 +157,7 @@ namespace Planes
                 d.Collection.TryGetValue(key, out had);
                 d.Collection[key] = had + e.Value;
                 d.Rarity[key] = r;
+                Got(name, set, e.Key, false);
                 d.Wildcards[r] = Wildcards(r) - e.Value;
                 made += e.Value;
             }

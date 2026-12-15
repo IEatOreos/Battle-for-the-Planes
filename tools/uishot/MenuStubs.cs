@@ -46,15 +46,20 @@ namespace Planes
     }
 
     /// <summary>PackPouch3D.cs's sounds: silent here, but it keeps count, so the script can check that skipping
-    /// and closing drop every queued cue.</summary>
+    /// and closing drop every queued cue, and which cues an opening asked for.</summary>
     public sealed class PackSounds
     {
         /// <summary>Cues queued and not yet played, in every opening.</summary>
         public static int Waiting;
+        /// <summary>Every cue asked for, in order (the script clears it).</summary>
+        public static readonly System.Collections.Generic.List<string> Log = new System.Collections.Generic.List<string>();
+        public static readonly System.Collections.Generic.List<float> Pitch = new System.Collections.Generic.List<float>();
         readonly System.Collections.Generic.List<float> queue = new System.Collections.Generic.List<float>();
         public PackSounds(GameObject host) { }
-        public void Play(string cue, float at) { queue.Add(at); Waiting++; }
+        public void Play(string cue, float at, float jitter = 0f, float volume = 1f) { queue.Add(at); Waiting++; Log.Add(cue); Pitch.Add(jitter); }
+        public void Ambience(string cue, bool on) { Log.Add(cue + (on ? ":on" : ":off")); Pitch.Add(0f); }
         public void Update(float clock) { Waiting -= queue.RemoveAll(t => t <= clock); }
         public void Cancel() { Waiting -= queue.Count; queue.Clear(); }
+        public static void Now(string cue, float jitter = 0.04f, float volume = 0.8f) { Log.Add(cue); Pitch.Add(jitter); }
     }
 }

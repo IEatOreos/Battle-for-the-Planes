@@ -95,6 +95,13 @@ namespace Planes
             set { Set("reducedMotion", value); }
         }
 
+        /// <summary>Pack openings run at twice the speed (every beat still plays, just quicker).</summary>
+        public static bool QuickPacks
+        {
+            get { return Get("quickPacks", false); }
+            set { Set("quickPacks", value); }
+        }
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 
@@ -118,7 +125,7 @@ namespace Planes
 
         public static void ResetToDefaults()
         {
-            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion" })
+            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion", "quickPacks" })
                 PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
             Apply();

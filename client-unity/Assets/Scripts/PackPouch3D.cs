@@ -7,8 +7,8 @@
 // (x, y) in the overlay lands on screen exactly where a UI element at (x, y) would. One shared material per
 // sheet; each pouch sets its own print and highlights with a MaterialPropertyBlock.
 //
-// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>: foil, snap, impact, flick, rare, mythic) when
-// those clips exist; until then it is silent. Queued cues are dropped when the opening is skipped or closed.
+// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>.wav, named in docs/PackOpening.md) when those
+// files exist; until then it is silent. Queued cues are dropped when the opening is skipped or closed.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -34,6 +34,8 @@ namespace Planes
         readonly RawImage frontImg, backImg;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         bool gone;
+        float lastSwell;
+        static Texture crinkle;
 
         /// <summary>The 3D pouch, or null where it cannot be drawn (the caller then uses FlatPackWrap).</summary>
         public static IPackWrap TryCreate(RectTransform backHost, RectTransform frontHost, PackFront front)
@@ -147,12 +149,21 @@ namespace Planes
             if (gone) return;
             pouch.localPosition = new Vector3(pose.Center.x, pose.Center.y, 0f);
             pouch.localRotation = Quaternion.AngleAxis(pose.Roll, Vector3.forward) * Quaternion.AngleAxis(pose.Yaw, Vector3.up);
-            pouch.localScale = Vector3.one * Mathf.Max(0.001f, pose.Scale);
+            float k = Mathf.Max(0.001f, pose.Scale);
+            pouch.localScale = new Vector3(k * (1f - pose.Squash), k * (1f + pose.Stretch), k);
 
-            frontSheet.Deform(pose.Tear, 1.3f);
+            frontSheet.Deform(pose.Tear, 1.3f, pose.Swell);
             frontMesh.vertices = frontSheet.Pos;
             frontMesh.normals = frontSheet.Nrm;
             frontMesh.RecalculateBounds();
+            if (pose.Swell != lastSwell)
+            {
+                lastSwell = pose.Swell;
+                backSheet.Deform(0f, 0f, pose.Swell);
+                backMesh.vertices = backSheet.Pos;
+                backMesh.normals = backSheet.Nrm;
+                backMesh.RecalculateBounds();
+            }
 
             block.Clear();
             block.SetTexture("_MainTex", front.Print != null ? front.Print : Texture2D.whiteTexture);
@@ -160,6 +171,15 @@ namespace Planes
             block.SetFloat("_GlintPos", pose.GlintAt);
             block.SetFloat("_Glint", pose.Glint);
             block.SetFloat("_Backlight", pose.Backlight);
+            block.SetFloat("_Seam", pose.Seam);
+            block.SetFloat("_SheenPos", pose.SheenAt);
+            block.SetFloat("_Sheen", pose.Sheen);
+            block.SetTexture("_BackTex", front.Back != null ? front.Back : Texture2D.blackTexture);
+            block.SetFloat("_HasBack", front.Back != null ? 1f : 0f);
+            block.SetTexture("_InsideTex", front.Inside != null ? front.Inside : Texture2D.whiteTexture);
+            block.SetFloat("_HasInside", front.Inside != null ? 1f : 0f);
+            if (crinkle == null) crinkle = ArtSlots.Texture("pack/foil_crinkle");
+            block.SetTexture("_CrinkleTex", crinkle != null ? crinkle : Texture2D.grayTexture);
             frontR.SetPropertyBlock(block);
             backR.SetPropertyBlock(block);
             backR.enabled = pose.ShowBack;
@@ -191,50 +211,117 @@ namespace Planes
         }
     }
 
-    /// <summary>The opening's sound cues, played at their time on the opening's own clock.</summary>
+    /// <summary>The opening's sound cues (Resources/Audio/pack/<cue>.wav, or takes <cue>_01, _02, _03 picked at
+    /// random), played at their time on the opening's own clock through a few voices, so overlapping sounds and
+    /// their small pitch changes never cut each other off. A cue with no file is silent.</summary>
     public sealed class PackSounds
     {
-        static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        readonly AudioSource source;
-        readonly List<KeyValuePair<float, string>> queue = new List<KeyValuePair<float, string>>();
+        const int Voices = 6;
+        static readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>();
+        static readonly System.Random dice = new System.Random();
+        static AudioSource shared;
+        readonly AudioSource[] voices = new AudioSource[Voices];
+        readonly AudioSource bed;
+        int next;
+        float bedTarget, bedLevel;
+        readonly List<Cue> queue = new List<Cue>();
+
+        struct Cue { public float At, Jitter, Volume; public string Name; }
 
         public PackSounds(GameObject host)
         {
-            source = host.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
+            for (int i = 0; i < Voices; i++) voices[i] = Voice(host);
+            bed = Voice(host);
+            bed.loop = true;
+            bed.volume = 0f;
         }
 
-        static AudioClip Clip(string cue)
+        static AudioSource Voice(GameObject host)
         {
-            AudioClip c;
-            if (!clips.TryGetValue(cue, out c)) clips[cue] = c = Resources.Load<AudioClip>("Audio/pack/" + cue);
+            var a = host.AddComponent<AudioSource>();
+            a.playOnAwake = false;
+            a.spatialBlend = 0f;
+            return a;
+        }
+
+        static AudioClip[] Clips(string cue)
+        {
+            AudioClip[] c;
+            if (clips.TryGetValue(cue, out c)) return c;
+            var found = new List<AudioClip>();
+            var one = Resources.Load<AudioClip>("Audio/pack/" + cue);
+            if (one != null) found.Add(one);
+            for (int i = 1; i <= 3; i++)
+            {
+                var take = Resources.Load<AudioClip>("Audio/pack/" + cue + "_0" + i);
+                if (take != null) found.Add(take);
+            }
+            clips[cue] = c = found.ToArray();
             return c;
         }
 
-        /// <summary>Plays a cue when the clock reaches at (at once if it has).</summary>
-        public void Play(string cue, float at)
+        /// <summary>Plays a cue when the clock reaches at (at once if it has), its pitch varied by up to
+        /// jitter (0.045 = 4.5%) so a sound repeated many times never sounds like one recording.</summary>
+        public void Play(string cue, float at, float jitter = 0f, float volume = 1f)
         {
-            if (Clip(cue) == null) return;      // no clip yet: nothing to queue
-            queue.Add(new KeyValuePair<float, string>(at, cue));
+            if (Clips(cue).Length == 0) return;      // no file yet: nothing to queue
+            queue.Add(new Cue { At = at, Name = cue, Jitter = jitter, Volume = volume });
+        }
+
+        /// <summary>A looping bed under the opening (ambient_chamber), faded in or out.</summary>
+        public void Ambience(string cue, bool on)
+        {
+            var c = Clips(cue);
+            if (c.Length == 0 || bed == null) return;
+            if (on && bed.clip != c[0]) { bed.clip = c[0]; bed.Play(); }
+            bedTarget = on ? 0.55f : 0f;
         }
 
         public void Update(float clock)
         {
             for (int i = queue.Count - 1; i >= 0; i--)
             {
-                if (queue[i].Key > clock) continue;
-                var c = Clip(queue[i].Value);
+                if (queue[i].At > clock) continue;
+                var q = queue[i];
                 queue.RemoveAt(i);
-                if (c != null && source != null) source.PlayOneShot(c);
+                var c = Clips(q.Name);
+                if (c.Length == 0) continue;
+                var v = voices[next];
+                next = (next + 1) % Voices;
+                if (v == null) continue;
+                v.pitch = 1f + q.Jitter * (float)(dice.NextDouble() * 2.0 - 1.0);
+                v.volume = q.Volume;
+                v.clip = c[dice.Next(c.Length)];
+                v.Play();
+            }
+            if (bed != null && bed.clip != null)
+            {
+                bedLevel = Mathf.MoveTowards(bedLevel, bedTarget, Time.unscaledDeltaTime * 0.8f);
+                bed.volume = bedLevel;
+                if (bedLevel <= 0f && bedTarget <= 0f && bed.isPlaying) bed.Stop();
             }
         }
 
-        /// <summary>Drops every queued cue and stops what is playing.</summary>
+        /// <summary>Drops every queued cue and stops the short sounds (the ambience fades on its own).</summary>
         public void Cancel()
         {
             queue.Clear();
-            if (source != null) source.Stop();
+            foreach (var v in voices) if (v != null) v.Stop();
+        }
+
+        /// <summary>A cue played straight away outside an opening (the pack under the cursor on the Packs page).</summary>
+        public static void Now(string cue, float jitter = 0.04f, float volume = 0.8f)
+        {
+            var c = Clips(cue);
+            if (c.Length == 0) return;
+            if (shared == null)
+            {
+                var go = new GameObject("PackSoundsShared");
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                shared = Voice(go);
+            }
+            shared.pitch = 1f + jitter * (float)(dice.NextDouble() * 2.0 - 1.0);
+            shared.PlayOneShot(c[dice.Next(c.Length)], volume);
         }
     }
 }

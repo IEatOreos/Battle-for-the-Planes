@@ -26,6 +26,10 @@ namespace UnityEngine
         public static Vector2 zero => new Vector2(0, 0);
         public Vector2 normalized { get { float m = (float)Math.Sqrt(x * x + y * y); return m > 1e-5f ? new Vector2(x / m, y / m) : new Vector2(0, 0); } }
         public static Vector2 one => new Vector2(1, 1);
+        public static Vector2 up => new Vector2(0, 1);
+        public float sqrMagnitude => x * x + y * y;
+        public float magnitude => (float)Math.Sqrt(x * x + y * y);
+        public static Vector2 LerpUnclamped(Vector2 a, Vector2 b, float t) => a + (b - a) * t;
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
         public static Vector2 operator *(Vector2 a, float f) => new Vector2(a.x * f, a.y * f);
@@ -149,6 +153,8 @@ namespace UnityEngine
         public static float Pow(float f, float p) => (float)Math.Pow(f, p);
         public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
         public static float Floor(float f) => (float)Math.Floor(f);
+        public static int FloorToInt(float f) => (int)Math.Floor(f);
+        public static float MoveTowards(float a, float b, float d) => Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d;
         public static float Repeat(float t, float length) => t - (float)Math.Floor(t / length) * length;
         public static float Tan(float f) => (float)Math.Tan(f);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
@@ -270,6 +276,7 @@ namespace UnityEngine
             }
             return null;
         }
+        public T[] GetComponentsInChildren<T>(bool includeInactive) where T : class => GetComponentsInChildren<T>();
         public T[] GetComponentsInChildren<T>() where T : class
         {
             var list = new List<T>(GetComponents<T>());
@@ -295,6 +302,7 @@ namespace UnityEngine
         public T GetComponentInChildren<T>() where T : class => gameObject.GetComponentInChildren<T>();
         public T GetComponentInParent<T>() where T : class => gameObject.GetComponentInParent<T>();
         public T[] GetComponentsInChildren<T>() where T : class => gameObject.GetComponentsInChildren<T>();
+        public T[] GetComponentsInChildren<T>(bool includeInactive) where T : class => gameObject.GetComponentsInChildren<T>();
     }
 
     public class Behaviour : Component { public bool enabled = true; }
@@ -344,6 +352,12 @@ namespace UnityEngine
             }
         }
         public Vector3 localPosition { get => PivotInParent(); set { } }
+        public Vector3 TransformPoint(Vector3 local)
+        {
+            var s = WorldScale();
+            Vector2 p = position;
+            return new Vector3(p.x + local.x * s.x, p.y + local.y * s.y, 0);
+        }
         public Vector3 InverseTransformPoint(Vector3 world)
         {
             Vector2 d = (Vector2)world - (Vector2)position;
@@ -635,6 +649,12 @@ namespace UnityEngine
     {
         public static bool GetKeyDown(KeyCode k) => false;
         public static bool GetKey(KeyCode k) => false;
+        public static Vector3 mousePosition;
+    }
+
+    public static class RectTransformUtility
+    {
+        public static bool ScreenPointToLocalPointInRectangle(RectTransform rect, Vector2 screen, Camera cam, out Vector2 local) { local = Vector2.zero; return false; }
     }
 
     public static class GUIUtility { public static string systemCopyBuffer = ""; }
@@ -921,14 +941,27 @@ namespace UnityEngine.UI
         public void Clear() { verts.Clear(); indices.Clear(); }
         public void AddVert(UIVertex v) { verts.Add(v); }
         public void AddTriangle(int a, int b, int c) { indices.Add(a); indices.Add(b); indices.Add(c); }
+        public void PopulateUIVertex(ref UIVertex v, int i) { v = verts[i]; }
+        public void SetUIVertex(UIVertex v, int i) { verts[i] = v; }
     }
     public class MaskableGraphic : Graphic { }
+    /// <summary>Changes a graphic's mesh after it is built (never called here: the pictures use rectangles).</summary>
+    public abstract class BaseMeshEffect : MonoBehaviour
+    {
+        public bool IsActive() => enabled && gameObject.activeInHierarchy;
+        public abstract void ModifyMesh(VertexHelper vh);
+    }
 
     public class Image : MaskableGraphic
     {
         public enum Type { Simple, Sliced, Tiled, Filled }
+        public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 }
         public Sprite sprite;
         public Type type;
+        public FillMethod fillMethod = FillMethod.Radial360;
+        public float fillAmount = 1f;
+        public bool fillClockwise = true;
+        public int fillOrigin;
         public bool fillCenter = true, preserveAspect;
         public float pixelsPerUnitMultiplier = 1f;
     }

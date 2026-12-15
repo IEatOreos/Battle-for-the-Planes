@@ -89,8 +89,34 @@ them.
 | `pack/<SET>` | 300 x 520 | A booster wrapper for one set, by set code: `pack/FDN`, `pack/DSK`. |
 | `pack/wrapper` | 300 x 520 | The wrapper used for any set that has no `pack/<SET>` yet. |
 | `pack/burst` | 1400 x 1100 | The flash when a pack opens. Light on transparent; drawn additively over the table. |
+| `pack/<SET>/print` | 320 x 624 | Front print mapped on the 3D wrapper (top crimp 0-9% of the height, gold band 9-14.5%, bottom crimp 91-100%; the tear runs down the centre). Opaque. |
+| `pack/<SET>/back` | 320 x 624 | The wrapper's back print, same layout. Opaque. |
+| `pack/back` | 320 x 624 | The back print for any set without its own. |
+| `pack/inside` | 320 x 624 | The inside of the foil, seen where the halves peel back. Crinkled silver; optional. |
+| `pack/foil_crinkle` | 256 x 256 | Greyscale, tileable: fine crinkles that break up the foil's reflections. |
+| `pack/foil_sheen` | 512 x 64 | A soft highlight band that passes over a floating pack. White on transparent. |
+| `pack/seam_light` | 512 x 48 | The line of light along the top seam before it tears. White on transparent. |
+| `pack/chamber` | 1920 x 1080 | Optional painted room behind an opening. |
+| `card/edge` | 16 x 512 | The thin side of a card, seen edge-on mid-turn. |
+| `card/flip_sheen` | 256 x 256 | The highlight that crosses a card while it turns. White on transparent. |
+| `card/shadow` | 128 x 128 | Soft contact shadow under a card (9-slice, black on transparent). |
+| `fx/dust`, `fx/mote` | 64 x 64 | A soft dot; a small four-point sparkle. White; the game tints them by rarity. |
+| `fx/ember` | 64 x 128 | An elongated glowing ember (mythics, rising embers). |
+| `fx/spark` | 128 x 32 | A fast streak (the tear, a rare's turn). |
+| `fx/fog` | 1024 x 512 | Tileable soft wisps drifting behind the cards. |
+| `fx/flare`, `fx/ring` | 512 x 512 | A radial flare with a cross; a thin soft ring of light. |
+| `fx/vignette` | 1920 x 1080 | Black edges to a clear centre, darkening the screen edges during an opening. |
+| `track/ring`, `track/ring_fill` | 256 x 256 | The Wildcard Track wheel: its empty ring and the part that fills. White on transparent. |
+| `track/orb` | 64 x 64 | The light that flies from an opened pack to a wheel. |
+| `wildcard/<rarity>_glow` | as the wildcard face | Only the lotus, white on transparent: it lights up as a wildcard turns (`wildcard/rare_glow`). |
 | `set/<SET>/logo` | 640 x 110 | The set's logo above the pack strip (also shown at 480 x 130 in Set Collection). Transparent background. |
 | `packs/meter` | 300 x 120 | Background of the collection meters on the Packs page. |
+
+Every slot above but the set's own pack has a stand-in drawn in code, so the opening plays fully without them.
+Sounds for the opening go in `Resources/Audio/pack/<cue>.wav` (optionally `<cue>_01` to `_03` takes): `pack_hover`,
+`pack_select`, `foil_crinkle`, `energy_charge`, `foil_tear`, `pack_release`, `card_whoosh`, `card_land`, `card_flip`,
+`uncommon_reveal`, `rare_reveal`, `mythic_reveal`, `wildcard_reveal`, `wildcard_progress`, `card_collect` and the
+`ambient_chamber` loop.
 
 ### Store
 

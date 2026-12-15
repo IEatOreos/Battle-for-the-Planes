@@ -36,6 +36,8 @@ namespace Planes
         public readonly Texture Print;     // the print on the pouch's front (null: plain foil in Tint)
         public readonly bool Shaped;       // the prepared fronts: a crimped 266 x 518 silhouette inside the slot
         public readonly Color Tint;
+        public readonly Texture Back;      // the back print ("pack/<SET>/back", then "pack/back"; null: dark foil)
+        public readonly Texture Inside;    // the inside of the foil ("pack/inside"; null: plain silver)
 
         /// <summary>The closed silhouette's bounding size at the reference (the UVs span exactly this).</summary>
         public float Width { get { return Shaped ? 266f : SlotW; } }
@@ -77,6 +79,8 @@ namespace Planes
         PackFront(string set, int variant, Texture menu, Texture print, bool shaped, Color tint)
         {
             Set = set; Variant = variant; Menu = menu; Print = print; Shaped = shaped; Tint = tint;
+            Back = ArtSlots.Texture("pack/" + set + "/back") ?? ArtSlots.Texture("pack/back");
+            Inside = ArtSlots.Texture("pack/inside");
         }
 
         static readonly Dictionary<string, PackFront> made = new Dictionary<string, PackFront>();
@@ -90,7 +94,9 @@ namespace Planes
             if (made.TryGetValue(set, out f)) return f;
             var tint = ArtSlots.TintFor(set, 0.55f, 0.55f);
             var own = ArtSlots.Texture("pack/" + set);
-            if (own != null) f = new PackFront(set, 0, own, own, false, tint);
+            var ownPrint = ArtSlots.Texture("pack/" + set + "/print");   // the artist's print, on the prepared layout
+            if (ownPrint != null) f = new PackFront(set, 0, own ?? ownPrint, ownPrint, true, tint);
+            else if (own != null) f = new PackFront(set, 0, own, own, false, tint);
             else
             {
                 int variant = 1 + (Stable(set) & 1);       // chosen once per set, so both prepared fronts get used
@@ -175,6 +181,12 @@ namespace Planes
         public float Backlight;    // warm light from behind, on the edges, 0..1
         public float Alpha;
         public bool ShowBack;      // draw the back sheet (it hides behind the stack once the front is open)
+        public float Squash;       // narrower by this much (0.02 = 2%), as something inside pushes on it
+        public float Stretch;      // taller by this much
+        public float Swell;        // the body puffs out this much more than at rest (0.5 = half again)
+        public float Seam;         // light along the top seam before it tears, 0..1
+        public float SheenAt;      // a reflection sweeping across the foil: its place across the pack (U)
+        public float Sheen;        // and its strength, 0..1
     }
 
     /// <summary>A way of drawing the pouch (3D or flat).</summary>
@@ -271,10 +283,15 @@ namespace Planes
 
         /// <summary>Moves the sheet to a point of its tear (0 closed .. 1 peeled right down; the back never tears)
         /// and works out its normals. Normals point out of the printed side (the front) or the outside (the back).</summary>
-        public void Deform(float tear, float seed)
+        public void Deform(float tear, float seed, float swell = 0f)
         {
             tear = Mathf.Clamp01(tear);
-            if (Back || tear <= 0f) Array.Copy(Rest, Pos, Rest.Length);
+            if (Back || tear <= 0f)
+            {
+                Array.Copy(Rest, Pos, Rest.Length);
+                if (swell != 0f)
+                    for (int i = 0; i < Pos.Length; i++) Pos[i].z *= 1f + swell;   // the body bulges out on both sheets
+            }
             else
             {
                 float depth = Mathf.Lerp(-0.04f, 0.82f, tear) * Height;   // where the fold line crosses the seam, from the top
@@ -364,7 +381,7 @@ namespace Planes
         const float Eye = 3000f;
         readonly PouchSheet sheet;
         readonly FlatSheet print, inside;
-        readonly Image glint;
+        readonly Image glint, seam;
         readonly Text code;
         bool gone;
 
@@ -376,6 +393,9 @@ namespace Planes
             glint = UIKit.Panel("Glint", host, new Color(1f, 0.8f, 0.45f, 0f), Skin.Sprite("glow"));
             glint.raycastTarget = false;
             glint.rectTransform.sizeDelta = new Vector2(90, 46);
+            seam = UIKit.Panel("SeamLight", host, new Color(1f, 0.9f, 0.62f, 0f), ArtSlots.Sprite("pack/seam_light") ?? Skin.Sprite("glow"));
+            seam.raycastTarget = false;
+            seam.rectTransform.sizeDelta = new Vector2(sheet.Width * 0.95f, 18f);
             if (front.Print == null)
             {
                 code = UIKit.Title("Code", host, front.Set, 56, new Color(1, 1, 1, 0.9f));
@@ -388,7 +408,7 @@ namespace Planes
         {
             if (gone) return;
             print.Pose = inside.Pose = pose;
-            sheet.Deform(pose.Tear, 1.3f);
+            sheet.Deform(pose.Tear, 1.3f, pose.Swell);
             print.Refresh();
             inside.Refresh();
             // the warm highlight rides along the upper crimp
@@ -396,6 +416,11 @@ namespace Planes
             glint.rectTransform.anchoredPosition = at;
             glint.rectTransform.localScale = Vector3.one * pose.Scale;
             glint.color = new Color(1f, 0.8f, 0.45f, Mathf.Clamp01(pose.Glint) * pose.Alpha);
+            // the line where the top will split, lit from inside just before it does
+            seam.rectTransform.anchoredPosition = Project(new Vector3(0f, sheet.Height * 0.405f, -2f), pose);
+            seam.rectTransform.localScale = new Vector3(pose.Scale * Mathf.Cos(pose.Yaw * Mathf.PI / 180f), pose.Scale, 1f);
+            seam.rectTransform.localEulerAngles = new Vector3(0f, 0f, pose.Roll);
+            seam.color = new Color(1f, 0.9f, 0.62f, Mathf.Clamp01(pose.Seam) * pose.Alpha * (1f - Mathf.Clamp01(pose.Tear * 5f)));
             if (code != null)
             {
                 code.rectTransform.anchoredPosition = pose.Center;
@@ -407,6 +432,7 @@ namespace Planes
         /// <summary>A point of the sheet, posed and seen from the eye, in the host's units.</summary>
         public static Vector2 Project(Vector3 p, PouchPose pose)
         {
+            p = new Vector3(p.x * (1f - pose.Squash), p.y * (1f + pose.Stretch), p.z);
             var q = PouchSheet.Turn(p, pose.Yaw, pose.Roll) * pose.Scale;
             float f = Eye / (Eye + q.z);
             return new Vector2(q.x * f, q.y * f) + pose.Center;
@@ -419,6 +445,7 @@ namespace Planes
             if (print != null) UnityEngine.Object.Destroy(print.gameObject);
             if (inside != null) UnityEngine.Object.Destroy(inside.gameObject);
             if (glint != null) UnityEngine.Object.Destroy(glint.gameObject);
+            if (seam != null) UnityEngine.Object.Destroy(seam.gameObject);
             if (code != null) UnityEngine.Object.Destroy(code.gameObject);
         }
     }

@@ -668,6 +668,23 @@ final class DeckLibrary {
         }
     }
 
+    /**
+     * Deletes every one of the player's own decks, Commander and constructed (the Settings page's debug
+     * "Reset account"). The ready-made precons are not touched. Returns how many decks were deleted.
+     */
+    static int deleteAllMine() {
+        int n = 0;
+        for (IStorage<Deck> store : List.of(mine(), constructed())) {
+            for (String name : new ArrayList<>(store.getItemNames())) {
+                if (store.contains(name)) {
+                    store.delete(name);
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     /** Deletes one of my decks by id ("my:Name" or "con:Name"). */
     static void deleteById(String id) {
         if (!isMine(id)) {

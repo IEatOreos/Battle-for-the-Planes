@@ -35,6 +35,7 @@ the current game.
 | `save_deck` | `name`, `text` (a pasted decklist), `id` (optional: the `my:` deck being edited, which is renamed if the name changed) | Reads the list and saves it as one of the player's decks. Answers `deck_saved` then `decks`, or `deck_error`. |
 | `clone_deck` | `id`, `name` (optional) | Copies any deck (precons too) into the player's decks. Answers `deck_saved` then `decks`. |
 | `delete_deck` | `id` (must be a `my:` deck) | Deletes one of the player's decks. Answers `deck_deleted` then `decks`. |
+| `reset_account` | | Debug (Settings): deletes every one of the player's own decks, Commander and constructed; precons stay. Answers `account_reset` then `decks`. |
 | `card_search` | see [Deck editor](#deck-editor-03) | Searches the card collection. Answers `cards`. (0.3) |
 | `card_printings` | `name` | Answers `printings`: every printing of one card. (0.3) |
 | `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
@@ -111,6 +112,7 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `deck` | `deck`: a summary plus `text` (the list in the import format below) and `counts` (cards per type, e.g. `{ "Creatures": 31, "Lands": 38 }`) |
 | `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
 | `deck_deleted` | `id` |
+| `account_reset` | `decksDeleted` (how many of the player's decks were deleted) |
 | `deck_error` | `message`, `warnings` |
 | `cards` | `tag` (echoed from the search), `total`, `offset`, `limit`, `cards` (0.3) |
 | `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year, img? }]`, newest first (0.3) |

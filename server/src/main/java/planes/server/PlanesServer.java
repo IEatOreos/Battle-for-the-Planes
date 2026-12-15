@@ -134,6 +134,7 @@ public final class PlanesServer {
                         case "save_deck" -> saveDeck(msg);
                         case "clone_deck" -> cloneDeck(msg);
                         case "delete_deck" -> deleteDeck(msg);
+                        case "reset_account" -> resetAccount();
                         case "card_search" -> cardSearch(msg);
                         case "card_printings" -> cardPrintings(msg);
                         case "card_sets" -> cardSets();
@@ -269,6 +270,20 @@ public final class PlanesServer {
             Deck d = new Deck(src, name);
             DeckLibrary.save(d, kind);
             sendSaved(DeckLibrary.prefix(kind) + name, d, List.of());
+        }
+
+        /**
+         * Debug "Reset account" (Settings): deletes all of the player's own decks so the account starts again
+         * like a new one. The client wipes its own profile (coins, packs, collection, wildcards, ranks...).
+         */
+        private void resetAccount() {
+            editor = null;
+            int n = DeckLibrary.deleteAllMine();
+            log("Account reset: deleted " + n + " of the player's decks.");
+            JsonObject o = Messages.of("account_reset");
+            o.addProperty("decksDeleted", n);
+            conn.send(o);
+            listDecks();
         }
 
         private void deleteDeck(JsonObject msg) {

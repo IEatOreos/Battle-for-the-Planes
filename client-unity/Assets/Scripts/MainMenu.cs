@@ -33,7 +33,6 @@ namespace Planes
         RectTransform pageHolder, content, overlay;
         Backdrop backdrop;
         readonly Dictionary<Page, Button> navButtons = new Dictionary<Page, Button>();
-        Text playSub;
         int tipIndex;
 
         // Decks page state
@@ -76,7 +75,6 @@ namespace Planes
             else if (page == Page.Decks && grid == null) ShowPage(Page.Decks);    // the starter picker gives way to the grid
             else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
             else if (page == Page.Home && !BuilderOpen) ShowPage(Page.Home);
-            UpdatePlaySub();
         }
 
         /// <summary>The 60-card formats the engine offers (from its welcome message).</summary>
@@ -226,8 +224,6 @@ namespace Planes
             string f = d.Value<string>("format");
             return (string.IsNullOrEmpty(f) || f == "Freeform" ? "60-card deck" : f + "  ·  60-card deck");
         }
-
-        static string GameLine(JObject d) { return IsConstructed(d) ? "60-card Duel" : "Commander Duel"; }
 
         /// <summary>A small all-caps caption above a block ("YOUR DECK").</summary>
         static Text Caption(Transform parent, string text, float x, float y, float width)
@@ -452,7 +448,6 @@ namespace Planes
             PlayerPrefs.SetString(PrefPlayDeck, d.Value<string>("id"));
             PlayerPrefs.Save();
             toast("Play will use \"" + DisplayName(d.Value<string>("name")) + "\"", Theme.Aether);
-            UpdatePlaySub();
             RebuildGrid();
             UpdateActions();
         }
@@ -479,7 +474,7 @@ namespace Planes
             string id = d.Value<string>("id");
             Dialog("Delete \"" + d.Value<string>("name") + "\"?\nThis can't be undone.", "Delete", () =>
             {
-                if (id == PlayDeckId) { PlayerPrefs.DeleteKey(PrefPlayDeck); UpdatePlaySub(); }
+                if (id == PlayDeckId) PlayerPrefs.DeleteKey(PrefPlayDeck);
                 selectedId = null;
                 send(new { type = "delete_deck", id });
             }, true);

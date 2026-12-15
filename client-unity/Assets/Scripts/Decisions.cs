@@ -245,7 +245,7 @@ namespace Planes
                 art.raycastTarget = false;
                 art.enabled = false;
                 if (CardImages.Instance != null)
-                    CardImages.Instance.Request(card.Value<string>("name"), card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(card.Value<string>("name"), CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (art == null) return;
                         art.texture = tex;

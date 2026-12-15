@@ -123,7 +123,7 @@ namespace Planes
             if (engine.TryConnect())
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
-                engine.Send(new { type = "collection", cards = Profile.CollectionByName() });   // the deck editor offers only cards earned so far
+                engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
@@ -154,7 +154,7 @@ namespace Planes
         void SendCollection()
         {
             if (engine == null || screen == AppScreen.Connecting) return;
-            engine.Send(new { type = "collection", cards = Profile.CollectionByName() });
+            engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });
         }
 
         void SetStatus(string text, bool problem)

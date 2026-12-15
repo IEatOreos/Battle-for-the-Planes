@@ -479,7 +479,7 @@ namespace Planes
             CostCover.Count(card.Value<string>("manaCost"), out symbols, out wide);
             tileCostSymbols = token ? 0 : symbols;
             tileCostWide = wide;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != artKey && CardImages.Instance != null)
             {
                 artKey = key;
@@ -497,7 +497,7 @@ namespace Planes
                     nameText.enabled = costText.enabled = typeText.enabled = false;
                 }
                 else if (!faceDown)
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || artKey != key) return;
                         art.texture = tex;
@@ -829,7 +829,7 @@ namespace Planes
             At(pBlock.rectTransform, w / 2, up ? h - 1 : 1, 40, 44);
 
             bool token = card.Value<bool?>("token") == true;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != pieceArtKey && CardImages.Instance != null)
             {
                 pieceArtKey = key;
@@ -850,7 +850,7 @@ namespace Planes
                 else if (card.Value<bool?>("faceDown") != true)
                 {
                     bool tile = shape.Tile;
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;
                         if (tile) TileCrop(tex);

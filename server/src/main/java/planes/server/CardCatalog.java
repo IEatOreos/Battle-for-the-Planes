@@ -222,8 +222,7 @@ final class CardCatalog {
         JsonObject o = new JsonObject();
         o.addProperty("name", pc.getName());
         o.addProperty("set", pc.getEdition());
-        String img = imagePath(pc);
-        if (img != null) o.addProperty("img", img);
+        addPrinting(o, pc);
         ManaCost cost = r.getManaCost();
         o.addProperty("manaCost", cost == null || cost.isNoCost() ? "" : cost.getSimpleString());
         o.addProperty("mv", cost == null ? 0 : Math.max(0, cost.getCMC()));
@@ -254,6 +253,40 @@ final class CardCatalog {
      * a picture costs one call at Scryfall's 10-a-second rate instead of a name lookup at 2 a second.
      * Null when the printing has no collector number.
      */
+    /**
+     * Adds which exact printing this is: "img" (its picture's path on Scryfall), "num" (its collector number
+     * in its set) and, for a special version, "style" ("full art", "borderless", "showcase"...). The client keys
+     * pictures by name, set and number, so a full-art card never borrows the regular one's picture.
+     * Nothing is added for a printing Scryfall can't be asked for by number.
+     */
+    static void addPrinting(JsonObject o, PaperCard pc) {
+        String img = imagePath(pc);
+        if (img == null) return;
+        o.addProperty("img", img);
+        o.addProperty("num", pc.getCollectorNumber());
+        String style = style(pc);
+        if (style != null) o.addProperty("style", style);
+    }
+
+    private static final Map<String, String> STYLES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The kind of special version this printing is ("full art", "borderless"...), or null for a regular card. */
+    static String style(PaperCard pc) {
+        String number = pc.getCollectorNumber();
+        if (number == null || number.isEmpty() || IPaperCard.NO_COLLECTOR_NUMBER.equals(number)) return null;
+        String key = pc.getEdition() + "#" + number;
+        String s = STYLES.computeIfAbsent(key, k -> {
+            CardEdition ed = FModel.getMagicDb().getEditions().get(pc.getEdition());
+            String section = ed == null ? null : ed.getSectionForCollectorNumber(number);
+            return section == null || !SPECIAL_STYLES.contains(section) ? "" : section;
+        });
+        return s.isEmpty() ? null : s;
+    }
+
+    /** Edition sections that are a different look of a card, shown as such in the printings list. */
+    private static final Set<String> SPECIAL_STYLES = Set.of("borderless", "showcase", "full art", "extended art",
+            "alternate art", "retro frame", "etched", "promo", "prerelease promo", "buy a box", "bundle", "box topper");
+
     static String imagePath(PaperCard pc) {
         try {
             String number = pc.getCollectorNumber();
@@ -549,7 +582,8 @@ final class CardCatalog {
 
     // ------------------------------------------------------------------ printings and sets
 
-    /** Every printing of a card, newest first: which set, its number in the set and its rarity there. */
+    /** Every printing of a card, newest set first, each version within a set on its own (the regular card,
+     *  then its full-art, borderless or showcase versions): which set, its number there, its style and rarity. */
     static JsonArray printings(String name) {
         JsonArray a = new JsonArray();
         Item it = item(name);
@@ -561,17 +595,17 @@ final class CardCatalog {
         prints.sort(Comparator.comparingLong((PaperCard p) -> {
             CardEdition ed = editions.get(p.getEdition());
             return ed == null || ed.getDate() == null ? 0 : -ed.getDate().getTime();
-        }).thenComparing(PaperCard::getCollectorNumber, Comparator.nullsLast(Comparator.naturalOrder())));
+        }).thenComparing((PaperCard p) -> style(p) == null ? 0 : 1)
+          .thenComparing(PaperCard::getCollectorNumber, Comparator.nullsLast(CardCatalog::compareNumbers)));
         Set<String> seen = new HashSet<>();
         for (PaperCard p : prints) {
-            if (!seen.add(p.getEdition())) continue; // one entry per set; art variants within a set share it
+            if (!seen.add(p.getEdition() + "#" + p.getCollectorNumber())) continue; // one entry per version
             CardEdition ed = editions.get(p.getEdition());
             JsonObject o = new JsonObject();
             o.addProperty("set", p.getEdition());
             o.addProperty("setName", ed == null ? p.getEdition() : ed.getName());
             o.addProperty("number", p.getCollectorNumber());
-            String img = imagePath(p);
-            if (img != null) o.addProperty("img", img);
+            addPrinting(o, p);
             o.addProperty("rarity", rarityLetter(p.getRarity()));
             if (ed != null && ed.getDate() != null) {
                 Calendar c = Calendar.getInstance();
@@ -581,6 +615,19 @@ final class CardCatalog {
             a.add(o);
         }
         return a;
+    }
+
+    /** Collector numbers in the order they are printed: "9" before "10", "12a" after "12". */
+    static int compareNumbers(String a, String b) {
+        int na = leadingNumber(a), nb = leadingNumber(b);
+        if (na != nb) return Integer.compare(na, nb);
+        return a.compareTo(b);
+    }
+
+    private static int leadingNumber(String s) {
+        int i = 0, n = 0;
+        while (i < s.length() && i < 9 && Character.isDigit(s.charAt(i))) n = n * 10 + (s.charAt(i++) - '0');
+        return i == 0 ? Integer.MAX_VALUE : n;
     }
 
     // ------------------------------------------------------------------ packs (the free collection)

@@ -51,6 +51,14 @@ namespace Planes
 
         public static void Learn(Newtonsoft.Json.Linq.JToken t) { }
 
+        /// <summary>As in CardImages.cs: "SET#number" for a card whose exact printing the engine named, else "SET".</summary>
+        public static string SetOf(Newtonsoft.Json.Linq.JObject card, string field = "set")
+        {
+            if (card == null) return null;
+            string set = (string)card[field], num = card["num"]?.ToString();
+            return card["img"] == null || string.IsNullOrEmpty(num) ? set : (set ?? "") + "#" + num;
+        }
+
         public void Prefetch(IEnumerable<(string name, string set)> cards, string version = "normal") { }
 
         public float CacheMegabytes(out int files) { files = Files; return Files * 0.09f; }

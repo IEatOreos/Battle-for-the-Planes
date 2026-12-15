@@ -190,7 +190,7 @@ namespace Planes
                     if (msg.Value<int?>("tag") == -searchTag)                   // the page after this one: fetch its pictures ahead
                     {
                         CardImages.Instance?.Prefetch(((msg["cards"] as JArray) ?? new JArray()).OfType<JObject>()
-                            .Select(c => (c.Value<string>("name"), c.Value<string>("set"))));
+                            .Select(c => (c.Value<string>("name"), CardImages.SetOf(c))));
                         return true;
                     }
                     if (msg.Value<int?>("tag") != searchTag) return true;       // an answer to an older search
@@ -295,7 +295,7 @@ namespace Planes
             if (card != null)
             {
                 m["card"] = card.Value<string>("name");
-                m["set"] = card.Value<string>("set");
+                m["set"] = CardImages.SetOf(card);   // "SET#number": this exact version of the card
             }
             if (section != null) m["section"] = section;
             if (more != null) more(m);
@@ -1047,7 +1047,7 @@ namespace Planes
                 Stone.Mist(mask, c.Value<string>("colors"), c.Value<string>("name"));
                 var art = MenuKit.Art("Art", mask);
                 art.rectTransform.Fill();
-                MenuKit.LoadArt(art, c.Value<string>("name"), c.Value<string>("set"), "art_crop", 1f, 0.7f, true);
+                MenuKit.LoadArt(art, c.Value<string>("name"), CardImages.SetOf(c), "art_crop", 1f, 0.7f, true);
                 var scrim = UIKit.Panel("Scrim", mask, new Color(0, 0, 0, 0.82f), MenuKit.FadeUp);
                 scrim.raycastTarget = false;
                 scrim.rectTransform.anchorMin = new Vector2(0, 0);

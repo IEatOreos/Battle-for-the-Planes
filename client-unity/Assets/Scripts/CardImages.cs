@@ -60,15 +60,37 @@ namespace Planes
         {
             if (t is JObject o)
             {
-                if (o["img"] is JValue img && o["name"] is JValue n && o["set"] is JValue s
-                    && img.Type == JTokenType.String && n.Type == JTokenType.String)
-                    paths[(string)n + "|" + ((string)s ?? "")] = (string)img;
+                if (o["name"] is JValue n && n.Type == JTokenType.String)
+                    foreach (string field in new[] { "set", "setCode" })
+                        if (o[field] is JValue) { SetOf(o, field); break; }
                 foreach (var p in o.Properties())
                     if (p.Value is JContainer) Learn(p.Value);
             }
             else if (t is JArray a)
                 foreach (var x in a)
                     if (x is JContainer) Learn(x);
+        }
+
+        /// <summary>
+        /// The set to ask for a card's picture by: "SET#number" when the engine said which exact printing it is
+        /// ("num" with its picture's path "img"), so a full-art or borderless card, or one of a set's several
+        /// basic land arts, gets its own picture instead of sharing the set's regular one; else just "SET".
+        /// Remembers where that printing's picture is on Scryfall. field: "set" (menus) or "setCode" (games).
+        /// </summary>
+        public static string SetOf(JObject card, string field = "set")
+        {
+            if (card == null) return null;
+            string set = card.Value<string>(field), name = card.Value<string>("name");
+            string img = card["img"] is JValue i && i.Type == JTokenType.String ? (string)i : null;
+            string num = card["num"] is JValue v && v.Type != JTokenType.Null ? v.ToString() : null;
+            if (string.IsNullOrEmpty(name) || img == null) return set;
+            // the plain name|set path is the set's regular card, for a request that doesn't name the version
+            string plain = name + "|" + (set ?? "");
+            if (card["style"] == null || !paths.ContainsKey(plain)) paths[plain] = img;
+            if (string.IsNullOrEmpty(num)) return set;
+            string exact = (set ?? "") + "#" + num;
+            paths[name + "|" + exact] = img;
+            return exact;
         }
 
         /// <summary>Asks for the art of a card. The callback runs once the image is available (maybe immediately).
@@ -653,7 +675,10 @@ namespace Planes
         {
             // Double-faced and split cards are named "A // B" on Scryfall; Forge gives the current face's name, which Scryfall also accepts.
             string n = UnityWebRequest.EscapeURL(name);
-            if (paths.TryGetValue(name + "|" + (set ?? ""), out string path))
+            bool found = paths.TryGetValue(name + "|" + (set ?? ""), out string path);
+            int hash = set == null ? -1 : set.IndexOf('#');
+            if (hash >= 0) set = set.Substring(0, hash);    // "SET#number": by name, the set's own version is next best
+            if (found)
                 yield return (ApiUrl(path, version), Gate.Fast);
             else if (!string.IsNullOrEmpty(set))
                 yield return ("https://api.scryfall.com/cards/named?format=image&version=" + version + "&exact=" + n + "&set=" + UnityWebRequest.EscapeURL(set.ToLowerInvariant()), Gate.Slow);

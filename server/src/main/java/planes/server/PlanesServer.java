@@ -310,7 +310,7 @@ public final class PlanesServer {
             }
             JsonArray cards = new JsonArray();
             for (int i = offset; i < Math.min(found.size(), offset + limit); i++) {
-                forge.item.PaperCard pc = found.get(i).card;
+                forge.item.PaperCard pc = PlayerCollection.shown(found.get(i).card); // in the printing the player owns
                 JsonObject c = CardCatalog.json(pc);
                 if (ed != null) {
                     ed.annotate(c, pc);
@@ -690,14 +690,13 @@ public final class PlanesServer {
                 cards.add(e.getKey());
             }
             for (forge.item.PaperCard c : cards) {
-                if (!seen.add(c.getName() + "|" + c.getEdition())) {
-                    continue;
+                if (!seen.add(c.getName() + "|" + c.getEdition() + "#" + c.getCollectorNumber())) {
+                    continue; // each version once: a deck's two Plains arts are two pictures
                 }
                 JsonObject o = new JsonObject();
                 o.addProperty("name", c.getName());
                 o.addProperty("set", c.getEdition());
-                String img = CardCatalog.imagePath(c);
-                if (img != null) o.addProperty("img", img);
+                CardCatalog.addPrinting(o, c);
                 a.add(o);
             }
             return a;

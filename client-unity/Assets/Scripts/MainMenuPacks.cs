@@ -486,7 +486,7 @@ namespace Planes
                 var pic = MenuKit.Art("Picture", face.transform);
                 pic.rectTransform.Fill();
                 if (!WildcardArt.Draw(face.transform, data))
-                    MenuKit.LoadArt(pic, data.Value<string>("name"), data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
+                    MenuKit.LoadArt(pic, data.Value<string>("name"), CardImages.SetOf(data) ?? Set, "normal", 1f, 1f, true);   // the exact version in the pack
                 if (isFirst)
                 {
                     var tab = UIKit.Panel("First", face.transform, Theme.Brass, MenuKit.Rounded);
@@ -1109,7 +1109,7 @@ namespace Planes
                 var pic = MenuKit.Art("Picture", big.transform);
                 pic.rectTransform.Fill();
                 if (!WildcardArt.Draw(big.transform, c.Data))
-                    MenuKit.LoadArt(pic, name, c.Data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
+                    MenuKit.LoadArt(pic, name, CardImages.SetOf(c.Data) ?? Set, "normal", 1f, 1f, true);
 
                 var info = MenuKit.RoundPanel("Info", preview, new Color32(8, 9, 22, 246));
                 info.raycastTarget = false;

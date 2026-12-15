@@ -38,7 +38,7 @@ namespace Planes
             craftBtn = plate.gameObject.AddComponent<Button>();
             craftBtn.transition = Selectable.Transition.None;
             craftBtn.onClick.AddListener(ToggleCraft);
-            var lotus = UIKit.Icon("Lotus", plate.transform, "lotus", Theme.Brass, 24);
+            var lotus = WildcardArt.Lotus("Lotus", plate.transform, Theme.Brass, 24);
             lotus.rectTransform.anchoredPosition = new Vector2(-54, 0);
             var word = UIKit.Label("Label", plate.transform, "CRAFT", 16, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
             word.rectTransform.Place(-4, 0, 70, 28);
@@ -82,7 +82,7 @@ namespace Planes
                 plate.color = craftMode ? CraftGold : Stone.Socket;
                 var word = plate.transform.Find("Label").GetComponent<Text>();
                 word.color = craftMode ? Color.white : Theme.Brass;
-                plate.transform.Find("Lotus").GetComponent<Image>().color = craftMode ? Color.white : Theme.Brass;
+                plate.transform.Find("Lotus").GetComponent<Image>().color = craftMode || WildcardArt.OwnLotus ? Color.white : Theme.Brass;
                 var track = plate.transform.Find("Switch").GetComponent<Image>();
                 track.color = craftMode ? new Color32(120, 74, 8, 255) : new Color32(30, 34, 66, 255);
                 var knob = (RectTransform)track.transform.Find("Knob");
@@ -157,9 +157,8 @@ namespace Planes
             float step = 19, x0 = -(Profile.CraftLimit - 1) * step / 2;
             for (int i = 0; i < Profile.CraftLimit; i++)
             {
-                var stud = UIKit.Panel(i < have ? "Got" : "Stud", cell.Studs, i < have ? Making : (Color)new Color32(44, 49, 92, 255), MenuKit.Gem);
-                stud.raycastTarget = false;
-                stud.rectTransform.Place(x0 + i * step, 0, 15, 15);
+                var stud = WildcardArt.Diamond(i < have ? "Got" : "Stud", cell.Studs, i < have ? "owned" : "empty", i < have ? Making : (Color)new Color32(44, 49, 92, 255), 15);
+                stud.rectTransform.anchoredPosition = new Vector2(x0 + i * step, 0);
             }
             int inDeck = (card.Value<int?>("inMain") ?? 0) + (card.Value<int?>("inSide") ?? 0);
             cell.CountText.text = have == 0 ? "Not collected  ·  click to craft" : "Owned " + Mathf.Min(have, 99) + (inDeck > 0 ? "  ·  " + inDeck + " in the deck" : "");
@@ -231,9 +230,8 @@ namespace Planes
                     halo.raycastTarget = false;
                     halo.rectTransform.Place(dx, gy, 70, 70);
                 }
-                var gem = UIKit.Panel("Diamond" + i, win, got ? tint : lit ? Making : (Color)new Color32(44, 49, 92, 255), MenuKit.Gem);
-                gem.raycastTarget = false;
-                gem.rectTransform.Place(dx, gy, 28, 28);
+                var gem = WildcardArt.Diamond("Diamond" + i, win, got ? "owned" : lit ? "making" : "empty", got ? tint : lit ? Making : (Color)new Color32(44, 49, 92, 255), 28);
+                gem.rectTransform.anchoredPosition = new Vector2(dx, gy);
             }
 
             // minus, Craft, plus under the card

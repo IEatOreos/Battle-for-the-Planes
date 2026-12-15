@@ -660,29 +660,130 @@ final class CardCatalog {
     }
 
     /**
-     * One pack of a set: Forge's own booster for it (its real slots and odds), cut to eight cards the way the
-     * big online client's packs are: the rare or mythic, then uncommons, then commons, no basic lands. A rare or
-     * mythic the player already has four of is swapped for one of the same rarity from the set that they have
-     * fewer of, while there is one (duplicate protection). Null when the set makes no boosters.
+     * One pack of a set, the way the big online client's store packs are made: 5 commons, 2 uncommons and a rare
+     * that becomes a mythic at that client's rate for the set (about 1 in 7 for recent sets), no basic lands.
+     * The cards come from Forge's own boosters for the set, so only cards that are really in its packs show up.
+     * Sets with a bonus sheet put one bonus card in place of a common (Mystical Archive, Retro artifacts,
+     * Enchanting Tales, Breaking News: an uncommon, a rare 1 in 3, a mythic 1 in 15); some sets' commons turn into a Special Guest about 1 in 64; in Outlaws a
+     * mythic is from The Big Score about 1 in 5. A rare or mythic the player already has four of is swapped for
+     * one of the same rarity from the set that they have fewer of, while there is one (duplicate protection).
+     * Null when the set makes no boosters.
      */
     static JsonArray openPack(String code) {
         CardEdition ed = FModel.getMagicDb().getEditions().get(code);
         if (ed == null || !ed.hasBoosterTemplate()) return null;
-        List<PaperCard> booster = forge.item.generation.BoosterGenerator.getBoosterPack(ed.getBoosterTemplate());
-        List<PaperCard> cards = new ArrayList<>();
+        java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+        PackSource src = new PackSource(ed);
         Set<String> names = new HashSet<>();
-        for (PaperCard pc : booster) {
-            if (pc.isToken() || pc.getRules() == null || pc.getRules().getType().isBasicLand()) continue;
-            if (item(pc.getName()) == null || !names.add(pc.getName())) continue;
-            cards.add(pc);
+        List<PaperCard> commons = new ArrayList<>();
+
+        // the rare slot first: a mythic at the set's rate (The Big Score in Outlaws, now and then)
+        boolean mythic = src.has(CardRarity.MythicRare) && rnd.nextDouble() < 1.0 / mythicRate(ed);
+        PaperCard top = null;
+        String big = BIG_MYTHIC.get(ed.getCode());
+        if (mythic && big != null && rnd.nextInt(5) == 0) top = src.take(big, CardRarity.MythicRare, names);
+        if (top == null) top = src.take(ed.getCode(), mythic ? CardRarity.MythicRare : CardRarity.Rare, names);
+        if (top == null) top = src.take(ed.getCode(), mythic ? CardRarity.Rare : CardRarity.MythicRare, names);
+        List<PaperCard> uncommons = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            PaperCard u = src.take(ed.getCode(), CardRarity.Uncommon, names);
+            if (u != null) uncommons.add(u);
         }
-        cards.sort(Comparator.comparingInt((PaperCard pc) -> -rarityRank(pc.getRarity())));
+        // the commons; one may be a bonus-sheet card or a Special Guest instead
+        int common = 5;
+        PaperCard extra = null;
+        String bonus = BONUS_SHEET.get(ed.getCode());
+        if (bonus != null) {
+            // the bonus slot is an uncommon that upgrades to a rare about 1 in 3, and a rare to a mythic about 1 in 5
+            CardRarity br = rnd.nextInt(3) != 0 ? CardRarity.Uncommon : rnd.nextInt(5) != 0 ? CardRarity.Rare : CardRarity.MythicRare;
+            extra = src.take(bonus, br, names);
+            if (extra == null) extra = src.take(bonus, null, names);
+        }
+        if (extra == null && SPECIAL_GUESTS.contains(ed.getCode()) && rnd.nextInt(64) == 0) extra = src.take("SPG", null, names);
+        if (extra != null) common--;
+        for (int i = 0; i < common; i++) {
+            PaperCard c = src.take(ed.getCode(), CardRarity.Common, names);
+            if (c != null) commons.add(c);
+        }
+
         JsonArray a = new JsonArray();
-        for (PaperCard pc : cards) {
-            if (a.size() >= 8) break;
-            a.add(json(protect(ed, pc, names)));
-        }
+        if (top != null) a.add(json(protect(ed, top, names)));
+        if (extra != null) a.add(json(extra));
+        for (PaperCard u : uncommons) a.add(json(u));
+        for (PaperCard c : commons) a.add(json(c));
         return a;
+    }
+
+    /** The bonus sheet whose one card stands in for a common in a set's packs (by set code). */
+    static final Map<String, String> BONUS_SHEET = Map.of("STX", "STA", "BRO", "BRR", "WOE", "WOT", "OTJ", "OTP");
+    /** Sets where a common turns into a Special Guest about 1 in 64. */
+    static final Set<String> SPECIAL_GUESTS = Set.of("BLB", "DSK", "FDN", "DFT", "TDM", "MH3");
+    /** The set whose mythics may take the mythic's place (about 1 in 5). */
+    static final Map<String, String> BIG_MYTHIC = Map.of("OTJ", "BIG");
+
+    /**
+     * How many packs, on average, hold a mythic: the big online client's published rates by set, about 1 in 8
+     * for sets from 2017 to 2021 and 1 in 7 for later ones (older sets than its own use 1 in 8, the paper rate).
+     */
+    static double mythicRate(CardEdition ed) {
+        switch (ed.getCode()) {
+            case "XLN": case "RIX": case "DOM": case "M19": case "GRN": case "RNA": case "WAR": case "M20": case "ELD":
+            case "THB": case "IKO": case "M21": case "STX": case "NEO": case "KTK": case "MKM":
+                return 8;
+            case "FIN": return 8.4;
+            case "SPM": case "TMT": case "HOB": return 8.1;
+            case "ZNR": case "KHM": case "MID": case "VOW": return 7.4;
+            case "SIR": return 6.5;
+            case "AKR": case "MAT": return 6;
+            case "LCI": return 6.8;
+            case "BRO": case "MSH": return 5.8;
+            default:
+                break;
+        }
+        Calendar c = Calendar.getInstance();
+        c.set(2021, Calendar.JULY, 1);
+        return ed.getDate() != null && ed.getDate().after(c.getTime()) ? 7 : 8;
+    }
+
+    /**
+     * Cards for one pack, drawn from as many of Forge's boosters for the set as it takes: each asks for a set
+     * code and a rarity (any rarity when null) and gets a card from Forge's packs it hasn't given yet, so every
+     * card is one that really comes in the set's packs, at Forge's own odds within its sheet.
+     */
+    static final class PackSource {
+        private static final int MOST = 300;          // boosters at most, for a card that is rare in them (Special Guests)
+        private final CardEdition ed;
+        private final List<PaperCard> seen = new ArrayList<>();
+        private int made;
+
+        PackSource(CardEdition ed) { this.ed = ed; }
+
+        boolean has(CardRarity r) {
+            List<CardEdition.EditionEntry> entries = ed.getCards();
+            return entries != null && entries.stream().anyMatch(e -> e.rarity() == r && item(e.name()) != null);
+        }
+
+        PaperCard take(String set, CardRarity r, Set<String> names) {
+            int i = 0;
+            while (true) {
+                while (i >= seen.size()) {
+                    if (made >= MOST) return null;
+                    made++;
+                    for (PaperCard pc : forge.item.generation.BoosterGenerator.getBoosterPack(ed.getBoosterTemplate())) {
+                        if (pc.isToken() || pc.getRules() == null || pc.getRules().getType().isBasicLand()) continue;
+                        if (item(pc.getName()) == null) continue;
+                        seen.add(pc);
+                    }
+                }
+                PaperCard pc = seen.get(i);
+                if (set.equals(pc.getEdition()) && (r == null || pc.getRarity() == r) && !names.contains(pc.getName())) {
+                    seen.remove(i);
+                    names.add(pc.getName());
+                    return pc;
+                }
+                i++;
+            }
+        }
     }
 
     /** The copies of a card that make a playset: a fifth rare or mythic from a pack is swapped. */

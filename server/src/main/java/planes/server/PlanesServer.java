@@ -153,6 +153,20 @@ public final class PlanesServer {
                         case "editor_close" -> editor = null;
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "start_game" -> startGame(msg);
+                        case "watch_game" -> watchGame(msg);
+                        case "watch_stop" -> {
+                            if (gui != null && gui.isWatching()) {
+                                endGame();
+                                JsonObject o = Messages.of("watch_stopped");
+                                o.addProperty("logFolder", WatchLog.folder().getAbsolutePath());
+                                conn.send(o);
+                            }
+                        }
+                        case "watch_speed" -> {
+                            if (gui != null && gui.isWatching()) {
+                                gui.setWatchSpeed(msg.has("speed") ? msg.get("speed").getAsInt() : 1);
+                            }
+                        }
                         case "action" -> {
                             if (gui != null) gui.onAction(msg);
                             else conn.send(Messages.error("No game in progress"));
@@ -478,7 +492,7 @@ public final class PlanesServer {
         /** A deck for the AI in a 60-card game: a random two- or three-color deck Forge builds from the
          *  cards of your deck's format. */
         private Deck randomConstructed(Deck yours) {
-            forge.game.GameFormat gf = DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+            forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
             Deck d = null;
             try {
                 d = forge.deck.DeckgenUtil.getRandomColorDeck(gf == null ? null : gf.getFilterPrinted(), true);
@@ -557,6 +571,117 @@ public final class PlanesServer {
             t.start();
         }
 
+        /**
+         * AI vs AI: two Forge AIs play each other and the client watches. "kind" is "commander" or
+         * "constructed"; "deck" (seat 1, drawn at the bottom) and "opponentDeck" (seat 2) are deck ids, or null
+         * for a random one; "player" and "opponent" are { name, profile, avatar } as in start_game; "speed" is
+         * 1, 2 or 4 (0 starts paused). Every game is written to a log (see WatchLog).
+         */
+        private void watchGame(JsonObject msg) {
+            endGame();
+            Random rnd = new Random();
+            String deckA = str(msg, "deck"), deckB = str(msg, "opponentDeck");
+            boolean constructed = DeckLibrary.CONSTRUCTED.equals(str(msg, "kind"))
+                    || (str(msg, "kind") == null && DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)));
+            final GameType gameType = constructed ? GameType.Constructed : GameType.Commander;
+            Deck a, b;
+            RegisteredPlayer seatA, seatB;
+            if (constructed) {
+                Deck pickedA = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? DeckLibrary.find(deckA) : null;
+                Deck pickedB = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? DeckLibrary.find(deckB) : null;
+                a = pickedA != null ? pickedA : randomConstructed(pickedB);
+                b = pickedB != null ? pickedB : randomConstructed(a);
+                seatA = new RegisteredPlayer(a);
+                seatB = new RegisteredPlayer(b);
+            } else {
+                a = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? null : deckA, rnd);
+                b = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? null : deckB, rnd);
+                seatA = RegisteredPlayer.forCommander(a);
+                seatB = RegisteredPlayer.forCommander(b);
+            }
+            AiOpponent.Choice ca = AiOpponent.Choice.from(msg.has("player") && msg.get("player").isJsonObject()
+                    ? msg.getAsJsonObject("player") : null);
+            AiOpponent.Choice cb = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
+                    ? msg.getAsJsonObject("opponent") : null);
+            String nameA = ca.name, nameB = cb.name;
+            if (nameA.equalsIgnoreCase(nameB)) {
+                // Forge tells the players apart by name: two AIs called the same would muddle who won
+                nameA = nameA + " 1";
+                nameB = nameB + " 2";
+            }
+            seatA.setPlayer(GamePlayerUtil.createAiPlayer(nameA, Math.max(0, ca.avatar), ca.profile));
+            seatB.setPlayer(GamePlayerUtil.createAiPlayer(nameB, Math.max(0, cb.avatar), cb.profile));
+
+            int speed = msg.has("speed") && !msg.get("speed").isJsonNull() ? msg.get("speed").getAsInt() : 1;
+            WatchLog watchLog = new WatchLog(constructed ? "60-card duel" : "Commander duel", List.of(
+                    new WatchLog.Seat(nameA, ca.profile, a.getName()), new WatchLog.Seat(nameB, cb.profile, b.getName())));
+            gui = new BridgeGuiGame(conn, new WatchPacer(speed), watchLog);
+            match = GuiBase.getInterface().hostMatch();
+            log("Watching " + gameType + ": " + a.getName() + " (" + nameA + ", AI " + ca.profile + ") vs "
+                    + b.getName() + " (" + nameB + ", AI " + cb.profile + ")");
+            JsonObject starting = Messages.of("game_starting");
+            starting.addProperty("watching", true);
+            starting.addProperty("yourDeck", a.getName());
+            starting.addProperty("opponentDeck", b.getName());
+            starting.addProperty("gameType", gameType.toString());
+            starting.addProperty("playerName", nameA);
+            starting.addProperty("playerProfile", ca.profile);
+            starting.addProperty("playerAvatar", ca.avatar);
+            starting.addProperty("opponentName", nameB);
+            starting.addProperty("opponentProfile", cb.profile);
+            starting.addProperty("opponentAvatar", cb.avatar);
+            starting.add("yourCards", cardList(a));
+            starting.add("opponentCards", cardList(b));
+            conn.send(starting);
+
+            final BridgeGuiGame g = gui;
+            final HostedMatch m = match;
+            final List<RegisteredPlayer> players = List.of(seatA, seatB);
+            final forge.game.GameRules rules = HostedMatch.getDefaultRules(gameType);
+            rules.setGamesPerMatch(1); // one game, then the client shows the result
+            Thread t = new Thread(() -> {
+                try {
+                    // With no human at the table Forge asks the GUI platform for a window to show the game in.
+                    PlanesGuiBase.spectatorGui = g;
+                    m.startMatch(rules, gameType == GameType.Commander ? java.util.EnumSet.of(GameType.Commander) : null,
+                            players, (java.util.Map<RegisteredPlayer, forge.gui.interfaces.IGuiGame>) null, null);
+                    speedUpForgePlayback(m);
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                    conn.send(Messages.error("Could not start the game: " + ex));
+                } finally {
+                    PlanesGuiBase.spectatorGui = null;
+                }
+            }, "planes-match-start");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        /**
+         * Forge adds its own short pauses when nobody plays (for its desktop window). The WatchPacer sets the pace
+         * here, so Forge's are cut to a tenth; otherwise 4x could not be much faster than 1x.
+         */
+        private static void speedUpForgePlayback(HostedMatch m) {
+            for (int i = 0; i < 40; i++) {
+                try {
+                    java.lang.reflect.Field f = HostedMatch.class.getDeclaredField("playbackControl");
+                    f.setAccessible(true);
+                    Object pc = f.get(m);
+                    if (pc instanceof forge.gui.control.FControlGamePlayback playback) {
+                        playback.setSpeed(forge.gui.control.PlaybackSpeed.FAST);
+                        return;
+                    }
+                    Thread.sleep(25); // made on the game thread as the game starts
+                } catch (ReflectiveOperationException | RuntimeException ex) {
+                    log("Could not speed up Forge's own playback pauses: " + ex);
+                    return;
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+
         private JsonArray cardList(Deck d) {
             JsonArray a = new JsonArray();
             java.util.Set<String> seen = new java.util.HashSet<>();
@@ -579,6 +704,25 @@ public final class PlanesServer {
         }
 
         private void endGame() {
+            if (gui != null && gui.isWatching()) {
+                // AI vs AI: nobody can concede, so the game is called a draw where it stands
+                BridgeGuiGame g = gui;
+                forge.game.Game game = match != null ? match.getGame() : null;
+                boolean running = game != null && !game.isGameOver();
+                if (running) {
+                    g.writeStoppedLog();
+                }
+                g.onDisconnect();
+                if (running) {
+                    try {
+                        game.setGameOver(forge.game.GameEndReason.Draw);
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                gui = null;
+                match = null;
+                return;
+            }
             if (gui != null) {
                 IGameController ctl = gui.getGameController();
                 gui.onDisconnect();

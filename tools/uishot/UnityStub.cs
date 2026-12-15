@@ -833,6 +833,7 @@ namespace UnityEngine.EventSystems
     {
         public static EventSystem current;
         public GameObject currentSelectedGameObject;
+        public void SetSelectedGameObject(GameObject g) { currentSelectedGameObject = g; }
     }
     public class StandaloneInputModule : MonoBehaviour { }
 }

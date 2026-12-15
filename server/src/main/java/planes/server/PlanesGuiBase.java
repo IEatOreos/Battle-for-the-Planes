@@ -27,8 +27,18 @@ final class PlanesGuiBase extends GuiDesktop {
         return new HostedMatch();
     }
 
+    /**
+     * The window an AI vs AI game is watched through. Forge asks for one when no human plays (both seats
+     * are AIs); the server sets it just before such a game starts.
+     */
+    static volatile IGuiGame spectatorGui;
+
     @Override
     public IGuiGame getNewGuiGame() {
-        throw new UnsupportedOperationException("Battle for the Planes creates its own BridgeGuiGame");
+        IGuiGame g = spectatorGui;
+        if (g == null) {
+            throw new UnsupportedOperationException("Battle for the Planes creates its own BridgeGuiGame");
+        }
+        return g;
     }
 }

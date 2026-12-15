@@ -7,11 +7,13 @@ namespace Planes.EditorTools
     // match/ is the battle setup window's art (frames, masks, plates and the two fallback portraits):
     // no power-of-two scaling, clamped, sRGB, up to 4096, alpha is transparency, bilinear. It is drawn at 2x, so
     // mipmaps keep its thin gold lines smooth when the window is shown at 1080p. pack/ is the pack wrappers: the same,
-    // but trilinear and uncompressed, because the pack opening enlarges and tilts them.
+    // but trilinear and uncompressed, because the pack opening enlarges and tilts them. wildcard/ (the wildcard card
+    // faces) and craft/ (the ownership diamonds) are treated like pack/: the faces are tilted in the pack opening and
+    // drawn small in the deck editor, the diamonds shrink to 15 units, so mipmaps keep their edges smooth.
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 3; }
+        public override uint GetVersion() { return 4; }
 
         void OnPreprocessTexture()
         {
@@ -19,7 +21,7 @@ namespace Planes.EditorTools
             if (!assetPath.StartsWith(root, System.StringComparison.Ordinal)) return;
             string key = assetPath.Substring(root.Length);
             bool match = key.StartsWith("match/");
-            bool pack = key.StartsWith("pack/");
+            bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/");
             if (!key.StartsWith("home/") && !key.StartsWith("frame/") &&
                 !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 

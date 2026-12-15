@@ -1,4 +1,4 @@
-# Draws the crafting art: the wildcard icon, the hammer (craft) icon, and the wildcard's own card face that
+# Draws the crafting art: the wildcard icon, the hammer (craft) icon, the lotus (wildcards by the gold), and the wildcard's own card face that
 # shows when a pack card turns out to be a wildcard. White and grey only: the game tints them by rarity
 # (common slate, uncommon silver, rare gold, mythic orange). Original shapes drawn from formulas (CC0).
 # Usage: python3 tools/ui/make_crafting.py client-unity/Assets/Resources/UI/
@@ -43,9 +43,40 @@ def hammer_icon(x, y):
     return out
 
 
+def petal(x, y, bx, by, tx, ty, wide):
+    """a pointed petal from a base point to a tip: the union of discs along the axis, widest a third of the way up"""
+    out = np.zeros_like(x)
+    n = 24
+    for i in range(n + 1):
+        t = i / n
+        cx, cy = bx + (tx - bx) * t, by + (ty - by) * t
+        r = wide * math.sin(math.pi * min(1.0, t * 1.25 + 0.06)) * (1 - t) ** 0.35
+        if r < 1.2:
+            continue
+        out = np.maximum(out, aa(np.hypot(x - cx, y - cy) - r))
+    return out
+
+
+def lotus_icon(x, y):
+    """the wildcards' mark beside the coins: a lotus of five petals over a shallow bowl"""
+    bx, by = 64, 98
+    out = np.zeros_like(x)
+    for ang, length, wide in ((-56, 60, 13), (56, 60, 13), (-28, 74, 14.5), (28, 74, 14.5), (0, 86, 16)):
+        a = math.radians(ang)
+        tx, ty = bx + length * math.sin(a), by - length * math.cos(a)
+        p = petal(x, y, bx, by, tx, ty, wide)
+        # a dark seam between the petals so each reads on its own
+        seam = petal(x, y, bx, by, tx, ty, wide + 3.4) - p
+        out = np.maximum(out * (1 - seam), p)
+    bowl = sd_poly(x, y, [(22, 100), (106, 100), (90, 116), (38, 116)])
+    out = np.maximum(out * (1 - aa(bowl - 3)), aa(bowl))
+    return out
+
+
 def icons():
     make_ui.icon('wildcard', wildcard_icon)
     make_ui.icon('hammer', hammer_icon)
+    make_ui.icon('lotus', lotus_icon)
 
 
 def face():

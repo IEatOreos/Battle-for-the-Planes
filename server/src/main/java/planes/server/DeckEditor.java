@@ -250,7 +250,7 @@ final class DeckEditor {
         int room = limit == Integer.MAX_VALUE ? count : Math.min(count, limit - copies(pc.getName()));
         if (room <= 0) {
             if (own < max) {
-                say(own == 0 ? "You don't have " + pc.getName() + " yet. Open packs to earn it."
+                say(own == 0 ? "You don't have " + pc.getName() + " yet. Craft it with a wildcard (the Craft switch, over the cards), or open packs."
                         : "You have " + own + (own == 1 ? " copy" : " copies") + " of " + pc.getName() + ".", "warning");
             } else {
                 say(max == 1 ? "Only one copy of " + pc.getName() + " is allowed in this deck."
@@ -336,7 +336,7 @@ final class DeckEditor {
             return false;
         }
         if (deck.getMain().countByName(pc.getName()) == 0 && PlayerCollection.allowed(pc) <= copies(pc.getName())) {
-            say("You don't have " + pc.getName() + " yet. Open packs to earn it.", "warning");
+            say("You don't have " + pc.getName() + " yet. Craft it with a wildcard (the Craft switch, over the cards), or open packs.", "warning");
             return false;
         }
         CardPool seat = deck.getOrCreate(DeckSection.Commander);
@@ -852,6 +852,8 @@ final class DeckEditor {
         if (isCmd) card.addProperty("isCommander", true);
         int max = Math.min(maxCopies(pc), PlayerCollection.allowed(pc));
         card.addProperty("max", max == Integer.MAX_VALUE ? 99 : max);
+        int limit = maxCopies(pc);   // the deck's rule alone, so a card just crafted knows its new max
+        card.addProperty("limit", limit == Integer.MAX_VALUE ? 99 : limit);
         int own = PlayerCollection.allowed(pc);
         if (own != Integer.MAX_VALUE) card.addProperty("owned", own);
         String why = illegalReason(pc);

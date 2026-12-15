@@ -94,7 +94,7 @@
   },
   "gift": {
    "title": "Crafting has arrived",
-   "body": "Wildcards turn into any card you choose. In the deck editor, press Craft under the cards to see every card, then click one to make it. Packs bring more wildcards, and so do the Wildcard Track and the Vault. Here are a few to start with.",
+   "body": "Wildcards turn into any card you choose. In the deck editor, turn on Craft over the cards to see every card, then click one to make it. Packs bring more wildcards, and so do the Wildcard Track and the Vault. Here are a few to start with.",
    "rewards": [
     {
      "kind": "wildcard",

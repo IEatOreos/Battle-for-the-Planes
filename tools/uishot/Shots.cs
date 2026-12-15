@@ -223,6 +223,7 @@ static class Shots
 
         // a scratch profile: the walks never touch a real player's coins
         Profile.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-profile.json");
+        Profile.Roll = p => false;       // no pack card turns into a wildcard unless a walk says so
         Profile.Reset();
         NewBuilder();
         if (!offline)
@@ -243,6 +244,7 @@ static class Shots
             if (only == null || only == "play") PlayMenu();
             if (only == null || only == "watch") WatchWalk();
             if (only == null || only == "packs") PacksWalk();
+            if (only == null || only == "craft") CraftWalk();
         }
         catch (Exception e)
         {
@@ -406,6 +408,177 @@ static class Shots
         Shot("17-leave");
         Click("Drop");
         Check("nothing was saved", closedWith == "(nothing saved)");
+    }
+
+    // ------------------------------------------------------------------ crafting and wildcards
+    static int Wild(string r) => Profile.Wildcards(r);
+
+    static void CraftWalk()
+    {
+        Console.WriteLine("== Crafting: craft mode, the craft window, the wallet, crafting a deck's missing cards, wildcards from packs");
+        UIKit.Clear(layer);
+        menu = null;
+        Profile.Reset();
+        Profile.Roll = p => false;
+        Check("every profile gets the crafting gift in its inbox", Profile.Data.Inbox.Any(m => m.Title == "Crafting has arrived" && m.HasRewards));
+        Profile.Data.Wildcards.Clear();
+        Profile.Data.Wildcards["C"] = 5; Profile.Data.Wildcards["U"] = 3; Profile.Data.Wildcards["R"] = 2; Profile.Data.Wildcards["M"] = 1;
+        Profile.Data.Collection["C21|Arcane Signet"] = 1;
+        Profile.CollectionChanged += SendCollection;
+        SendCollection();
+        Pump();
+        try { CraftSteps(); }
+        finally
+        {
+            Profile.CollectionChanged -= SendCollection;
+            Send(new { type = "collection", cards = (object)null });
+            Profile.Roll = p => false;
+            Pump();
+        }
+    }
+
+    static void CraftSteps()
+    {
+        NewBuilder();
+        builder.Open(DeckId(d => d.Value<string>("name").StartsWith("Abzan Armor")));
+        Pump();
+        Check("the wallet shows the wildcards", TextOf("CountC") == "5" && TextOf("CountR") == "2" && TextOf("CountM") == "1");
+        Check("the Craft toggle sits over the cards, switched off", Exists("Craft") && Math.Abs(((RectTransform)One("Craft")).anchoredPosition.y - 414) < 1 && ((RectTransform)One("Knob")).anchoredPosition.x < 0);
+        Check("a deck of cards you don't have offers to craft them", Exists("CraftMissing"));
+        Check("outside craft mode only owned cards (and free basic lands) are listed",
+            PageNames().Count > 0 && PageNames().All(n => n == "Arcane Signet" || Profile.IsBasicLand(n)));
+        Shot("70-craft-missing-button");
+
+        Click("Craft");
+        Check("the toggle switches on", ((RectTransform)One("Knob")).anchoredPosition.x > 0);
+        Check("craft mode lists every card the deck can use", PageNames().Count == 18);
+        Check("cards not collected are greyed and marked", All(One("Collection"), "Dim").Any() && All(One("Collection"), "Wild").Any());
+        Shot("71-craft-mode");
+
+        Type("Search", "Sol Ring");
+        var sol = Card("Sol Ring");
+        foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 1;
+        Click(sol);
+        Check("clicking a card in craft mode opens the darkened Redeem Wildcards window", Exists("CraftWindow") && Exists("CraftIt") && TextOf("Heading").StartsWith("Redeem"));
+        Check("one copy is chosen to start", TextOf("Quantity") == "1" && TextOf("Total") == "1 wildcard" && One("CraftIt").GetComponent<Button>().interactable);
+        Click("QtyUp");
+        Check("the quantity goes up and the total with it", TextOf("Quantity") == "2" && TextOf("Total") == "2 wildcards");
+        Check("with one wildcard, two copies can't be crafted: a warning, and Craft is off",
+            !One("CraftIt").GetComponent<Button>().interactable && TextOf("Why").StartsWith("Not enough"));
+        Check("two diamonds light up for the copies being made", Exists("Halo0") && Exists("Halo1") && !Exists("Halo2"));
+        Shot("72-redeem-not-enough");
+        foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 3;
+        Click("QtyDown");
+        Click("QtyUp");
+        Check("with three wildcards, two copies can be crafted", One("CraftIt").GetComponent<Button>().interactable && !Exists("Why"));
+        Shot("73-redeem-two");
+        int total0 = Profile.TotalWildcards;
+        Click("CraftIt");
+        Check("crafting makes two copies and spends two wildcards", Profile.CopiesOf("Sol Ring") == 2 && Profile.TotalWildcards == total0 - 2);
+        Check("the window shows the new count", TextOf("Owned").StartsWith("You own 2"));
+        Check("the quantity can now go up to 2 more", TextOf("Most") == "up to 2");
+        Check("Add to deck stays off: the deck already has its one copy (Commander)", !One("AddIt").GetComponent<Button>().interactable && TextOf("Foot").StartsWith("1 in this deck"));
+        Shot("74-crafted");
+        Click("Close");
+
+        Click("Hit", All(canvas, "Hit").ToList().FindIndex(t => t.parent.name == "Wallet"));
+        Check("the wallet opens the Wildcard Track and the Vault", Exists("Wildcards") && All(One("Wildcards"), "Bar").Count() == 3);
+        Shot("75-wildcards");
+        Click("Close");
+
+        Click("CraftMissing");
+        Check("the deck's missing cards are listed with what they cost", Exists("CraftMissing") && Exists("Row0") && Exists("CraftAll"));
+        Check("there are not enough wildcards, so Craft all is off", !One("CraftAll").GetComponent<Button>().interactable && TextOf("Note").StartsWith("You need"));
+        Shot("76-craft-missing");
+        Click("Cancel");
+
+        foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 300;
+        Click("CraftMissing");
+        Check("with enough wildcards Craft all is on", One("CraftAll").GetComponent<Button>().interactable);
+        Click("CraftAll");
+        Pump();
+        Check("crafting them all leaves nothing missing", !Exists("CraftMissing"));
+        Check("and the deck is ready to play", TextOf("Status") == "Ready to play");
+        Shot("77-all-crafted");
+
+        // wildcards from packs (the editor is closed first: each pack changes the collection)
+        Send(new { type = "editor_close" });
+        Pump();
+        Console.WriteLine("  -- packs");
+        Profile.Data.Wildcards.Clear();
+        Profile.Roll = p => true;
+        var pack = FakePack(8);
+        Profile.AddPack("LCI", pack);
+        Check("a lucky pack turns its rare slot, an uncommon and a common into wildcards",
+            pack[0].Value<string>("wildcard") == "R" && pack.Count(c => c.Value<string>("wildcard") == "U") == 1 && pack.Count(c => c.Value<string>("wildcard") == "C") == 1);
+        Check("those wildcards are in the wallet and those cards are not in the collection", Wild("R") == 1 && Wild("U") >= 1 && Wild("C") == 1 && Profile.CopiesOf(pack[0].Value<string>("name")) == 0);
+        Check("the chance rises with every pack without one", Profile.WildcardChance("R", 10) > Profile.WildcardChance("R", 0) && Profile.WildcardChance("C", 6) >= 1.0);
+
+        Profile.Roll = p => false;
+        Profile.Data.TrackUncommon = 3; Profile.Data.TrackRare = 0; Profile.Data.TrackRares = 0;
+        Profile.Data.Wildcards.Clear();
+        for (int i = 0; i < 3; i++) Profile.AddPack("LCI", FakePack(8));
+        Check("the uncommon track gives a wildcard after 3 packs for a new player", Wild("U") == 1 && Wild("R") == 0);
+        for (int i = 0; i < 3; i++) Profile.AddPack("LCI", FakePack(8));
+        Check("the rare track gives one every 6 packs", Wild("R") == 1 && Wild("U") == 1);
+        for (int i = 0; i < 24; i++) Profile.AddPack("LCI", FakePack(8));
+        Check("every fifth one from the rare track is mythic", Wild("R") == 4 && Wild("M") == 1 && Wild("U") == 5);
+
+        int vault0 = Profile.Data.Vault;
+        Profile.AddPack("LCI", FakePack(8));          // everything past the fourth copy by now
+        Check("copies past the fourth fill the Vault (3 a uncommon, 1 a common)", Profile.Data.Vault - vault0 == 3 * 3 + 3 * 1);
+        int messages = Profile.Data.Inbox.Count;
+        Profile.Data.Vault = Profile.VaultSize - 1;
+        Profile.AddPack("LCI", FakePack(8));
+        Check("a full Vault sends its wildcards to the inbox", Profile.Data.Inbox.Count == messages + 1 && Profile.Data.Inbox[0].Title == "The Vault opened");
+
+        // a lucky pack, opened on the Packs page: three of its cards turn out to be wildcards
+        UIKit.Clear(layer);
+        fakePacks = new List<JObject>();
+        try
+        {
+            Profile.SetKnownSets(new[] { "LCI" });
+            Profile.Data.Packs["LCI"] = 1;
+            Settings.ReducedMotion = false;
+            menu = new MainMenu(layer, Send, Toast);
+            menu.SetFormats(formats ?? new[] { "Commander" });
+            menu.SetDecks(decks ?? new JArray());
+            Stage.Advance(0.5f);
+            Click("NavPacks");
+            Click("OpenPack");
+            Profile.Roll = p => true;
+            int wild0 = Profile.TotalWildcards;
+            Answer(FakePack(8));
+            Profile.Roll = p => false;
+            Check("the pack's wildcards are in the wallet as soon as it arrives", Profile.TotalWildcards >= wild0 + 3);
+            for (int i = 0; i < 12; i++) Stage.Advance(0.5f);
+            if (Exists("RevealAll")) Press("RevealAll");
+            for (int i = 0; i < 6; i++) Stage.Advance(0.5f);
+            Check("the pack shows three wildcard faces", All(canvas, "Wildcard").Count() == 3);
+            Hover(One("Card0"));
+            Stage.Advance(0.5f);
+            Check("the large view names the wildcard and what it does", Exists("Preview") && All(One("Preview"), "Title").Any(t => t.GetComponent<Text>().text == "Rare wildcard"));
+            Shot("78-pack-wildcards");
+        }
+        finally
+        {
+            fakePacks = null;
+            menu = null;
+            Profile.Roll = p => false;
+        }
+
+        // the wildcard's own face, as a pack shows it
+        UIKit.Clear(layer);
+        var row = UIKit.Rect("Faces", layer).Fill();
+        var bg = UIKit.Panel("Bg", row, new Color32(10, 12, 26, 255));
+        bg.rectTransform.Fill();
+        for (int i = 0; i < 4; i++)
+        {
+            var slot = UIKit.Rect("Slot" + i, row).Place(-540 + i * 360, 0, 300, 420);
+            WildcardArt.Face(slot, Profile.WildcardRarities[i]);
+        }
+        Shot("79-wildcard-faces");
+        NewBuilder();
     }
 
     // ------------------------------------------------------------------ the Play menu
@@ -1062,6 +1235,11 @@ static class Shots
         Shot("31-home-tooltip");
         Hover(One("DailyWins"), false);
         Check("leaving hides it", !Exists("Tooltip"));
+        Hover(One("Wildcards"));
+        Check("the lotus by the gold shows the wildcards of every rarity",
+            All(canvas, "Tooltip").Count() == 1 && One("Tooltip").GetComponentsInChildren<Text>().Any(t => t.text.Contains("Common: ") && t.text.Contains("Mythic: ")));
+        Shot("31b-home-wildcards");
+        Hover(One("Wildcards"), false);
         Stage.Advance(8.5f);
         Check("the feature moves on by itself", All(canvas, "Slide").Any() && All(One("Slide"), "FeatureArt" + Catalog.List("home.features").Skip(1).First().Value<string>("id")).Any());
 

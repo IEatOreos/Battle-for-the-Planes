@@ -614,8 +614,9 @@ final class CardCatalog {
 
     /**
      * One pack of a set: Forge's own booster for it (its real slots and odds), cut to eight cards the way the
-     * big online client's packs are: the rare or mythic, then uncommons, then commons, no basic lands. Null when
-     * the set makes no boosters.
+     * big online client's packs are: the rare or mythic, then uncommons, then commons, no basic lands. A rare or
+     * mythic the player already has four of is swapped for one of the same rarity from the set that they have
+     * fewer of, while there is one (duplicate protection). Null when the set makes no boosters.
      */
     static JsonArray openPack(String code) {
         CardEdition ed = FModel.getMagicDb().getEditions().get(code);
@@ -632,9 +633,36 @@ final class CardCatalog {
         JsonArray a = new JsonArray();
         for (PaperCard pc : cards) {
             if (a.size() >= 8) break;
-            a.add(json(pc));
+            a.add(json(protect(ed, pc, names)));
         }
         return a;
+    }
+
+    /** The copies of a card that make a playset: a fifth rare or mythic from a pack is swapped. */
+    static final int PLAYSET = 4;
+
+    /**
+     * Duplicate protection: a rare or mythic the player has a playset of becomes another card of the same
+     * rarity from the set, picked at random among those they have fewer than four of and that aren't in the
+     * pack already. The card itself when nothing is limited, it isn't rare, or the set has nothing left to give.
+     */
+    static PaperCard protect(CardEdition ed, PaperCard pc, Set<String> inPack) {
+        CardRarity r = pc.getRarity();
+        if (!PlayerCollection.active() || (r != CardRarity.Rare && r != CardRarity.MythicRare)) return pc;
+        if (PlayerCollection.allowed(pc) < PLAYSET) return pc;
+        List<PaperCard> pool = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        List<CardEdition.EditionEntry> entries = ed.getCards();
+        if (entries == null) return pc;
+        for (CardEdition.EditionEntry e : entries) {
+            if (e.rarity() != r || inPack.contains(e.name()) || !seen.add(e.name()) || item(e.name()) == null) continue;
+            PaperCard other = DeckLibrary.lookup(e.name(), ed.getCode());
+            if (other != null && PlayerCollection.allowed(other) < PLAYSET) pool.add(other);
+        }
+        if (pool.isEmpty()) return pc;
+        PaperCard swap = pool.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(pool.size()));
+        inPack.add(swap.getName());
+        return swap;
     }
 
     /**

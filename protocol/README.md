@@ -40,9 +40,9 @@ the current game.
 | `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
 | `card_pictures` | — | Answers `card_pictures`: every card in the collection with its picture path, for "download all card pictures". (0.3) |
 | `pack_sets` | `limit` (optional, default 24, at most 200) | Answers `pack_sets`: the sets that make booster packs, newest first, for the Packs and Store pages. (0.3) |
-| `open_pack` | `set` (a set code), `tag` (optional, echoed) | Opens one pack with Forge's own booster rules for that set, cut to eight cards. Answers `pack`. Packs are bought with coins earned in play; the client keeps the collection. (0.3) |
+| `open_pack` | `set` (a set code), `tag` (optional, echoed) | Opens one pack with Forge's own booster rules for that set, cut to eight cards. Answers `pack`. Packs are bought with coins earned in play; the client keeps the collection. After a `collection` message, a rare or mythic the player has four copies of is swapped for another of the same rarity from the set that they have fewer of (duplicate protection). Wildcards, the Wildcard Track and the Vault are the client's own (it turns some pack cards into wildcards itself). (0.3) |
 | `set_info` | `set` | Answers `set_info`: how many different cards of each rarity the set has, for Set Collection. (0.3) |
-| `collection` | `cards`: `{ "Card name": copies, ... }`, or null | The cards the player has earned (the client keeps the collection). From then on the deck editor offers only these cards (plus basic lands, always free) and won't add more copies than the player has; `card_search` takes `unowned: true` to search everything anyway. Deck summaries of the player's decks gain `missing`. Null lifts the limit. Answers `decks`. The AI's decks are never limited. (0.3) |
+| `collection` | `cards`: `{ "Card name": copies, ... }`, or null | The cards the player has earned (the client keeps the collection). From then on the deck editor offers only these cards (plus basic lands, always free) and won't add more copies than the player has; `card_search` takes `unowned: true` to search everything anyway (the deck editor's craft mode); each card then still carries `owned`, the copies the player has. Deck summaries of the player's decks gain `missing`. Null lifts the limit. Answers `decks`. The AI's decks are never limited. (0.3) |
 | `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
 | `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
@@ -334,7 +334,8 @@ power?, toughness?, loyalty?, basic?, img? }`. `img` is where Scryfall keeps tha
 after `https://api.scryfall.com/cards/`: `set/number/lang?format=image&version=normal` (plus `&face=front`
 for cards with two faces), built the way Forge builds its own download links. Asking Scryfall by set and
 number is allowed 10 times a second; asking by name only 2. While a deck is open they also carry `inMain`, `inSide`,
-`isCommander`, `max` (copies allowed; 99 = any number), `issue` (why it isn't allowed, if so) and
+`isCommander`, `max` (copies allowed; 99 = any number), `limit` (copies the deck's rules allow, before the
+collection limits `max`; lets the client update `max` right after crafting), `issue` (why it isn't allowed, if so) and
 `canCommand`.
 
 ### `editor_op`

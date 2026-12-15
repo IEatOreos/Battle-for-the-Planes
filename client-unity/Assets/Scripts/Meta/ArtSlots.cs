@@ -31,7 +31,7 @@ namespace Planes
             { "icon/seal", "icon_seal" }, { "icon/swap", "icon_swap" }, { "icon/redo", "icon_redo" },
             { "icon/hourglass", "icon_hourglass" }, { "icon/up", "icon_up" }, { "icon/down", "icon_down" },
             { "icon/search", "icon_search" }, { "icon/flag", "icon_flag" },
-            { "icon/wildcard", "icon_wildcard" }, { "icon/hammer", "icon_hammer" }, { "emblem", "emblem" },
+            { "icon/wildcard", "icon_wildcard" }, { "icon/hammer", "icon_hammer" }, { "icon/lotus", "icon_lotus" }, { "emblem", "emblem" },
             { "sleeve/default", "cardback" },
         };
 

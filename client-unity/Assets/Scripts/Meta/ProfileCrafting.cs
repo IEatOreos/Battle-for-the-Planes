@@ -90,34 +90,42 @@ namespace Planes
 
         public static bool IsBasicLand(string name) { return BasicLands.Contains(name ?? ""); }
 
-        /// <summary>Why a card can't be crafted now, or null when it can. A card of the deck editor's list: name, set, rarity.</summary>
-        public static string CraftBlocker(JObject card)
+        /// <summary>How many more copies of a card crafting can make (up to four owned).</summary>
+        public static int CraftRoom(string name) { return Math.Max(0, CraftLimit - CopiesOf(name)); }
+
+        /// <summary>Why n copies of a card can't be crafted now, or null when they can. A card of the deck
+        /// editor's list: name, set, rarity.</summary>
+        public static string CraftBlocker(JObject card, int n = 1)
         {
             if (card == null) return "No card";
             string name = card.Value<string>("name");
             if (card.Value<bool?>("basic") == true || IsBasicLand(name)) return "Basic lands are free: there is nothing to craft.";
             string r = CraftRarity(card.Value<string>("rarity"));
             if (r == null) return "This card can't be crafted.";
-            if (CopiesOf(name) >= CraftLimit) return "You have " + CraftLimit + " copies, as many as crafting makes.";
-            if (Wildcards(r) <= 0) return "You have no " + RarityName(r).ToLowerInvariant() + " wildcards. Open packs to earn more.";
+            int room = CraftRoom(name);
+            if (room <= 0) return "You have " + CraftLimit + " copies, as many as crafting makes.";
+            if (n > room) return "Crafting makes at most " + CraftLimit + " copies: you can make " + room + " more.";
+            int have = Wildcards(r);
+            if (have < n)
+                return "Not enough " + RarityName(r).ToLowerInvariant() + " wildcards: this needs " + n + ", you have " + have + ".";
             return null;
         }
 
-        /// <summary>Spends one wildcard of the card's rarity for one copy of this printing. False (and nothing
-        /// changes) when CraftBlocker says no.</summary>
-        public static bool Craft(JObject card)
+        /// <summary>Spends n wildcards of the card's rarity for n copies of this printing, and saves. False (and
+        /// nothing changes) when CraftBlocker says no.</summary>
+        public static bool Craft(JObject card, int n = 1)
         {
-            if (CraftBlocker(card) != null) return false;
+            if (n <= 0 || CraftBlocker(card, n) != null) return false;
             string name = card.Value<string>("name"), set = (card.Value<string>("set") ?? "").ToUpperInvariant();
             string r = CraftRarity(card.Value<string>("rarity"));
             var d = Data;
-            d.Wildcards[r] = Wildcards(r) - 1;
+            d.Wildcards[r] = Wildcards(r) - n;
             string key = set + "|" + name;
             int had;
             d.Collection.TryGetValue(key, out had);
-            d.Collection[key] = had + 1;
+            d.Collection[key] = had + n;
             d.Rarity[key] = r;
-            Bump("cardsCrafted", 1);
+            Bump("cardsCrafted", n);
             Evaluate();
             Changes();
             if (CollectionChanged != null) CollectionChanged();

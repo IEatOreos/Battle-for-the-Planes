@@ -7,6 +7,7 @@
 //
 // This file: opening and closing, the frame, the collection and the deck panel.
 // DeckBuilderPopups.cs: the filter drawer, menus, dialogs, statistics, printings and the table view.
+// DeckBuilderCrafting.cs: the Craft button, the wildcards, craft mode and the craft windows.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace Planes
         // ----- the plan of the screen, in the 1920 x 1080 layout (0, 0 = middle)
         const float PanelX = 710, PanelW = 500, PanelLeft = 460;          // the deck, on the right
         const float LeftX = -250, LeftW = 1420;                           // the collection, on the left
-        const float BarY = 488, GridTop = 424, GridBottom = -496, GridW = 1264;
+        const float BarY = 488, GridTop = 394, GridBottom = -496, GridW = 1264;     // the Craft strip sits over GridTop
         const float ListX = 710, ListW = 404, ListBottom = -340;
         /// <summary>The deck laid out by cost (the table view) keeps one row of the collection above it, so cards
         /// can still be added while the deck is studied: SplitCols cards between GridTop and SplitY, the cost
@@ -149,6 +150,7 @@ namespace Planes
             sort = "name";
             descending = false; legalOnly = true; commandersOnly = false; inName = inType = inText = true;
             offset = 0; total = 0; results = null;
+            craftMode = false;
             SetSize(PlayerPrefs.GetInt(PrefSize, 1));
             BuildFrame();
         }
@@ -257,6 +259,7 @@ namespace Planes
             }
 
             RefreshPanel();
+            RefreshWallet();
             UpdateFilterMarks();
             if (tableView) BuildTable();
             Search();                // the collection marks what is in the deck: ask again
@@ -355,6 +358,7 @@ namespace Planes
             hintLabel.rectTransform.Place(-560, -520, 720, 24);
 
             BuildBar();
+            BuildWallet();
 
             // the deck's wall, and the entablature over the whole screen
             var wall = UIKit.Panel("Wall", root, Stone.Deep);
@@ -586,6 +590,7 @@ namespace Planes
                 ["offset"] = offset, ["limit"] = PageSize,
             };
             if (setCode != null) m["set"] = setCode;
+            if (craftMode) m["unowned"] = true;          // craft mode shows the cards you don't have too
             send(m);
             lastSearch = m;
         }
@@ -622,7 +627,8 @@ namespace Planes
             prevBtn.interactable = offset > 0;
             nextBtn.interactable = offset + size < total;
             bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
-            hintLabel.text = tableView ? "Click a card above to add it  ·  Click one below to take it out"
+            hintLabel.text = craftMode ? "Click a card to craft it  ·  Greyed cards are not in your collection"
+                : tableView ? "Click a card above to add it  ·  Click one below to take it out"
                 : pickLeader ? "Click a card to make it your commander"
                 : "Click a card to add it  ·  Right-click to take a copy out";
 
@@ -697,6 +703,7 @@ namespace Planes
             var hot = Hot.On(cell.Root);
             hot.Left = () =>
             {
+                if (craftMode && cell.Card["owned"] != null) { CraftPopup(cell.Card); return; }
                 bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
                 if (pickLeader && cell.Card.Value<bool?>("canCommand") == true) Op("commander", cell.Card);
                 else Add(cell.Card);
@@ -762,6 +769,7 @@ namespace Planes
                 var t = UIKit.Label("Many", cell.Studs, "×" + have, 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
                 t.rectTransform.Fill();
             }
+            MarkCraft(cell);
         }
 
         void ResetFilters()
@@ -862,7 +870,8 @@ namespace Planes
 
             // ---- the plinth: is the deck ready, the tools, and Done
             var problems = deck["problems"] as JArray;
-            bool legal = deck.Value<bool?>("legal") == true;
+            // cards you don't own yet are a problem too, though the rules alone would allow the deck
+            bool legal = deck.Value<bool?>("legal") == true && (problems == null || problems.Count == 0);
             string status; Color ink;
             if (legal) { status = "Ready to play"; ink = GoodInk; }
             else if (problems != null && problems.Count > 0)
@@ -873,7 +882,8 @@ namespace Planes
             else { status = "Not ready to play yet"; ink = WarnInk; }
             var mark = UIKit.Icon("StatusIcon", panel, legal ? "seal" : "warn", ink, 20);
             mark.rectTransform.Place(ListLeft + 10, StatusY, 20, 20);
-            float stW = Unsaved ? 276 : 372;
+            int missing = MissingCount();
+            float stW = (Unsaved ? 276 : 372) - (missing > 0 ? 106 : 0);
             var st = UIKit.Label("Status", panel, status, 16, ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             st.rectTransform.Place(ListLeft + 28 + stW / 2, StatusY, stW, 26);
             st.resizeTextForBestFit = true;
@@ -887,6 +897,7 @@ namespace Planes
             }
             if (Unsaved)
                 MenuKit.Badge(panel, "NOT SAVED", new Color32(150, 84, 14, 255), Color.white, ListRight - 46, StatusY, 92);
+            if (missing > 0) CraftMissingButton(ListRight - 50 - (Unsaved ? 98 : 0), StatusY, missing);
 
             // six tools in a row, each with its name under the icon
             float toolW = (ListW - 5 * 6) / 6f;
@@ -1231,6 +1242,7 @@ namespace Planes
                 NewSearch();
             }
             if (previewAt > 0 && Time.unscaledTime >= previewAt) ShowPreview();
+            TickCraft();
             if (noticeUntil > 0 && Time.unscaledTime >= noticeUntil)
             {
                 noticeUntil = -1f;

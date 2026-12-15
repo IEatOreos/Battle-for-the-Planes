@@ -250,6 +250,7 @@ namespace Planes
                 }
                 if (IsCommander && e.Value<bool?>("canCommand") == true) items.Add(Item("Make this the commander", () => Op("commander", e)));
             }
+            CraftMenuItem(items, e);
             items.Add(Item("Choose another printing", () =>
             {
                 printingFor = e;

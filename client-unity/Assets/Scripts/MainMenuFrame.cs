@@ -139,7 +139,13 @@ namespace Planes
                 navButtons[p] = b;
             }
 
-            // utilities: coins, packs, Mastery level, inbox, options
+            // utilities: the wildcards (a lotus: hover for the balances), coins, packs, Mastery level, inbox, options
+            var lotus = MenuKit.Btn("Wildcards", row, "", () => ShowPage(Page.Decks), 12, new Color(1, 1, 1, 0.07f));
+            MenuKit.Flat(lotus);
+            lotus.GetComponent<RectTransform>().Place(282, 0, 52, 44);
+            var li = ArtSlots.Icon("Icon", lotus.transform, "lotus", MetaUI.Gold, 32);
+            li.anchoredPosition = Vector2.zero;
+            tip.Attach(lotus, () => "Wildcards", WildcardTip);
             coinText = Utility(row, "Coins", "coin", MetaUI.Gold, 404, 180, () => ShowPage(Page.Store),
                 () => "Coins", () => "Earned from wins, quests, Mastery levels and achievements. Spend them in the Store on packs, sleeves, avatars and titles. Nothing costs real money.");
             packText = Utility(row, "PackCount", "pack", new Color32(255, 150, 90, 255), 572, 128, () => ShowPage(Page.Packs),
@@ -180,6 +186,13 @@ namespace Planes
             t.rectTransform.offsetMin = new Vector2(44, 0);
             tip.Attach(b, title, body);
             return t;
+        }
+
+        /// <summary>The wildcard balances, as the lotus shows them on hover.</summary>
+        static string WildcardTip()
+        {
+            var lines = Profile.WildcardRarities.Select(r => Profile.RarityName(r) + ":  " + Profile.Wildcards(r).ToString("N0"));
+            return string.Join("\n", lines) + "\n\nCraft any card of the same rarity in the deck editor (Craft, over the cards).";
         }
 
         string PackTip()

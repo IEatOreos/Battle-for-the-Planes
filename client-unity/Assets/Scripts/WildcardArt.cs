@@ -26,7 +26,7 @@ namespace Planes
             var o = (JObject)card.DeepClone();
             o["name"] = Profile.RarityName(r) + " wildcard";
             o["typeLine"] = "Wildcard";
-            o["text"] = "Craft any " + Profile.RarityName(r).ToLowerInvariant() + " card with it: in the deck editor, press Craft under the cards and click the one you want.\n\nIt came in place of " + card.Value<string>("name") + ".";
+            o["text"] = "Craft any " + Profile.RarityName(r).ToLowerInvariant() + " card with it: in the deck editor, turn on Craft over the cards and click the one you want.\n\nIt came in place of " + card.Value<string>("name") + ".";
             o.Remove("power");
             o.Remove("toughness");
             o.Remove("loyalty");

@@ -491,7 +491,8 @@ namespace Planes
 
         static readonly HashSet<string> BasicLands = new HashSet<string> {
             "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes",
-            "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest" };
+            "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest",
+            "Snow-Covered Wastes" };
 
         /// <summary>Copies owned of each card, all sets together: what the engine needs to limit the deck editor.</summary>
         public static Dictionary<string, int> CollectionByName()

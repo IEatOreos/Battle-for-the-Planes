@@ -15,20 +15,39 @@ namespace Planes
 {
     public partial class DeckBuilder
     {
-        const float WalletY = -518;
+        /// <summary>The strip between the search bar and the cards: the wildcards, then the Craft toggle.</summary>
+        const float StripY = 414;
         bool craftMode;
         Button craftBtn;
         RectTransform wallet;
         Image craftFlash;
         float craftFlashAt = -1f;
+        int craftQty = 1;
 
-        // ================================================================== the Craft button and the wallet
+        // ================================================================== the Craft toggle and the wallet
 
         void BuildWallet()
         {
-            craftBtn = Stone.TextButton("Craft", root, "Craft", 62, WalletY, 118, 36, ToggleCraft, "hammer", 17);
-            Tips.Attach(craftBtn, "Craft mode: see every card and make the ones you are missing");
-            wallet = UIKit.Rect("Wallet", root).Place(318, WalletY, 266, 36);
+            // the toggle: a hammer, the word, and a small switch that slides on
+            var plate = Stone.Plate("Craft", root, Stone.Socket);
+            plate.rectTransform.Place(380, StripY, 156, 36);
+            craftBtn = plate.gameObject.AddComponent<Button>();
+            craftBtn.transition = Selectable.Transition.None;
+            craftBtn.onClick.AddListener(ToggleCraft);
+            var ham = UIKit.Icon("Hammer", plate.transform, "hammer", Theme.Brass, 20);
+            ham.rectTransform.anchoredPosition = new Vector2(-56, 0);
+            var word = UIKit.Label("Label", plate.transform, "CRAFT", 16, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
+            word.rectTransform.Place(-4, 0, 70, 28);
+            var track = MenuKit.RoundPanel("Switch", plate.transform, new Color32(30, 34, 66, 255));
+            track.raycastTarget = false;
+            track.rectTransform.Place(50, 0, 40, 20);
+            var knob = UIKit.Panel("Knob", track.transform, Theme.TextDim, Theme.Round);
+            knob.raycastTarget = false;
+            knob.rectTransform.Place(-10, 0, 16, 16);
+            plate.gameObject.AddComponent<HoverPop>().Scale = 1.04f;
+            Tips.Attach(plate, "Craft: show the cards you don't have, and make them with wildcards");
+
+            wallet = UIKit.Rect("Wallet", root).Place(150, StripY, 266, 36);
             var hit = UIKit.Panel("Hit", wallet, new Color(0, 0, 0, 0.001f));
             hit.rectTransform.Fill();
             Hot.On(hit).Left = WalletPopup;
@@ -39,23 +58,32 @@ namespace Planes
         void RefreshWallet()
         {
             if (wallet == null) return;
-            foreach (Transform t in wallet) if (t.name != "Hit") UnityEngine.Object.Destroy(t.gameObject);
+            var items = wallet.Find("Items") as RectTransform;
+            if (items == null) items = UIKit.Rect("Items", wallet).Fill();
+            UIKit.Clear(items);
             for (int i = 0; i < 4; i++)
             {
                 string r = Profile.WildcardRarities[i];
                 float x = -133 + 33 + i * 66;
-                var ic = WildcardArt.Icon("Wild" + r, wallet, r, 30);
+                var ic = WildcardArt.Icon("Wild" + r, items, r, 28);
                 ic.rectTransform.anchoredPosition = new Vector2(x - 14, 0);
                 int n = Profile.Wildcards(r);
-                var t = UIKit.Label("Count" + r, wallet, n.ToString("N0"), 18, n > 0 ? Profile.RarityColor(r) : Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var t = UIKit.Label("Count" + r, items, n.ToString("N0"), 17, n > 0 ? Profile.RarityColor(r) : Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
                 t.raycastTarget = false;
                 t.rectTransform.Place(x + 18, 0, 40, 30);
             }
             if (craftBtn != null)
             {
-                craftBtn.GetComponent<Image>().color = craftMode ? MenuKit.TealBright : Stone.Socket;
-                foreach (var g in craftBtn.GetComponentsInChildren<Graphic>())
-                    if (g.gameObject != craftBtn.gameObject) g.color = craftMode ? Color.white : Theme.Brass;
+                var plate = craftBtn.GetComponent<Image>();
+                plate.color = craftMode ? MenuKit.Teal : Stone.Socket;
+                var word = plate.transform.Find("Label").GetComponent<Text>();
+                word.color = craftMode ? Color.white : Theme.Brass;
+                plate.transform.Find("Hammer").GetComponent<Image>().color = craftMode ? Color.white : Theme.Brass;
+                var track = plate.transform.Find("Switch").GetComponent<Image>();
+                track.color = craftMode ? (Color)MenuKit.TealBright : new Color32(30, 34, 66, 255);
+                var knob = (RectTransform)track.transform.Find("Knob");
+                knob.anchoredPosition = new Vector2(craftMode ? 10 : -10, 0);
+                knob.GetComponent<Image>().color = craftMode ? Color.white : Theme.TextDim;
             }
         }
 
@@ -101,13 +129,13 @@ namespace Planes
             var ic = WildcardArt.Icon("Icon", win, r, 34);
             ic.rectTransform.anchoredPosition = new Vector2(-350, y);
             var t = UIKit.Label("Title", win, title, 17, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
-            t.rectTransform.Place(-230, y + 12, 200, 24);
+            t.rectTransform.Place(-252, y + 12, 156, 24);
             var w = UIKit.Label("What", win, "Next: " + what, 15, Theme.TextDim, TextAnchor.MiddleLeft);
-            w.rectTransform.Place(-40, y + 12, 580, 22);
+            w.rectTransform.Place(32, y + 12, 404, 22);
             var bar = MetaUI.Progress(win, "Bar", have, of, Profile.RarityColor(r), false, 12);
             bar.Place(70, y - 12, 620, 12);
             var n = UIKit.Label("N", win, percent ? (100f * have / Mathf.Max(1, of)).ToString("0.0") + "%" : have + " of " + of + " packs", 15, Theme.Text, TextAnchor.MiddleRight, FontStyle.Bold);
-            n.rectTransform.Place(300, y + 12, 160, 22);
+            n.rectTransform.Place(320, y + 12, 140, 22);
         }
 
         // ================================================================== craft mode on the collection
@@ -139,81 +167,134 @@ namespace Planes
             cell.CountText.color = have == 0 ? Profile.RarityColor(r) : Theme.Text;
         }
 
-        // ================================================================== the craft window
+        // ================================================================== the Redeem Wildcards window
 
-        void CraftPopup(JObject card)
+        /// <summary>The card large on a darkened screen, the four diamonds of the copies you own (and the ones
+        /// you are about to make, lit), how many to make, the wildcards you have and the total cost.</summary>
+        void CraftPopup(JObject card) { craftQty = 1; CraftPopup(card, true); }
+
+        void CraftPopup(JObject card, bool animate)
         {
             if (card == null) return;
             HidePreview();
             string name = card.Value<string>("name");
             string r = Profile.CraftRarity(card.Value<string>("rarity"));
             int owned = Profile.CopiesOf(name);
-            const float w = 940, h = 620;
-            var win = Popup("CraftWindow", 0, 0, w, h);
-            Lintel(win, "Craft", w, h, true);
+            int room = Profile.CraftRoom(name);
+            craftQty = Mathf.Clamp(craftQty, 1, Mathf.Max(1, room));
+            Color tint = r != null ? Profile.RarityColor(r) : Theme.TextDim;
+            const float w = 980, h = 660;
+            var win = Popup("CraftWindow", 0, 0, w, h, 0.88f, animate);
+            Lintel(win, "Redeem Wildcards", w, h, true);
 
-            // the card, large, with its light behind it
-            var light = UIKit.Panel("Light", win, new Color(1, 1, 1, 0.0f), Skin.Sprite("glow"));
+            // the card, large, with its rarity's light behind it
+            var light = UIKit.Panel("Light", win, new Color(tint.r, tint.g, tint.b, 0.24f), Skin.Sprite("glow"));
             light.raycastTarget = false;
-            light.rectTransform.Place(-250, -40, 520, 620);
-            if (r != null) light.color = new Color(Profile.RarityColor(r).r, Profile.RarityColor(r).g, Profile.RarityColor(r).b, 0.22f);
+            light.rectTransform.Place(-262, -46, 520, 640);
             var face = new CardFace("Card", win, 300);
-            face.Root.Place(-250, -40, 300, 420);
+            face.Root.Place(-262, -46, 300, 420);
             face.Show(card, true);
             face.Dim(owned == 0);
             craftFlash = UIKit.Panel("Flash", win, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
             craftFlash.raycastTarget = false;
-            craftFlash.rectTransform.Place(-250, -40, 460, 580);
+            craftFlash.rectTransform.Place(-262, -46, 460, 580);
 
-            // what it is, what you have, what it costs
-            float x = 170, tw = 470;
+            // what it is
+            float x = 186, tw = 500, left = x - tw / 2;
             var title = UIKit.Title("Name", win, name, 30, Stone.GoldText, TextAnchor.MiddleLeft);
-            title.rectTransform.Place(x, 156, tw, 40);
+            title.rectTransform.Place(x, 176, tw, 40);
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 16;
             title.resizeTextMaxSize = 30;
-            string printing = (r != null ? Profile.RarityName(r) : "Basic land") + "  ·  " + (card.Value<string>("set") ?? "");
-            var sub = UIKit.Label("Printing", win, printing, 17, r != null ? Profile.RarityColor(r) : Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-            sub.rectTransform.Place(x, 118, tw, 24);
+            var sub = UIKit.Label("Printing", win, (r != null ? Profile.RarityName(r) : "Basic land") + "  ·  " + (card.Value<string>("set") ?? ""), 17, tint, TextAnchor.MiddleLeft, FontStyle.Bold);
+            sub.rectTransform.Place(x, 140, tw, 24);
             var type = UIKit.Label("Type", win, card.Value<string>("typeLine") ?? "", 16, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
-            type.rectTransform.Place(x, 92, tw, 24);
+            type.rectTransform.Place(x, 114, tw, 24);
 
-            var ownLabel = UIKit.Label("Owned", win, owned == 0 ? "Not in your collection" : "You have " + owned + (owned == 1 ? " copy" : " copies"), 19, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            ownLabel.rectTransform.Place(x, 40, tw, 28);
+            // the four diamonds: owned in the rarity's color, the copies being made lit up, the rest dark
+            int making = room > 0 ? craftQty : 0;
             for (int i = 0; i < Profile.CraftLimit; i++)
             {
-                var stud = UIKit.Panel("Own" + i, win, i < owned ? Profile.RarityColor(r) : (Color)new Color32(44, 49, 92, 255), MenuKit.Gem);
-                stud.raycastTarget = false;
-                stud.rectTransform.Place(x - tw / 2 + 14 + i * 30, 6, 22, 22);
+                float dx = left + 24 + i * 52;
+                bool got = i < owned, lit = !got && i < owned + making;
+                if (lit)
+                {
+                    var halo = UIKit.Panel("Halo" + i, win, new Color(tint.r, tint.g, tint.b, 0.85f), Skin.Sprite("glow"));
+                    halo.raycastTarget = false;
+                    halo.rectTransform.Place(dx, 64, 78, 78);
+                }
+                var gem = UIKit.Panel("Diamond" + i, win, got ? tint : lit ? Color.Lerp(tint, Color.white, 0.55f) : (Color)new Color32(44, 49, 92, 255), MenuKit.Gem);
+                gem.raycastTarget = false;
+                gem.rectTransform.Place(dx, 64, 36, 36);
             }
+            string ownText = owned == 0 ? "Not in your collection" : "You own " + owned + (owned == 1 ? " copy" : " copies");
+            if (making > 0) ownText += "  ·  +" + making + " to craft";
+            var ownLabel = UIKit.Label("Owned", win, ownText, 18, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            ownLabel.rectTransform.Place(left + 210 + (tw - 210) / 2, 64, tw - 210, 28);
+            ownLabel.resizeTextForBestFit = true;
+            ownLabel.resizeTextMinSize = 12;
+            ownLabel.resizeTextMaxSize = 18;
 
-            string blocker = Profile.CraftBlocker(card);
-            var cost = Stone.Inset("Cost", win, x, -64, tw, 74);
+            // how many
+            var ql = UIKit.Label("QuantityLabel", win, "QUANTITY", 15, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
+            ql.rectTransform.Place(left + 60, 2, 120, 24);
+            var minus = Stone.IconButton("QtyDown", win, "minus", left + 168, 2, 40, () => { craftQty--; CraftPopup(card, false); });
+            minus.interactable = room > 0 && craftQty > 1;
+            var qty = UIKit.Title("Quantity", win, (room > 0 ? craftQty : 0).ToString(), 28, Color.white);
+            qty.rectTransform.Place(left + 222, 2, 56, 40);
+            var plus = Stone.IconButton("QtyUp", win, "plus", left + 276, 2, 40, () => { craftQty++; CraftPopup(card, false); });
+            plus.interactable = room > 0 && craftQty < room;
+            foreach (var b in new[] { minus, plus })
+                if (!b.interactable) b.GetComponent<Image>().color = new Color(0.5f, 0.5f, 0.55f, 0.4f);
+            var most = UIKit.Label("Most", win, room > 0 ? "up to " + room : "", 14, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
+            most.rectTransform.Place(left + 360, 2, 100, 24);
+
+            // the wildcards you have and what this costs
+            string blocker = Profile.CraftBlocker(card, Mathf.Max(1, making));
+            int have = r != null ? Profile.Wildcards(r) : 0;
+            bool shortOf = r != null && have < making;
+            var cost = Stone.Inset("Cost", win, x, -70, tw, 84);
             if (r != null)
             {
-                var ic = WildcardArt.Icon("Wild", cost.transform, r, 50);
-                ic.rectTransform.anchoredPosition = new Vector2(-tw / 2 + 40, 0);
-                var ct = UIKit.Label("Text", cost.transform, "1 " + Profile.RarityName(r).ToLowerInvariant() + " wildcard", 20, Profile.RarityColor(r), TextAnchor.MiddleLeft, FontStyle.Bold);
-                ct.rectTransform.Place(-tw / 2 + 80 + 140, 12, 280, 26);
-                var have = UIKit.Label("Have", cost.transform, "You have " + Profile.Wildcards(r).ToString("N0"), 15, Theme.TextDim, TextAnchor.MiddleLeft);
-                have.rectTransform.Place(-tw / 2 + 80 + 140, -14, 280, 22);
+                var ic = WildcardArt.Icon("Wild", cost.transform, r, 46);
+                ic.rectTransform.anchoredPosition = new Vector2(-tw / 2 + 38, 0);
+                var av = UIKit.Label("AvailableLabel", cost.transform, "AVAILABLE", 13, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                av.rectTransform.Place(-tw / 2 + 74 + 70, 16, 140, 20);
+                var avn = UIKit.Label("Available", cost.transform, have.ToString("N0") + "  " + Profile.RarityName(r).ToLowerInvariant(), 20, tint, TextAnchor.MiddleLeft, FontStyle.Bold);
+                avn.rectTransform.Place(-tw / 2 + 74 + 70, -10, 140, 28);
+                var rule = UIKit.Panel("Rule", cost.transform, new Color(1, 1, 1, 0.12f));
+                rule.raycastTarget = false;
+                rule.rectTransform.Place(40, 0, 2, 56);
+                var tc = UIKit.Label("TotalLabel", cost.transform, "TOTAL COST", 13, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                tc.rectTransform.Place(130, 16, 160, 20);
+                var tn = UIKit.Label("Total", cost.transform, making + (making == 1 ? " wildcard" : " wildcards"), 20, shortOf ? Theme.Danger : Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+                tn.rectTransform.Place(130, -10, 160, 28);
+                var ic2 = WildcardArt.Icon("TotalWild", cost.transform, r, 30);
+                ic2.rectTransform.anchoredPosition = new Vector2(tw / 2 - 30, 0);
             }
             else
             {
                 var ct = UIKit.Label("Text", cost.transform, "Free: no wildcard needed", 19, Theme.TextDim);
                 ct.rectTransform.Fill(6);
             }
+            var each = UIKit.Label("Each", win, r != null ? "Each copy costs one " + Profile.RarityName(r).ToLowerInvariant() + " wildcard." : "", 14, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
+            each.rectTransform.Place(x, -124, tw, 22);
 
             if (blocker != null)
             {
-                var why = UIKit.Label("Why", win, blocker, 16, owned >= Profile.CraftLimit ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleLeft, FontStyle.Italic);
-                why.rectTransform.Place(x, -126, tw, 40);
+                var why = UIKit.Label("Why", win, blocker, 16, room <= 0 ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleLeft, FontStyle.Bold);
+                why.rectTransform.Place(x, -152, tw, 30);
+                if (room > 0)
+                {
+                    var warn = UIKit.Icon("Warn", win, "warn", Theme.Ember, 18);
+                    warn.rectTransform.anchoredPosition = new Vector2(left - 16, -152);
+                }
             }
 
-            var craft = MenuKit.Btn("CraftIt", win, "CRAFT", () => CraftOne(card), 24, null, true);
-            craft.GetComponent<RectTransform>().Place(x - tw / 4 - 4, -186, tw / 2 - 8, 62);
+            var craft = MenuKit.Btn("CraftIt", win, making > 1 ? "CRAFT " + making : "CRAFT", () => CraftOne(card, craftQty), 24, null, true);
+            craft.GetComponent<RectTransform>().Place(x - tw / 4 - 4, -212, tw / 2 - 8, 62);
             var hammer = UIKit.Icon("Hammer", craft.transform, "hammer", Color.white, 26);
-            hammer.rectTransform.anchoredPosition = new Vector2(-62, 0);
+            hammer.rectTransform.anchoredPosition = new Vector2(-78, 0);
             craft.interactable = blocker == null;
             if (blocker != null) craft.GetComponent<Image>().color = new Color(0.5f, 0.5f, 0.55f, 0.5f);
 
@@ -221,29 +302,31 @@ namespace Planes
             int inDeck = (card.Value<int?>("inMain") ?? 0) + (card.Value<int?>("inSide") ?? 0);
             int max = card.Value<int?>("max") ?? 4;
             var add = MenuKit.Btn("AddIt", win, "Add to deck", () => { ClosePopups(); Add(card); }, 20);
-            add.GetComponent<RectTransform>().Place(x + tw / 4 + 4, -186, tw / 2 - 8, 62);
+            add.GetComponent<RectTransform>().Place(x + tw / 4 + 4, -212, tw / 2 - 8, 62);
             add.interactable = owned > inDeck && inDeck < max && card.Value<string>("issue") == null;
             if (!add.interactable) add.GetComponent<Image>().color = new Color(0.5f, 0.5f, 0.55f, 0.4f);
 
-            var foot = UIKit.Label("Foot", win, inDeck > 0 ? inDeck + " in this deck" : "Crafted cards go to your collection, ready for any deck.", 15, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
-            foot.rectTransform.Place(x, -246, tw, 24);
+            var foot = UIKit.Label("Foot", win, (inDeck > 0 ? inDeck + " in this deck.  " : "") + "Crafted cards stay in your collection for every deck.", 15, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
+            foot.rectTransform.Place(x, -270, tw, 24);
         }
 
-        void CraftOne(JObject card)
+        void CraftOne(JObject card, int n)
         {
-            if (!Profile.Craft(card))
+            if (!Profile.Craft(card, n))
             {
-                Notice(Profile.CraftBlocker(card) ?? "That card can't be crafted.", Theme.Ember);
+                Notice(Profile.CraftBlocker(card, n) ?? "That card can't be crafted.", Theme.Ember);
                 return;
             }
             string r = Profile.CraftRarity(card.Value<string>("rarity"));
             // the engine answers with the new collection; until then the window shows the new count itself
-            card["owned"] = (card.Value<int?>("owned") ?? 0) + 1;
-            card.Remove("issue");
+            int owns = (card.Value<int?>("owned") ?? 0) + n;
+            card["owned"] = owns;
+            if (card["limit"] != null) card["max"] = Mathf.Min(card.Value<int>("limit"), owns);
             RefreshWallet();
-            CraftPopup(card);
+            craftQty = 1;
+            CraftPopup(card, false);
             StartFlash(r);
-            Notice("Crafted " + card.Value<string>("name") + ".", Profile.RarityColor(r));
+            Notice("Crafted " + (n > 1 ? n + " copies of " : "") + card.Value<string>("name") + ".", Profile.RarityColor(r));
         }
 
         void StartFlash(string r)
@@ -355,9 +438,9 @@ namespace Planes
                 int have = Profile.Wildcards(r);
                 var ic = WildcardArt.Icon("Need" + r, win, r, 34);
                 ic.rectTransform.anchoredPosition = new Vector2(cx, y2);
-                var t = UIKit.Label("NeedText" + r, win, need[r] + "<size=14><color=#A0A2C0>  of " + have + "</color></size>", 22, have >= need[r] ? Profile.RarityColor(r) : Theme.Danger, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var t = UIKit.Label("NeedText" + r, win, need[r] + "<size=14><color=#A0A2C0>  needed, you have " + have + "</color></size>", 22, have >= need[r] ? Profile.RarityColor(r) : Theme.Danger, TextAnchor.MiddleLeft, FontStyle.Bold);
                 t.supportRichText = true;
-                t.rectTransform.Place(cx + 74, y2, 110, 30);
+                t.rectTransform.Place(cx + 96, y2, 156, 30);
                 if (have < need[r]) shortBy.Add((need[r] - have) + " more " + Profile.RarityName(r).ToLowerInvariant());
                 cx += 170;
             }

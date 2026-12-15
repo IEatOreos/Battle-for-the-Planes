@@ -352,7 +352,8 @@ namespace Planes
                 art.rectTransform.Place(0, 0, cell * 1.2f, cell * 1.2f);   // the frame fills the cell; its empty corners spill over
                 var tex = Borders.Art(id);
                 if (tex != null) art.texture = tex;
-                else { art.texture = Skin.Sprite("orb_ring").texture; art.color = new Color(1, 1, 1, 0.6f); }
+                else art.texture = Skin.Sprite("orb_ring").texture;
+                art.color = on ? Color.white : new Color(0.75f, 0.75f, 0.8f, 0.7f);   // the chosen one stands out
                 var b = sw.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => pick(id));

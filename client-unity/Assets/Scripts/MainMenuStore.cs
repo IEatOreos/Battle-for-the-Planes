@@ -90,7 +90,7 @@ namespace Planes
             {
                 case "packs": list.AddRange(PackOffers(storeSet)); break;
                 case "bundles": list.AddRange(Bundles(false)); break;
-                case "cosmetics": list.AddRange(SleeveOffers()); list.AddRange(BorderOffers()); list.AddRange(TitleOffers()); list.AddRange(AvatarOffers(40)); break;
+                case "cosmetics": list.AddRange(BorderOffers()); list.AddRange(SleeveOffers()); list.AddRange(TitleOffers()); list.AddRange(AvatarOffers(40)); break;
                 case "deals": list.AddRange(DailyDeals()); break;
                 default:
                     list.AddRange(DailyDeals().Take(1));

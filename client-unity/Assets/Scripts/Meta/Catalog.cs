@@ -4,7 +4,8 @@
 //
 // A reward anywhere in the catalog is one object: {"kind":"coins","n":500}, {"kind":"xp","n":250},
 // {"kind":"pack","n":1} (a pack of the newest set, or "set":"MOM"), {"kind":"sleeve","id":"ember"},
-// {"kind":"avatar","id":"9"} (a Forge portrait number) or {"kind":"title","id":"duelist"}.
+// {"kind":"avatar","id":"9"} (a Forge portrait number), {"kind":"title","id":"duelist"} or
+// {"kind":"border","id":"moonleaf"} (an avatar border, Borders.cs).
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -59,11 +60,16 @@ namespace Planes
         public static string TitleName(string id) { var t = Title(id); return t != null ? t.Value<string>("name") : id; }
         public static Color SleeveTint(string id) { var s = Sleeve(id); return ArtSlots.Hex(s != null ? s.Value<string>("tint") : null, Color.white); }
 
-        /// <summary>The rewards for reaching a Mastery level (empty for levels with none).</summary>
+        /// <summary>The rewards for reaching a Mastery level (empty for levels with none), with any avatar border
+        /// whose unlock is that Mastery level (listed under "borders", so its level is changed in one place).</summary>
         public static JArray MasteryRewards(int level)
         {
             var l = List("mastery.levels").FirstOrDefault(o => o.Value<int>("level") == level);
-            return l != null ? (JArray)l["items"] : new JArray();
+            var items = l != null ? new JArray(((JArray)l["items"]).Select(t => t.DeepClone())) : new JArray();
+            foreach (var b in Borders.All)
+                if (b.Value<string>("unlock") == "mastery" && (b.Value<int?>("amount") ?? 0) == level)
+                    items.Add(new JObject { ["kind"] = "border", ["id"] = b.Value<string>("id") });
+            return items;
         }
 
         public static string MasteryName { get { return Data.SelectToken("mastery.name")?.ToString() ?? "Mastery"; } }
@@ -80,6 +86,7 @@ namespace Planes
         /// <summary>Where a cosmetic comes from, for the lock text on pickers.</summary>
         public static string HowToUnlock(string kind, string id)
         {
+            if (kind == "border") return Borders.HowToUnlock(id);
             int lv = MasteryLevelFor(kind, id);
             if (lv > 0) return "Mastery level " + lv;
             if (kind == "avatar") return Eco("avatarPrice", 1000).ToString("N0") + " coins in the Store";
@@ -107,6 +114,7 @@ namespace Planes
                 case "sleeve": return "Sleeve: " + SleeveName(r.Value<string>("id"));
                 case "title": return "Title: " + TitleName(r.Value<string>("id"));
                 case "avatar": return "Avatar: portrait " + ((r.Value<int?>("id") ?? 0) + 1);
+                case "border": return "Border: " + Borders.Name(r.Value<string>("id"));
                 default: return r.Value<string>("kind");
             }
         }
@@ -127,6 +135,7 @@ namespace Planes
                 case "sleeve": return "sleeve";
                 case "title": return "title";
                 case "avatar": return "avatar";
+                case "border": return "border";
                 default: return "gift";
             }
         }

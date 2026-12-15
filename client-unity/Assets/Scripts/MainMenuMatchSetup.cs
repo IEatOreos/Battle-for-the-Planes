@@ -144,6 +144,7 @@ namespace Planes
                 var medallion = new AiPortrait(window, 240, "Medallion");
                 medallion.Root.anchoredPosition = new Vector2(0, 20);
                 medallion.Show(avatar, null);
+                medallion.Frame(AiSetup.Border);
             }
             else if (avatar == AiSetup.CommanderArt && !string.IsNullOrEmpty(card))
                 MenuKit.LoadArt(pic, card, commanderDeck.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);

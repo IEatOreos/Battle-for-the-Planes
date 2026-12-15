@@ -125,6 +125,14 @@ namespace Planes
                     var sl = ArtSlots.Sleeve("Sleeve", cell.ArtLayer, r.Value<string>("id"));
                     sl.rectTransform.Place(ix, 12, 64, 90);
                 }
+                else if (r.Value<string>("kind") == "border" && Borders.Art(r.Value<string>("id")) != null)
+                {
+                    // the frame itself, around your portrait
+                    var p = new AiPortrait(cell.ArtLayer, rewards.Count > 1 ? 40 : 72, "Border" + i);
+                    p.Root.anchoredPosition = new Vector2(ix, 8);
+                    p.Show(Profile.Data.Avatar, null);
+                    p.Frame(r.Value<string>("id"));
+                }
                 else
                 {
                     var ic = ArtSlots.Icon("Icon" + i, cell.ArtLayer, Catalog.IconKey(r), MetaUI.RewardColor(r), rewards.Count > 1 ? 40 : 56);

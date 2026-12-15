@@ -215,7 +215,7 @@ namespace Planes
             }
         }
 
-        static int CosmeticsOwned { get { var d = Profile.Data; return d.Sleeves.Count + d.Titles.Count + d.Avatars.Count; } }
+        static int CosmeticsOwned { get { var d = Profile.Data; return d.Sleeves.Count + d.Titles.Count + d.Avatars.Count + Borders.All.Count(b => Profile.OwnsBorder(b.Value<string>("id"))); } }
         static int DealStamp { get { return int.Parse(Profile.Today.Replace("-", "")); } }
 
         static void MarkSeen(Page p)
@@ -315,6 +315,7 @@ namespace Planes
             var portrait = new AiPortrait(chip.transform, 62, "ChipPortrait");
             portrait.Root.anchoredPosition = new Vector2(-128, 0);
             portrait.Show(AiSetup.Avatar, null);
+            portrait.Frame(AiSetup.Border);
             var who = UIKit.Label("Who", chip.transform, "vs  " + AiSetup.Name + "\n<size=15><color=#A0A2C0>" + AiSetup.Label(AiSetup.Profile) +
                 " difficulty  ·  change</color></size>", 20, Theme.Text, TextAnchor.MiddleLeft);
             who.supportRichText = true;

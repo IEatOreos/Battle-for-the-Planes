@@ -1,5 +1,5 @@
 // Battle for the Planes - the player's local profile: coins, Mastery XP, quests, daily and weekly wins, packs,
-// the card collection, cosmetics, the inbox and achievement progress. Saved as JSON beside Unity's other
+// the card collection, cosmetics (sleeves, titles, portraits and avatar borders), the inbox and achievement progress. Saved as JSON beside Unity's other
 // files (Application.persistentDataPath/profile.json). Nothing is ever bought with real money: coins come
 // from wins, quests, Mastery and achievements, and buy everything in the Store.
 //
@@ -48,6 +48,8 @@ namespace Planes
         public string Sleeve = "default";
         public string Title = "none";
         public int Avatar = -1;         // -1: your commander's art, as before
+        public List<string> Borders = new List<string>();   // avatar borders owned (Borders.cs), apart from portraits
+        public string Border = "";      // the equipped border ("": the default one)
         public List<QuestState> Quests = new List<QuestState>();
         public string QuestDay = "";
         public int RerollsUsed;
@@ -116,6 +118,7 @@ namespace Planes
             }
             if (data == null) data = NewProfile();
             Tick();
+            if (UnlockBorders(false)) Save();   // borders earned before they existed (wins, Mastery)
         }
 
         public static void Reset()
@@ -133,6 +136,7 @@ namespace Planes
             foreach (var s in Catalog.Sleeves.Where(s => s.Value<string>("unlock") == "free")) d.Sleeves.Add(s.Value<string>("id"));
             foreach (var t in Catalog.Titles.Where(t => t.Value<string>("unlock") == "free")) d.Titles.Add(t.Value<string>("id"));
             for (int i = 0; i < Catalog.Eco("freeAvatars", 8); i++) d.Avatars.Add(i);
+            d.Border = Planes.Borders.Default;
             data = d;
             // level 1's rewards come with the profile
             d.MasteryClaimed = 1;
@@ -278,6 +282,7 @@ namespace Planes
                 case "sleeve": { string id = r.Value<string>("id"); if (!d.Sleeves.Contains(id)) d.Sleeves.Add(id); break; }
                 case "title": { string id = r.Value<string>("id"); if (!d.Titles.Contains(id)) d.Titles.Add(id); break; }
                 case "avatar": { int id = r.Value<int?>("id") ?? 0; if (!d.Avatars.Contains(id)) d.Avatars.Add(id); break; }
+                case "border": { string id = r.Value<string>("id"); if (!string.IsNullOrEmpty(id) && !d.Borders.Contains(id)) d.Borders.Add(id); break; }
             }
         }
 
@@ -313,6 +318,39 @@ namespace Planes
         public static bool OwnsSleeve(string id) { return id == "default" || Data.Sleeves.Contains(id); }
         public static bool OwnsTitle(string id) { return id == "none" || Data.Titles.Contains(id); }
         public static bool OwnsAvatar(int id) { return id < 0 || Data.Avatars.Contains(id); }
+        public static bool OwnsBorder(string id) { return !string.IsNullOrEmpty(id) && (Planes.Borders.Free(id) || Data.Borders.Contains(id)); }
+
+        /// <summary>The border on your portrait everywhere: the one you equipped, or the default while it is not
+        /// set or no longer yours.</summary>
+        public static string EquippedBorder
+        {
+            get
+            {
+                string b = Data.Border;
+                return !string.IsNullOrEmpty(b) && OwnsBorder(b) ? b : Planes.Borders.Default;
+            }
+        }
+
+        /// <summary>Gives every border whose goal is reached: lifetime match wins or a Mastery level. Free ones
+        /// need nothing. True when one was added.</summary>
+        static bool UnlockBorders(bool announce)
+        {
+            var d = Data;
+            bool added = false;
+            foreach (var b in Planes.Borders.All)
+            {
+                string id = b.Value<string>("id");
+                if (string.IsNullOrEmpty(id) || d.Borders.Contains(id)) continue;
+                int n = b.Value<int?>("amount") ?? 0;
+                string unlock = b.Value<string>("unlock");
+                bool earned = (unlock == "wins" && Stat("wins") >= n) || (unlock == "mastery" && Level >= n);
+                if (!earned) continue;
+                d.Borders.Add(id);
+                added = true;
+                if (announce) Say("New avatar border: " + b.Value<string>("name") + ". Equip it on your Profile.", Theme.Brass);
+            }
+            return added;
+        }
 
         public static void Equip(string kind, string id)
         {
@@ -320,6 +358,7 @@ namespace Planes
             if (kind == "sleeve" && OwnsSleeve(id)) d.Sleeve = id;
             else if (kind == "title" && OwnsTitle(id)) d.Title = id;
             else if (kind == "avatar") { int a; if (int.TryParse(id, out a) && OwnsAvatar(a)) d.Avatar = a; }
+            else if (kind == "border" && OwnsBorder(id)) d.Border = id;
             else return;
             Changes();
         }
@@ -544,6 +583,7 @@ namespace Planes
                 }
                 d.Stats["level"] = Level;
             }
+            UnlockBorders(true);
         }
 
         /// <summary>A finished game: counts it once (by its token), gives game XP and the daily and weekly win

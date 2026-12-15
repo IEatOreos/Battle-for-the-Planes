@@ -1,8 +1,9 @@
 // Battle for the Planes - the Profile page, with three views along the bottom:
 //   Overview        your name and title, Mastery level, record and collection numbers, and your portrait
-//   Customization   avatar, sleeve and title, each opening a picker; locked items say how to earn them
+//   Customization   avatar, avatar border, sleeve and title, each opening a picker; locked items say how to earn them
 //   Set Collection  every set with packs, how much of it you own, by rarity
 // Pickers keep a draft (the item you clicked) apart from what is equipped: nothing changes until "Use this".
+// The border picker shows each border on your portrait, and can try it on any other portrait you own.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,8 +16,9 @@ namespace Planes
     public partial class MainMenu
     {
         int profileView;            // 0 overview, 1 customization, 2 set collection
-        string picker;              // "avatar", "sleeve", "title" while a picker is open
+        string picker;              // "avatar", "border", "sleeve", "title" while a picker is open
         string pickDraft;
+        int tryOnAvatar = int.MinValue;   // the portrait the border picker shows (MinValue: your own)
         string collectionSet;
         JArray packSets;            // from the engine: sets that make packs, newest first
         readonly Dictionary<string, JObject> setInfos = new Dictionary<string, JObject>();
@@ -76,7 +78,7 @@ namespace Planes
                 new[] { games.ToString("N0"), "games" }, new[] { wins.ToString("N0"), "wins" },
                 new[] { games == 0 ? "-" : Mathf.RoundToInt(100f * wins / games) + "%", "win rate" }, new[] { Profile.Stat("questsDone").ToString("N0"), "quests done" },
                 new[] { Profile.Stat("packsOpened").ToString("N0"), "packs opened" }, new[] { Profile.UniqueCards.ToString("N0"), "cards collected" },
-                new[] { d.Achieved.Count + " / " + total, "achievements" }, new[] { (d.Sleeves.Count + d.Titles.Count + d.Avatars.Count).ToString(), "cosmetics" },
+                new[] { d.Achieved.Count + " / " + total, "achievements" }, new[] { (d.Sleeves.Count + d.Titles.Count + d.Avatars.Count + Borders.All.Count(b => Profile.OwnsBorder(b.Value<string>("id")))).ToString(), "cosmetics" },
             };
             for (int i = 0; i < stats.Length; i++)
             {
@@ -91,6 +93,7 @@ namespace Planes
             var p = new AiPortrait(content, 430, "PlayerPortrait");
             p.Root.anchoredPosition = new Vector2(450, 120);
             p.Show(d.Avatar, Find(PlayDeckId));
+            p.Frame(Profile.EquippedBorder);
             var plate = MenuKit.RoundPanel("NamePlate", content, new Color32(10, 12, 30, 220));
             plate.rectTransform.Place(450, -170, 520, 96);
             var pn = UIKit.Title("Name", plate.transform, d.Name, 30, Theme.Text);
@@ -128,14 +131,22 @@ namespace Planes
 
             var avBtn = Region("AvatarRegion", 0, 40, 520, 600, "AVATAR", d.Avatar < 0 ? "Your commander's art" : "Portrait " + (d.Avatar + 1), () => OpenPicker("avatar", d.Avatar.ToString()));
             var p = new AiPortrait(avBtn.transform, 380, "Portrait");
-            p.Root.anchoredPosition = new Vector2(0, 30);
+            p.Root.anchoredPosition = new Vector2(0, 14);
             p.Show(d.Avatar, Find(PlayDeckId));
+            p.Frame(Profile.EquippedBorder);
 
-            var tBtn = Region("TitleRegion", 560, 40, 380, 300, "TITLE", "", () => OpenPicker("title", d.Title));
+            var tBtn = Region("TitleRegion", 560, 205, 380, 270, "TITLE", "", () => OpenPicker("title", d.Title));
             var plaque = new ArtSlot("Plaque", tBtn.transform, "profile/title_plaque", new Color32(46, 40, 30, 255), "");
-            plaque.Root.Place(0, 10, 320, 80);
+            plaque.Root.Place(0, 4, 320, 80);
             var tt = UIKit.Title("Title", plaque.TextLayer, d.Title == "none" ? "No title" : Catalog.TitleName(d.Title), 22, Theme.Brass);
             tt.rectTransform.Fill(8);
+
+            string border = Profile.EquippedBorder;
+            var bBtn = Region("BorderRegion", 560, -125, 380, 270, "AVATAR BORDER", Borders.Name(border) + "  ·  " + Borders.Tier(border), () => OpenPicker("border", border));
+            var bp = new AiPortrait(bBtn.transform, 112, "Portrait");
+            bp.Root.anchoredPosition = new Vector2(0, 4);
+            bp.Show(d.Avatar, Find(PlayDeckId));
+            bp.Frame(border);
         }
 
         Button Region(string name, float x, float y, float w, float h, string caption, string value, Action click)
@@ -160,6 +171,7 @@ namespace Planes
         {
             picker = kind;
             pickDraft = equipped;
+            tryOnAvatar = int.MinValue;
             ShowPage(Page.Profile);
         }
 
@@ -171,6 +183,8 @@ namespace Planes
                 foreach (var s in Catalog.Sleeves) list.Add(new[] { s.Value<string>("id"), s.Value<string>("name") });
             else if (kind == "title")
                 foreach (var t in Catalog.Titles) list.Add(new[] { t.Value<string>("id"), t.Value<string>("name") });
+            else if (kind == "border")
+                foreach (var b in Borders.All) list.Add(new[] { b.Value<string>("id"), b.Value<string>("name") });
             else
             {
                 list.Add(new[] { "-1", "Your commander's art" });
@@ -183,6 +197,7 @@ namespace Planes
         {
             if (kind == "sleeve") return Profile.OwnsSleeve(id);
             if (kind == "title") return Profile.OwnsTitle(id);
+            if (kind == "border") return Profile.OwnsBorder(id);
             int a;
             return int.TryParse(id, out a) && Profile.OwnsAvatar(a);
         }
@@ -190,13 +205,14 @@ namespace Planes
         static string Equipped(string kind)
         {
             var d = Profile.Data;
-            return kind == "sleeve" ? d.Sleeve : kind == "title" ? d.Title : d.Avatar.ToString();
+            return kind == "sleeve" ? d.Sleeve : kind == "title" ? d.Title : kind == "border" ? Profile.EquippedBorder : d.Avatar.ToString();
         }
 
         /// <summary>Coins to buy a cosmetic in the Store, or 0 when it can't be bought.</summary>
         static int PriceOf(string kind, string id)
         {
             if (kind == "avatar") return Catalog.MasteryLevelFor("avatar", id) > 0 || id == "-1" ? 0 : Catalog.Eco("avatarPrice", 1000);
+            if (kind == "border") return Borders.Price(id);
             var item = kind == "sleeve" ? Catalog.Sleeve(id) : Catalog.Title(id);
             return item != null && item.Value<string>("unlock") == "store" ? item.Value<int?>("price") ?? 0 : 0;
         }
@@ -204,10 +220,10 @@ namespace Planes
         void BuildPicker()
         {
             string kind = picker;
-            string label = kind == "sleeve" ? "sleeve" : kind == "title" ? "title" : "avatar";
+            string label = kind == "sleeve" ? "sleeve" : kind == "title" ? "title" : kind == "border" ? "avatar border" : "avatar";
             var back = MenuKit.IconBtn("PickerBack", content, "back", () => { picker = null; ShowPage(Page.Profile); }, 46);
             back.GetComponent<RectTransform>().Place(-910, 432, 46, 46);
-            MenuKit.Heading(content, "Choose " + (kind == "avatar" ? "an " : "a ") + label, -870, 432, 800, 40);
+            MenuKit.Heading(content, "Choose " + (label.StartsWith("a") ? "an " : "a ") + label, -870, 432, 800, 40);
 
             var items = PickerItems(kind);
             if (kind == "avatar" && AiSetup.AvatarCount == 0)
@@ -216,6 +232,8 @@ namespace Planes
                 none.rectTransform.Place(-300, 0, 900, 40);
             }
             Vector2 cell = kind == "title" ? new Vector2(370, 90) : kind == "sleeve" ? new Vector2(160, 240) : new Vector2(140, 160);
+            // borders are shown on your portrait, or on another of yours to try it on
+            int wearer = kind == "border" && tryOnAvatar != int.MinValue && Profile.OwnsAvatar(tryOnAvatar) ? tryOnAvatar : Profile.Data.Avatar;
             ScrollRect scroll;
             var grid = MenuKit.ScrollGrid("PickerGrid", content, cell, new Vector2(16, 16), out scroll);
             ((RectTransform)scroll.transform).Place(-290, -20, 1240, 800);
@@ -252,12 +270,22 @@ namespace Planes
                     var nm = UIKit.Label("WithName", previewArt, Profile.Data.Name, 22, Theme.Text);
                     nm.rectTransform.Place(0, 80, 420, 30);
                 }
+                else if (kind == "border")
+                {
+                    var p = new AiPortrait(previewArt, 360, "Portrait");
+                    p.Root.anchoredPosition = new Vector2(0, -16);
+                    p.Show(wearer, Find(PlayDeckId));
+                    p.Frame(id);
+                    TryOnRow(previewArt, wearer);
+                }
                 else
                 {
                     int a; int.TryParse(id, out a);
                     var p = new AiPortrait(previewArt, 360, "Portrait");
                     p.Show(a, Find(PlayDeckId));
+                    p.Frame(Profile.EquippedBorder);
                 }
+                if (kind == "border") pname.text = (it != null ? it[1] : "") + "  ·  " + Borders.Tier(id);
                 if (id == equipped) pstate.text = "In use";
                 else if (own) pstate.text = "Yours";
                 else pstate.text = "Locked  ·  " + Catalog.HowToUnlock(kind, id);
@@ -266,7 +294,7 @@ namespace Planes
                     var use = MenuKit.Btn("UseThis", actions, "Use this", () =>
                     {
                         Profile.Equip(kind, id);
-                        toast(pname.text + " is now your " + label + ".", Theme.Aether);
+                        toast((it != null ? it[1] : pname.text) + " is now your " + label + ".", Theme.Aether);
                         picker = null;
                         ShowPage(Page.Profile);
                     }, 22, null, true);
@@ -275,7 +303,7 @@ namespace Planes
                 int price = own ? 0 : PriceOf(kind, id);
                 if (price > 0)
                 {
-                    var buy = MenuKit.Btn("Buy", actions, "Buy for " + price.ToString("N0") + " coins", () => BuyCosmetic(kind, id, pname.text, price, () => ShowPage(Page.Profile)), 20, null, true);
+                    var buy = MenuKit.Btn("Buy", actions, "Buy for " + price.ToString("N0") + " coins", () => BuyCosmetic(kind, id, it != null ? it[1] : pname.text, price, () => ShowPage(Page.Profile)), 20, null, true);
                     buy.GetComponent<RectTransform>().Place(0, 20, 300, 60);
                     buy.interactable = Profile.Coins >= price;
                 }
@@ -300,12 +328,20 @@ namespace Planes
                     var t = UIKit.Title("Name", art, it[1], 20, own ? Theme.Brass : Theme.TextDim);
                     t.rectTransform.Fill(6);
                 }
+                else if (kind == "border")
+                {
+                    var p = new AiPortrait(art, 110, "Portrait");
+                    p.Root.anchoredPosition = new Vector2(0, 4);
+                    p.Show(wearer, Find(PlayDeckId));
+                    p.Frame(id);
+                }
                 else
                 {
                     int a; int.TryParse(id, out a);
                     var p = new AiPortrait(art, 110, "Portrait");
                     p.Root.anchoredPosition = new Vector2(0, 8);
                     p.Show(a, Find(PlayDeckId));
+                    p.Frame(Profile.EquippedBorder);
                 }
                 var fx = UIKit.Rect("Fx", cellRoot).Fill();
                 if (!own)
@@ -331,6 +367,26 @@ namespace Planes
                 });
             }
             paintPreview();
+        }
+
+        /// <summary>Under the border preview: step through the portraits you own to try the border on each.
+        /// Only the preview changes; your portrait stays as it is.</summary>
+        void TryOnRow(RectTransform parent, int wearer)
+        {
+            var owned = new List<int> { -1 };
+            owned.AddRange(Profile.Data.Avatars.Where(a => a >= 0 && a < Math.Max(AiSetup.AvatarCount, 1000)).Distinct().OrderBy(a => a));
+            int at = Math.Max(0, owned.IndexOf(wearer));
+            Action<int> step = dir =>
+            {
+                tryOnAvatar = owned[(at + dir + owned.Count) % owned.Count];
+                ShowPage(Page.Profile);
+            };
+            var prev = MenuKit.IconBtn("TryOnPrev", parent, "back", () => step(-1), 40);
+            prev.GetComponent<RectTransform>().Place(-200, -214, 40, 40);
+            var next = MenuKit.IconBtn("TryOnNext", parent, "next", () => step(1), 40);
+            next.GetComponent<RectTransform>().Place(200, -214, 40, 40);
+            var who = UIKit.Label("TryOn", parent, "Try on: " + (wearer < 0 ? "your commander's art" : "portrait " + (wearer + 1)), 17, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
+            who.rectTransform.Place(0, -214, 340, 26);
         }
 
         /// <summary>Asks, then spends the coins and gives the item.</summary>

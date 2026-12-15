@@ -1,6 +1,6 @@
 // Battle for the Planes - the Store: everything costs coins earned by playing, and nothing costs real money.
 // Categories along the bottom: Featured, Packs (choose a set, then 1, 3, 6 or 10 packs), Bundles, Cosmetics
-// (sleeves, titles, avatars) and Daily Deals (three cosmetics at a discount, new each day). Ready-made decks
+// (sleeves, titles, avatar borders, avatars) and Daily Deals (three cosmetics at a discount, new each day). Ready-made decks
 // are not sold: they belong to the AI opponents, and the player builds from the cards they earn. Offers sit in a strip that pages left and right and
 // remembers where it was when a details window closes. Prices and bundles come from Catalog (store.*).
 using System;
@@ -90,7 +90,7 @@ namespace Planes
             {
                 case "packs": list.AddRange(PackOffers(storeSet)); break;
                 case "bundles": list.AddRange(Bundles(false)); break;
-                case "cosmetics": list.AddRange(SleeveOffers()); list.AddRange(TitleOffers()); list.AddRange(AvatarOffers(40)); break;
+                case "cosmetics": list.AddRange(SleeveOffers()); list.AddRange(BorderOffers()); list.AddRange(TitleOffers()); list.AddRange(AvatarOffers(40)); break;
                 case "deals": list.AddRange(DailyDeals()); break;
                 default:
                     list.AddRange(DailyDeals().Take(1));
@@ -182,6 +182,28 @@ namespace Planes
             }
         }
 
+        /// <summary>The avatar borders sold for coins (catalog "borders" with unlock "store"), each shown on your
+        /// own portrait. Earned ones (wins, Mastery) are not sold. Not in Daily Deals: their prices are a proposal.</summary>
+        IEnumerable<Offer> BorderOffers()
+        {
+            foreach (var b in Borders.All.Where(x => x.Value<string>("unlock") == "store"))
+            {
+                string id = b.Value<string>("id");
+                yield return new Offer
+                {
+                    Id = "border-" + id, Title = b.Value<string>("name"), Text = Borders.Tier(id) + " avatar border", Price = Borders.Price(id),
+                    Items = new JArray(new JObject { ["kind"] = "border", ["id"] = id }), Owned = Profile.OwnsBorder(id),
+                    Art = t =>
+                    {
+                        var p = new AiPortrait(t, 200, "Portrait");
+                        p.Root.anchoredPosition = new Vector2(0, 50);
+                        p.Show(Profile.Data.Avatar, null);
+                        p.Frame(id);
+                    },
+                };
+            }
+        }
+
         IEnumerable<Offer> AvatarOffers(int max)
         {
             int price = Catalog.Eco("avatarPrice", 1000), shown = 0;
@@ -194,7 +216,7 @@ namespace Planes
                 {
                     Id = "avatar-" + i, Title = "Portrait " + (i + 1), Text = "Avatar", Price = price,
                     Items = new JArray(new JObject { ["kind"] = "avatar", ["id"] = i.ToString() }),
-                    Art = t => { var p = new AiPortrait(t, 220, "Portrait"); p.Root.anchoredPosition = new Vector2(0, 40); p.Show(a, null); },
+                    Art = t => { var p = new AiPortrait(t, 220, "Portrait"); p.Root.anchoredPosition = new Vector2(0, 40); p.Show(a, null); p.Frame(Profile.EquippedBorder); },
                 };
             }
         }

@@ -52,6 +52,9 @@ the current game.
 | `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random), `opponent` (optional: `{ name, profile, avatar }`, see `ai_options`; missing parts get "Forge AI", `Default` and no avatar) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
+| `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a random deck each game), `player` and `opponent` (`{ name, profile, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
+| `watch_speed` | `speed` (`0` pauses, `1`, `2`, `4`) | Changes the pace of the game being watched. Answers `watch_speed`. |
+| `watch_stop` | — | Ends the game being watched where it stands (its log is written, marked stopped). Answers `watch_stopped`. |
 | `ping` | — | Server answers `pong`. |
 
 ### Actions
@@ -120,12 +123,14 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `editor_text` | `text` (0.3) |
 | `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
 | `game_starting` | `opponentName`, `opponentProfile` (the AI profile it plays with, `Random` already resolved), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown |
-| `game_started` | `youId` |
+| `game_started` | `youId`; in AI vs AI also `watching: true` and `watchSpeed` (`youId` is then the first AI, drawn at the bottom) |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |
 | `request` | a question that blocks the game until answered. See below. |
 | `message` | `title`, `text`, `level` (`info` / `warning` / `error`) — show as a toast. |
-| `game_over` | `winner` (name), `youWon` (bool) |
+| `game_over` | `winner` (name), `youWon` (bool); in AI vs AI also `watching: true`, `turns`, `log` (the game's log file) and `logFolder` |
+| `watch_speed` | `speed`: the pace the watched game plays at now |
+| `watch_stopped` | `logFolder`: the watched game was ended by `watch_stop` |
 | `error` | `message` — a protocol problem (unknown id, bad JSON...). |
 
 ### `state`
@@ -281,6 +286,26 @@ or library) carries `commanderMove: true` and plain labels.
 
 Mulligans, attacking, blocking, targets on the table, and paying mana are not requests: they use the
 prompt's buttons and clicks on cards and players (`action` messages).
+
+## AI vs AI
+
+`watch_game` plays a game between two Forge AIs for the client to watch: a testing ground for finding the
+cards the AI plays badly. It answers like `start_game` (`game_starting` with `watching: true` and also
+`playerName`, `playerProfile`, `playerAvatar` for the first seat, then `game_started`, `state`, `event`,
+`game_over`), except:
+
+- Nobody plays. `state.game` carries `watching: true` and `watchSpeed`; the prompt's buttons are always off,
+  no `request` is ever sent and `action` messages are ignored. Both hands are visible (`hidden` is false).
+- The engine sets the pace: after each thing worth seeing (a spell cast or resolving, a land, attackers,
+  blockers, a new turn) it holds the game for a moment, divided by the speed (1x, 2x, 4x). At speed `0` the
+  game waits at the next event until the speed goes up again.
+- Every game is logged when it ends or is stopped, in the `ai-vs-ai` folder of the engine's settings
+  (`%APPDATA%\BattleForThePlanes\engine\Forge\ai-vs-ai` on Windows): one text file per game (the seats,
+  the result, what each AI cast and activated, the cards each still held at the end, the battlefield, the
+  warnings Forge printed about cards its AI has no logic for, and Forge's play-by-play), plus one line per
+  game in `results.tsv`.
+
+`python tools/watch_test.py [commander|constructed]` checks all of this against a running engine.
 
 ## Deck editor (0.3)
 

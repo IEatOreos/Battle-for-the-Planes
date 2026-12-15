@@ -131,6 +131,9 @@ namespace Planes
         readonly Decisions decisions;
         JObject state;
         int youId = -1;
+        // AI vs AI (WatchControls.cs): both seats are the AI's; the bottom one stands where "you" would
+        bool watching;
+        WatchBar watchBar;
 
         static readonly Vector2 FieldSize = new Vector2(110, 154);
         static readonly Vector2 LandSize = new Vector2(92, 129);
@@ -797,6 +800,7 @@ namespace Planes
             youId = game.Value<int?>("youId") ?? -1;
             var players = (JArray)game["players"];
             if (!layoutChosen) UseLayout(players.Count <= 2 ? Layout.Close : Layout.Wide);
+            if (game.Value<bool?>("watching") == true) StartWatching(game.Value<int?>("watchSpeed") ?? Watch.Speed);
             var you = players.FirstOrDefault(p => p.Value<bool>("isYou")) as JObject;
             var opp = players.FirstOrDefault(p => !p.Value<bool>("isYou")) as JObject;
 
@@ -804,7 +808,7 @@ namespace Planes
             var active = players.FirstOrDefault(p => p.Value<int>("id") == game.Value<int?>("activePlayerId")) as JObject;
             bool yourTurn = active != null && active.Value<bool>("isYou");
             var turnColor = yourTurn ? Theme.Aether : Theme.Ember;
-            string who = active == null ? "" : yourTurn ? "Your turn" : active.Value<string>("name") + "'s turn";
+            string who = active == null ? "" : yourTurn && !watching ? "Your turn" : active.Value<string>("name") + "'s turn";
             turnText.text = "<color=#DEB868><size=14>TURN " + game.Value<int>("turn") + "</size></color>   " +
                             "<color=#" + ColorUtility.ToHtmlStringRGB(turnColor) + ">" + who + "</color>";
             string phase = game.Value<string>("phase");
@@ -827,7 +831,7 @@ namespace Planes
             AutoPay(okLabel, okOn, priority);
             if (playingId >= 0 && priority && Time.time - playingSince > 0.6f) playingId = -1;
 
-            mode = ModeOf(game, players, prompt, phase, yourTurn, okOn, priority, message, cancelLabel, promptCard);
+            mode = watching ? Mode.None : ModeOf(game, players, prompt, phase, yourTurn, okOn, priority, message, cancelLabel, promptCard);
             if (mode != Mode.Block) { blockFrom = -1; blockDragging = false; }
             promptText.text = mode == Mode.Attack ? "Click each creature you want to attack with."
                             : mode == Mode.Block ? "Drag one of your creatures onto an attacker to block it, or click it."
@@ -873,6 +877,15 @@ namespace Planes
             waitText.text = waitingOn != null ? waitingOn.Value<string>("name") + "'s move" : "Waiting…";
             ModeButtons(game, you, okOn, cancelOn);
             decisions.UpdateTray(prompt);
+            if (watching)
+            {
+                // nobody plays: the speed buttons stand where the turn buttons would
+                foreach (var b in new Component[] { okButton, okSubtitle, passButton, cancelButton, waitText })
+                    b.gameObject.SetActive(false);
+                waitBar.SetActive(false);
+                promptText.text = "";
+                banner.gameObject.SetActive(false);
+            }
 
             var seen = new HashSet<int>();
             piecesShown = Settings.ArtPieces;
@@ -1328,6 +1341,7 @@ namespace Planes
                 avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? L.AvatarYou : L.AvatarOpp, engine, OnAvatarHovered);
                 avatar.Root.localScale = Vector3.one * L.AvatarScale;
                 if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatar);   // the portrait picked on the AI Opponent page
+                else if (watching) avatar.UseForgeAvatar(Watch.SeatAvatar);  // AI vs AI: the bottom AI's own portrait
                 avatars[id] = avatar;
             }
             avatar.Apply(p);
@@ -1523,7 +1537,7 @@ namespace Planes
 
         bool OnDragBegan(CardWidget w, PointerEventData e)
         {
-            if (dialog != null || pause != null || state == null || w.Data == null) return false;
+            if (dialog != null || pause != null || state == null || w.Data == null || watching) return false;
             var d = w.Data;
             // blocking: the line from one of your creatures that can block (or already blocks)
             if (mode == Mode.Block && IntOrNull(d["controllerId"]) == youId && d.Value<string>("zone") == "Battlefield"
@@ -1961,7 +1975,7 @@ namespace Planes
 
         void OnCardClicked(CardWidget w)
         {
-            if (dialog != null || pause != null) return;
+            if (dialog != null || pause != null || watching) return;
             JObject item;
             if (stackItems.TryGetValue(w, out item))
             {
@@ -2511,6 +2525,7 @@ namespace Planes
         {
             if (pause != null) Object.Destroy(pause);
             pause = null;
+            if (watchBar != null) watchBar.Release();   // AI vs AI: the game carries on
             // settings may have changed while the menu was open
             if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && L.LogShown);
             if (state != null && piecesShown != Settings.ArtPieces) ApplyState(state);
@@ -2530,6 +2545,7 @@ namespace Planes
 
         void OpenPause()
         {
+            if (watchBar != null) watchBar.Hold();      // AI vs AI: the game waits while the menu is open
             var root = PauseRoot(ClosePause);
             var win = MenuKit.Window("PauseMenu", root);
             win.Place(0, 10, 520, 640);
@@ -2546,7 +2562,9 @@ namespace Planes
             field.GetComponent<RectTransform>().Place(0, 14, 400, 60);
             var settings = MenuKit.Btn("Settings", win, "Settings", OpenPauseSettings, 22);
             settings.GetComponent<RectTransform>().Place(0, -58, 400, 60);
-            var concede = MenuKit.Btn("Concede", win, "Concede this game", AskConcede, 22, (Color)new Color32(150, 46, 58, 255));
+            var concede = watching
+                ? MenuKit.Btn("StopWatching", win, "Stop watching", Watch.Stop, 22, (Color)new Color32(150, 46, 58, 255))
+                : MenuKit.Btn("Concede", win, "Concede this game", AskConcede, 22, (Color)new Color32(150, 46, 58, 255));
             concede.GetComponent<RectTransform>().Place(0, -160, 400, 60);
             var hint = UIKit.Label("Hint", win, "Battlefield:  " + Playmats.Current.Name, 16, Theme.TextDim);
             hint.rectTransform.Place(0, -250, 440, 24);
@@ -2604,6 +2622,29 @@ namespace Planes
             yes.GetComponent<RectTransform>().Place(-140, -96, 240, 62);
             var no = MenuKit.Btn("No", win, "Keep playing", ClosePause, 22, null, true);
             no.GetComponent<RectTransform>().Place(140, -96, 240, 62);
+        }
+
+        /// <summary>AI vs AI: the first state says so. The speed buttons go where the turn buttons stand.</summary>
+        void StartWatching(int speed)
+        {
+            Watch.Heard(speed);
+            if (watching) return;
+            watching = true;
+            RectTransform holder = layer;
+            var at = new Vector2(ColumnCentre - 24, -268);
+            if (L.Next != null)
+            {
+                holder = Corner("WatchCorner", new Vector2(1, 0));     // kept to the bottom right corner like Next
+                at = L.Next.Value;
+            }
+            watchBar = new WatchBar(holder, at);
+        }
+
+        /// <summary>AI vs AI: the engine plays at a new speed.</summary>
+        public void OnWatchSpeed(int speed)
+        {
+            Watch.Heard(speed);
+            if (watchBar != null) watchBar.Show(speed);
         }
 
         void Concede()

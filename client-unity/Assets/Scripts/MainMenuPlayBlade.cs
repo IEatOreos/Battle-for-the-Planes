@@ -30,6 +30,8 @@ namespace Planes
         {
             public string Id, Mode, Name, Blurb;
             public bool Works, Commander;
+            /// <summary>AI vs AI: Play opens the watch setup (MainMenuWatch.cs) instead of battle setup.</summary>
+            public bool Watch;
         }
 
         static readonly string[][] PlayModes = { new[] { "ranked", "Ranked" }, new[] { "play", "Play" }, new[] { "commander", "Commander" } };
@@ -48,9 +50,13 @@ namespace Planes
             new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Blurb = Online },
             new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Blurb = Online },
             new PlayQueue { Id = "bot-match", Mode = "play", Name = "Bot Match", Works = true, Blurb = "A 60-card game against your AI opponent." },
+            new PlayQueue { Id = "watch-ai", Mode = "play", Name = "Watch AI vs AI", Works = true, Watch = true,
+                            Blurb = "Two AIs play 60-card decks while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
             new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Commander = true, Blurb = Online },
             new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Commander = true, Blurb = "Commander for four is coming." },
             new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
+            new PlayQueue { Id = "watch-ai-commander", Mode = "commander", Name = "Watch AI vs AI", Works = true, Commander = true, Watch = true,
+                            Blurb = "Two AIs play Commander while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
         };
 
         // events beyond the three on Home (catalog home.events): listed, not open yet
@@ -362,8 +368,9 @@ namespace Planes
             // Play, bottom right: the same plate as the footer's (art slot home/play when it exists)
             var q = QueueById(bladeQueue);
             var d = Find(bladeDeck);
-            bool ready = q != null && q.Works && d != null && Missing(d) == 0;
+            bool ready = q != null && q.Works && (q.Watch || (d != null && Missing(d) == 0));
             var status = UIKit.Label("PlayStatus", root, !q.Works ? q.Name + " isn't open yet"
+                : q.Watch ? q.Name + "  ·  pick both decks next"
                 : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned" : q.Name + "  ·  " + DisplayName(d.Value<string>("name")),
                 17, ready ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleCenter);
             status.rectTransform.Place(760, -366, 380, 26);
@@ -541,6 +548,7 @@ namespace Planes
             var d = Find(bladeDeck);
             if (q == null) return;
             if (!q.Works) { toast(q.Name + " isn't open yet. " + q.Blurb, Theme.Ember); return; }
+            if (q.Watch) { OpenWatchSetup(!q.Commander); return; }
             if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
             if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);

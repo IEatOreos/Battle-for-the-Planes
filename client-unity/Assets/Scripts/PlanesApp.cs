@@ -58,6 +58,9 @@ namespace Planes
             Profile.Notify = ShowToast;
             Profile.Load();
             Profile.CollectionChanged += SendCollection;
+            // AI vs AI (WatchControls.cs): its speed buttons talk to the engine, its Stop leaves the game
+            Watch.Send = m => { if (engine != null) engine.Send(m); };
+            Watch.Leave = () => LeaveGame(false);
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
@@ -205,10 +208,15 @@ namespace Planes
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
                     AiSetup.GameAvatar = msg.Value<int?>("opponentAvatar") ?? AiSetup.GameAvatar;
+                    Watch.Active = msg.Value<bool?>("watching") == true;
+                    Watch.SeatAvatar = msg.Value<int?>("playerAvatar") ?? -1;
                     menu?.SetStartStatus("Shuffling up...");
                     string who = msg.Value<string>("opponentName");
                     if (!string.IsNullOrEmpty(who) && msg.Value<string>("opponentProfile") != null)
                         who += "   ·   " + AiSetup.Label(msg.Value<string>("opponentProfile")) + " difficulty";
+                    if (Watch.Active)
+                        who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.Label(msg.Value<string>("playerProfile")) + ")  vs  " +
+                              msg.Value<string>("opponentName") + " (" + AiSetup.Label(msg.Value<string>("opponentProfile")) + ")";
                     if (!Settings.WaitForArt)
                         ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
                             MainMenu.DisplayName(msg.Value<string>("opponentDeck")) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
@@ -226,7 +234,8 @@ namespace Planes
                     MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
-                    tracker = new MatchTracker(System.DateTime.Now.Ticks.ToString());
+                    // an AI vs AI game is only watched: it earns nothing and counts on no record
+                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString());
                     break;
                 case "state":
                     lastState = msg;
@@ -250,6 +259,17 @@ namespace Planes
                         menu.StartFailed();
                         ShowToast(msg.Value<string>("message"), Theme.Danger);
                     }
+                    break;
+                case "watch_speed":         // AI vs AI: the speed the engine plays at now
+                    board?.OnWatchSpeed(msg.Value<int?>("speed") ?? 1);
+                    break;
+                case "watch_stopped":       // AI vs AI: stopped part way; its log is written anyway
+                    Watch.LogFolder = msg.Value<string>("logFolder") ?? Watch.LogFolder;
+                    ShowToast("Stopped watching. The game so far is saved in the AI vs AI logs.", Theme.Brass);
+                    break;
+                case "game_over" when msg.Value<bool?>("watching") == true:
+                    board?.ClearDecisions();
+                    ShowWatchOver(msg);
                     break;
                 case "game_over":
                     board?.ClearDecisions();
@@ -342,8 +362,76 @@ namespace Planes
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
         }
 
+        /// <summary>The end of an AI vs AI game: who won, its log, and the next game (by itself with "keep going").</summary>
+        void ShowWatchOver(JObject msg)
+        {
+            Watch.GamesThisRun++;
+            Watch.LastLog = msg.Value<string>("log");
+            Watch.LogFolder = msg.Value<string>("logFolder") ?? Watch.LogFolder;
+            string winner = msg.Value<string>("winner");
+            int turns = msg.Value<int?>("turns") ?? 0;
+            UIKit.Clear(loadingLayer);
+            var screenRoot = UIKit.Rect("WatchOver", overlayLayer).Fill();
+            var shade = UIKit.Panel("Shade", screenRoot, new Color(0.01f, 0.01f, 0.04f, 0.72f));
+            shade.rectTransform.Fill();
+            var t = UIKit.Title("Result", screenRoot, "GAME OVER", 96, Theme.Brass);
+            t.rectTransform.Place(0, 150, 1500, 130);
+            var outline = t.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.8f);
+            outline.effectDistance = new Vector2(3, -3);
+            MenuKit.Divider(screenRoot, 0, 70, 640);
+            var w = UIKit.Label("Winner", screenRoot, string.IsNullOrEmpty(winner) ? "A draw" : winner + " wins on turn " + turns, 32, Theme.Text);
+            w.rectTransform.Place(0, 24, 1200, 46);
+            MenuKit.Shadowed(w);
+            string logName = string.IsNullOrEmpty(Watch.LastLog) ? "" : System.IO.Path.GetFileName(Watch.LastLog);
+            var sub = UIKit.Label("Log", screenRoot, "Game " + Watch.GamesThisRun + " of this run" +
+                (logName.Length > 0 ? "   ·   log saved:  " + logName : ""), 19, Theme.TextDim);
+            sub.rectTransform.Place(0, -24, 1600, 30);
+            MenuKit.Shadowed(sub);
+
+            var again = MenuKit.Btn("WatchAgain", screenRoot, "Watch another", WatchAnother, 26, null, true);
+            again.GetComponent<RectTransform>().Place(-380, -150, 340, 74);
+            var open = MenuKit.Btn("OpenLog", screenRoot, "Open the log", () => Watch.OpenLogs(Watch.LastLog), 24);
+            open.GetComponent<RectTransform>().Place(0, -150, 340, 74);
+            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 24);
+            back.GetComponent<RectTransform>().Place(380, -150, 340, 74);
+
+            if (Watch.AutoNext)
+            {
+                // keep going: the next game starts by itself unless the player stays
+                float at = Time.unscaledTime + 6f;
+                var count = UIKit.Label("Countdown", screenRoot, "", 22, Theme.Aether);
+                count.rectTransform.Place(-120, -236, 700, 34);
+                MenuKit.Shadowed(count);
+                Button stay = null;
+                stay = MenuKit.Btn("Stay", screenRoot, "Stay here", () =>
+                {
+                    at = -1;
+                    count.text = "Keep going is paused for this result.";
+                    if (stay != null) stay.gameObject.SetActive(false);
+                }, 18);
+                stay.GetComponent<RectTransform>().Place(330, -236, 180, 44);
+                screenRoot.gameObject.AddComponent<Ticker>().Tick = () =>
+                {
+                    if (at < 0) return;
+                    float left = at - Time.unscaledTime;
+                    if (left <= 0) { at = -1; WatchAnother(); return; }
+                    count.text = "Keep going: the next game starts in " + Mathf.CeilToInt(left) + "...";
+                };
+            }
+            MenuKit.FadeIn(screenRoot, 0.35f, 0f);
+        }
+
+        /// <summary>Another AI vs AI game, set up like the last one.</summary>
+        void WatchAnother()
+        {
+            LeaveGame(false);
+            menu?.BeginWatch();
+        }
+
         void LeaveGame(bool playAgain)
         {
+            Watch.Active = false;
             UIKit.Clear(overlayLayer);
             UIKit.Clear(gameLayer);
             board = null;

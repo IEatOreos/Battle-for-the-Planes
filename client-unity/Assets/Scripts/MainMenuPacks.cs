@@ -428,7 +428,7 @@ namespace Planes
             Card MakeCard(int i, JObject data, bool isFirst, Vector2 target)
             {
                 var c = new Card { Index = i, Data = data, First = isFirst, Target = target };
-                c.Rarity = Profile.RarityLetter(data.Value<string>("rarity"));
+                c.Rarity = WildcardArt.Of(data) ?? Profile.RarityLetter(data.Value<string>("rarity"));   // a wildcard shows as its own rarity
                 c.GlowColor = c.Rarity == "M" ? new Color(1f, 0.52f, 0.18f) : c.Rarity == "R" ? new Color(1f, 0.82f, 0.36f) : new Color(1f, 0.86f, 0.55f);
                 // the glow is the card's sibling, behind it, so it lasts through the turn
                 c.Glow = UIKit.Panel("Glow" + i, glowLayer, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
@@ -459,7 +459,8 @@ namespace Planes
                 nameText.rectTransform.Fill(16);
                 var pic = MenuKit.Art("Picture", face.transform);
                 pic.rectTransform.Fill();
-                MenuKit.LoadArt(pic, data.Value<string>("name"), data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
+                if (!WildcardArt.Draw(face.transform, data))
+                    MenuKit.LoadArt(pic, data.Value<string>("name"), data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
                 if (isFirst)
                 {
                     var tab = UIKit.Panel("First", face.transform, Theme.Brass, MenuKit.Rounded);
@@ -887,12 +888,14 @@ namespace Planes
                 big.type = Image.Type.Sliced;
                 big.raycastTarget = false;
                 big.rectTransform.Place(x, y, bigW, bigH);
-                var name = c.Data.Value<string>("name");
+                var data = WildcardArt.AsCard(c.Data);     // a wildcard describes itself
+                var name = data.Value<string>("name");
                 var fallback = UIKit.Title("Name", big.transform, name, 26, Theme.Text);   // until the picture arrives
                 fallback.rectTransform.Fill(20);
                 var pic = MenuKit.Art("Picture", big.transform);
                 pic.rectTransform.Fill();
-                MenuKit.LoadArt(pic, name, c.Data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
+                if (!WildcardArt.Draw(big.transform, c.Data))
+                    MenuKit.LoadArt(pic, name, c.Data.Value<string>("set") ?? Set, "normal", 1f, 1f, true);
 
                 var info = MenuKit.RoundPanel("Info", preview, new Color32(8, 9, 22, 246));
                 info.raycastTarget = false;
@@ -905,18 +908,18 @@ namespace Planes
                 float ty = 150f;
                 var title = UIKit.Label("Title", info.transform, name, 22, Theme.Brass, TextAnchor.UpperLeft, FontStyle.Bold);
                 title.rectTransform.Place(0, ty - 4, infoW - 36, 30);
-                string type = c.Data.Value<string>("typeLine") ?? "";
+                string type = data.Value<string>("typeLine") ?? "";
                 var typeLine = UIKit.Label("Type", info.transform, type, 17, Theme.TextDim, TextAnchor.UpperLeft, FontStyle.Italic);
                 typeLine.rectTransform.Place(0, ty - 40, infoW - 36, 24);
-                string rules = c.Data.Value<string>("text") ?? "";
-                if (c.Data["power"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + c.Data.Value<string>("power") + " / " + c.Data.Value<string>("toughness");
-                if (c.Data["loyalty"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + "Loyalty " + c.Data.Value<string>("loyalty");
+                string rules = data.Value<string>("text") ?? "";
+                if (data["power"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + data.Value<string>("power") + " / " + data.Value<string>("toughness");
+                if (data["loyalty"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + "Loyalty " + data.Value<string>("loyalty");
                 var body = UIKit.Label("Rules", info.transform, rules, 17, Theme.Text, TextAnchor.UpperLeft);
                 body.rectTransform.Place(0, ty - 60 - 100, infoW - 36, 200);
                 body.resizeTextForBestFit = true;
                 body.resizeTextMinSize = 12;
                 body.resizeTextMaxSize = 17;
-                string foot = RarityName(c.Rarity) + (c.First ? "  ·  First copy" : "");
+                string foot = (WildcardArt.Of(c.Data) != null ? RarityName(c.Rarity) + " wildcard" : RarityName(c.Rarity)) + (c.First ? "  ·  First copy" : "");
                 var footer = UIKit.Label("Footer", info.transform, foot, 16, c.First ? new Color(1f, 0.78f, 0.45f) : Theme.Aether, TextAnchor.LowerLeft, FontStyle.Italic);
                 footer.rectTransform.Place(0, -150, infoW - 36, 24);
             }

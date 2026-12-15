@@ -56,6 +56,69 @@
   "freeAvatars": 8,
   "dailyDealDiscount": 0.25
  },
+ "wildcards": {
+  "note": "Arena-style wildcards (ProfileCrafting.cs). packOdds: one wildcard of that rarity in about N packs. trackEvery: packs per Wildcard Track reward; trackRaresPerMythic: rare wildcards before each mythic one. vaultPoints: per extra (5th+) copy; vaultSize: points that open the Vault. extraCopyCoins: coins for a 5th+ rare or mythic. gift: a one-time inbox message for every profile.",
+  "packOdds": {
+   "C": 3,
+   "U": 5,
+   "R": 30,
+   "M": 30
+  },
+  "trackEvery": 6,
+  "trackRaresPerMythic": 4,
+  "vaultPoints": {
+   "C": 1,
+   "U": 3
+  },
+  "vaultSize": 1000,
+  "vaultReward": [
+   {
+    "kind": "wildcard",
+    "rarity": "M",
+    "n": 1
+   },
+   {
+    "kind": "wildcard",
+    "rarity": "R",
+    "n": 2
+   },
+   {
+    "kind": "wildcard",
+    "rarity": "U",
+    "n": 3
+   }
+  ],
+  "extraCopyCoins": {
+   "R": 20,
+   "M": 40
+  },
+  "gift": {
+   "title": "Crafting has arrived",
+   "body": "Wildcards turn into any card you choose. In the deck editor, press Craft under the cards to see every card, then click one to make it. Packs bring more wildcards, and so do the Wildcard Track and the Vault. Here are a few to start with.",
+   "rewards": [
+    {
+     "kind": "wildcard",
+     "rarity": "C",
+     "n": 8
+    },
+    {
+     "kind": "wildcard",
+     "rarity": "U",
+     "n": 6
+    },
+    {
+     "kind": "wildcard",
+     "rarity": "R",
+     "n": 3
+    },
+    {
+     "kind": "wildcard",
+     "rarity": "M",
+     "n": 1
+    }
+   ]
+  }
+ },
  "welcome": {
   "title": "Welcome to Battle for the Planes",
   "body": "Everything here is earned by playing: coins from wins and quests, packs from the Store and Mastery. Here are some coins and packs to start your collection.",

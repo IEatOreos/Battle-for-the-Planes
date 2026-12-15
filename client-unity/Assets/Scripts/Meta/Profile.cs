@@ -1,5 +1,5 @@
 // Battle for the Planes - the player's local profile: coins, Mastery XP, quests, daily and weekly wins, packs,
-// the card collection, cosmetics (sleeves, titles, portraits and avatar borders), the inbox and achievement progress. Saved as JSON beside Unity's other
+// the card collection, wildcards (ProfileCrafting.cs), cosmetics (sleeves, titles, portraits and avatar borders), the inbox and achievement progress. Saved as JSON beside Unity's other
 // files (Application.persistentDataPath/profile.json). Nothing is ever bought with real money: coins come
 // from wins, quests, Mastery and achievements, and buy everything in the Store.
 //
@@ -69,6 +69,14 @@ namespace Planes
         public List<string> KnownSets = new List<string>();        // newest first, from the engine
         public string StarterDeck = "";     // the Commander starter the player picked ("" = not picked yet)
         public bool StandardStarter;        // the 60-card Standard starter was given
+        // crafting (ProfileCrafting.cs)
+        public Dictionary<string, int> Wildcards = new Dictionary<string, int>();       // C U R M -> wildcards to craft with
+        public Dictionary<string, int> WildcardMisses = new Dictionary<string, int>();  // packs opened since one of that rarity came in a pack
+        public int TrackUncommon = 3;       // the Wildcard Track: packs toward an uncommon wildcard (everyone starts at 3 of 6)
+        public int TrackRare;               // packs toward a rare or mythic wildcard
+        public int TrackRares;              // rare wildcards from the track since its last mythic one
+        public int Vault;                   // vault progress, 1000 opens it
+        public bool CraftingGift;           // the one-time wildcards that came with crafting were given
     }
 
     /// <summary>What one finished game added (shown on the result screen).</summary>
@@ -79,7 +87,7 @@ namespace Planes
         public List<string> Lines = new List<string>();
     }
 
-    public static class Profile
+    public static partial class Profile
     {
         static ProfileData data;
         /// <summary>Tests point this at a scratch file.</summary>
@@ -119,12 +127,14 @@ namespace Planes
             if (data == null) data = NewProfile();
             Tick();
             if (UnlockBorders(false)) Save();   // borders earned before they existed (wins, Mastery)
+            GiveCraftingGift();
         }
 
         public static void Reset()
         {
             data = NewProfile();
             Tick();
+            GiveCraftingGift();
             Save();
             if (CollectionChanged != null) CollectionChanged();
         }
@@ -283,6 +293,7 @@ namespace Planes
                 case "title": { string id = r.Value<string>("id"); if (!d.Titles.Contains(id)) d.Titles.Add(id); break; }
                 case "avatar": { int id = r.Value<int?>("id") ?? 0; if (!d.Avatars.Contains(id)) d.Avatars.Add(id); break; }
                 case "border": { string id = r.Value<string>("id"); if (!string.IsNullOrEmpty(id) && !d.Borders.Contains(id)) d.Borders.Add(id); break; }
+                case "wildcard": AddWildcards(r.Value<string>("rarity"), n); break;
             }
         }
 
@@ -415,15 +426,27 @@ namespace Planes
         public static int Copies(string set, string name) { int n; return Data.Collection.TryGetValue(set + "|" + name, out n) ? n : 0; }
         public static int UniqueCards { get { return Data.Collection.Count; } }
 
-        /// <summary>Adds an opened pack's cards. Returns, for each card, whether it is the first copy.</summary>
+        /// <summary>Adds an opened pack's cards. Some may turn into wildcards first (they are marked "wildcard" in
+        /// the list, for the opening to show). Returns, for each card, whether it is the first copy.</summary>
         public static List<bool> AddPack(string set, JArray cards)
         {
             var first = new List<bool>();
             var d = Data;
+            PackWildcards(cards);
             foreach (var c in cards.OfType<JObject>())
             {
+                string wild = c.Value<string>("wildcard");
+                if (!string.IsNullOrEmpty(wild))
+                {
+                    AddWildcards(wild, 1);
+                    Bump("wildcardsOpened", 1);
+                    first.Add(false);
+                    continue;
+                }
                 string cs = set;    // counted under the set the pack came from, like the set's size
-                string key = cs + "|" + c.Value<string>("name");
+                string name = c.Value<string>("name");
+                string key = cs + "|" + name;
+                int before = CopiesOf(name);
                 int had;
                 d.Collection.TryGetValue(key, out had);
                 d.Collection[key] = had + 1;
@@ -431,7 +454,9 @@ namespace Planes
                 if (!string.IsNullOrEmpty(rarity)) d.Rarity[key] = rarity;
                 first.Add(had == 0);
                 if (rarity == "M") Bump("mythicsOpened", 1);
+                Extra(rarity, before);
             }
+            WildcardTrack();
             Bump("packsOpened", 1);
             Evaluate();
             Changes();

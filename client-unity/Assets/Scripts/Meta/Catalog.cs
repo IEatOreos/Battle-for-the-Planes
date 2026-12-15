@@ -5,7 +5,8 @@
 // A reward anywhere in the catalog is one object: {"kind":"coins","n":500}, {"kind":"xp","n":250},
 // {"kind":"pack","n":1} (a pack of the newest set, or "set":"MOM"), {"kind":"sleeve","id":"ember"},
 // {"kind":"avatar","id":"9"} (a Forge portrait number), {"kind":"title","id":"duelist"} or
-// {"kind":"border","id":"moonleaf"} (an avatar border, Borders.cs).
+// {"kind":"border","id":"moonleaf"} (an avatar border, Borders.cs) or {"kind":"wildcard","rarity":"R","n":1}
+// (wildcards to craft cards with, ProfileCrafting.cs).
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -115,6 +116,8 @@ namespace Planes
                 case "title": return "Title: " + TitleName(r.Value<string>("id"));
                 case "avatar": return "Avatar: portrait " + ((r.Value<int?>("id") ?? 0) + 1);
                 case "border": return "Border: " + Borders.Name(r.Value<string>("id"));
+                case "wildcard":
+                    return n + " " + Profile.RarityName(Profile.CraftRarity(r.Value<string>("rarity"))).ToLowerInvariant() + (n == 1 ? " wildcard" : " wildcards");
                 default: return r.Value<string>("kind");
             }
         }
@@ -136,6 +139,7 @@ namespace Planes
                 case "title": return "title";
                 case "avatar": return "avatar";
                 case "border": return "border";
+                case "wildcard": return "wildcard";
                 default: return "gift";
             }
         }

@@ -1,0 +1,92 @@
+# Draws the crafting art: the wildcard icon, the hammer (craft) icon, and the wildcard's own card face that
+# shows when a pack card turns out to be a wildcard. White and grey only: the game tints them by rarity
+# (common slate, uncommon silver, rare gold, mythic orange). Original shapes drawn from formulas (CC0).
+# Usage: python3 tools/ui/make_crafting.py client-unity/Assets/Resources/UI/
+import sys, math, numpy as np
+sys.path.insert(0, __import__('os').path.dirname(__file__))
+import make_ui
+from make_ui import grid, aa, sd_rrect, sd_seg, sd_poly, over, blank, f32
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else './'
+make_ui.OUT = OUT
+
+
+def star(x, y, cx, cy, r_out, r_in, points, turn=0.0):
+    """signed distance to a star polygon"""
+    pts = []
+    for i in range(points * 2):
+        a = turn + math.pi * i / points - math.pi / 2
+        r = r_out if i % 2 == 0 else r_in
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return sd_poly(x, y, pts)
+
+
+def wildcard_icon(x, y):
+    """a card standing upright with a four-pointed spark cut out of its middle and a small spark above it"""
+    card = sd_rrect(x, y, 58, 68, 30, 42, 7)
+    spark = star(x, y, 58, 70, 23, 6.5, 4)
+    body = aa(card) * (1 - aa(np.abs(spark) - 2.6))         # the spark's outline is cut out of the card
+    small = aa(star(x, y, 100, 26, 15, 4, 4))
+    return np.maximum(body * (1 - aa(star(x, y, 100, 26, 19, 6.5, 4))), small)
+
+
+def hammer_icon(x, y):
+    """a smith's hammer leaning to the right"""
+    c, s = math.cos(math.radians(-40)), math.sin(math.radians(-40))
+    # rotate the plane about the middle
+    u = (x - 64) * c - (y - 64) * s + 64
+    v = (x - 64) * s + (y - 64) * c + 64
+    head = sd_rrect(u, v, 64, 36, 34, 14, 4)
+    face = sd_rrect(u, v, 98, 36, 6, 18, 3)
+    handle = sd_rrect(u, v, 64, 78, 7, 40, 5)
+    out = np.maximum.reduce([aa(head), aa(face), aa(handle)])
+    return out
+
+
+def icons():
+    make_ui.icon('wildcard', wildcard_icon)
+    make_ui.icon('hammer', hammer_icon)
+
+
+def face():
+    """the wildcard's card face: a luminous rounded card, a frame line, rays and a large spark"""
+    w, h = 400, 560
+    x, y = grid(w, h)
+    cx, cy = w / 2, h / 2 - 20
+    im = blank(w, h)
+    card = sd_rrect(x, y, cx, h / 2, w / 2 - 4, h / 2 - 4, 26)
+    r = np.hypot((x - cx) / w, (y - cy) / h)
+    shade = np.clip(1.0 - r * 1.25, 0.28, 1.0)
+    im[..., :3] = shade[..., None]
+    im[..., 3] = aa(card)
+    # rays from the middle
+    ang = np.arctan2(y - cy, x - cx)
+    rays = (0.5 + 0.5 * np.cos(ang * 16)) ** 6 * np.clip(1 - r * 1.6, 0, 1)
+    im = over(im, (1, 1, 1), rays * 0.35 * aa(card))
+    # an inner frame line and a second one, thinner
+    frame = sd_rrect(x, y, cx, h / 2, w / 2 - 22, h / 2 - 22, 16)
+    im = over(im, (1, 1, 1), make_ui.stroke(frame, 4) * 0.9)
+    frame2 = sd_rrect(x, y, cx, h / 2, w / 2 - 32, h / 2 - 32, 12)
+    im = over(im, (0.55, 0.55, 0.55), make_ui.stroke(frame2, 1.6) * 0.8)
+    # a ring and the spark
+    ring = np.hypot(x - cx, y - cy) - 112
+    im = over(im, (1, 1, 1), make_ui.stroke(ring, 5) * 0.85)
+    im = over(im, (1, 1, 1), make_ui.stroke(np.hypot(x - cx, y - cy) - 124, 1.5) * 0.6)
+    glow = np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * 70 ** 2))
+    im = over(im, (1, 1, 1), glow * 0.55)
+    sp = star(x, y, cx, cy, 96, 22, 4)
+    im = over(im, (0.25, 0.25, 0.25), aa(sp - 6) * 0.6)     # a dark edge so the spark reads on the light middle
+    im = over(im, (1, 1, 1), aa(sp))
+    sp2 = star(x, y, cx, cy, 62, 12, 4, math.pi / 4)
+    im = over(im, (1, 1, 1), aa(sp2) * 0.75)
+    # a band for the name at the foot
+    band = sd_rrect(x, y, cx, h - 92, w / 2 - 46, 30, 10)
+    im = over(im, (0.08, 0.08, 0.08), aa(band) * 0.55)
+    im = over(im, (1, 1, 1), make_ui.stroke(band, 2) * 0.7)
+    im[..., 3] *= aa(card)
+    make_ui.save(im, 'wildcard_face.png', (1, 1, 1))
+
+
+if __name__ == '__main__':
+    icons()
+    face()

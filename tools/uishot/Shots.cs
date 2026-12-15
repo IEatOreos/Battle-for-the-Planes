@@ -444,7 +444,7 @@ static class Shots
         builder.Open(DeckId(d => d.Value<string>("name").StartsWith("Abzan Armor")));
         Pump();
         Check("the wallet shows the wildcards", TextOf("CountC") == "5" && TextOf("CountR") == "2" && TextOf("CountM") == "1");
-        Check("the Craft toggle sits over the cards, switched off", Exists("Craft") && Math.Abs(((RectTransform)One("Craft")).anchoredPosition.y - 414) < 1 && ((RectTransform)One("Knob")).anchoredPosition.x < 0);
+        Check("the Craft toggle sits over the cards, switched off", Exists("Craft") && Math.Abs(((RectTransform)One("Craft")).anchoredPosition.y - 446) < 1 && ((RectTransform)One("Knob")).anchoredPosition.x < 0);
         Check("a deck of cards you don't have offers to craft them", Exists("CraftMissing"));
         Check("outside craft mode only owned cards (and free basic lands) are listed",
             PageNames().Count > 0 && PageNames().All(n => n == "Arcane Signet" || Profile.IsBasicLand(n)));

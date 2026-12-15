@@ -189,6 +189,21 @@ aren't cached by the game, and after a page that showed many of them Unity frees
 |---|---|---|
 | `sleeve/<id>` | 300 x 420 | A card back, one per sleeve in `catalog.json` (19 so far: `default`, `dusk`, `ember`, `tide`, `grove`, `bone`, `void`, `gilded`, `starfall`, `cinder`, `verdant`, `frost`, `eclipse`, `aether`, `sunforge`, `nightfall`, `moonlit`, `prism`, `conqueror`). Card-shaped with rounded corners. Used in the Store, the Profile picker, Mastery and on the libraries in a game (yours, and a random one on a computer opponent's). Until a sleeve has art, the default card back is tinted with the sleeve's colour. |
 
+### Crafting and wildcards
+
+Unlike the other icons, this art is shown **as it is, never tinted**, so make it in full colour. (Until a file
+exists the game draws white stand-ins from `tools/ui/make_crafting.py` and tints them by rarity.) Sizes are the
+largest the game shows them at 1920 x 1080; the PNG sizes are already 2x or more.
+
+| Key | Make the PNG | Shown at | Where it shows | Notes |
+|---|---|---|---|---|
+| `wildcard/common`, `wildcard/uncommon`, `wildcard/rare`, `wildcard/mythic` | 800 x 1120 | up to 340 x 476 | A pack card that turned into a wildcard (264 x 370), its large view, the cards stacked behind the card in Redeem Wildcards | Card-shaped (5:7), rounded corners (about 32 px at 800 wide) with transparent corners. Text-free: the game writes "RARE WILDCARD" over the band 7.5% to 23% from the bottom, so keep that band calm. |
+| `icon/wildcard/common`, `icon/wildcard/uncommon`, `icon/wildcard/rare`, `icon/wildcard/mythic` | 256 x 256 | 18 to 84 px | The wildcard counts over the deck editor's cards, the Wildcards window, Redeem Wildcards (84 px), Craft the missing cards, reward chips | Square, transparent background, readable at 18 px. |
+| `icon/lotus` | 128 x 128 | 24 to 32 px | Beside the coins in the top bar (hover: the four balances and the Vault), and on the deck editor's Craft toggle | Square, transparent. It sits on the dark top bar and on the toggle, which turns gold when on. |
+| `craft/diamond_owned` | 64 x 64 | 15 and 28 px | One of the four ownership diamonds: a copy you own | Transparent. Over every card in Craft mode (15 px) and over the card in Redeem Wildcards (28 px). |
+| `craft/diamond_making` | 64 x 64 | 15 and 28 px | A copy about to be crafted (Redeem Wildcards) | Lit. The game adds an orange glow behind it. |
+| `craft/diamond_empty` | 64 x 64 | 15 and 28 px | A copy you don't have | Unlit, an outline or a dark gem. |
+
 ## Where the rest of the content lives
 
 Names, prices, rewards, quests, achievements, Mastery levels, carousel slides and event tiles come from one

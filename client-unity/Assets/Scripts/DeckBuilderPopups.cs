@@ -35,7 +35,7 @@ namespace Planes
             var slab = Stone.Slab("Lintel", win, 0, y, w - 28, 60, 0.17f);
             var dentils = Stone.Band("Dentils", win, "ed_dentils", 0, y - 36, w - 28, 12, 8.4f);
             dentils.color = new Color(1, 1, 1, 0.92f);
-            var t = UIKit.Title("Heading", slab, title, 25, Stone.Ink, TextAnchor.MiddleLeft);
+            var t = UIKit.Title("Heading", slab, title, 25, Stone.GoldText, TextAnchor.MiddleLeft);
             t.rectTransform.Fill();
             t.rectTransform.offsetMin = new Vector2(26, 0);
             t.rectTransform.offsetMax = new Vector2(close ? -70 : -26, 0);

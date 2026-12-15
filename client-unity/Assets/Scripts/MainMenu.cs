@@ -1,5 +1,6 @@
 // Battle for the Planes - the main menu: Home, Decks, AI Opponent, Settings and About pages, the Play button
-// and the battle setup window (the AI Opponent page is in MainMenuOpponent.cs). PlanesApp creates it once
+// and the battle setup window (the AI Opponent page is in MainMenuOpponent.cs, the battle setup window's
+// layout in MainMenuMatchSetup.cs). PlanesApp creates it once
 // the rules engine is connected and passes it the engine's deck messages. Everything here is built from
 // code; no scenes or prefabs needed.
 //
@@ -562,87 +563,7 @@ namespace Planes
 
         // ================================================================== battle setup
 
-        void OpenBattleSetup()
-        {
-            if (decks == null || StartingGame) return;
-            UIKit.Clear(overlay);
-            if (backdrop != null) backdrop.Show("battle", 0.30f);
-            MenuKit.Veil(overlay, CloseOverlay, 0.62f);
-            var win = MenuKit.Window("BattleSetup", overlay);
-            win.Place(0, 0, 1560, 920);
-            MenuKit.FadeIn(win, 0.18f, 10f);
-
-            MenuKit.Heading(win, "Battle setup", -720, 396, 700, 40);
-            var yours = Find(PlayDeckId);
-            bool sixty = IsConstructed(yours);
-            var facts = UIKit.Label("Facts", win, sixty ? "60-card Duel   ·   you against one AI opponent   ·   20 life, 60-card decks"
-                : "Commander Duel   ·   you against one AI opponent   ·   40 life, 100-card decks", 20, Theme.TextDim, TextAnchor.MiddleLeft);
-            facts.rectTransform.Place(-220, 352, 1000, 28);
-            var close = MenuKit.IconBtn("Close", win, "close", CloseOverlay, 48);
-            close.GetComponent<RectTransform>().Place(716, 396, 48, 48);
-            MenuKit.Divider(win, 0, 322, 1460);
-
-            // ---- left: your deck, the opponent, Start
-            Caption(win, "YOUR DECK", -720, 290, 300);
-            var deckBox = MenuKit.RoundPanel("YourDeck", win, MenuKit.Card);
-            deckBox.rectTransform.Place(-400, 180, 640, 180);
-            var mask = UIKit.Rect("ArtMask", deckBox.transform).Fill(4);
-            mask.gameObject.AddComponent<RectMask2D>();
-            var art = MenuKit.Art("Art", mask);
-            art.rectTransform.Fill();
-            if (yours != null) MenuKit.LoadArt(art, yours.Value<string>("artCard"), yours.Value<string>("artSet"), "art_crop", 0.55f, 0.6f, true);
-            var yn = UIKit.Title("Name", deckBox.transform, yours != null ? DisplayName(yours.Value<string>("name")) : "No deck yet", 26, Theme.Text, TextAnchor.MiddleLeft);
-            yn.rectTransform.Place(-10, 34, 580, 40);
-            MenuKit.Shadowed(yn, 1f);
-            var yc = UIKit.Label("Cmd", deckBox.transform, yours != null ? Subtitle(yours) : "Pick your starter deck on the Decks page", 19, Theme.Aether, TextAnchor.MiddleLeft);
-            yc.rectTransform.Place(-10, -4, 580, 28);
-            MenuKit.Shadowed(yc, 1f);
-            if (yours != null)
-            {
-                var gems = MenuKit.Gems(deckBox.transform, yours.Value<string>("colors"), 0, -50, 26);
-                gems.anchoredPosition = new Vector2(-300 + gems.sizeDelta.x / 2, -50);
-            }
-            var change = MenuKit.Btn("Change", deckBox.transform, "Change", () => { CloseOverlay(); ShowPage(Page.Decks); }, 18);
-            change.GetComponent<RectTransform>().Place(236, -54, 136, 44);
-
-            // the opponent, as set up on the AI Opponent page; Edit goes there
-            var mode = OppMode;
-            var opp = OppDeck(sixty);
-            OpponentSummary(win, yours, sixty);
-            startStatus = UIKit.Label("StartStatus", win, "", 19, Theme.Aether);
-            startStatus.rectTransform.Place(-400, -238, 640, 28);
-            startBtn = MenuKit.Btn("Start", win, "START GAME", StartGame, 36, null, true);
-            startBtn.GetComponent<RectTransform>().Place(-400, -326, 640, 112);
-            startBtn.GetComponentInChildren<Text>().font = Theme.FontTitle;
-            bool canStart = yours != null && Missing(yours) == 0 && (mode != Opponent.Chosen || opp != null);
-            startBtn.interactable = canStart;
-            if (yours == null) startStatus.text = "Pick your starter deck on the Decks page first.";
-            else if (Missing(yours) > 0) startStatus.text = "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
-            else if (!canStart) startStatus.text = "Pick a deck for the AI to start.";
-
-            // ---- right: the battlefield
-            Caption(win, "BATTLEFIELD", -40, 290, 300);
-            var big = UIKit.Panel("Preview", win, new Color32(8, 10, 24, 255));
-            big.raycastTarget = false;
-            big.rectTransform.Place(170, -252, 420, 236);
-            var bigArt = MenuKit.Art("Art", big.transform);
-            bigArt.rectTransform.Fill();
-            MenuKit.Frame(big.transform);
-            var bigName = UIKit.Title("FieldName", win, "", 24, Theme.Brass, TextAnchor.UpperLeft);
-            bigName.rectTransform.Place(570, -170, 340, 70);
-            var bigBlurb = UIKit.Label("FieldBlurb", win, "", 19, Theme.Text, TextAnchor.UpperLeft);
-            bigBlurb.rectTransform.Place(570, -270, 340, 120);
-            Action showField = () =>
-            {
-                var cur = Playmats.Current;
-                MenuKit.Cover(bigArt, Playmats.Thumbnail(cur));
-                bigName.text = cur.Name;
-                bigBlurb.text = cur.Blurb + (cur.Kind == Playmats.Kind.Board3D ? "\n\n3D board with its own lighting." : "\n\nPainted board.");
-            };
-            var gallery = SettingsView.Gallery(win, 4, 178, showField);
-            gallery.anchoredPosition = new Vector2(350, 112);
-            showField();
-        }
+        // The battle setup window itself (OpenBattleSetup) is in MainMenuMatchSetup.cs.
 
         void OpenBattlefields()
         {
@@ -722,6 +643,7 @@ namespace Planes
             builder = null;
             startBtn = null;
             startStatus = null;
+            MenuUnderSetup(true);
             if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
         }
 

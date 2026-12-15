@@ -115,6 +115,7 @@ namespace UnityEngine
     {
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v;
         public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v;
+        public static bool Approximately(float a, float b) => Math.Abs(a - b) < 1e-5f;
         public static float Clamp01(float v) => Clamp(v, 0f, 1f);
         public static float Sin(float v) => (float)System.Math.Sin(v);
         public static float Cos(float v) => (float)System.Math.Cos(v);
@@ -515,6 +516,18 @@ namespace UnityEngine
     }
 
     public class Font : Object { internal string file; }
+    public struct TextGenerationSettings { public int fontSize; public bool resizeTextForBestFit; }
+    public class TextGenerator
+    {
+        // the same rough guess as Text.preferredWidth: half the font size per character
+        public float GetPreferredWidth(string s, TextGenerationSettings settings) => (s ?? "").Length * settings.fontSize * 0.5f;
+    }
+    public class Shader : Object { public bool isSupported => false; }   // no shaders here: plates keep their plain colour
+    public class Material : Object
+    {
+        public Material(Shader s) { }
+        public void SetFloat(string name, float value) { }
+    }
     public class TextAsset : Object { public string text = ""; }
     public static class ColorUtility
     {
@@ -803,6 +816,10 @@ namespace UnityEngine.EventSystems
     public interface IPointerEnterHandler { void OnPointerEnter(PointerEventData e); }
     public interface IPointerExitHandler { void OnPointerExit(PointerEventData e); }
     public interface IScrollHandler { void OnScroll(PointerEventData e); }
+    public interface IPointerDownHandler { void OnPointerDown(PointerEventData e); }
+    public interface IPointerUpHandler { void OnPointerUp(PointerEventData e); }
+    public interface ISelectHandler { void OnSelect(BaseEventData e); }
+    public interface IDeselectHandler { void OnDeselect(BaseEventData e); }
     public enum EventTriggerType { PointerEnter, PointerExit, PointerClick, Scroll }
 
     public class EventTrigger : MonoBehaviour
@@ -829,6 +846,7 @@ namespace UnityEngine.UI
     {
         public Color color = Color.white;
         public bool raycastTarget = true;
+        public Material material;
         public RectTransform rectTransform => (RectTransform)transform;
     }
     public class MaskableGraphic : Graphic { }
@@ -860,6 +878,9 @@ namespace UnityEngine.UI
         public VerticalWrapMode verticalOverflow;
         public bool supportRichText = true, resizeTextForBestFit;
         public float preferredWidth => (text ?? "").Length * fontSize * 0.5f;   // a rough guess: no font measuring here
+        public float pixelsPerUnit => 1f;
+        public TextGenerator cachedTextGeneratorForLayout { get; } = new TextGenerator();
+        public TextGenerationSettings GetGenerationSettings(Vector2 extents) => new TextGenerationSettings { fontSize = fontSize };
     }
 
     public struct ColorBlock
@@ -875,6 +896,7 @@ namespace UnityEngine.UI
         public Transition transition = Transition.ColorTint;
         public Graphic targetGraphic;
         public ColorBlock colors = new ColorBlock { normalColor = Color.white, highlightedColor = Color.white, selectedColor = Color.white, pressedColor = new Color(0.78f, 0.78f, 0.78f, 1), disabledColor = new Color(0.78f, 0.78f, 0.78f, 0.5f) };
+        public bool IsInteractable() => interactable;
         public virtual void Select() { if (EventSystem.current != null) EventSystem.current.currentSelectedGameObject = gameObject; }
     }
 

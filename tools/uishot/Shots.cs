@@ -226,6 +226,7 @@ static class Shots
             if (only == null || only == "menu") Menu();
             if (only == null || only == "opponent") Opponent();
             if (only == null || only == "meta") Meta();
+            if (only == null || only == "play") PlayMenu();
         }
         catch (Exception e)
         {
@@ -389,6 +390,106 @@ static class Shots
         Shot("17-leave");
         Click("Drop");
         Check("nothing was saved", closedWith == "(nothing saved)");
+    }
+
+    // ------------------------------------------------------------------ the Play menu
+    static void PlayMenu()
+    {
+        Console.WriteLine("== the Play menu: decks on the left, Events / Find Match / Recently Played on the right");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        Profile.CollectionChanged += SendCollection;
+        SendCollection();
+        Pump();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        Click("Play");
+        Stage.Advance(1f);
+        Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
+        Check("Find Match shows Ranked, Play and Commander", Exists("Moderanked") && Exists("Modeplay") && Exists("Modecommander"));
+        Check("a new player starts on Commander Bot Match, with Commander Play and Four-Player Commander listed as coming",
+            Exists("Queuecommander-bot") && Exists("Queuecommander-play") && Exists("Queuecommander-four")
+            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any());
+        string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
+        Check("My Decks and Starter Decks fold, and the five starters are free to pick",
+            Exists("MyDecks") && Exists("StarterDecks") && Exists("NoDecks") && starters.All(x => All(One("Starter" + x), "BadgeFREE").Any()));
+        Check("deck boxes and emblems are placeholders until their art exists", Exists("Box") && Exists("Logo") && All(One("Modecommander"), "Emblem").Any());
+        Check("Play says to pick a deck", TextOf("PlayStatus") == "Pick a deck");
+        Shot("45-play-menu");
+
+        Click("Modeplay");
+        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play (coming) and Bot Match (open)",
+            new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.All(q => Exists("Queue" + q))
+            && All(One("Queuebot-match"), "BadgeSOON").Count() == 0 && All(One("Queuepioneer-play"), "BadgeSOON").Any());
+        Check("for 60-card queues the Standard starter shows, coming with the Commander starter", All(One("Starterstandard"), "BadgeWITH STARTER").Any());
+        Click("Queuestandard-play");
+        Check("a queue that isn't open says so above Play", TextOf("PlayStatus") == "Standard Play isn't open yet");
+        Click("Moderanked");
+        Check("Ranked lists its four queues, all coming", new[] { "standard", "alchemy", "historic", "timeless" }.All(q => Exists("Queue" + q + "-ranked")));
+        Click("MyDecks");
+        Check("a section folds shut and open again", !Exists("NoDecks"));
+        Click("MyDecks");
+
+        Click("Tabevents");
+        Check("Events lists the three duels and the events to come",
+            new[] { "commander", "sixty", "random", "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e))
+            && All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
+        Shot("46-play-events");
+        Click("PlayEventcommander");
+        Check("an open event goes to its queue", Exists("Queuecommander-bot") && TextOf("PlayStatus") == "Pick a deck");
+        Click("Tabrecent");
+        Check("Recently Played is empty at first", Exists("NoRecent"));
+        Click("Tabfind");
+
+        Click("Startergrave-danger");
+        Check("picking a starter here asks first", Exists("Yes"));
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        Check("the starter becomes mine and the Play menu stays open with it chosen",
+            Exists("PlayBlade") && !Exists("NoDecks") && TextOf("PlayStatus").StartsWith("Commander Bot Match") && TextOf("PlayStatus").Contains("Grave Danger"));
+        Check("the other starters are locked now", All(One("Starterfirst-flight"), "BadgeLOCKED").Any() && All(One("Startergrave-danger"), "BadgeYOURS").Any());
+        Shot("47-play-menu-mine");
+
+        Click("Modeplay");
+        Check("Bot Match picks my 60-card starter", TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Click("EditDeck");
+        Pump();
+        Check("Edit Deck opens it in the deck editor", Exists("DeckName") && TextOf("DeckName").StartsWith("Sunfire Charge"));
+        Click(All(One("DeckBuilder"), "Back").First());
+        Click("NavHome");
+        Click("Play");
+        Click("Modeplay");
+        Click("BladePlay");
+        Check("Play goes to battle setup with that deck", Exists("BattleSetup") && !Exists("PlayBlade")
+            && menuDeck(PlayerPrefs.GetString("planes.playDeck", "")).StartsWith("Sunfire Charge"));
+        Click("NavHome");
+        Click("Play");
+        Click("Tabrecent");
+        Check("Recently Played lists it", Exists("Recent0") && TextOf("Queue") == "Bot Match");
+        Click("Recent0");
+        Check("and picks it again", Exists("Queuebot-match") && TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Click("CloseBlade");
+        Check("the X closes the Play menu", !Exists("PlayBlade"));
+
+        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+            Send(new { type = "delete_deck", id = d.Value<string>("id") });
+        Profile.CollectionChanged -= SendCollection;
+        Send(new { type = "collection", cards = (object)null });
+        Pump();
+    }
+
+    static string menuDeck(string id)
+    {
+        var d = decks.OfType<JObject>().FirstOrDefault(x => x.Value<string>("id") == id);
+        return d != null ? d.Value<string>("name") : "";
     }
 
     // ------------------------------------------------------------------ from the game's own menu

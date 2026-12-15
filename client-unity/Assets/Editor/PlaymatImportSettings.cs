@@ -32,6 +32,25 @@ namespace Planes.EditorTools
                     ti.textureType = TextureImporterType.Default;
                     ti.sRGBTexture = true;
                 }
+                if (assetPath.EndsWith("/blind-eternities.png") ||
+                    assetPath.EndsWith("/canopy-vista.png"))
+                {
+                    ti.npotScale = TextureImporterNPOTScale.None;
+                    ti.textureCompression = TextureImporterCompression.Uncompressed;
+                }
+                if (assetPath.Contains("/orrery3d/stone_court"))
+                {
+                    ti.npotScale = TextureImporterNPOTScale.None;
+                    ti.textureCompression = TextureImporterCompression.Uncompressed;
+                    if (assetPath.EndsWith("_finish.png"))
+                    {
+                        ti.sRGBTexture = false;
+                        ti.alphaSource = TextureImporterAlphaSource.FromInput;
+                        ti.alphaIsTransparency = false;
+                    }
+                    ti.wrapMode = TextureWrapMode.Clamp;
+                    return;
+                }
                 bool tiles = assetPath.Contains("stone_") || assetPath.Contains("mosaic_") || assetPath.Contains("ground_") || assetPath.Contains("bark_");
                 ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 if (assetPath.Replace('\\', '/').Contains("/thumbs/"))

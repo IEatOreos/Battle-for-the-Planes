@@ -17,7 +17,7 @@ namespace Planes
         public static readonly Color Ink = new Color32(24, 26, 48, 255);          // text cut into marble
         public static readonly Color InkDim = new Color32(184, 201, 221, 255);
         public static readonly Color Deep = new Color32(6, 11, 19, 255);         // the dark between the stones
-        public static readonly Color Socket = new Color32(22, 33, 49, 255);       // dark settings for gems and icons
+        public static readonly Color Socket = new Color32(12, 18, 26, 255);       // dark settings for gems and icons
         public static readonly Color ChipOff = new Color32(33, 44, 62, 255);
         public static readonly Color Marble = new Color32(255, 255, 255, 255);    // tint of the marble itself
 
@@ -117,6 +117,16 @@ namespace Planes
             return UIKit.Sliced(name, parent, "ed_plate", color);
         }
 
+        public static Sprite Mana(char c) => MenuKit.Mana(c, glossy: false);
+
+        public static Image Trim(Transform parent, string sprite = "ed_trim")
+        {
+            var border = UIKit.Sliced("Trim", parent, sprite, Color.white);
+            border.rectTransform.Fill();
+            border.raycastTarget = false;
+            return border;
+        }
+
         static void Feel(Button b)
         {
             var c = b.colors;
@@ -136,6 +146,7 @@ namespace Planes
             img.rectTransform.Place(x, y, size, size);
             var b = img.gameObject.AddComponent<Button>();
             Feel(b);
+            if (size >= 40) Trim(img.transform);
             var ic = UIKit.Icon("Icon", img.transform, icon, Theme.Brass, size * 0.56f);
             ic.rectTransform.anchoredPosition = Vector2.zero;
             if (onClick != null) b.onClick.AddListener(() => onClick());
@@ -152,6 +163,7 @@ namespace Planes
             img.rectTransform.Place(x, y, w, h);
             var b = img.gameObject.AddComponent<Button>();
             Feel(b);
+            Trim(img.transform);
             var ic = UIKit.Icon("Icon", img.transform, icon, GoldText, 24);
             ic.rectTransform.anchoredPosition = new Vector2(0, 8);
             var t = UIKit.Label("Label", img.transform, label, 13, GoldText, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -169,6 +181,7 @@ namespace Planes
             img.rectTransform.Place(x, y, w, h);
             var b = img.gameObject.AddComponent<Button>();
             Feel(b);
+            Trim(img.transform);
             var label = UIKit.Label("Label", img.transform, text, fontSize, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
             label.rectTransform.Fill(4);
             if (icon != null)
@@ -233,6 +246,12 @@ namespace Planes
             var d = UIKit.Panel("Mana" + symbol, parent, DiscColor(symbol), Theme.Round);
             d.raycastTarget = false;
             d.rectTransform.Place(x, y, size, size);
+            if (symbol.Length == 1 && "WUBRGC".IndexOf(symbol[0]) >= 0)
+            {
+                d.sprite = Mana(symbol[0]);
+                d.color = Color.white;
+                return;
+            }
             string text = symbol.Replace("/P", "p").Replace("/", "");
             var t = UIKit.Label("T", d.transform, text, Mathf.RoundToInt(size * (text.Length > 1 ? 0.54f : 0.72f)), new Color32(20, 20, 32, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Fill(-4);

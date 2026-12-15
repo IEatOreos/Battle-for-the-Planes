@@ -430,6 +430,13 @@ namespace UnityEngine
         }
         static byte B(float f) => (byte)Math.Round(Mathf.Clamp01(f) * 255);
         public void Apply(bool mips, bool readOnly) { }
+        /// <summary>Pictures loaded here are never read back pixel by pixel (MenuKit's mana sheet falls back to its pips).</summary>
+        public bool isReadable => false;
+        public Color[] GetPixels(int x, int y, int w, int h) => new Color[w * h];
+        public void SetPixels(Color[] colors)
+        {
+            for (int i = 0; i < colors.Length && i < width * height; i++) SetPixel(i % width, i / width, colors[i]);
+        }
         public void Apply() { dataUrl = "data:image/png;base64," + Convert.ToBase64String(Png.Encode(width, height, pixels)); }
         /// <summary>A PNG read from disk (Forge's avatars): kept as it is and drawn from a data URL.</summary>
         /// <summary>Where pictures read with LoadImage are written for render.html (the shots folder).</summary>
@@ -573,6 +580,7 @@ namespace UnityEngine
     {
         public static int Unloads;
         public static AsyncOperation UnloadUnusedAssets() { Unloads++; return null; }
+        public static void UnloadAsset(Object asset) { }
         /// <summary>Folder that holds the game's Resources (client-unity/Assets/Resources), and its web address for render.html.</summary>
         public static string Root = ".", Url = "";
         public static T Load<T>(string path) where T : Object

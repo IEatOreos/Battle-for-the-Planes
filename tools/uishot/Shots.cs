@@ -451,34 +451,39 @@ static class Shots
         Shot("70-craft-missing-button");
 
         Click("Craft");
-        Check("the toggle switches on", ((RectTransform)One("Knob")).anchoredPosition.x > 0);
+        Check("the toggle switches on and turns gold", ((RectTransform)One("Knob")).anchoredPosition.x > 0 && One("Craft").GetComponent<Image>().color.r > 0.8f && One("Craft").GetComponent<Image>().color.b < 0.2f);
         Check("craft mode lists every card the deck can use", PageNames().Count == 18);
-        Check("cards not collected are greyed and marked", All(One("Collection"), "Dim").Any() && All(One("Collection"), "Wild").Any());
+        Check("cards not collected are greyed and marked", All(One("Collection"), "Dim").Any() && All(One("Collection"), "Stud").Any());
+        Check("the four diamonds sit over each card", All(One("Collection"), "Studs").All(t => ((RectTransform)t).anchoredPosition.y > 0));
         Shot("71-craft-mode");
 
         Type("Search", "Sol Ring");
         var sol = Card("Sol Ring");
         foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 1;
         Click(sol);
-        Check("clicking a card in craft mode opens the darkened Redeem Wildcards window", Exists("CraftWindow") && Exists("CraftIt") && TextOf("Heading").StartsWith("Redeem"));
-        Check("one copy is chosen to start", TextOf("Quantity") == "1" && TextOf("Total") == "1 wildcard" && One("CraftIt").GetComponent<Button>().interactable);
+        int halos() => Enumerable.Range(0, 4).Count(i => Exists("Halo" + i));
+        Check("clicking a card in craft mode opens Redeem Wildcards over the darkened editor", Exists("CraftWindow") && Exists("CraftIt") && TextOf("Heading") == "Redeem Wildcards");
+        Check("one copy is chosen: one diamond lit, the cost is one, Craft is on (one wildcard is enough)",
+            halos() == 1 && TextOf("Total") == "x1" && TextOf("Available") == "x1" && One("CraftIt").GetComponent<Button>().interactable && !Exists("Stack2") && Exists("Stack1"));
+        Click("Close");
+        Check("closing leaves the profile as it was", Profile.CopiesOf("Sol Ring") == 0 && Wild("U") == 1 && !Exists("CraftWindow"));
+        Click(sol);
         Click("QtyUp");
-        Check("the quantity goes up and the total with it", TextOf("Quantity") == "2" && TextOf("Total") == "2 wildcards");
+        Check("two copies: another wildcard stacks behind, another diamond lights, the cost is two", halos() == 2 && Exists("Stack2") && TextOf("Total") == "x2");
         Check("with one wildcard, two copies can't be crafted: a warning, and Craft is off",
-            !One("CraftIt").GetComponent<Button>().interactable && TextOf("Why").StartsWith("Not enough"));
-        Check("two diamonds light up for the copies being made", Exists("Halo0") && Exists("Halo1") && !Exists("Halo2"));
+            !One("CraftIt").GetComponent<Button>().interactable && TextOf("Why").StartsWith("Not enough uncommon"));
         Shot("72-redeem-not-enough");
-        foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 3;
-        Click("QtyDown");
+        foreach (var k in Profile.WildcardRarities) Profile.Data.Wildcards[k] = 2;
         Click("QtyUp");
-        Check("with three wildcards, two copies can be crafted", One("CraftIt").GetComponent<Button>().interactable && !Exists("Why"));
+        Check("three copies with two wildcards: still short", halos() == 3 && TextOf("Total") == "x3" && TextOf("Available") == "x2" && !One("CraftIt").GetComponent<Button>().interactable);
+        Click("QtyDown");
+        Check("with two wildcards, two copies can be crafted", halos() == 2 && One("CraftIt").GetComponent<Button>().interactable && !Exists("Why"));
         Shot("73-redeem-two");
         int total0 = Profile.TotalWildcards;
         Click("CraftIt");
-        Check("crafting makes two copies and spends two wildcards", Profile.CopiesOf("Sol Ring") == 2 && Profile.TotalWildcards == total0 - 2);
-        Check("the window shows the new count", TextOf("Owned").StartsWith("You own 2"));
-        Check("the quantity can now go up to 2 more", TextOf("Most") == "up to 2");
-        Check("Add to deck stays off: the deck already has its one copy (Commander)", !One("AddIt").GetComponent<Button>().interactable && TextOf("Foot").StartsWith("1 in this deck"));
+        Check("crafting makes two copies and spends two wildcards", Profile.CopiesOf("Sol Ring") == 2 && Profile.TotalWildcards == total0 - 2 && Profile.Data.Collection.ContainsKey("TRC|Sol Ring"));
+        Check("the window shows the new count", TextOf("Owned").StartsWith("You own 2") && TextOf("OwnedCount") == "2 / 4");
+        Check("the quantity can now go up to 2 more", TextOf("Most") == "up to 2 more");
         Shot("74-crafted");
         Click("Close");
 
@@ -1367,11 +1372,14 @@ static class Shots
         Shot("31-home-tooltip");
         Hover(One("DailyWins"), false);
         Check("leaving hides it", !Exists("Tooltip"));
+        Profile.Data.Wildcards["C"] = 1; Profile.Data.Wildcards["U"] = 2; Profile.Data.Wildcards["R"] = 1; Profile.Data.Wildcards["M"] = 0; Profile.Data.Vault = 6;
         Hover(One("Wildcards"));
         Check("the lotus by the gold shows the wildcards of every rarity",
-            All(canvas, "Tooltip").Count() == 1 && One("Tooltip").GetComponentsInChildren<Text>().Any(t => t.text.Contains("Common: ") && t.text.Contains("Mythic: ")));
+            All(canvas, "Tooltip").Count() == 1 && One("Tooltip").GetComponentsInChildren<Text>().Any(t => t.text.StartsWith("1 Common\n2 Uncommon\n1 Rare\n0 Mythic"))
+            && One("Tooltip").GetComponentsInChildren<Text>().Any(t => t.text == "Vault: 0.6%"));
         Shot("31b-home-wildcards");
         Hover(One("Wildcards"), false);
+        Profile.Data.Wildcards.Clear(); Profile.Data.Vault = 0;
         Stage.Advance(8.5f);
         Check("the feature moves on by itself", All(canvas, "Slide").Any() && All(One("Slide"), "FeatureArt" + Catalog.List("home.features").Skip(1).First().Value<string>("id")).Any());
 

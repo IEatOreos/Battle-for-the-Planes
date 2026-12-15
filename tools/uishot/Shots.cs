@@ -538,14 +538,20 @@ static class Shots
         Check("the cards are saved the moment they arrive", Profile.Stat("packsOpened") == opened + 1 && Profile.UniqueCards == 8);
         Check("the meters under the opening show the new numbers", TextOf("Value", 0) == "8" || All(canvas, "Value").Any(v => v.GetComponent<Text>().text == "8"));
         Check("the chosen pack's thumbnail hands over to the pouch", !Exists("PackLCI") && Exists("FoilPrint"));
-        var frames = new[] { 0.12f, 0.30f, 0.48f, 0.62f, 0.80f, 0.95f, 1.10f, 1.25f, 1.45f, 1.70f, 1.98f, 2.15f, 2.40f, 2.70f, 3.30f };
+        var frames = new[] { 0.12f, 0.30f, 0.48f, 0.62f, 0.80f, 0.95f, 1.10f, 1.25f, 1.45f, 1.70f, 1.98f, 2.15f, 2.40f, 2.70f, 2.95f, 3.10f, 3.32f, 3.55f, 3.90f };
         float now = 0f;
         for (int k = 0; k < frames.Length; k++)
         {
             Stage.Advance(frames[k] - now);
             now = frames[k];
             Snap("62-pack-t" + ((int)(now * 100)).ToString("000"));
+            if (k == frames.Length - 5)
+                Check("the rare (Ojer Taq) lands face down in gold light and trembles before it turns",
+                    FaceDown(1) && One("Glow1").GetComponent<Image>().color.a > 0.5f && ((RectTransform)One("Slot1")).localScale.x > 1.02f);
+            if (k == frames.Length - 2)
+                Check("then turns with a ring of sparks and a burst of rays", FaceUp(1) && All(canvas, "CardSpark").Any() && Exists("CardRays1"));
         }
+        Check("after its turn the rare keeps a pulsing glow and rising motes", FaceUp(1) && One("Glow1").GetComponent<Image>().color.a > 0.3f && All(canvas, "Mote").Any());
         Check("the foil and the light are gone", !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any());
         Check("all eight landed in two rows of four", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot1"), -450, -234) && Near(PosOf("Slot6"), 450, 198) && Near(PosOf("Slot7"), 450, -234));
         Check("every card turned itself but the rarest, top left", FaceDown(0) && Enumerable.Range(1, 7).All(FaceUp));
@@ -566,11 +572,18 @@ static class Shots
         Check("near the right edge the rules go on the left", Exists("Preview") && PosOf("Info").x < PosOf("Big").x);
         Hover(One("Card6"), false);
         Press("Card0");
-        Stage.Advance(0.26f);
+        Stage.Advance(0.3f);
+        Check("a mythic last card rises and trembles while the table dims", FaceDown(0) && ((RectTransform)One("Slot0")).localScale.x > 1.05f
+            && Math.Abs(((RectTransform)One("Slot0")).localEulerAngles.z) > 0.01f && All(One("PackOpening"), "Veil").First().GetComponent<Image>().color.a > 0.4f);
+        Snap("64-pack-reveal-rise");
+        Stage.Advance(0.28f);
         Check("the last card lifts and turns with a flare", Exists("Flare") && ((RectTransform)One("Slot0")).localScale.x > 1.01f);
         Snap("64-pack-reveal-flare");
+        Stage.Advance(0.1f);
+        Check("the mythic throws a ring of sparks and a burst of rays", All(canvas, "CardSpark").Count() >= 10 && Exists("CardRays0"));
+        Snap("64-pack-reveal-burst");
         Press("RevealAll");
-        Stage.Advance(0.4f);
+        Stage.Advance(1.0f);
         Check("all eight face up, then Continue", Faces() == 8 && Exists("Continue") && Near(PosOf("Slot0"), -450, 198));
         Snap("65-pack-revealed");
         var cont = One("Continue").GetComponent<Button>();
@@ -617,8 +630,11 @@ static class Shots
         Stage.Advance(0.6f);
         Click("Continue");
         Click("OpenPack");
-        Answer(FakePack(3, 1));
+        var shortPack = FakePack(3, 1);
+        shortPack[1]["foil"] = true;
+        Answer(shortPack);
         Stage.Advance(3.0f);
+        Check("a foil card carries a moving sheen", All(One("Card1"), "Sheen").Any());
         Check("a short pack sits in one centred row", Near(PosOf("Slot0"), -300, -18) && Near(PosOf("Slot1"), 0, -18) && Near(PosOf("Slot2"), 300, -18) && FaceDown(0) && FaceUp(1) && FaceUp(2));
         Snap("68-pack-short");
         Click("RevealAll");
@@ -661,6 +677,8 @@ static class Shots
         Snap("69-pack-calm-fade");
         Stage.Advance(0.3f);
         Check("it fades straight to the dealt cards, the rarest still hidden", FaceDown(0) && Faces() == 7 && Exists("RevealAll"));
+        Check("reduced motion: no trembling, flashes, rays, sparks or motes", !Exists("CardRays1") && !Exists("Flash1") && !All(canvas, "CardSpark").Any() && !All(canvas, "Mote").Any()
+            && Math.Abs(((RectTransform)One("Slot1")).localEulerAngles.z) < 0.01f);
         Click("Card0");
         Stage.Advance(0.4f);
         Check("and the same last reveal", Faces() == 8 && Exists("Continue"));
@@ -670,7 +688,7 @@ static class Shots
         // ---- 7. the same timeline at 60 frames a second ends in the same place
         Click("OpenPack");
         Answer(FakePack(8));
-        Stage.Advance(3.4f, 1f / 60f);
+        Stage.Advance(3.9f, 1f / 60f);
         Check("at 60 fps: the same grid, the same hidden card", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot7"), 450, -234) && FaceDown(0) && Faces() == 7);
         Click("RevealAll");
         Stage.Advance(0.6f, 1f / 60f);
@@ -1074,7 +1092,7 @@ static class Shots
         Click("OpenPack");
         Check("opening uses up one pack at once", Profile.TotalPacks == 2);
         Pump(3000);
-        Stage.Advance(3.4f);
+        Stage.Advance(3.9f);
         int dealt = All(canvas, "Back").Count(t => t.parent != null && t.parent.name.StartsWith("Card")) + All(canvas, "Face").Count();
         Check("the pack is dealt, every card face up but the rarest", dealt >= 1 && All(One("Card0"), "Back").Any() && All(canvas, "Face").Count() == dealt - 1);
         Check("and they are already in the collection", Profile.UniqueCards >= 7 && Profile.Stat("packsOpened") == 1);

@@ -6,8 +6,11 @@
 // toward edge-on; it splits from the top of its seam, the halves peel outward and down showing their silver
 // inside, light flares behind the card stack, and the foil drops away. The stack, in your sleeve, rocks and drifts
 // right, then deals out right to left into up to four columns; every card turns over in flight except the rarest
-// (top left), which stays face down in gold light until you click it or Reveal all. Hovering a turned card shows
-// it large with its rules beside it. Skip to end, Reveal all and Continue can be pressed any number of times.
+// (top left), which stays face down in gold light until you click it or Reveal all. Better cards make more of
+// their turn: a rare or mythic lands face down in its rarity's light, rises and trembles for a beat, then turns
+// with a flash, a ring of sparks and (mythic) a burst of rays, and keeps a soft pulsing light and rising motes
+// round it afterwards; a foil card carries a moving sheen. The last card's lift grows with its rarity, and a
+// mythic dims the table first. Hovering a turned card shows it large with its rules beside it. Skip to end, Reveal all and Continue can be pressed any number of times.
 // Reduced motion (Settings) crossfades straight to the dealt cards with the same last reveal.
 //
 // One opening uses up exactly one pack: it is taken when you press Open and given back only if the engine
@@ -245,12 +248,16 @@ namespace Planes
                 TearFrom = 0.72f, TearTo = 1.30f, RaysPeak = 0.86f, RaysFade = 0.45f, DropFrom = 1.02f, FoilEnd = 1.52f,
                 RiseFrom = 0.95f, RockFrom = 1.52f, RockTo = 1.95f, DealFrom = 1.90f, DealGap = 0.0875f, Travel = 0.40f,
                 Turn = 0.32f, Lift = 0.10f, Settle = 0.15f, HoverDelay = 0.15f, SpinnerAfter = 0.25f, Calm = 0.30f, CalmTurn = 0.22f;
+            // better cards: how long a rare or mythic waits face down after landing, how much slower it turns,
+            // and how long the last card lifts before it turns, by tier (0 common, 1 uncommon, 2 rare, 3 mythic)
+            static readonly float[] HoldFor = { 0f, 0f, 0.30f, 0.55f }, TurnSlower = { 1f, 1f, 1.2f, 1.35f }, LastLift = { 0.10f, 0.10f, 0.24f, 0.42f };
+            const float FlashLife = 0.22f, BurstLife = 1.1f, MoteRise = 420f;
             const float Done = 1000f;             // "long after": every timed part has finished (Skip to end)
             const float TopY = 198f, BottomY = -234f, Pitch = 300f;
             static readonly Vector2 CardSize = new Vector2(264f, 370f);
             static readonly Vector2 HeroAt = new Vector2(0f, 4f);
             const float HeroScale = 700f / 520f;
-            static Sprite raySprite;
+            static Sprite raySprite, sheenSprite;
 
             public readonly string Set;
             public readonly int Tag;
@@ -292,10 +299,16 @@ namespace Planes
                 public RectTransform Holder, Body;
                 public GameObject Back, Face;
                 public CanvasGroup BodyFade;
-                public Image Glow;
+                public Image Glow, Halo;
                 public Color GlowColor;
                 public Vector2 Target;
-                public float LaunchAt, TurnAt = -1f;
+                public float LaunchAt, TurnAt = -1f, TurnLen = Turn;
+                public int Tier;                    // 0 common, 1 uncommon, 2 rare, 3 mythic
+                public bool Foil;
+                public Image Flash, Burst, Sheen;   // the moment it turns (built only for an uncommon or better)
+                public readonly List<Image> Bits = new List<Image>(), Motes = new List<Image>();
+                public readonly List<Vector2> BitSpeed = new List<Vector2>();
+                public bool Special { get { return Tier >= 2; } }
                 public bool Hidden { get { return Index == 0; } }   // the rarest card, kept for the last turn
                 public bool Landed, Turned;
             }
@@ -416,7 +429,14 @@ namespace Planes
                     var c = MakeCard(i, got[i], i < first.Count && first[i], target);
                     c.Launch = n - 1 - i;                // dealt right to left, bottom before top, index 0 last
                     c.LaunchAt = DealFrom + c.Launch * DealGap;
-                    if (!c.Hidden) c.TurnAt = c.LaunchAt + Travel * 2f / 3f;
+                    if (!c.Hidden)
+                    {
+                        // a rare or mythic lands face down, waits a beat in its light, then turns more slowly;
+                        // the rest turn in flight
+                        c.TurnLen = Turn * TurnSlower[c.Tier];
+                        c.TurnAt = c.Special ? c.LaunchAt + Travel + HoldFor[c.Tier] : c.LaunchAt + Travel * 2f / 3f;
+                        if (!calm && c.Special) sounds.Play(c.Tier == 3 ? "mythic" : "rare", replyAt + c.TurnAt + c.TurnLen / 2f);
+                    }
                     cards.Add(c);
                 }
                 // the whole group shrinks together if the screen is ever narrower than the reference
@@ -429,11 +449,17 @@ namespace Planes
             {
                 var c = new Card { Index = i, Data = data, First = isFirst, Target = target };
                 c.Rarity = Profile.RarityLetter(data.Value<string>("rarity"));
+                c.Tier = c.Rarity == "M" ? 3 : c.Rarity == "R" ? 2 : c.Rarity == "U" ? 1 : 0;
+                c.Foil = data.Value<bool?>("foil") ?? false;
                 c.GlowColor = c.Rarity == "M" ? new Color(1f, 0.52f, 0.18f) : c.Rarity == "R" ? new Color(1f, 0.82f, 0.36f) : new Color(1f, 0.86f, 0.55f);
                 // the glow is the card's sibling, behind it, so it lasts through the turn
                 c.Glow = UIKit.Panel("Glow" + i, glowLayer, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
                 c.Glow.raycastTarget = false;
-                c.Glow.rectTransform.sizeDelta = CardSize + new Vector2(170, 190);
+                c.Glow.rectTransform.sizeDelta = CardSize + new Vector2(330, 350);
+                // and a bright rim hugging its edge, in the same light
+                c.Halo = UIKit.Sliced("Halo" + i, glowLayer, "frame_glow", new Color(1, 1, 1, 0));
+                c.Halo.raycastTarget = false;
+                c.Halo.rectTransform.sizeDelta = CardSize + new Vector2(72, 72);      // its brightest line sits just outside the card
                 c.Holder = UIKit.Rect("Slot" + i, cardsLayer);
                 c.Holder.sizeDelta = CardSize;
                 c.Body = UIKit.Rect("Card" + i, c.Holder).Fill();
@@ -451,7 +477,7 @@ namespace Planes
                 if (isFirst)
                 {
                     // a first copy: a warm rim and a small "First" tab on the top edge, seen once it has turned
-                    var rim = UIKit.Sliced("FirstRim", face.transform, "frame_glow", new Color(1f, 0.72f, 0.36f, 0.95f));
+                    var rim = UIKit.Sliced("FirstRim", face.transform, "frame_glow", new Color(1f, 0.72f, 0.36f, 0.5f));
                     rim.raycastTarget = false;
                     rim.rectTransform.Fill(-14);
                 }
@@ -471,8 +497,17 @@ namespace Planes
                     var t = UIKit.Label("Text", tab.transform, "FIRST", 14, new Color32(30, 22, 10, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
                     t.rectTransform.Fill();
                 }
+                if (c.Foil)
+                {
+                    // a foil: a soft diagonal sheen sweeps across the face, kept inside it
+                    face.gameObject.AddComponent<RectMask2D>();
+                    c.Sheen = UIKit.Panel("Sheen", face.transform, new Color(1f, 1f, 1f, 0.5f), SheenSprite());
+                    c.Sheen.raycastTarget = false;
+                    c.Sheen.rectTransform.sizeDelta = new Vector2(CardSize.x * 0.9f, CardSize.y * 1.6f);
+                }
                 c.Face = face.gameObject;
                 c.Face.SetActive(false);
+                if (!calm) BuildCardLight(c);
                 c.Holder.gameObject.SetActive(false);
 
                 var b = c.Body.gameObject.AddComponent<Button>();
@@ -530,6 +565,69 @@ namespace Planes
                 tex.Apply();
                 raySprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f));
                 return raySprite;
+            }
+
+            /// <summary>The light for one card's turn: a flash over it (uncommon and up), rays behind it, a ring of
+            /// sparks and the motes that keep rising round it afterwards (rare and up).</summary>
+            void BuildCardLight(Card c)
+            {
+                if (c.Tier < 1) return;
+                c.Flash = UIKit.Panel("Flash" + c.Index, sparkLayer, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
+                c.Flash.raycastTarget = false;
+                c.Flash.rectTransform.sizeDelta = CardSize * 1.5f;
+                c.Flash.gameObject.SetActive(false);
+                if (!c.Special) return;
+                c.Burst = UIKit.Panel("CardRays" + c.Index, glowLayer, new Color(1, 1, 1, 0), RaySprite());
+                c.Burst.raycastTarget = false;
+                c.Burst.transform.SetAsFirstSibling();          // behind every card's glow
+                float size = c.Tier == 3 ? (c.Hidden ? 1250f : 980f) : 820f;
+                c.Burst.rectTransform.sizeDelta = new Vector2(size, size);
+                c.Burst.gameObject.SetActive(false);
+                var dice = new System.Random(Tag * 131 + c.Index * 977 + 3);
+                Func<float> r = () => (float)dice.NextDouble();
+                int bits = c.Tier == 3 ? (c.Hidden ? 22 : 16) : 9;
+                for (int k = 0; k < bits; k++)
+                {
+                    var b = UIKit.Panel("CardSpark", sparkLayer, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
+                    b.raycastTarget = false;
+                    float sz = 12f + 16f * r();
+                    b.rectTransform.sizeDelta = new Vector2(sz, sz);
+                    b.gameObject.SetActive(false);
+                    float ang = (k + 0.6f * r()) / bits * 2f * Mathf.PI, speed = 260f + 260f * r();
+                    c.Bits.Add(b);
+                    c.BitSpeed.Add(new Vector2(Mathf.Cos(ang) * speed, Mathf.Sin(ang) * speed));
+                }
+                int motes = c.Tier == 3 ? 9 : 5;
+                for (int k = 0; k < motes; k++)
+                {
+                    var m = UIKit.Panel("Mote", sparkLayer, new Color(1, 1, 1, 0), Skin.Sprite("glow"));
+                    m.raycastTarget = false;
+                    float sz = 10f + 12f * r();
+                    m.rectTransform.sizeDelta = new Vector2(sz, sz);
+                    m.gameObject.SetActive(false);
+                    c.Motes.Add(m);
+                }
+            }
+
+            /// <summary>A soft diagonal band of light, drawn once (the foil sheen).</summary>
+            static Sprite SheenSprite()
+            {
+                if (sheenSprite != null) return sheenSprite;
+                const int s = 128;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < s; y++)
+                    for (int x = 0; x < s; x++)
+                    {
+                        float d = ((x + 0.5f) / s - 0.5f) + 0.35f * ((y + 0.5f) / s - 0.5f);     // across the band
+                        float a = Mathf.Exp(-d * d / 0.012f) * 0.8f + Mathf.Exp(-(d - 0.18f) * (d - 0.18f) / 0.002f) * 0.35f;
+                        // a faint rainbow along it
+                        float hue = Mathf.Repeat((y + 0.5f) / s * 1.3f, 1f);
+                        var col = Color.Lerp(Color.white, Color.HSVToRGB(hue, 0.45f, 1f), 0.6f);
+                        tex.SetPixel(x, y, new Color(col.r, col.g, col.b, Mathf.Clamp01(a)));
+                    }
+                tex.Apply();
+                sheenSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f));
+                return sheenSprite;
             }
 
             /// <summary>A few sparks: some from the glint on the top seal, more where the seam splits.</summary>
@@ -594,8 +692,9 @@ namespace Planes
                 step = Step.Revealing;
                 revealAt = clock;
                 var last = cards.FirstOrDefault(c => c.Hidden);
-                if (last != null && (last.Rarity == "R" || last.Rarity == "M")) sounds.Play("chime", clock + Lift + Turn / 2f);
-                sounds.Play("flick", clock + Lift);
+                float lift = last != null ? LastLiftOf(last) : Lift;
+                if (last != null && last.Special) sounds.Play(last.Tier == 3 ? "mythic" : "rare", clock + lift + Turn / 2f);
+                sounds.Play("flick", clock + lift);
                 Apply();
             }
 
@@ -646,7 +745,7 @@ namespace Planes
                 float intro = calm ? Mathf.Clamp01(t / Calm) : Ease(t / Intro);
 
                 // the strip: neighbours turn edge-on and fade, the controls fade, the scene dims a little
-                if (veil != null) veil.color = new Color(0.01f, 0.01f, 0.04f, 0.35f * intro);
+                if (veil != null) veil.color = new Color(0.01f, 0.01f, 0.04f, 0.35f * intro + 0.3f * Spotlight());
                 for (int i = 0; i < neighbours.Count; i++)
                 {
                     var nb = neighbours[i];
@@ -776,19 +875,128 @@ namespace Planes
                         rot = Mathf.Lerp(StackTilt(c.LaunchAt), 0f, e);
                         c.Landed = p >= 1f;
                     }
-                    if (!(step == Step.Revealing && c.Hidden)) c.Holder.anchoredPosition = pos;
-                    c.Holder.localEulerAngles = new Vector3(0f, 0f, rot);
-                    if (c.TurnAt >= 0f && !(c.Hidden && step >= Step.Revealing)) TurnTo(c, (t - c.TurnAt) / (calm ? CalmTurn : Turn));
-                    // the glow behind: gold light round the hidden card once it lands, the rarity's colour behind
-                    // a rare or mythic once it has turned
-                    float glow = 0f;
+                    // a rare or mythic waiting to turn: it rises a little and trembles harder as its turn comes
+                    float rise = 0f;
+                    if (!calm && c.Special && !c.Hidden && c.Landed)
+                    {
+                        float wait = Mathf.Clamp01((t - c.LaunchAt - Travel) / Mathf.Max(0.01f, HoldFor[c.Tier]));
+                        float after = t - c.TurnAt - c.TurnLen;
+                        rise = t < c.TurnAt ? Ease(wait) : after < 0f ? 1f : 1f - Ease(after / Settle);
+                        if (t < c.TurnAt) rot += Mathf.Sin(t * 44f + c.Index) * (c.Tier == 3 ? 2.4f : 1.2f) * wait * wait;
+                        pos += new Vector2(0f, 12f * rise);
+                    }
+                    if (!(step == Step.Revealing && c.Hidden))
+                    {
+                        c.Holder.anchoredPosition = pos;
+                        c.Holder.localScale = Vector3.one * (1f + 0.06f * rise);
+                    }
+                    if (!(c.Hidden && step >= Step.Revealing)) c.Holder.localEulerAngles = new Vector3(0f, 0f, rot);
+                    if (c.TurnAt >= 0f && !(c.Hidden && step >= Step.Revealing)) TurnTo(c, (t - c.TurnAt) / (calm ? CalmTurn : c.TurnLen));
+                    // the glow behind: the rarity's light round a face-down card once it lands (the hidden one, and
+                    // a rare or mythic waiting for its turn), then a softer pulse behind a turned rare or mythic
+                    float glow = 0f, pulse = Mathf.Sin(clock * 2.6f + c.Index);
                     if (c.Hidden && step < Step.Finished) glow = c.Landed ? 0.75f + 0.2f * Mathf.Sin(clock * 3f) : 0f;
-                    else if (c.Turned && (c.Rarity == "R" || c.Rarity == "M")) glow = 0.55f;
+                    else if (c.Special && !c.Turned) glow = c.Landed ? Mathf.Clamp01((t - c.LaunchAt - Travel) / 0.2f) * (0.7f + 0.2f * pulse) : 0f;
+                    else if (c.Turned && c.Special) glow = calm ? 0.55f : (c.Tier == 3 ? 0.62f : 0.5f) + 0.1f * pulse;
                     c.Glow.rectTransform.anchoredPosition = c.Holder.anchoredPosition;
                     c.Glow.rectTransform.localEulerAngles = c.Holder.localEulerAngles;
                     c.Glow.rectTransform.localScale = c.Holder.localScale;
                     var gc = c.GlowColor;
                     c.Glow.color = new Color(gc.r, gc.g, gc.b, glow * (c.Holder.gameObject.activeSelf ? 1f : 0f));
+                    c.Halo.rectTransform.anchoredPosition = c.Holder.anchoredPosition;
+                    c.Halo.rectTransform.localEulerAngles = c.Holder.localEulerAngles;
+                    c.Halo.rectTransform.localScale = Vector3.Scale(c.Holder.localScale, new Vector3(c.Body.localScale.x, 1f, 1f));   // narrows with the turn
+                    c.Halo.color = new Color(Mathf.Lerp(gc.r, 1f, 0.2f), Mathf.Lerp(gc.g, 1f, 0.2f), Mathf.Lerp(gc.b, 1f, 0.2f), Mathf.Clamp01(glow * 1.1f) * (c.Holder.gameObject.activeSelf ? 1f : 0f));
+                    if (c.Sheen != null)
+                    {
+                        float sweep = Mathf.Repeat(clock / 2.6f + c.Index * 0.21f, 1f);
+                        c.Sheen.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-1.1f, 1.1f, sweep) * CardSize.x, 0f);
+                        c.Sheen.color = new Color(1f, 1f, 1f, calm ? 0.25f : 0.5f);
+                    }
+                    ApplyCardLight(c, TurnAge(c, t));
+                }
+            }
+
+            /// <summary>Seconds since the middle of this card's turn (negative before it), from the same clock as
+            /// everything else, so Skip to end leaves only the lasting light.</summary>
+            float TurnAge(Card c, float t)
+            {
+                if (calm) return float.NegativeInfinity;
+                if (c.Hidden)
+                    return step >= Step.Revealing ? clock - revealAt - LastLiftOf(c) - Turn / 2f : float.NegativeInfinity;
+                return c.TurnAt >= 0f ? t - c.TurnAt - c.TurnLen / 2f : float.NegativeInfinity;
+            }
+
+            float LastLiftOf(Card c) { return calm ? Lift : LastLift[c.Tier]; }
+
+            /// <summary>How much the table dims for a mythic's last turn: in with its lift, out after the flash.</summary>
+            float Spotlight()
+            {
+                if (calm || step < Step.Revealing) return 0f;
+                var c = cards.FirstOrDefault(x => x.Hidden);
+                if (c == null || c.Tier < 3) return 0f;
+                float r = clock - revealAt, mid = LastLiftOf(c) + Turn / 2f;
+                return Bump(r, 0f, mid, mid + 0.7f);
+            }
+
+            /// <summary>The flash, rays, sparks and motes of one card, at age seconds after the middle of its turn.</summary>
+            void ApplyCardLight(Card c, float age)
+            {
+                if (c.Flash == null) return;
+                var gc = c.GlowColor;
+                var at = c.Holder.anchoredPosition;
+                bool shown = c.Holder.gameObject.activeSelf;
+                // the flash: white at the edge-on moment, cooling to the rarity's colour as it spreads
+                float f = shown ? Mathf.Clamp01(1f - Mathf.Abs(age) / FlashLife) : 0f;
+                if (c.Tier == 1) f *= 0.45f;
+                c.Flash.gameObject.SetActive(f > 0f);
+                if (f > 0f)
+                {
+                    float k = Mathf.Clamp01(age / FlashLife);
+                    c.Flash.rectTransform.anchoredPosition = at;
+                    c.Flash.rectTransform.localScale = Vector3.one * (0.85f + 0.6f * Mathf.Clamp01((age + FlashLife) / (2f * FlashLife)));
+                    c.Flash.color = Color.Lerp(new Color(1f, 0.98f, 0.92f, f), new Color(gc.r, gc.g, gc.b, f), k);
+                }
+                if (c.Burst == null) return;
+                // rays: they burst open with the turn, then a mythic keeps a faint slow turning crown
+                float burst = age < 0f ? 0f : age < 0.12f ? age / 0.12f : Mathf.Clamp01(1f - (age - 0.12f) / BurstLife);
+                float crown = c.Tier == 3 && age > 0f ? 0.22f + 0.06f * Mathf.Sin(clock * 1.7f) : 0f;
+                float rays = shown ? Mathf.Max(burst * (c.Tier == 3 ? 1f : 0.9f), crown) : 0f;
+                c.Burst.gameObject.SetActive(rays > 0f);
+                if (rays > 0f)
+                {
+                    c.Burst.rectTransform.anchoredPosition = at;
+                    c.Burst.rectTransform.localScale = Vector3.one * (0.75f + 0.3f * Ease(age / 0.5f));
+                    c.Burst.rectTransform.localEulerAngles = new Vector3(0f, 0f, clock * (c.Tier == 3 ? 9f : 14f) + c.Index * 20f);
+                    c.Burst.color = new Color(gc.r, gc.g, gc.b, rays);
+                }
+                // sparks: a ring thrown out from the card's edge, falling a little as they fade
+                for (int k = 0; k < c.Bits.Count; k++)
+                {
+                    float life = 0.75f + 0.04f * (k % 7);
+                    bool on = shown && age >= 0f && age < life;
+                    var b = c.Bits[k];
+                    b.gameObject.SetActive(on);
+                    if (!on) continue;
+                    var v = c.BitSpeed[k];
+                    var edge = new Vector2(v.x, v.y).normalized;
+                    var p = at + new Vector2(edge.x * CardSize.x * 0.45f, edge.y * CardSize.y * 0.45f) + v * age * (1f - 0.35f * age) + new Vector2(0f, -160f * age * age);
+                    b.rectTransform.anchoredPosition = p;
+                    float a = 1f - age / life;
+                    b.color = new Color(Mathf.Lerp(1f, gc.r, 0.5f), Mathf.Lerp(0.95f, gc.g, 0.6f), Mathf.Lerp(0.85f, gc.b, 0.6f), a);
+                }
+                // motes: once it has turned, small lights keep rising round it, each on its own loop
+                float stay = shown && age > 0f ? Mathf.Clamp01((age - 0.25f) / 0.6f) : 0f;
+                for (int k = 0; k < c.Motes.Count; k++)
+                {
+                    var m = c.Motes[k];
+                    m.gameObject.SetActive(stay > 0f);
+                    if (stay <= 0f) continue;
+                    float n = c.Motes.Count, seed = Mathf.Repeat(k * 0.618f + c.Index * 0.137f, 1f);
+                    float loop = Mathf.Repeat(clock * (0.16f + 0.05f * seed) + k / n, 1f);
+                    float x = (seed - 0.5f) * (CardSize.x + 120f) + Mathf.Sin(clock * 1.3f + k) * 10f;
+                    m.rectTransform.anchoredPosition = at + new Vector2(x, -CardSize.y * 0.45f + loop * MoteRise);
+                    m.color = new Color(Mathf.Lerp(1f, gc.r, 0.6f), Mathf.Lerp(1f, gc.g, 0.6f), Mathf.Lerp(1f, gc.b, 0.6f), stay * 0.6f * Mathf.Sin(loop * Mathf.PI));
                 }
             }
 
@@ -824,19 +1032,24 @@ namespace Planes
                 }
                 else
                 {
-                    end = Lift + Turn + Settle;
-                    float l = r < Lift ? Ease(r / Lift) : r < Lift + Turn ? 1f : 1f - Ease((r - Lift - Turn) / Settle);
-                    c.Holder.localScale = Vector3.one * (1f + 0.07f * l);
-                    c.Holder.anchoredPosition = c.Target + new Vector2(0f, 14f * l);
-                    TurnTo(c, (r - Lift) / Turn);
+                    float lift = LastLiftOf(c);
+                    end = lift + Turn + Settle;
+                    float l = r < lift ? Ease(r / lift) : r < lift + Turn ? 1f : 1f - Ease((r - lift - Turn) / Settle);
+                    float grand = c.Tier >= 2 ? 1f : 0f;       // a rare or mythic rises higher and trembles before it turns
+                    c.Holder.localScale = Vector3.one * (1f + (0.07f + 0.05f * grand) * l);
+                    c.Holder.anchoredPosition = c.Target + new Vector2(0f, (14f + 14f * grand) * l);
+                    float shake = r < lift ? (c.Tier == 3 ? 3f : c.Tier == 2 ? 1.6f : 0f) * (r / lift) * (r / lift) : 0f;
+                    c.Holder.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(r * 46f) * shake);
+                    TurnTo(c, (r - lift) / Turn);
                     if (flare != null)
                     {
-                        float mid = Lift + Turn / 2f;
+                        float mid = lift + Turn / 2f;
                         float a = Mathf.Clamp01(1f - Mathf.Abs(r - mid) / 0.16f);
                         flare.gameObject.SetActive(a > 0f);
                         flare.rectTransform.anchoredPosition = c.Holder.anchoredPosition;
                         flare.rectTransform.localScale = Vector3.one * (0.8f + 0.5f * a);
-                        flare.color = new Color(1f, 0.95f, 0.8f, a);
+                        var fc = Color.Lerp(new Color(1f, 0.95f, 0.8f), c.GlowColor, c.Tier == 3 ? 0.45f : 0f);
+                        flare.color = new Color(fc.r, fc.g, fc.b, a);
                     }
                 }
                 if (r < end) return;
@@ -844,6 +1057,7 @@ namespace Planes
                 {
                     TurnTo(c, 1f);
                     c.Holder.localScale = Vector3.one;
+                    c.Holder.localEulerAngles = Vector3.zero;
                     c.Holder.anchoredPosition = c.Target;
                 }
                 if (flare != null) flare.gameObject.SetActive(false);

@@ -7,7 +7,7 @@
 // (x, y) in the overlay lands on screen exactly where a UI element at (x, y) would. One shared material per
 // sheet; each pouch sets its own print and highlights with a MaterialPropertyBlock.
 //
-// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>: foil, snap, impact, flick, chime) when
+// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>: foil, snap, impact, flick, rare, mythic) when
 // those clips exist; until then it is silent. Queued cues are dropped when the opening is skipped or closed.
 using System;
 using System.Collections.Generic;

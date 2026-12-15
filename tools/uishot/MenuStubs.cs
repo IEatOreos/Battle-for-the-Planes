@@ -33,3 +33,28 @@ namespace Planes
         public const string Disclaimer = "";
     }
 }
+
+namespace Planes
+{
+    /// <summary>PackPouch3D.cs needs a real camera and render textures: here there is none, so the pack opening
+    /// uses its flat pouch (FlatPackWrap), which the pictures can draw.</summary>
+    public sealed class PackPouch3D : IPackWrap
+    {
+        public static IPackWrap TryCreate(RectTransform backHost, RectTransform frontHost, PackFront front) { return null; }
+        public void Show(PouchPose pose) { }
+        public void Dispose() { }
+    }
+
+    /// <summary>PackPouch3D.cs's sounds: silent here, but it keeps count, so the script can check that skipping
+    /// and closing drop every queued cue.</summary>
+    public sealed class PackSounds
+    {
+        /// <summary>Cues queued and not yet played, in every opening.</summary>
+        public static int Waiting;
+        readonly System.Collections.Generic.List<float> queue = new System.Collections.Generic.List<float>();
+        public PackSounds(GameObject host) { }
+        public void Play(string cue, float at) { queue.Add(at); Waiting++; }
+        public void Update(float clock) { Waiting -= queue.RemoveAll(t => t <= clock); }
+        public void Cancel() { Waiting -= queue.Count; queue.Clear(); }
+    }
+}

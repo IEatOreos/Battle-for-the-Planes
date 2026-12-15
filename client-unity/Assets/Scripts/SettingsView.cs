@@ -65,15 +65,18 @@ namespace Planes
             MenuKit.RowLabel(play, "Card movement", "How quickly cards glide across the table.", -RowW / 2, y, 330);
             var speed = MenuKit.Segmented("CardSpeed", play, Settings.SpeedNames, Settings.CardSpeed, i => Settings.CardSpeed = i, 360, 46, 18);
             speed.anchoredPosition = new Vector2(RowW / 2 - 180, y);
-            y -= 76;
+            y -= 62;
             PutRow(MenuKit.Toggle("ConfirmConcede", play, Hint("Ask before conceding", "Shows an \"are you sure?\" before you give up a game."),
                 Settings.ConfirmConcede, v => Settings.ConfirmConcede = v, RowW), y);
-            y -= 76;
+            y -= 62;
             PutRow(MenuKit.Toggle("WaitForArt", play, Hint("Load card art before each game", "A short loading screen, so cards never appear blank."),
                 Settings.WaitForArt, v => Settings.WaitForArt = v, RowW), y);
-            y -= 76;
+            y -= 62;
             PutRow(MenuKit.Toggle("ShowLog", play, Hint("Show the game log", "The running list of what happened, beside the table."),
                 Settings.ShowLog, v => Settings.ShowLog = v, RowW), y);
+            y -= 62;
+            PutRow(MenuKit.Toggle("ReducedMotion", play, Hint("Reduced motion", "Pack openings fade straight to the dealt cards."),
+                Settings.ReducedMotion, v => Settings.ReducedMotion = v, RowW), y);
 
             // ---------------------------------------------------------------- data
             var data = Section(parent, "Saved data", 420, -200, 388);

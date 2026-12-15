@@ -29,6 +29,7 @@ namespace UnityEngine
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
         public static Vector2 operator *(Vector2 a, float f) => new Vector2(a.x * f, a.y * f);
         public static Vector2 operator /(Vector2 a, float f) => new Vector2(a.x / f, a.y / f);
+        public static Vector2 operator *(float f, Vector2 a) => new Vector2(a.x * f, a.y * f);
         public static Vector2 Scale(Vector2 a, Vector2 b) => new Vector2(a.x * b.x, a.y * b.y);
         public static float Distance(Vector2 a, Vector2 b) => (float)Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a + (b - a) * Mathf.Clamp01(t);
@@ -50,6 +51,14 @@ namespace UnityEngine
         public override bool Equals(object o) => o is Vector3 v && v == this;
         public override int GetHashCode() => x.GetHashCode() ^ y.GetHashCode() ^ z.GetHashCode();
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+        public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
+        public static Vector3 operator *(float f, Vector3 a) => a * f;
+        public static Vector3 operator /(Vector3 a, float f) => new Vector3(a.x / f, a.y / f, a.z / f);
+        public static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public float sqrMagnitude => x * x + y * y + z * z;
+        public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        public Vector3 normalized { get { float m = magnitude; return m > 1e-6f ? this / m : zero; } }
     }
 
     public struct Vector4
@@ -75,6 +84,7 @@ namespace UnityEngine
         public static Color clear => new Color(0, 0, 0, 0);
         public static Color operator +(Color a, Color b) => new Color(a.r + b.r, a.g + b.g, a.b + b.b, a.a + b.a);
         public static Color operator *(Color a, float f) => new Color(a.r * f, a.g * f, a.b * f, a.a * f);
+        public static Color operator *(Color a, Color b) => new Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a * b.a);
         public static bool operator ==(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
         public static bool operator !=(Color a, Color b) => !(a == b);
         public static void RGBToHSV(Color c, out float h, out float s, out float v)
@@ -109,6 +119,8 @@ namespace UnityEngine
         public byte r, g, b, a;
         public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static implicit operator Color(Color32 c) => new Color(c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f);
+        public static implicit operator Color32(Color c) => new Color32(B(c.r), B(c.g), B(c.b), B(c.a));
+        static byte B(float f) => (byte)Math.Round(Math.Max(0f, Math.Min(1f, f)) * 255);
     }
 
     public static class Mathf
@@ -130,6 +142,12 @@ namespace UnityEngine
         public static float Ceil(float f) => (float)Math.Ceiling(f);
         public static float Sign(float f) => f >= 0f ? 1f : -1f;
         public const float PI = (float)Math.PI;
+        public const float Deg2Rad = PI / 180f;
+        public static float Sqrt(float f) => (float)Math.Sqrt(f);
+        public static float Pow(float f, float p) => (float)Math.Pow(f, p);
+        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
+        public static float Floor(float f) => (float)Math.Floor(f);
+        public static float Tan(float f) => (float)Math.Tan(f);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
         public static float Exp(float f) => (float)Math.Exp(f);
         public static float SmoothStep(float a, float b, float t)
@@ -408,6 +426,7 @@ namespace UnityEngine
             pixels[i] = B(c.r); pixels[i + 1] = B(c.g); pixels[i + 2] = B(c.b); pixels[i + 3] = B(c.a);
         }
         static byte B(float f) => (byte)Math.Round(Mathf.Clamp01(f) * 255);
+        public void Apply(bool mips, bool readOnly) { }
         public void Apply() { dataUrl = "data:image/png;base64," + Convert.ToBase64String(Png.Encode(width, height, pixels)); }
         /// <summary>A PNG read from disk (Forge's avatars): kept as it is and drawn from a data URL.</summary>
         /// <summary>Where pictures read with LoadImage are written for render.html (the shots folder).</summary>
@@ -627,7 +646,7 @@ namespace UnityEngine
     {
         public static bool runInBackground;
         public static bool isPlaying = true;
-        public static string persistentDataPath = ".";
+        public static string persistentDataPath = ".", dataPath = ".";
         public static string version = "0.1", unityVersion = "uishot";
         public static bool isEditor = false;
         public static int targetFrameRate = -1;
@@ -754,6 +773,22 @@ namespace UnityEngine
                     if (raw.texture != null && raw.texture.wrapMode == TextureWrapMode.Repeat) sb.Append(",\"rep\":1");
                     sb.Append('}');
                 }
+                else if (g.HasOwnMesh)
+                {
+                    // a graphic that builds its own mesh: its triangles, positions from its pivot, y up
+                    var vh = g.Mesh();
+                    var tex = g.mainTexture;
+                    sb.Append(",\"g\":{\"t\":\"mesh\",\"c\":").Append(C(g.color)).Append(",\"src\":").Append(tex == null || tex.file == null && tex.dataUrl == null ? "null" : Tex(tex));
+                    sb.Append(",\"v\":[");
+                    for (int vi = 0; vi < vh.verts.Count; vi++)
+                    {
+                        var v = vh.verts[vi];
+                        if (vi > 0) sb.Append(',');
+                        sb.Append(F(v.position.x)).Append(',').Append(F(v.position.y)).Append(',').Append(F(v.uv0.x)).Append(',').Append(F(v.uv0.y)).Append(',')
+                          .Append(v.color.r).Append(',').Append(v.color.g).Append(',').Append(v.color.b).Append(',').Append(v.color.a);
+                    }
+                    sb.Append("],\"i\":[").Append(string.Join(",", vh.indices)).Append("]}");
+                }
                 else if (g is UI.Text tx)
                 {
                     sb.Append(",\"g\":{\"t\":\"text\",\"c\":").Append(C(tx.color)).Append(",\"text\":").Append(Q(tx.text));
@@ -849,6 +884,32 @@ namespace UnityEngine.UI
         public bool raycastTarget = true;
         public Material material;
         public RectTransform rectTransform => (RectTransform)transform;
+        /// <summary>The white picture Unity draws an untextured graphic with (render.html fills with plain colour).</summary>
+        protected static Texture2D s_WhiteTexture = new Texture2D(1, 1);
+        public virtual Texture mainTexture => null;
+        public void SetVerticesDirty() { }
+        /// <summary>Graphics that build their own mesh (FlatSheet) override this; Stage.Dump asks them for it.</summary>
+        protected virtual void OnPopulateMesh(VertexHelper vh) { vh.Clear(); }
+        internal bool HasOwnMesh => GetType().GetMethod("OnPopulateMesh", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).DeclaringType != typeof(Graphic);
+        internal VertexHelper Mesh() { var vh = new VertexHelper(); OnPopulateMesh(vh); return vh; }
+    }
+
+    public struct UIVertex
+    {
+        public Vector3 position;
+        public Color32 color;
+        public Vector4 uv0;
+        public static UIVertex simpleVert => new UIVertex { color = new Color32(255, 255, 255, 255) };
+    }
+
+    public class VertexHelper
+    {
+        internal readonly List<UIVertex> verts = new List<UIVertex>();
+        internal readonly List<int> indices = new List<int>();
+        public int currentVertCount => verts.Count;
+        public void Clear() { verts.Clear(); indices.Clear(); }
+        public void AddVert(UIVertex v) { verts.Add(v); }
+        public void AddTriangle(int a, int b, int c) { indices.Add(a); indices.Add(b); indices.Add(c); }
     }
     public class MaskableGraphic : Graphic { }
 

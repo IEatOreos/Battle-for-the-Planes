@@ -27,12 +27,18 @@ static class Shots
     static JArray decks;
     static string closedWith = "(still open)";
     static int failures;
+    static List<JObject> fakePacks;   // open_pack requests held back while the packs walk plays the engine
 
     static void SendCollection() { Send(new { type = "collection", cards = Profile.CollectionByName() }); }
 
     static void Send(object m)
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
+        if (fakePacks != null && line.Contains("\"type\":\"open_pack\""))
+        {
+            fakePacks.Add(JObject.Parse(line));        // the packs walk answers these itself
+            return;
+        }
         writer.WriteLine(line);
         writer.Flush();
     }
@@ -188,16 +194,21 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        var tcp = new TcpClient("127.0.0.1", 7777);
-        writer = new StreamWriter(tcp.GetStream(), new UTF8Encoding(false));
-        var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8);
-        var thread = new Thread(() =>
+        bool offline = only == "packs";      // the pack opening walk plays the engine itself
+        if (offline) writer = new StreamWriter(Stream.Null);
+        else
         {
-            string line;
-            try { while ((line = reader.ReadLine()) != null) lock (inbox) inbox.Enqueue(JObject.Parse(line)); }
-            catch (IOException) { }
-        }) { IsBackground = true };
-        thread.Start();
+            var tcp = new TcpClient("127.0.0.1", 7777);
+            writer = new StreamWriter(tcp.GetStream(), new UTF8Encoding(false));
+            var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8);
+            var thread = new Thread(() =>
+            {
+                string line;
+                try { while ((line = reader.ReadLine()) != null) lock (inbox) inbox.Enqueue(JObject.Parse(line)); }
+                catch (IOException) { }
+            }) { IsBackground = true };
+            thread.Start();
+        }
 
         var root = new GameObject("Canvas", typeof(RectTransform));
         canvas = (RectTransform)root.transform;
@@ -214,9 +225,12 @@ static class Shots
         Profile.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-profile.json");
         Profile.Reset();
         NewBuilder();
-        Send(new { type = "hello", protocol = "0.3", client = "uishot" });
-        Send(new { type = "list_decks" });
-        for (int i = 0; i < 60 && decks == null; i++) Pump(1000);        // a just-started engine takes a while to list its decks
+        if (!offline)
+        {
+            Send(new { type = "hello", protocol = "0.3", client = "uishot" });
+            Send(new { type = "list_decks" });
+            for (int i = 0; i < 60 && decks == null; i++) Pump(1000);        // a just-started engine takes a while to list its decks
+        }
 
         try
         {
@@ -228,6 +242,7 @@ static class Shots
             if (only == null || only == "meta") Meta();
             if (only == null || only == "play") PlayMenu();
             if (only == null || only == "watch") WatchWalk();
+            if (only == null || only == "packs") PacksWalk();
         }
         catch (Exception e)
         {
@@ -424,6 +439,263 @@ static class Shots
     }
 
     // ------------------------------------------------------------------ AI vs AI
+    // ------------------------------------------------------------------ the pack opening (no engine needed)
+    static string lastToast = "";
+
+    /// <summary>Writes the screen as it is this instant (Shot lets half a second pass first).</summary>
+    static void Snap(string name)
+    {
+        File.WriteAllText(Path.Combine(outDir, name + ".json"), Stage.Dump(canvas));
+        Console.WriteLine("shot " + name);
+    }
+
+    static JObject FakeCard(string name, string rarity, string type, string text)
+    {
+        return new JObject { ["name"] = name, ["set"] = "LCI", ["rarity"] = rarity, ["typeLine"] = type, ["text"] = text, ["manaCost"] = "{2}{G}" };
+    }
+
+    static readonly string[][] PackCards =
+    {
+        new[] { "Sorin of House Markov", "M", "Legendary Planeswalker — Sorin", "+2: Create a 1/1 black Vampire creature token with lifelink." },
+        new[] { "Ojer Taq, Deepest Foundation", "R", "Legendary Creature — God", "Vigilance\nIf one or more creature tokens would be created under your control, three times that many of those tokens are created instead." },
+        new[] { "Bitter Triumph", "U", "Instant", "As an additional cost to cast this spell, discard a card or pay 3 life.\nDestroy target creature or planeswalker." },
+        new[] { "Thrashing Brontodon", "U", "Creature — Dinosaur", "{1}, Sacrifice Thrashing Brontodon: Destroy target artifact or enchantment." },
+        new[] { "Spyglass Siren", "U", "Creature — Siren Pirate", "Flying\nWhenever you attack with one or more creatures, create a Map token." },
+        new[] { "Cenote Scout", "C", "Creature — Merfolk Scout", "When Cenote Scout enters the battlefield, it explores." },
+        new[] { "Tithing Blade", "C", "Artifact", "When Tithing Blade enters the battlefield, each opponent sacrifices a creature." },
+        new[] { "Hidden Courtyard", "C", "Land — Cave", "Hidden Courtyard enters the battlefield tapped.\n{T}: Add {W}." },
+    };
+
+    static JArray FakePack(int n, int from = 0)
+    {
+        var a = new JArray();
+        for (int i = 0; i < n; i++) { var c = PackCards[(from + i) % PackCards.Length]; a.Add(FakeCard(c[0], c[1], c[2], c[3])); }
+        return a;
+    }
+
+    /// <summary>The engine's answer to the newest open_pack request.</summary>
+    static JObject Answer(JArray cards, string error = null, JObject request = null)
+    {
+        var req = request ?? fakePacks.Last();
+        var m = new JObject { ["type"] = "pack", ["set"] = req["set"], ["tag"] = req["tag"], ["cards"] = cards };
+        if (error != null) m["error"] = error;
+        menu.OnMessage(m);
+        return req;
+    }
+
+    /// <summary>A click with no time passing (Click lets the engine answer, which takes 0.6 s here).</summary>
+    static void Press(string name) => One(name).GetComponent<Button>().onClick.Invoke();
+
+    static Vector2 PosOf(string name) => ((RectTransform)One(name)).anchoredPosition;
+    static bool FaceUp(int i) => All(One("Card" + i), "Face").Any();
+    static bool FaceDown(int i) => All(One("Card" + i), "Back").Any() && !FaceUp(i);
+    static int Faces() => All(canvas, "Face").Count();
+    static bool Near(Vector2 a, float x, float y) => Math.Abs(a.x - x) < 0.5f && Math.Abs(a.y - y) < 0.5f;
+    static bool Clean() => !Exists("PackOpening") && !Exists("FoilPrint") && !Exists("FoilInside") && !Exists("Preview") && PackSounds.Waiting == 0;
+
+    static void ClosePackLayer()
+    {
+        var f = typeof(MainMenu).GetField("layers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        ((LayerStack)f.GetValue(menu)).Pop();      // what Esc does
+        Stage.Advance(0.1f);
+    }
+
+    static void PacksWalk()
+    {
+        Console.WriteLine("== Pack opening (this walk answers for the engine)");
+        UIKit.Clear(layer);
+        builder = null;
+        fakePacks = new List<JObject>();
+        Application.dataPath = Path.GetFullPath("client-unity/Assets");    // the prepared local fronts, when present
+        Profile.Reset();
+        Profile.SetKnownSets(new[] { "LCI", "MOM", "WOE", "ONE", "ZZZ" });
+        Profile.Data.Packs["LCI"] = 4;
+        Profile.Data.Packs["MOM"] = 2;
+        Profile.Data.Packs["WOE"] = 1;
+        Profile.Data.Packs["ONE"] = 1;
+        Settings.ReducedMotion = false;
+        menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
+        menu.SetFormats(formats ?? new[] { "Commander" });
+        menu.SetDecks(decks ?? new JArray());
+        Stage.Advance(0.5f);
+        Click("NavPacks");
+        Check("the strip shows the chosen set in the middle", Exists("PackLCI") && Exists("OpenPack"));
+        Check("the page says what a pack really gives", TextOf("PackReward").Contains("up to 8 cards"));
+        bool prepared = PackFront.For("LCI").Shaped;
+        Console.WriteLine("  (prepared local fronts " + (prepared ? "found" : "not found: plain foil") + ")");
+        Shot("60-packs-strip");
+
+        // ---- 1. a full pack, frame by frame
+        Click("OpenPack");
+        Check("Open takes exactly one pack at once", Profile.PackCount("LCI") == 3 && fakePacks.Count == 1);
+        One("OpenPack").GetComponent<Button>().onClick.Invoke();
+        Check("a second press while it waits does nothing", Profile.PackCount("LCI") == 3 && fakePacks.Count == 1);
+        Stage.Advance(0.5f);
+        Check("a spinner shows while the engine is slow", One("Spinner").GetComponent<Image>().color.a > 0.5f && Exists("PackLCI"));
+        Snap("61-pack-waiting");
+        int opened = Profile.Stat("packsOpened");
+        Answer(FakePack(8));
+        Check("the cards are saved the moment they arrive", Profile.Stat("packsOpened") == opened + 1 && Profile.UniqueCards == 8);
+        Check("the meters under the opening show the new numbers", TextOf("Value", 0) == "8" || All(canvas, "Value").Any(v => v.GetComponent<Text>().text == "8"));
+        Check("the chosen pack's thumbnail hands over to the pouch", !Exists("PackLCI") && Exists("FoilPrint"));
+        var frames = new[] { 0.12f, 0.30f, 0.48f, 0.62f, 0.80f, 0.95f, 1.10f, 1.25f, 1.45f, 1.70f, 1.98f, 2.15f, 2.40f, 2.70f, 3.30f };
+        float now = 0f;
+        for (int k = 0; k < frames.Length; k++)
+        {
+            Stage.Advance(frames[k] - now);
+            now = frames[k];
+            Snap("62-pack-t" + ((int)(now * 100)).ToString("000"));
+        }
+        Check("the foil and the light are gone", !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any());
+        Check("all eight landed in two rows of four", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot1"), -450, -234) && Near(PosOf("Slot6"), 450, 198) && Near(PosOf("Slot7"), 450, -234));
+        Check("every card turned itself but the rarest, top left", FaceDown(0) && Enumerable.Range(1, 7).All(FaceUp));
+        Check("the rarest waits in gold light", One("Glow0").GetComponent<Image>().color.a > 0.4f);
+        Check("first copies wear the First tab", Enumerable.Range(1, 7).All(i => All(One("Card" + i), "First").Any()));
+        Check("Reveal all is offered", Exists("RevealAll") && !Exists("SkipToEnd"));
+        var grid = Enumerable.Range(0, 8).Select(i => PosOf("Slot" + i)).ToList();
+        Hover(One("Card0"));
+        Check("hovering the hidden card shows nothing", !Exists("Preview"));
+        Hover(One("Card0"), false);
+        Hover(One("Card3"));
+        Check("hovering a turned card shows it large with its rules", Exists("Preview") && TextOf("Title").Contains("Thrashing Brontodon") && TextOf("Rules").Contains("Sacrifice"));
+        Check("and the grid stays put", Enumerable.Range(0, 8).All(i => Near(PosOf("Slot" + i), grid[i].x, grid[i].y)));
+        Snap("63-pack-inspect");
+        Hover(One("Card3"), false);
+        Check("leaving the card hides it", !Exists("Preview"));
+        Hover(One("Card6"));
+        Check("near the right edge the rules go on the left", Exists("Preview") && PosOf("Info").x < PosOf("Big").x);
+        Hover(One("Card6"), false);
+        Press("Card0");
+        Stage.Advance(0.26f);
+        Check("the last card lifts and turns with a flare", Exists("Flare") && ((RectTransform)One("Slot0")).localScale.x > 1.01f);
+        Snap("64-pack-reveal-flare");
+        Press("RevealAll");
+        Stage.Advance(0.4f);
+        Check("all eight face up, then Continue", Faces() == 8 && Exists("Continue") && Near(PosOf("Slot0"), -450, 198));
+        Snap("65-pack-revealed");
+        var cont = One("Continue").GetComponent<Button>();
+        cont.onClick.Invoke();
+        cont.onClick.Invoke();
+        Stage.Advance(0.2f);
+        Check("Continue (twice) closes only the opening, back on the same set", Clean() && Exists("PackLCI") && Exists("NavPacks"));
+        Check("nothing was counted twice", Profile.Stat("packsOpened") == opened + 1 && Profile.Data.Collection.Values.Sum() == 8);
+
+        // ---- 2. skipping in the glint, in the tear and in the deal; repeats are not first copies
+        foreach (var at in new[] { 0.45f, 1.0f, 2.2f })
+        {
+            Click("OpenPack");
+            Answer(FakePack(8, 4));
+            Stage.Advance(at);
+            var skip = One("SkipToEnd").GetComponent<Button>();
+            skip.onClick.Invoke();
+            skip.onClick.Invoke();
+            Stage.Advance(0.05f);
+            Check("Skip to end at " + at + "s: no foil, light or sparks; dealt; the rarest still hidden",
+                !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any() && FaceDown(0) && Faces() == 7
+                && Near(PosOf("Slot7"), 450, -234) && Exists("RevealAll") && PackSounds.Waiting == 0);
+            if (at == 1.0f) Snap("66-pack-skipped");
+            Check("cards seen in the first pack are not marked First again", Enumerable.Range(0, 8).All(i => !All(One("Card" + i), "First").Any()));
+            var reveal = One("RevealAll").GetComponent<Button>();
+            reveal.onClick.Invoke();
+            reveal.onClick.Invoke();
+            Stage.Advance(0.6f);
+            Check("Reveal all (twice) turns the last card once", Faces() == 8 && Exists("Continue"));
+            Click("Continue");
+        }
+
+        // ---- 3. a one-card pack and a short pack
+        Click("NavPacks");
+        Check("LCI has no packs left: the strip moved on", Profile.PackCount("LCI") == 0 && !Exists("PackLCI") && Exists("OpenPack"));
+        Profile.Data.Packs["LCI"] = 2;
+        Click("NavPacks");
+        Click("OpenPack");
+        Answer(FakePack(1));
+        Stage.Advance(2.4f);
+        Check("a one-card pack lands in the middle, face down, and waits", Near(PosOf("Slot0"), 0, -18) && FaceDown(0) && Exists("RevealAll"));
+        Snap("67-pack-one-card");
+        Click("Card0");
+        Stage.Advance(0.6f);
+        Click("Continue");
+        Click("OpenPack");
+        Answer(FakePack(3, 1));
+        Stage.Advance(3.0f);
+        Check("a short pack sits in one centred row", Near(PosOf("Slot0"), -300, -18) && Near(PosOf("Slot1"), 0, -18) && Near(PosOf("Slot2"), 300, -18) && FaceDown(0) && FaceUp(1) && FaceUp(2));
+        Snap("68-pack-short");
+        Click("RevealAll");
+        Stage.Advance(0.6f);
+        Click("Continue");
+
+        // ---- 4. the engine: slow, closed before it answers, the same answer twice, an empty answer
+        Click("NavPacks");
+        string set = Profile.Data.Packs.Keys.First(k => Profile.PackCount(k) > 0);
+        Click("OpenPack");
+        var slow = fakePacks.Last();
+        int before = Profile.Stat("packsOpened"), cardsBefore = Profile.Data.Collection.Values.Sum();
+        Stage.Advance(2f);
+        ClosePackLayer();
+        Check("closing while it waits leaves the pack taken", !Exists("PackOpening"));
+        Answer(FakePack(5, 2), null, slow);
+        Check("the late answer is still saved, once", Profile.Stat("packsOpened") == before + 1 && Profile.Data.Collection.Values.Sum() == cardsBefore + 5 && lastToast.Contains("in your collection"));
+        Answer(FakePack(5, 2), null, slow);
+        Check("the same answer again changes nothing", Profile.Stat("packsOpened") == before + 1 && Profile.Data.Collection.Values.Sum() == cardsBefore + 5);
+        int packs = Profile.TotalPacks;
+        Click("OpenPack");
+        Answer(new JArray(), "No packs for set " + set);
+        Stage.Advance(0.1f);
+        Check("an empty answer gives the pack back and closes", Profile.TotalPacks == packs && Clean() && lastToast.StartsWith("No packs"));
+
+        // ---- 5. closing in the middle of the tear
+        Click("OpenPack");
+        Answer(FakePack(8));
+        Stage.Advance(0.9f);
+        ClosePackLayer();
+        Check("Esc mid-tear leaves nothing behind", Clean());
+
+        // ---- 6. reduced motion
+        Settings.ReducedMotion = true;
+        Click("NavPacks");
+        Click("OpenPack");
+        Answer(FakePack(8));
+        Check("reduced motion: no foil at all", !Exists("FoilPrint") && !Exists("SkipToEnd"));
+        Stage.Advance(0.15f);
+        Snap("69-pack-calm-fade");
+        Stage.Advance(0.3f);
+        Check("it fades straight to the dealt cards, the rarest still hidden", FaceDown(0) && Faces() == 7 && Exists("RevealAll"));
+        Click("Card0");
+        Stage.Advance(0.4f);
+        Check("and the same last reveal", Faces() == 8 && Exists("Continue"));
+        Click("Continue");
+        Settings.ReducedMotion = false;
+
+        // ---- 7. the same timeline at 60 frames a second ends in the same place
+        Click("OpenPack");
+        Answer(FakePack(8));
+        Stage.Advance(3.4f, 1f / 60f);
+        Check("at 60 fps: the same grid, the same hidden card", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot7"), 450, -234) && FaceDown(0) && Faces() == 7);
+        Click("RevealAll");
+        Stage.Advance(0.6f, 1f / 60f);
+        Click("Continue");
+
+        // ---- 8. missing art, and the last owned pack
+        Application.dataPath = Path.Combine(Path.GetTempPath(), "no-such-project", "Assets");
+        Profile.Data.Packs.Clear();
+        Profile.Data.Packs["ZZZ"] = 1;
+        Click("NavPacks");
+        Check("a set with no art shows its placeholder", Exists("PackZZZ"));
+        Click("OpenPack");
+        Answer(FakePack(4));
+        Stage.Advance(0.5f);
+        Check("its pouch is plain foil with the set's code", Exists("FoilPrint") && All(One("Foil"), "Code").Any());
+        Snap("70-pack-missing-art");
+        Stage.Advance(3f);
+        Click("RevealAll");
+        Stage.Advance(0.6f);
+        Click("Continue");
+        Check("after the last pack, the page says there are none", Exists("NoPacks") && Clean());
+        fakePacks = null;
+        menu = null;
+    }
+
     static void WatchWalk()
     {
         Console.WriteLine("== Watch AI vs AI: the queue, the setup window, a seat's deck list, the speed bar");
@@ -802,16 +1074,14 @@ static class Shots
         Click("OpenPack");
         Check("opening uses up one pack at once", Profile.TotalPacks == 2);
         Pump(3000);
-        Stage.Advance(1.5f);
-        Check("eight cards are dealt face down", All(canvas, "Back").Count(t => t.parent != null && t.parent.name.StartsWith("Card")) == 8);
+        Stage.Advance(3.4f);
+        int dealt = All(canvas, "Back").Count(t => t.parent != null && t.parent.name.StartsWith("Card")) + All(canvas, "Face").Count();
+        Check("the pack is dealt, every card face up but the rarest", dealt >= 1 && All(One("Card0"), "Back").Any() && All(canvas, "Face").Count() == dealt - 1);
         Check("and they are already in the collection", Profile.UniqueCards >= 7 && Profile.Stat("packsOpened") == 1);
         Check("Reveal all is offered", Exists("RevealAll"));
         Click("Card0");
         Stage.Advance(0.6f);
-        Check("clicking a card turns it over", All(One("Card0"), "Face").Any());
-        Click("RevealAll");
-        Stage.Advance(1.5f);
-        Check("Reveal all turns the rest, then Continue", Exists("Continue") && All(canvas, "Face").Count() == 8);
+        Check("clicking the face-down card turns it, then Continue", All(One("Card0"), "Face").Any() && Exists("Continue") && All(canvas, "Face").Count() == dealt);
         Shot("35-pack-opened");
         Click("Continue");
         Check("Continue goes back to the packs", !Exists("PackOpening") && Exists("OpenPack"));

@@ -88,6 +88,13 @@ namespace Planes
             set { Set("showLog", value); if (Changed != null) Changed(); }
         }
 
+        /// <summary>Calmer menus: a pack opening fades straight to its dealt cards instead of tearing and dealing.</summary>
+        public static bool ReducedMotion
+        {
+            get { return Get("reducedMotion", false); }
+            set { Set("reducedMotion", value); }
+        }
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 
@@ -111,7 +118,7 @@ namespace Planes
 
         public static void ResetToDefaults()
         {
-            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog" })
+            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion" })
                 PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
             Apply();

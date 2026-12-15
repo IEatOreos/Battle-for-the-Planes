@@ -6,11 +6,12 @@ namespace Planes.EditorTools
     // Keep menu PNGs at their authored dimensions, including the 3840 x 144 navigation bar.
     // match/ is the battle setup window's art (frames, masks, plates and the two fallback portraits):
     // no power-of-two scaling, clamped, sRGB, up to 4096, alpha is transparency, bilinear. It is drawn at 2x, so
-    // mipmaps keep its thin gold lines smooth when the window is shown at 1080p.
+    // mipmaps keep its thin gold lines smooth when the window is shown at 1080p. pack/ is the pack wrappers: the same,
+    // but trilinear and uncompressed, because the pack opening enlarges and tilts them.
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 2; }
+        public override uint GetVersion() { return 3; }
 
         void OnPreprocessTexture()
         {
@@ -18,8 +19,9 @@ namespace Planes.EditorTools
             if (!assetPath.StartsWith(root, System.StringComparison.Ordinal)) return;
             string key = assetPath.Substring(root.Length);
             bool match = key.StartsWith("match/");
+            bool pack = key.StartsWith("pack/");
             if (!key.StartsWith("home/") && !key.StartsWith("frame/") &&
-                !key.StartsWith("icon/") && key != "emblem.png" && !match) return;
+                !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 
             var texture = (TextureImporter)assetImporter;
             texture.textureType = TextureImporterType.Default;
@@ -27,6 +29,16 @@ namespace Planes.EditorTools
             texture.maxTextureSize = 4096;
             texture.sRGBTexture = true;
             texture.wrapMode = TextureWrapMode.Clamp;
+            if (pack)
+            {
+                // pack wrappers: printed on the 3D pouch of the pack opening, which enlarges and tilts them
+                texture.alphaIsTransparency = true;
+                texture.mipmapEnabled = true;
+                texture.filterMode = FilterMode.Trilinear;
+                texture.anisoLevel = 4;
+                texture.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (match)
             {
                 texture.alphaIsTransparency = true;

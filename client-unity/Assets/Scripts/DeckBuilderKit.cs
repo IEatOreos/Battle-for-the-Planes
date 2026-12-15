@@ -13,11 +13,12 @@ namespace Planes
 {
     public static class Stone
     {
+        public static readonly Color GoldText = new Color32(255, 231, 182, 255);
         public static readonly Color Ink = new Color32(24, 26, 48, 255);          // text cut into marble
-        public static readonly Color InkDim = new Color32(92, 94, 120, 255);
-        public static readonly Color Deep = new Color32(11, 13, 30, 255);         // the dark between the stones
-        public static readonly Color Socket = new Color32(17, 20, 44, 255);       // dark settings for gems and icons
-        public static readonly Color ChipOff = new Color32(38, 43, 84, 255);
+        public static readonly Color InkDim = new Color32(184, 201, 221, 255);
+        public static readonly Color Deep = new Color32(6, 11, 19, 255);         // the dark between the stones
+        public static readonly Color Socket = new Color32(22, 33, 49, 255);       // dark settings for gems and icons
+        public static readonly Color ChipOff = new Color32(33, 44, 62, 255);
         public static readonly Color Marble = new Color32(255, 255, 255, 255);    // tint of the marble itself
 
         static Texture2D marbleTex;
@@ -144,6 +145,24 @@ namespace Planes
         }
 
         /// <summary>A text button in the same dark stone.</summary>
+        /// <summary>A tool on the deck's plinth: a dark plate with the icon over its name.</summary>
+        public static Button ToolButton(string name, Transform parent, string icon, string label, float x, float y, float w, float h, Action onClick, string tip = null)
+        {
+            var img = Plate(name, parent, Socket);
+            img.rectTransform.Place(x, y, w, h);
+            var b = img.gameObject.AddComponent<Button>();
+            Feel(b);
+            var ic = UIKit.Icon("Icon", img.transform, icon, GoldText, 24);
+            ic.rectTransform.anchoredPosition = new Vector2(0, 8);
+            var t = UIKit.Label("Label", img.transform, label, 13, GoldText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.raycastTarget = false;
+            t.rectTransform.Place(0, -h / 2 + 11, w - 4, 16);
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            img.gameObject.AddComponent<HoverPop>().Scale = 1.06f;
+            if (tip != null) Tips.Attach(img, tip);
+            return b;
+        }
+
         public static Button TextButton(string name, Transform parent, string text, float x, float y, float w, float h, Action onClick, string icon = null, int fontSize = 18)
         {
             var img = Plate(name, parent, Socket);

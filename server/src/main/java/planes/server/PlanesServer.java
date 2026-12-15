@@ -369,6 +369,11 @@ public final class PlanesServer {
         /** Opens one pack of "set" ("tag" is echoed). Answers "pack" with eight cards, rarest first. */
         private void openPack(JsonObject msg) {
             String set = str(msg, "set");
+            if (set != null && set.isBlank()) {
+                // a pack for "the newest set" (given before the client knew the set list): the newest one
+                JsonArray newest = CardCatalog.packSets(1);
+                set = newest.size() > 0 ? newest.get(0).getAsJsonObject().get("code").getAsString() : null;
+            }
             JsonArray cards = set == null ? null : CardCatalog.openPack(set);
             JsonObject o = Messages.of("pack");
             o.addProperty("set", set);

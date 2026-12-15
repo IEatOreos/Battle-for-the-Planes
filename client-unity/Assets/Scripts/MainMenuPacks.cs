@@ -9,16 +9,19 @@
 // it squashes and swells, trembles, and its top seam lights up; at 0.75 s (or just after a slow engine answers) it
 // tears down the middle, the halves peel back and the pouch recoils down as the cards rise out as a tight stack;
 // they separate and fly on curved, staggered paths (each its own start, lean, speed and overshoot) to two rows of
-// four, settle with a contact shadow and a card_land each, and the wrapper falls away (gone by 1.2 s). Each card
-// turns as it lands: a real 3D turn with perspective, a visible edge and a travelling highlight, the back switching
-// to the face exactly edge-on. Better cards make more of it: uncommons silver-blue with small motes, rares gold
-// with golden dust, mythics orange-red with embers, rays and a deep sound; a rare or mythic first rests a beat
-// face down in its light, trembling. A wildcard's lotus lights up as it turns. The rarest card (top left) waits
-// face down for a click or Reveal all. Then an orb flies to each Wildcard Track wheel, which fills smoothly to the
-// saved progress and pops when it gives a wildcard. Hovering a turned card lifts it 12 px and grows it 6%, then
-// shows it large with its rules. Continue lifts, gathers and sweeps the cards toward Decks and the lights come back.
+// four, settle face down with a contact shadow and a card_land each, and the wrapper falls away (gone by 1.2 s).
+// As in Arena, each card waits face down until you click it, and Reveal all turns the rest one after another from
+// the left. A face-down rare or mythic already glows in its rarity's light as a hint. A turn is a real 3D turn
+// with perspective, a visible edge and a travelling highlight, the back switching to the face exactly edge-on.
+// Better cards make more of it: uncommons silver-blue with small motes, rares gold with golden dust, mythics
+// orange-red with embers, rays and a deep sound; a clicked rare or mythic first rises and trembles for a beat. A
+// wildcard's lotus lights up as it turns. The rarest card (top left) gets the grandest turn, last in Reveal all,
+// and a mythic there dims the table. Continue appears once every card is face up. An orb flies to each Wildcard
+// Track wheel, which fills smoothly to the saved progress and pops when it gives a wildcard. Hovering a card lifts
+// it 12 px and grows it 6%; a turned one then shows large with its rules. Continue lifts, gathers and sweeps the
+// cards toward Decks and the lights come back.
 // Skip to end, Reveal all and Continue can be pressed any number of times; Quick pack openings (Settings) run the
-// same timeline at double speed; Reduced motion crossfades straight to the dealt cards with the same last reveal.
+// same timeline at double speed; Reduced motion crossfades straight to the dealt cards, face down, turned the same way.
 // Fog, dust, embers, rays, radial light and a vignette are separate layers (PackFx); sounds are cues on the clock
 // (PackSounds), silent until their files exist.
 //
@@ -291,7 +294,18 @@ namespace Planes
 
         void OpenPack(string set)
         {
-            if (opening != null || !Profile.TakePack(set)) return;     // input is locked from the first press
+            if (opening != null) return;
+            if (string.IsNullOrEmpty(set) && Profile.NewestSet == null)
+            {
+                // a pack for "the newest set" before the engine has said which set that is: ask, and wait for it
+                packSetsAsked = false;
+                RequestPackSets();
+                toast("Finding the newest set. Try again in a moment.", Theme.TextDim);
+                return;
+            }
+            if (string.IsNullOrEmpty(set)) set = Profile.NewestSet;
+            // input is locked from the first press; a pack kept for "the newest set" counts as one of the newest
+            if (!Profile.TakePack(set) && !(set == Profile.NewestSet && Profile.TakePack(""))) return;
             if (tip != null) tip.Hide();
             packTag++;
             // no veil yet: the strip stays as it is while the engine answers; the opening dims it later
@@ -358,7 +372,7 @@ namespace Planes
             // ---- and after the tear (u = seconds since the wrapper split)
             const float TearLen = 0.40f, RecoilEnd = 0.30f, RaysPeak = 0.10f, RaysFade = 0.55f, RingLen = 0.65f,
                 EjectFrom = 0.03f, EjectTo = 0.22f, SpreadFrom = 0.20f, Stagger = 0.035f, Travel = 0.50f, Settle = 0.15f,
-                WrapFallFrom = 0.20f, WrapFadeFrom = 0.26f, WrapGone = 0.45f, FlipDelay = 0.02f,
+                WrapFallFrom = 0.20f, WrapFadeFrom = 0.26f, WrapGone = 0.45f, RevealStagger = 0.08f,
                 TrackFrom = 1.30f, OrbTravel = 0.45f, WheelFill = 0.40f, WheelPop = 0.35f;
             // ---- the last card, inspection and leaving (seconds after their own start)
             const float Lift = 0.10f, Turn = 0.34f, SettleLast = 0.15f, HoverIn = 0.15f, HoverOut = 0.18f, PreviewAfter = 0.45f,
@@ -393,8 +407,13 @@ namespace Planes
             RawImage fogA, fogB;
             readonly List<Image> dust = new List<Image>(), embers = new List<Image>();
             IPackWrap wrap;
-            float timeline, real, replyT = -1f, tearAt = NominalTear, revealAt, leaveAt;
-            enum Step { Waiting, Opening, Awaiting, Revealing, Finished, Leaving }
+            float timeline, real, replyT = -1f, tearAt = NominalTear, revealAt = -1f, leaveAt;
+            // Opening: tearing and dealing; Awaiting: the cards lie face down, each turns when clicked (or all with
+            // Reveal all); Finished: every card is face up and Continue is offered
+            enum Step { Waiting, Opening, Awaiting, Finished, Leaving }
+            bool lastDone;                                          // the rarest card's own turn has finished
+            bool LastStarted { get { return revealAt >= 0f; } }     // the rarest card's turn has been asked for
+            bool LastActive { get { return LastStarted && !lastDone; } }
             Step step = Step.Waiting;
             bool closed, gone;
             string actionName;
@@ -438,7 +457,7 @@ namespace Planes
                 public Image Glow, Halo, Shadow, Lotus;
                 public Color Light;
                 public Vector2 Target, Overshoot, Bend;
-                public float LaunchAt, TravelLen, StartTilt, FlipAt = -1f, FlipLen = Turn, Angle, Height, HoverAmt;
+                public float LaunchAt, TravelLen, StartTilt, FlipAt = -1f, HoldFrom, FlipLen = Turn, Angle, Height, HoverAmt;
                 public bool Hidden { get { return Index == 0; } }   // the rarest card, kept for the last turn
                 public bool Landed, Turned;
                 public Image Flash, Burst, Sheen;
@@ -569,17 +588,7 @@ namespace Planes
                     sounds.Play("foil_tear", tearAt);
                     sounds.Play("pack_release", tearAt + 0.05f);
                     sounds.Play("card_whoosh", tearAt + SpreadFrom, 0.04f);
-                    foreach (var c in cards)
-                    {
-                        sounds.Play("card_land", tearAt + c.LaunchAt + c.TravelLen, 0.05f, 0.8f);
-                        if (c.FlipAt >= 0f)
-                        {
-                            sounds.Play("card_flip", tearAt + c.FlipAt, 0.05f);
-                            string cue = RevealCue(c);
-                            if (cue != null) sounds.Play(cue, tearAt + c.FlipAt + c.FlipLen / 2f);
-                            if (c.Wild != null) sounds.Play("wildcard_reveal", tearAt + c.FlipAt + c.FlipLen / 2f + 0.05f);
-                        }
-                    }
+                    foreach (var c in cards) sounds.Play("card_land", tearAt + c.LaunchAt + c.TravelLen, 0.05f, 0.8f);
                     if (hasTrack) sounds.Play("wildcard_progress", tearAt + TrackFrom + OrbTravel, 0.03f);
                     SetAction("SkipToEnd", "Skip to end", SkipToEnd, false);
                 }
@@ -621,13 +630,7 @@ namespace Planes
                     c.Bend = new Vector2(-unit.y, unit.x) * (target.x < from.x ? -1f : 1f) * (30f + 40f * r()) + new Vector2(0f, 60f + 50f * r());
                     // leftward cards lean counter-clockwise, rightward ones clockwise, and straighten as they arrive
                     c.StartTilt = (target.x < from.x - 1f ? 1f : target.x > from.x + 1f ? -1f : (r() < 0.5f ? 1f : -1f)) * (8f + 5f * r());
-                    if (!c.Hidden)
-                    {
-                        c.FlipLen = Turn * TurnSlower[c.Tier];
-                        // a common or uncommon turns as it touches down (the path is 97% done); a rare or mythic comes to
-                        // rest first and holds a beat, trembling, before its turn
-                        c.FlipAt = HoldFor[c.Tier] > 0f ? c.LandAt + HoldFor[c.Tier] : c.LaunchAt + 0.75f * c.TravelLen + FlipDelay;
-                    }
+                    c.FlipLen = Turn * TurnSlower[c.Tier];      // every card waits face down until it is clicked
                     cards.Add(c);
                 }
                 // the first to fly lies on top of the stack
@@ -741,7 +744,7 @@ namespace Planes
                 var b = c.Body.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 var card = c;
-                b.onClick.AddListener(() => { if (card.Hidden) StartReveal(); });
+                b.onClick.AddListener(() => { if (card.Hidden) StartReveal(0f); else Flip(card, 0f); });
                 MenuKit.OnHover(b, () =>
                 {
                     hover = card;
@@ -965,8 +968,8 @@ namespace Planes
                 b.GetComponent<RectTransform>().Place(790, -440, 280, 70);
             }
 
-            /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place, every card but the
-            /// rarest face up. Pressing it again does nothing.</summary>
+            /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place and face down (a card
+            /// already clicked finishes its turn). Pressing it again does nothing.</summary>
             void SkipToEnd()
             {
                 if (step != Step.Opening) return;
@@ -976,27 +979,51 @@ namespace Planes
                 Apply();
             }
 
-            /// <summary>Finishes any turns still going and turns the rarest card. Pressing it again does nothing.</summary>
+            /// <summary>Finishes the deal if it is still going, then turns every card still face down, one after
+            /// another from the left, and the rarest card last. Pressing it again does nothing more.</summary>
             void RevealAll()
             {
                 if (step == Step.Opening) SkipToEnd();
-                StartReveal();
+                if (step != Step.Awaiting) return;
+                float wait = 0f;
+                foreach (var c in cards.Where(x => !x.Hidden && x.FlipAt < 0f).OrderBy(x => x.Target.x).ThenByDescending(x => x.Target.y))
+                {
+                    Flip(c, wait);
+                    wait += RevealStagger;
+                }
+                if (!LastStarted) StartReveal(wait > 0f ? wait + 0.15f : 0f);
             }
 
-            void StartReveal()
+            /// <summary>One card turns, after delay seconds: a click on it, or its place in Reveal all. A rare or
+            /// mythic first rises and trembles for a beat in its light. A card turns only once.</summary>
+            void Flip(Card c, float delay)
             {
-                if (step != Step.Awaiting) return;
-                step = Step.Revealing;
-                revealAt = timeline;
+                if (c == null || c.Hidden || c.FlipAt >= 0f || !c.Landed || (step != Step.Opening && step != Step.Awaiting)) return;
+                float now = timeline - tearAt + delay;
+                c.HoldFrom = now;
+                c.FlipAt = now + (calm ? 0f : HoldFor[c.Tier]);
+                float at = tearAt + c.FlipAt;
+                sounds.Play("card_flip", at, 0.05f);
+                string cue = RevealCue(c);
+                if (cue != null) sounds.Play(cue, at + c.FlipLen / 2f);
+                if (c.Wild != null) sounds.Play("wildcard_reveal", at + c.FlipLen / 2f + 0.05f);
+                Apply();
+            }
+
+            /// <summary>The rarest card's own turn (a click on it, or last in Reveal all), after delay seconds.</summary>
+            void StartReveal(float delay)
+            {
                 var last = cards.FirstOrDefault(c => c.Hidden);
-                float lift = last != null ? LastLiftOf(last) : Lift;
+                if (LastStarted || last == null || !last.Landed || (step != Step.Opening && step != Step.Awaiting)) return;
+                revealAt = timeline + delay;
+                float lift = LastLiftOf(last);
                 if (last != null)
                 {
                     string cue = RevealCue(last);
-                    if (cue != null) sounds.Play(cue, timeline + lift + Turn / 2f);
-                    if (last.Wild != null) sounds.Play("wildcard_reveal", timeline + lift + Turn / 2f + 0.05f);
+                    if (cue != null) sounds.Play(cue, revealAt + lift + Turn / 2f);
+                    if (last.Wild != null) sounds.Play("wildcard_reveal", revealAt + lift + Turn / 2f + 0.05f);
                 }
-                sounds.Play("card_flip", timeline + lift, 0.05f);
+                sounds.Play("card_flip", revealAt + lift, 0.05f);
                 Apply();
             }
 
@@ -1085,10 +1112,15 @@ namespace Planes
                 }
                 ApplyHover();
 
-                if (step == Step.Opening && cards.All(c => c.Landed && (c.Hidden || c.Turned)) && (!calm || intro >= 1f))
+                if (step == Step.Opening && cards.All(c => c.Landed) && (!calm || intro >= 1f))
                 {
                     step = Step.Awaiting;
                     SetAction("RevealAll", "Reveal all", RevealAll, true);
+                }
+                if (step == Step.Awaiting && (lastDone || !cards.Any(c => c.Hidden)) && cards.All(c => c.Hidden || c.Turned))
+                {
+                    step = Step.Finished;
+                    SetAction("Continue", "Continue", Continue, true);
                 }
                 if (step == Step.Leaving && leave >= 1f)
                 {
@@ -1318,27 +1350,29 @@ namespace Planes
                         }
                         c.Landed = u >= c.LandAt;
                     }
-                    // a rare or mythic waiting to turn: it rises a little and trembles harder as its turn comes
+                    // the turns run on the opening's clock even with reduced motion (whose cards otherwise sit still)
+                    float fu = timeline - tearAt;
+                    // a clicked rare or mythic: it rises a little and trembles harder as its turn comes
                     float rise = 0f;
-                    if (!calm && c.Special && !c.Hidden && c.Landed)
+                    if (!calm && c.Special && !c.Hidden && c.Landed && c.FlipAt >= 0f && fu >= c.HoldFrom)
                     {
-                        float wait = Mathf.Clamp01((u - c.LandAt) / Mathf.Max(0.01f, c.FlipAt - c.LandAt));
-                        float after = u - c.FlipAt - c.FlipLen;
-                        rise = u < c.FlipAt ? Ease(wait) : after < 0f ? 1f : 1f - Ease(after / Settle);
-                        if (u < c.FlipAt) rot += Mathf.Sin(u * 44f + c.Index) * (c.Tier == 3 ? 2.2f : 1.1f) * wait * wait;
+                        float wait = Mathf.Clamp01((fu - c.HoldFrom) / Mathf.Max(0.01f, c.FlipAt - c.HoldFrom));
+                        float after = fu - c.FlipAt - c.FlipLen;
+                        rise = fu < c.FlipAt ? Ease(wait) : after < 0f ? 1f : 1f - Ease(after / Settle);
+                        if (fu < c.FlipAt) rot += Mathf.Sin(fu * 44f + c.Index) * (c.Tier == 3 ? 2.2f : 1.1f) * wait * wait;
                         pos += new Vector2(0f, 10f * rise);
                     }
                     // the turn itself: a lift while it turns, the side switching exactly edge-on
-                    if (c.FlipAt >= 0f && !(c.Hidden && step >= Step.Revealing))
+                    if (c.FlipAt >= 0f)
                     {
-                        float f = (u - c.FlipAt) / (calm ? CalmTurn : c.FlipLen);
+                        float f = (fu - c.FlipAt) / (calm ? CalmTurn : c.FlipLen);
                         TurnTo(c, f);
                         float lift = calm ? 0f : Mathf.Sin(Mathf.Clamp01(f) * Mathf.PI);
                         scale *= 1f + 0.05f * lift;
                         pos += new Vector2(0f, 12f * lift);
                         height = Mathf.Max(height, 0.5f * lift);
                     }
-                    else if (!c.Hidden || step < Step.Revealing) TurnTo(c, 0f);
+                    else if (!c.Hidden || !LastStarted) TurnTo(c, 0f);
                     // hover: the card rises above its neighbours, grows a little and its shadow softens
                     float hv = PackFx.Ease(c.HoverAmt);
                     if (!calm)
@@ -1361,12 +1395,12 @@ namespace Planes
                     }
                     else if (step == Step.Leaving) c.HolderFade.alpha = 1f - leave;
                     else c.HolderFade.alpha = 1f;
-                    if (!(step == Step.Revealing && c.Hidden) || step == Step.Leaving)
+                    if (!(c.Hidden && LastActive) || step == Step.Leaving)
                     {
                         c.Holder.anchoredPosition = pos;
                         c.Holder.localScale = Vector3.one * scale;
                     }
-                    if (!(c.Hidden && step == Step.Revealing)) c.Holder.localEulerAngles = new Vector3(0f, 0f, rot);
+                    if (!(c.Hidden && LastActive)) c.Holder.localEulerAngles = new Vector3(0f, 0f, rot);
                     c.Height = height;
                     ApplyCardDress(c, u, leave);
                 }
@@ -1401,7 +1435,7 @@ namespace Planes
                 // the glow behind: the rarity's light round a face-down card once it lands (the hidden one, and a
                 // rare or mythic waiting for its turn), then a softer pulse behind a turned rare or mythic
                 float glow = 0f, pulse = Mathf.Sin(real * 2.6f + c.Index);
-                if (c.Hidden && step < Step.Finished) glow = c.Landed ? 0.75f + 0.2f * Mathf.Sin(real * 3f) : 0f;
+                if (c.Hidden && !lastDone) glow = c.Landed ? 0.75f + 0.2f * Mathf.Sin(real * 3f) : 0f;
                 else if (c.Special && !c.Turned) glow = c.Landed ? Mathf.Clamp01((u - c.LandAt) / 0.2f) * (0.7f + 0.2f * pulse) : 0f;
                 else if (c.Turned && c.Special) glow = calm ? 0.55f : (c.Tier == 3 ? 0.62f : 0.5f) + 0.1f * pulse;
                 glow *= 1f - leave;
@@ -1468,7 +1502,7 @@ namespace Planes
             {
                 if (calm) return float.NegativeInfinity;
                 if (c.Hidden)
-                    return step >= Step.Revealing ? timeline - revealAt - LastLiftOf(c) - Turn / 2f : float.NegativeInfinity;
+                    return LastStarted ? timeline - revealAt - LastLiftOf(c) - Turn / 2f : float.NegativeInfinity;
                 return c.FlipAt >= 0f ? u - c.FlipAt - c.FlipLen / 2f : float.NegativeInfinity;
             }
 
@@ -1477,7 +1511,7 @@ namespace Planes
             /// <summary>How much the table dims for a mythic's last turn: in with its lift, out after the flash.</summary>
             float Spotlight()
             {
-                if (calm || step < Step.Revealing) return 0f;
+                if (calm || !LastStarted) return 0f;
                 var c = cards.FirstOrDefault(x => x.Hidden);
                 if (c == null || c.Tier < 3) return 0f;
                 float r = timeline - revealAt, mid = LastLiftOf(c) + Turn / 2f;
@@ -1570,7 +1604,7 @@ namespace Planes
             /// at its middle, and settling back.</summary>
             void ApplyReveal()
             {
-                if (step != Step.Revealing) return;
+                if (!LastActive) return;
                 var c = cards.FirstOrDefault(x => x.Hidden);
                 float r = timeline - revealAt;
                 float end;
@@ -1613,8 +1647,7 @@ namespace Planes
                     c.Holder.anchoredPosition = c.Target;
                 }
                 if (flare != null) flare.gameObject.SetActive(false);
-                step = Step.Finished;
-                SetAction("Continue", "Continue", Continue, true);
+                lastDone = true;          // Continue comes once every other card is face up too (Apply)
             }
 
             // ---- the Wildcard Track
@@ -1672,19 +1705,18 @@ namespace Planes
 
             bool CanInspect(Card c)
             {
-                return c != null && c.Landed && c.Turned && c.Face.activeSelf && !(c.Hidden && step < Step.Finished)
-                    && step != Step.Leaving && step != Step.Revealing;
+                return c != null && c.Landed && c.Turned && c.Face.activeSelf && !(c.Hidden && !lastDone)
+                    && step != Step.Leaving && !LastActive;
             }
 
-            /// <summary>Hover: the card under the cursor eases up and the others ease back (a landed hidden card rises
-            /// too, as a hint); after a moment a turned card shows large with its rules beside it.</summary>
+            /// <summary>Hover: the card under the cursor eases up and the others ease back (a face-down card rises too,
+            /// inviting the click that turns it); after a moment a turned card shows large with its rules beside it.</summary>
             void ApplyHover()
             {
                 float dt = Time.unscaledDeltaTime;
                 foreach (var c in cards)
                 {
-                    bool up = hover == c && c.Landed && step >= Step.Awaiting && step != Step.Leaving && step != Step.Revealing
-                        && (c.Turned || c.Hidden);
+                    bool up = hover == c && c.Landed && step >= Step.Opening && step != Step.Leaving && !(c.Hidden && LastActive);
                     c.HoverAmt = Mathf.MoveTowards(c.HoverAmt, up ? 1f : 0f, dt / (up ? HoverIn : HoverOut));
                 }
                 if (hover == null || !CanInspect(hover)) { if (shown != null) HidePreview(); return; }

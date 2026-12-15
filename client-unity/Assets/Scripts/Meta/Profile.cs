@@ -138,7 +138,11 @@ namespace Planes
 
         public static void Reset()
         {
+            // the engine's list of sets is not progress: it survives a reset, so the new account's packs (from level
+            // 1's rewards) go to the newest set instead of waiting for a list that was already sent
+            var known = data != null ? new List<string>(data.KnownSets) : new List<string>();
             data = NewProfile();
+            if (known.Count > 0) SetKnownSets(known);
             Tick();
             GiveCraftingGift();
             Save();

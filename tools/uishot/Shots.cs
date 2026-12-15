@@ -963,18 +963,17 @@ static class Shots
         Check("the cards are saved the moment they arrive", Profile.Stat("packsOpened") == opened + 1 && Profile.UniqueCards == 8);
         Check("the meters under the opening show the new numbers", TextOf("Value", 0) == "8" || All(canvas, "Value").Any(v => v.GetComponent<Text>().text == "8"));
         int Count(string cue) => PackSounds.Log.Count(l => l == cue);
-        Check("every beat has its sound: crinkle, charge, tear, release, whoosh, eight landings, seven flips",
+        Check("every beat has its sound: crinkle, charge, tear, release, whoosh, eight landings; no flip until a click",
             Count("foil_crinkle") == 1 && Count("energy_charge") == 1 && Count("foil_tear") == 1 && Count("pack_release") == 1 && Count("card_whoosh") == 1
-            && Count("card_land") == 8 && Count("card_flip") == 7 && Count("wildcard_progress") == 1);
-        Check("the rare and the uncommons have their own reveal sounds; the hidden mythic's waits", Count("rare_reveal") == 1 && Count("uncommon_reveal") == 3 && Count("mythic_reveal") == 0);
-        Check("landings and flips vary their pitch", Enumerable.Range(0, PackSounds.Log.Count).Where(i => PackSounds.Log[i] == "card_land" || PackSounds.Log[i] == "card_flip").All(i => PackSounds.Pitch[i] >= 0.03f));
+            && Count("card_land") == 8 && Count("card_flip") == 0 && Count("wildcard_progress") == 1);
+        Check("landings vary their pitch", Enumerable.Range(0, PackSounds.Log.Count).Where(i => PackSounds.Log[i] == "card_land").All(i => PackSounds.Pitch[i] >= 0.03f));
         var frames = new[] { 0.25f, 0.35f, 0.45f, 0.55f, 0.65f, 0.75f, 0.82f, 0.90f, 0.98f, 1.08f, 1.20f, 1.30f, 1.40f, 1.55f, 1.70f, 1.85f, 2.00f, 2.20f, 2.60f, 3.00f, 3.60f };
         var finalGrid = new[] { new Vector2(-450, 198), new Vector2(-450, -234), new Vector2(-150, 198), new Vector2(-150, -234), new Vector2(150, 198), new Vector2(150, -234), new Vector2(450, 198), new Vector2(450, -234) };
         var settled = new float[8];
         var faceAt = new float[8];
         for (int i = 0; i < 8; i++) settled[i] = faceAt[i] = -1f;
-        float now = 0.1f, maxTilt = 0f, minScale = 9f, uFillMid = -1f, rareHoldTremble = 0f, rareRise = 0f, pouchGoneAt = -1f;
-        bool orbFlew = false, rareBurst = false, edgeSeen = false;
+        float now = 0.1f, maxTilt = 0f, minScale = 9f, uFillMid = -1f, pouchGoneAt = -1f;
+        bool orbFlew = false;
         float uFill() => All(One("TrackU"), "Fill").First().GetComponent<Image>().fillAmount;
         for (int k = 0; k < frames.Length; k++)
         {
@@ -992,10 +991,7 @@ static class Shots
                     if (now > 0.8f && now < 1.1f) minScale = Math.Min(minScale, slot.localScale.x);
                     if (settled[i] < 0f && Vector2.Distance(slot.anchoredPosition, finalGrid[i]) < 18f && slot.localScale.x > 0.97f) settled[i] = now;
                     if (faceAt[i] < 0f && FaceUp(i)) faceAt[i] = now;
-                    if (i == 1 && settled[1] > 0f && faceAt[1] < 0f) { rareHoldTremble = Math.Max(rareHoldTremble, z); rareRise = Math.Max(rareRise, slot.anchoredPosition.y - finalGrid[1].y); }
-                    if (i == 1 && faceAt[1] > 0f && now - faceAt[1] < 0.3f && All(canvas, "CardSpark").Any() && Exists("CardRays1")) rareBurst = true;
                 }
-                if (All(canvas, "Edge").Any(e => e.gameObject.activeInHierarchy)) edgeSeen = true;
                 if (pouchGoneAt < 0f && !Exists("FoilPrint")) pouchGoneAt = now;
                 if (Exists("TrackOrbU")) orbFlew = true;
                 float f = uFill();
@@ -1010,24 +1006,52 @@ static class Shots
         Check("the wrapper falls away by about 1.2 s", pouchGoneAt > 1.1f && pouchGoneAt < 1.3f);
         Check("cards fly with a lean of 8 to 15 degrees and start small", maxTilt >= 7f && maxTilt <= 16f && minScale >= 0.65f && minScale <= 0.9f);
         Check("the first card lands at about 1.4 s and the last at about 1.65 s", settled.Min() > 1.25f && settled.Min() < 1.45f && settled.Max() > 1.5f && settled.Max() < 1.7f);
-        Check("the automatic reveals are done by about 1.85 s (the rare a beat later)", Enumerable.Range(2, 6).All(i => faceAt[i] > 0f && faceAt[i] < 1.72f) && faceAt[1] > faceAt.Skip(2).Max() && faceAt[1] < 2.3f);
-        Check("a turn shows the card's edge", edgeSeen);
-        Check("the rare lands face down in its light, rises and trembles before it turns", rareHoldTremble > 0.3f && rareRise > 3f);
-        Check("then turns with a ring of sparks and a burst of rays", rareBurst);
+        Check("as in Arena, every card lands and stays face down until it is clicked", faceAt.All(t => t < 0f) && Faces() == 0);
         Check("an orb flies to the uncommon wheel and the wheel fills smoothly", orbFlew && uFillMid > 1.9f);
         Check("the wheels end on the saved progress", All(One("TrackU"), "Label").First().GetComponent<Text>().text == "Uncommon  4/6" && All(One("TrackR"), "Label").First().GetComponent<Text>().text == "Rare  1/6"
             && Profile.Data.TrackUncommon == 4 && Profile.Data.TrackRare == 1);
-        Check("after its turn the rare keeps a pulsing glow and rising motes", FaceUp(1) && One("Glow1").GetComponent<Image>().color.a > 0.3f && All(canvas, "Mote").Any());
         Check("the foil and the light are gone", !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any());
         Check("all eight landed in two rows of four", Enumerable.Range(0, 8).All(i => Near(PosOf("Slot" + i), finalGrid[i].x, finalGrid[i].y)));
-        Check("every card turned itself but the rarest, top left", FaceDown(0) && Enumerable.Range(1, 7).All(FaceUp));
-        Check("the rarest waits in gold light", One("Glow0").GetComponent<Image>().color.a > 0.4f);
-        Check("first copies wear the First tab", Enumerable.Range(1, 7).All(i => All(One("Card" + i), "First").Any()));
-        Check("Reveal all is offered", Exists("RevealAll") && !Exists("SkipToEnd"));
+        Check("the face-down rare glows gold as a hint, the rarest more strongly; the commons don't", One("Glow1").GetComponent<Image>().color.a > 0.4f
+            && One("Glow0").GetComponent<Image>().color.a > 0.4f && One("Glow7").GetComponent<Image>().color.a < 0.05f);
+        Check("Reveal all is offered; Continue waits", Exists("RevealAll") && !Exists("SkipToEnd") && !Exists("Continue"));
         var grid = Enumerable.Range(0, 8).Select(i => PosOf("Slot" + i)).ToList();
-        Hover(One("Card0"));
-        Check("hovering the hidden card shows nothing", !Exists("Preview"));
-        Hover(One("Card0"), false);
+        Hover(One("Card3"));
+        Check("hovering a face-down card lifts it, inviting a click, but shows nothing large", !Exists("Preview") && PosOf("Slot3").y - grid[3].y >= 8f);
+        Hover(One("Card3"), false);
+
+        // one card at a time: an uncommon, then the rare
+        PackSounds.Log.Clear();
+        Press("Card3");
+        Press("Card3");
+        Check("a click turns that card alone, once, with its sound", Count("card_flip") == 1 && Count("uncommon_reveal") == 1);
+        bool edgeSeen = false;
+        for (int i = 0; i < 24; i++)
+        {
+            Stage.Advance(1f / 60f, 1f / 60f);
+            if (All(canvas, "Edge").Any(e => e.gameObject.activeInHierarchy)) edgeSeen = true;
+            if (i == 9) Snap("63-pack-click-turn");
+        }
+        Check("it turns over in 3D, showing its edge", edgeSeen && FaceUp(3) && Faces() == 1);
+        PackSounds.Log.Clear();
+        Press("Card1");
+        float rareHoldTremble = 0f, rareRise = 0f, rareFace = -1f;
+        bool rareBurst = false;
+        for (int i = 0; i < 60; i++)
+        {
+            Stage.Advance(1f / 60f, 1f / 60f);
+            var slot = (RectTransform)One("Slot1");
+            float z = slot.localEulerAngles.z;
+            z = Math.Abs(z > 180f ? z - 360f : z);
+            if (rareFace < 0f && FaceUp(1)) rareFace = i / 60f;
+            if (rareFace < 0f) { rareHoldTremble = Math.Max(rareHoldTremble, z); rareRise = Math.Max(rareRise, slot.anchoredPosition.y - grid[1].y); }
+            else if (All(canvas, "CardSpark").Any() && Exists("CardRays1")) rareBurst = true;
+            if (i == 8) Snap("63-pack-rare-hold");
+        }
+        Check("a clicked rare rises and trembles in its light before it turns", rareHoldTremble > 0.3f && rareRise > 3f && rareFace > 0.25f);
+        Check("then turns with a ring of sparks, a burst of rays and its warm sound", rareBurst && Count("rare_reveal") == 1);
+        Check("after its turn the rare keeps a pulsing glow and rising motes", FaceUp(1) && One("Glow1").GetComponent<Image>().color.a > 0.3f && All(canvas, "Mote").Any());
+        Check("Continue still waits for the other cards", !Exists("Continue") && Exists("RevealAll"));
         Hover(One("Card3"));
         Check("hovering a turned card shows it large with its rules", Exists("Preview") && TextOf("Title").Contains("Thrashing Brontodon") && TextOf("Rules").Contains("Sacrifice"));
         Check("the hovered card rises 8 to 14 px and grows a little; its neighbours stay put", PosOf("Slot3").y - grid[3].y >= 8f && PosOf("Slot3").y - grid[3].y <= 14f
@@ -1036,9 +1060,11 @@ static class Shots
         Snap("63-pack-inspect");
         Hover(One("Card3"), false);
         Check("leaving the card hides it and the card settles back", !Exists("Preview") && Near(PosOf("Slot3"), grid[3].x, grid[3].y));
-        Hover(One("Card6"));
+        Press("Card7");
+        Stage.Advance(0.6f);
+        Hover(One("Card7"));
         Check("near the right edge the rules go on the left", Exists("Preview") && PosOf("Info").x < PosOf("Big").x);
-        Hover(One("Card6"), false);
+        Hover(One("Card7"), false);
         PackSounds.Log.Clear();
         Press("Card0");
         Stage.Advance(0.3f);
@@ -1052,9 +1078,17 @@ static class Shots
         Stage.Advance(0.1f);
         Check("the mythic throws a ring of sparks and a burst of rays", All(canvas, "CardSpark").Count() >= 10 && Exists("CardRays0"));
         Snap("64-pack-reveal-burst");
+        Stage.Advance(0.6f);
+        PackSounds.Log.Clear();
         Press("RevealAll");
+        Press("RevealAll");
+        Check("Reveal all (twice) turns each remaining card once, one after another", Count("card_flip") == 4);
+        Stage.Advance(0.3f, 1f / 60f);
+        int early = Faces();
+        Snap("65-pack-reveal-all");
         Stage.Advance(1.0f);
-        Check("all eight face up, then Continue", Faces() == 8 && Exists("Continue") && Near(PosOf("Slot0"), -450, 198));
+        Check("left to right, then Continue", early > 4 && early < 8 && Faces() == 8 && Exists("Continue") && Near(PosOf("Slot0"), -450, 198));
+        Check("first copies wear the First tab", Enumerable.Range(0, 8).All(i => All(One("Card" + i), "First").Any()));
         Snap("65-pack-revealed");
         var cont = One("Continue").GetComponent<Button>();
         PackSounds.Log.Clear();
@@ -1079,16 +1113,16 @@ static class Shots
             skip.onClick.Invoke();
             skip.onClick.Invoke();
             Stage.Advance(0.05f);
-            Check("Skip to end at " + at + "s: no foil, light or sparks; dealt; the rarest still hidden",
-                !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any() && FaceDown(0) && Faces() == 7
+            Check("Skip to end at " + at + "s: no foil, light or sparks; dealt face down",
+                !Exists("FoilPrint") && !Exists("Burst") && !All(canvas, "Spark").Any() && Faces() == 0
                 && Near(PosOf("Slot7"), 450, -234) && Exists("RevealAll") && PackSounds.Waiting == 0);
             if (at == 0.85f) Snap("66-pack-skipped");
-            Check("cards seen in the first pack are not marked First again", Enumerable.Range(0, 8).All(i => !All(One("Card" + i), "First").Any()));
             var reveal = One("RevealAll").GetComponent<Button>();
             reveal.onClick.Invoke();
             reveal.onClick.Invoke();
-            Stage.Advance(0.6f);
-            Check("Reveal all (twice) turns the last card once", Faces() == 8 && Exists("Continue"));
+            Stage.Advance(1.8f);
+            Check("Reveal all (twice) turns every card once", Faces() == 8 && Exists("Continue"));
+            Check("cards seen in the first pack are not marked First again", Enumerable.Range(0, 8).All(i => !All(One("Card" + i), "First").Any()));
             Collect();
         }
 
@@ -1104,17 +1138,18 @@ static class Shots
         Snap("67-pack-one-card");
         Click("Card0");
         Stage.Advance(0.6f);
+        Check("its click turns it and Continue follows", Faces() == 1 && Exists("Continue"));
         Collect();
         Click("OpenPack");
         var shortPack = FakePack(3, 1);
         shortPack[1]["foil"] = true;
         Answer(shortPack);
         Stage.Advance(3.0f);
-        Check("a foil card carries a moving sheen", All(One("Card1"), "Sheen").Any());
-        Check("a short pack sits in one centred row", Near(PosOf("Slot0"), -300, -18) && Near(PosOf("Slot1"), 0, -18) && Near(PosOf("Slot2"), 300, -18) && FaceDown(0) && FaceUp(1) && FaceUp(2));
-        Snap("68-pack-short");
+        Check("a short pack sits in one centred row, face down", Near(PosOf("Slot0"), -300, -18) && Near(PosOf("Slot1"), 0, -18) && Near(PosOf("Slot2"), 300, -18) && Faces() == 0);
         Click("RevealAll");
-        Stage.Advance(0.6f);
+        Stage.Advance(1.2f);
+        Check("a foil card carries a moving sheen", All(One("Card1"), "Sheen").Any() && Faces() == 3);
+        Snap("68-pack-short");
         Collect();
 
         // ---- 4. the engine: slow, closed before it answers, the same answer twice, an empty answer
@@ -1157,12 +1192,15 @@ static class Shots
         Stage.Advance(0.15f);
         Snap("69-pack-calm-fade");
         Stage.Advance(0.3f);
-        Check("it fades straight to the dealt cards, the rarest still hidden", FaceDown(0) && Faces() == 7 && Exists("RevealAll"));
+        Check("it fades straight to the dealt cards, face down", Faces() == 0 && Exists("RevealAll"));
+        Press("Card1");
+        Stage.Advance(0.3f);
         Check("reduced motion: no trembling, flashes, rays, sparks or motes", !Exists("CardRays1") && !Exists("Flash1") && !All(canvas, "CardSpark").Any() && !All(canvas, "Mote").Any()
             && Math.Abs(((RectTransform)One("Slot1")).localEulerAngles.z) < 0.01f);
-        Click("Card0");
-        Stage.Advance(0.4f);
-        Check("and the same last reveal", Faces() == 8 && Exists("Continue"));
+        Check("a click turns the card at once", FaceUp(1) && Faces() == 1);
+        Click("RevealAll");
+        Stage.Advance(1.2f);
+        Check("and Reveal all the rest", Faces() == 8 && Exists("Continue"));
         Collect();
         Settings.ReducedMotion = false;
 
@@ -1170,9 +1208,10 @@ static class Shots
         Click("OpenPack");
         Answer(FakePack(8));
         Stage.Advance(3.9f, 1f / 60f);
-        Check("at 60 fps: the same grid, the same hidden card", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot7"), 450, -234) && FaceDown(0) && Faces() == 7);
+        Check("at 60 fps: the same grid, all face down", Near(PosOf("Slot0"), -450, 198) && Near(PosOf("Slot7"), 450, -234) && Faces() == 0);
         Click("RevealAll");
-        Stage.Advance(0.6f, 1f / 60f);
+        Stage.Advance(1.6f, 1f / 60f);
+        Check("at 60 fps: Reveal all ends with every card up", Faces() == 8 && Exists("Continue"));
         Collect();
 
         // ---- 7b. a quick opening of a lucky pack: its wildcards turn in lotus light
@@ -1186,8 +1225,10 @@ static class Shots
         Answer(FakePack(8));
         Stage.Advance(0.7f, 1f / 60f);
         Check("quick openings: the same beats at double speed", !Exists("FoilPrint") && Exists("Slot7"));
+        Stage.Advance(0.3f, 1f / 60f);
+        Press("RevealAll");
         float lotus = 0f, lotusAt = 0f;
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 60; i++)
         {
             Stage.Advance(1f / 60f, 1f / 60f);
             foreach (var l in All(canvas, "Lotus")) if (l.GetComponent<Image>().color.a > lotus) { lotus = l.GetComponent<Image>().color.a; lotusAt = i; }
@@ -1196,9 +1237,30 @@ static class Shots
         Check("a wildcard turns with the lotus glow and its own sound", All(canvas, "Wildcard").Any() && lotus > 0.5f && PackSounds.Log.Contains("wildcard_reveal"));
         Profile.Roll = p => false;
         Settings.QuickPacks = false;
-        Stage.Advance(1f);
+        Stage.Advance(1.5f);
+        Collect();
+
+        // ---- 7c. a reset account: its starting packs belong to the newest set and open
+        Profile.Reset();
+        Profile.Grant(new JObject { ["kind"] = "pack", ["n"] = 2 }, false);       // a reward pack with no set named
+        Check("a reset keeps the engine's set list, so a new account's reward packs are the newest set's", Profile.NewestSet == "LCI"
+            && Profile.PackCount("") == 0 && Profile.PackCount("LCI") == 2);
+        Profile.Data.KnownSets.Clear();
+        Profile.Data.Packs.Clear();
+        Profile.Data.Packs[""] = 1;
+        Click("NavPacks");
+        int asked = fakePacks.Count;
+        Press("OpenPack");
+        Check("a pack for an unknown newest set is not sent to the engine; the page asks for the sets", fakePacks.Count == asked && Profile.PackCount("") == 1 && !Exists("PackOpening"));
+        Profile.SetKnownSets(new[] { "LCI", "MOM", "WOE", "ONE", "ZZZ" });
+        Check("once the sets are known the pack is the newest set's", Profile.PackCount("") == 0 && Profile.PackCount("LCI") == 1);
+        Click("NavPacks");
+        Press("OpenPack");
+        Check("and it opens", fakePacks.Count == asked + 1 && (string)fakePacks.Last()["set"] == "LCI");
+        Answer(FakePack(8));
+        Stage.Advance(3f);
         Click("RevealAll");
-        Stage.Advance(0.6f);
+        Stage.Advance(1.2f);
         Collect();
 
         // ---- 8. missing art, and the last owned pack
@@ -1214,7 +1276,7 @@ static class Shots
         Snap("70-pack-missing-art");
         Stage.Advance(3f);
         Click("RevealAll");
-        Stage.Advance(0.6f);
+        Stage.Advance(1.2f);
         Collect();
         Check("after the last pack, the page says there are none", Exists("NoPacks") && Clean());
         fakePacks = null;

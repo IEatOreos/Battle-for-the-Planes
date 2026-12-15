@@ -86,6 +86,8 @@ namespace Planes
             pendingStarters.Clear();
             selectedId = null;
             Profile.Reset();
+            packSetsAsked = false;          // ask the engine for its sets again, in case they were never known
+            RequestPackSets();
             layers.Clear();
             ShowPage(Page.Home);
             toast(said, Theme.TextDim);

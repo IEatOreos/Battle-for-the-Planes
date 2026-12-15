@@ -16,7 +16,7 @@ namespace Planes
 {
     public static class AiSetup
     {
-        const string PrefName = "planes.ai.name", PrefAvatar = "planes.ai.avatar", PrefProfile = "planes.ai.profile";
+        const string PrefName = "planes.ai.name", PrefAvatar = "planes.ai.avatar", PrefProfile = "planes.ai.profile", PrefBorder = "planes.ai.border";
         public const string DefaultName = "Forge AI";
         /// <summary>Portrait choices besides Forge's avatars: the art of the AI's commander, or a random avatar each game.</summary>
         public const int CommanderArt = -1, RandomAvatar = -2;
@@ -68,6 +68,17 @@ namespace Planes
                 return a == RandomAvatar || a == CommanderArt || (a >= 0 && (cells.Count == 0 || a < cells.Count)) ? a : CommanderArt;
             }
             set { PlayerPrefs.SetInt(PrefAvatar, value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>The AI's avatar border (Borders.cs). Its own choice, any border, apart from yours.</summary>
+        public static string Border
+        {
+            get
+            {
+                string b = PlayerPrefs.GetString(PrefBorder, "");
+                return Borders.Get(b) != null ? b : Borders.Default;
+            }
+            set { PlayerPrefs.SetString(PrefBorder, value ?? ""); PlayerPrefs.Save(); }
         }
 
         public static string Profile
@@ -214,13 +225,13 @@ namespace Planes
         }
     }
 
-    /// <summary>A round portrait in a brass ring, like the ones on the table: a Forge avatar, a commander's
-    /// art, or the game's emblem with a question mark for "random".</summary>
+    /// <summary>A round portrait in a brass ring or an avatar border (Frame), like the ones on the table: a Forge
+    /// avatar, a commander's art, or the game's emblem with a question mark for "random".</summary>
     public class AiPortrait
     {
         public readonly RectTransform Root;
-        readonly RawImage art;
-        readonly Image emblem;
+        readonly RawImage art, border;
+        readonly Image emblem, ring;
         readonly Text mark;
 
         public AiPortrait(Transform parent, float size, string name = "Portrait")
@@ -242,9 +253,18 @@ namespace Planes
             mark = UIKit.Title("Mark", window.transform, "?", Mathf.RoundToInt(size * 0.46f), Theme.Brass);
             mark.rectTransform.Fill();
             MenuKit.Shadowed(mark, 1f);
-            var ring = UIKit.Panel("Ring", Root, Color.white, Skin.Sprite("orb_ring"));
+            ring = UIKit.Panel("Ring", Root, Color.white, Skin.Sprite("orb_ring"));
             ring.rectTransform.Fill(-2);
+            border = Borders.Layer(Root, size);
             foreach (var g in Root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        /// <summary>Puts avatar border <paramref name="id"/> around the portrait in place of the brass ring
+        /// (the ring stays when the border has no art). Yours: Profile.EquippedBorder; the AI's: AiSetup.Border.</summary>
+        public AiPortrait Frame(string id)
+        {
+            Borders.Show(border, ring, id);
+            return this;
         }
 
         /// <summary>Shows a portrait choice. For the commander's art, <paramref name="deck"/> is the AI's deck

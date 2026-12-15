@@ -1342,6 +1342,7 @@ namespace Planes
                 avatar.Root.localScale = Vector3.one * L.AvatarScale;
                 if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatar);   // the portrait picked on the AI Opponent page
                 else if (watching) avatar.UseForgeAvatar(Watch.SeatAvatar);  // AI vs AI: the bottom AI's own portrait
+                avatar.SetBorder(isYou && !watching ? Profile.EquippedBorder : AiSetup.Border);   // each player's own border
                 avatars[id] = avatar;
             }
             avatar.Apply(p);

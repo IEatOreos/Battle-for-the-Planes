@@ -293,6 +293,50 @@
    "unlock": "achievement"
   }
  ],
+ "bordersNote": "Avatar borders. Unlocks are the art handoff's proposal, pending creative director approval: change price or amount here. unlock: free (everyone has it), store (price in coins), wins (lifetime match wins), mastery (Mastery level). The first free border is the default.",
+ "borders": [
+  {
+   "id": "copper-oath",
+   "name": "Copper Oath",
+   "tier": "Common",
+   "unlock": "free"
+  },
+  {
+   "id": "moonleaf",
+   "name": "Moonleaf",
+   "tier": "Uncommon",
+   "unlock": "store",
+   "price": 500
+  },
+  {
+   "id": "sun-laureate",
+   "name": "Sun Laureate",
+   "tier": "Rare",
+   "unlock": "wins",
+   "amount": 25
+  },
+  {
+   "id": "tideglass",
+   "name": "Tideglass",
+   "tier": "Epic",
+   "unlock": "store",
+   "price": 1250
+  },
+  {
+   "id": "nightfall",
+   "name": "Nightfall",
+   "tier": "Legendary",
+   "unlock": "store",
+   "price": 2000
+  },
+  {
+   "id": "phoenix-ascendant",
+   "name": "Phoenix Ascendant",
+   "tier": "Mythic",
+   "unlock": "mastery",
+   "amount": 80
+  }
+ ],
  "mastery": {
   "name": "Planes Mastery",
   "levels": [

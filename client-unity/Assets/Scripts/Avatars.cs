@@ -5,6 +5,8 @@
 // creatures attack it, and shakes, flashes and throws sparks when it is hit, with the damage floating up.
 // The life on the plate can be held back for a moment, so it drops when the blow lands, not before.
 // The AI's portrait can instead be one of Forge's avatars, picked on the menu's AI Opponent page.
+// Each player's ring can be an avatar border (Borders.cs): yours from your Profile, the AI's from its page.
+// The border only replaces the brass ring: the threat ring, the glows and the life plate stay above it.
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -18,7 +20,7 @@ namespace Planes
         public const float Size = 112f;
         public readonly RectTransform Root;
         readonly RectTransform body, plate;
-        readonly RawImage art;
+        readonly RawImage art, border;
         readonly Image emblem, ring, pickGlow, threat, threatRing, flash, priorityGlow;
         readonly Text life;
         readonly RectTransform fx;
@@ -71,6 +73,7 @@ namespace Planes
             flash.rectTransform.Fill();
             ring = UIKit.Panel("Ring", body, Color.white, Skin.Sprite("orb_ring"));
             ring.rectTransform.Fill(-2);
+            border = Borders.Layer(body, Size);     // in the ring's place, under the threat ring and the plate
             threatRing = UIKit.Panel("ThreatRing", body, new Color(1f, 0.32f, 0.2f, 0.9f), Skin.Sprite("orb_ring"));
             threatRing.rectTransform.Fill(-12);
             threatRing.gameObject.AddComponent<Spin>().DegreesPerSecond = isYou ? -50f : 50f;
@@ -109,6 +112,7 @@ namespace Planes
             bool priority = p.Value<bool?>("hasPriority") == true;
             priorityGlow.gameObject.SetActive(priority);
             ring.color = priority ? Color.white : new Color(0.8f, 0.8f, 0.8f, 1f);
+            border.color = ring.color;
 
             var commander = fixedPortrait ? null : Commander(p);
             if (commander != null && CardImages.Instance != null)
@@ -148,6 +152,9 @@ namespace Planes
             fixedPortrait = true;
             emblem.gameObject.SetActive(false);
         }
+
+        /// <summary>Puts avatar border <paramref name="id"/> in place of the brass ring (kept when it has no art).</summary>
+        public void SetBorder(string id) { Borders.Show(border, ring, id); }
 
         public void SetThreat(bool on)
         {

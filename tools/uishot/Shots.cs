@@ -227,6 +227,7 @@ static class Shots
             if (only == null || only == "opponent") Opponent();
             if (only == null || only == "meta") Meta();
             if (only == null || only == "play") PlayMenu();
+            if (only == null || only == "watch") WatchWalk();
         }
         catch (Exception e)
         {
@@ -420,6 +421,68 @@ static class Shots
             Send(new { type = "collection", cards = (object)null });
             Pump();
         }
+    }
+
+    // ------------------------------------------------------------------ AI vs AI
+    static void WatchWalk()
+    {
+        Console.WriteLine("== Watch AI vs AI: the queue, the setup window, a seat's deck list, the speed bar");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        Click("Play");
+        Stage.Advance(1f);
+        Check("Commander lists Watch AI vs AI, open", Exists("Queuewatch-ai-commander") && !All(One("Queuewatch-ai-commander"), "BadgeSOON").Any());
+        Click("Queuewatch-ai-commander");
+        Check("Play is ready for AI vs AI without a deck of your own", TextOf("PlayStatus").StartsWith("Watch AI vs AI"));
+        Shot("60-watch-queue");
+        Click("Modeplay");
+        Check("Play lists Watch AI vs AI too", Exists("Queuewatch-ai"));
+        Click("Modecommander");
+        Click("Queuewatch-ai-commander");
+        Click("BladePlay");
+        Stage.Advance(1f);
+        Check("Play opens the AI vs AI window with both seats", Exists("WatchSetup") && Exists("SeatBottom AI") && Exists("SeatTop AI") && Exists("StartWatch"));
+        Check("both seats start on a random Commander deck",
+            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Random Commander deck")));
+        Shot("61-watch-setup");
+        Click(One("SeatBottom AI").Find("Deck"));
+        Stage.Advance(1f);
+        Check("a seat's deck list offers Random first", Exists("WatchDeckList") && Exists("Random"));
+        Shot("62-watch-deck-list");
+        var first = All(One("WatchDeckList"), "Deck").First();
+        string picked = first.Find("Label").GetComponent<Text>().text.Split('\n')[0];
+        Click(first);
+        Stage.Advance(1f);
+        Check("the picked deck shows on the bottom seat (" + picked + ")", !Exists("WatchDeckList")
+            && One("SeatBottom AI").Find("Deck").Find("Label").GetComponent<Text>().text.StartsWith(picked));
+        Click(One("SeatTop AI").Find("Difficulty"));
+        Check("Difficulty steps to the next AI profile", !One("SeatTop AI").Find("Difficulty").Find("Label").GetComponent<Text>().text.EndsWith("Normal"));
+        Click(All(One("Format"), "Option1").First());
+        Check("60-card puts both seats on random 60-card decks",
+            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Random 60-card deck")));
+        Shot("63-watch-sixty");
+
+        UIKit.Clear(layer);
+        var back = UIKit.Panel("Table", layer, new Color32(40, 60, 50, 255));
+        back.rectTransform.Fill();
+        var bar = new WatchBar(layer, new Vector2(660, -380));
+        Check("the speed bar has Pause, 1x, 2x and 4x", Exists("Speed0") && Exists("Speed1") && Exists("Speed2") && Exists("Speed4"));
+        Click("Speed4");
+        Check("4x lights up", Watch.Speed == 4);
+        Shot("64-watch-bar-4x");
+        Click("Speed0");
+        Check("Pause pauses and turns into Play", Watch.Speed == 0 && TextOf("Label", 0) != null
+            && One("Speed0").Find("Label").GetComponent<Text>().text == "Play");
+        Shot("65-watch-bar-paused");
+        Click("Speed0");
+        Check("Play goes back to 4x", Watch.Speed == 4);
     }
 
     static void PlayMenuSteps()

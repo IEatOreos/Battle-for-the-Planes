@@ -254,7 +254,6 @@ namespace Planes
             builder = null;
             grid = null;
             setGrid = null;
-            playSub = null;
             useBtn = null;
             startBtn = null;
             startStatus = null;
@@ -293,13 +292,20 @@ namespace Planes
 
             var playBtn = MenuKit.Btn("Play", footer, "", OpenBattleSetup, 40, null, true);
             playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+            // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
+            // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)
             var label = playBtn.GetComponentInChildren<Text>();
             label.font = Theme.FontTitle;
             label.text = "PLAY";
-            label.rectTransform.Place(0, 14, 320, 52);
-            playSub = UIKit.Label("PlaySub", playBtn.transform, "", 17, new Color(1f, 0.96f, 0.88f, 0.95f));
-            playSub.rectTransform.Place(0, -26, 330, 24);
-            UpdatePlaySub();
+            label.fontSize = 56;
+            label.color = Color.white;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.rectTransform.Fill();
+            var shadow = label.GetComponent<Shadow>() ?? label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.06f, 0.02f, 0f, 0.9f);
+            shadow.effectDistance = new Vector2(2f, -2.5f);
 
             var chip = MenuKit.Btn("NavAI Opponent", footer, "", () => ShowPage(Page.Opponent), 18, new Color32(10, 12, 28, 220));
             MenuKit.Flat(chip);
@@ -311,13 +317,6 @@ namespace Planes
                 " difficulty  ·  change</color></size>", 20, Theme.Text, TextAnchor.MiddleLeft);
             who.supportRichText = true;
             who.rectTransform.Place(40, 0, 240, 64);
-        }
-
-        void UpdatePlaySub()
-        {
-            if (playSub == null) return;
-            var d = Find(PlayDeckId);
-            playSub.text = GameLine(d) + "  ·  " + (d != null ? DisplayName(d.Value<string>("name")) : "pick a starter deck");
         }
 
         /// <summary>The Home page's event tiles: pick the kind of game, then open battle setup.</summary>
@@ -353,7 +352,6 @@ namespace Planes
                 }
             }
             PlayerPrefs.Save();
-            UpdatePlaySub();
             OpenBattleSetup();
         }
 

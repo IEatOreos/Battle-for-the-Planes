@@ -587,6 +587,10 @@ static class Shots
         Check("a new profile starts with 1,500 coins and no packs", Label("Coins") == "1,500" && Label("PackCount") == "0");
         Check("three quests are waiting", Profile.Data.Quests.Count == 3 && Exists("Quest0") && Exists("Quest2"));
         Check("Play and the AI opponent sit in the bottom corners", Exists("Play") && Exists("NavAI Opponent"));
+        var playTexts = One("Play").GetComponentsInChildren<Text>();
+        Check("the Play button says only PLAY: big, white, centered, never truncated away",
+            playTexts.Length == 1 && playTexts[0].text == "PLAY" && playTexts[0].color == Color.white && playTexts[0].fontSize >= 48
+            && playTexts[0].alignment == TextAnchor.MiddleCenter && playTexts[0].verticalOverflow == VerticalWrapMode.Overflow);
         Check("the engine listed the sets with packs", Profile.NewestSet != null);
         Shot("30-home");
         Hover(One("Quest0"));

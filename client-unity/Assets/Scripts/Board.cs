@@ -2764,7 +2764,7 @@ namespace Planes
                 float w = parts.Count * 54, x = -w / 2 + 12;
                 foreach (var pr in parts)
                 {
-                    var gem = UIKit.Panel("Gem", manaRow, MenuKit.GemColor(ManaLetter(pr.Name)), MenuKit.Gem);
+                    var gem = UIKit.Panel("Gem", manaRow, Color.white, MenuKit.Mana(ManaLetter(pr.Name)));
                     gem.raycastTarget = false;
                     gem.rectTransform.Place(x, 0, 22, 22);
                     var n = UIKit.Label("N", manaRow, ((int)pr.Value).ToString(), 17, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -2903,6 +2903,7 @@ namespace Planes
             if (backTop == null) return;
             Color tint;
             backTop.sprite = ArtSlots.SleeveSprite(id, out tint);
+            backTop.preserveAspect = true;
             backTop.color = tint;
         }
 

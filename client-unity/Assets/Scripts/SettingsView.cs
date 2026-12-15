@@ -56,7 +56,7 @@ namespace Planes
             choose.GetComponent<RectTransform>().Place(20, 18, 240, 48);
             PutRow(MenuKit.Toggle("Shadows", field, Hint("Shadows on 3D battlefields", "Ruins, plants and props cast shadows across the board."),
                 Settings.BoardShadows, v => Settings.BoardShadows = v, RowW), -52);
-            PutRow(MenuKit.Toggle("Ambience", field, Hint("Drifting motes", "Pollen, snow, embers and sparks float above the board."),
+            PutRow(MenuKit.Toggle("Ambience", field, Hint("Battlefield ambience", "Animate mana currents, particles, orrery rings and changing light."),
                 Settings.Ambience, v => Settings.Ambience = v, RowW), -128);
 
             // ---------------------------------------------------------------- gameplay
@@ -198,6 +198,13 @@ namespace Planes
         public static RectTransform Gallery(Transform parent, int columns, float cellW, Action onPick)
         {
             var all = Playmats.All;
+            // Both picker windows reserve two rows above the description.
+            if (all.Length > columns * 2)
+            {
+                int wider = (all.Length + 1) / 2;
+                cellW = (cellW + 22f) * columns / wider - 22f;
+                columns = wider;
+            }
             int rows = (all.Length + columns - 1) / columns;
             float picH = Mathf.Round(cellW * 9f / 16f), cellH = picH + 40, gap = 22;
             var root = UIKit.Rect("Battlefields", parent);
@@ -236,7 +243,10 @@ namespace Planes
                 MenuKit.Cover(art, Playmats.Thumbnail(opt));
                 MenuKit.Frame(pic.transform);
                 if (opt.Kind == Playmats.Kind.Board3D) MenuKit.Badge(pic.transform, "3D", new Color32(12, 16, 36, 230), Theme.Aether, cellW / 2 - 30, picH / 2 - 20, 44);
-                names[i] = UIKit.Label("Name", cell, opt.Name, cellW > 300 ? 20 : 17, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                names[i] = UIKit.Label("Name", cell, opt.Name, cellW > 220 ? 20 : cellW < 150 ? 13 : 17, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                names[i].resizeTextMaxSize = names[i].fontSize;
+                names[i].resizeTextMinSize = 10;
+                names[i].resizeTextForBestFit = true;
                 names[i].rectTransform.Place(0, -cellH / 2 + 14, cellW + 16, 28);
 
                 btn.onClick.AddListener(() =>

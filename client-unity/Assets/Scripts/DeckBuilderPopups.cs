@@ -639,14 +639,11 @@ namespace Planes
             int first = offset;
             tableView = on;
             tableHolder.gameObject.SetActive(on);
-            // the page arrows follow the collection: beside the cards, or beside the single row in the split
-            float arrowsY = on ? (GridTop + SplitY) / 2f - 10f : -36f;
-            foreach (var b in new[] { prevBtn, nextBtn })
-            {
-                var rt = b.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, arrowsY);
-            }
-            pageLabel.gameObject.SetActive(!on);
+            float arrowsY = (GridTop + SplitY) / 2f;
+            prevBtn.GetComponent<RectTransform>().anchoredPosition = on ? new Vector2(-922, arrowsY) : new Vector2(LeftX - 148, -493);
+            nextBtn.GetComponent<RectTransform>().anchoredPosition = on ? new Vector2(422, arrowsY) : new Vector2(LeftX + 148, -493);
+            pageLabel.transform.parent.gameObject.SetActive(!on);
+            hintLabel.rectTransform.anchoredPosition = on ? new Vector2(-678, -520) : new Vector2(-678, -493);
             UpdateFilterMarks();
             if (on) BuildTable();
             else UIKit.Clear(tableHolder);

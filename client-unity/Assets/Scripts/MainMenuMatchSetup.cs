@@ -62,8 +62,11 @@ namespace Planes
 
             // ---- the heading: Battle Setup, the game's rules, Close
             SetupText(text, "Title", "Battle Setup", 52, SetupCream, CinzelMedium, 960, 66, 1100, 72, 1f);
-            SetupText(text, "Facts", sixty ? "60-card Duel  ·  60-card decks  ·  20 life" : "Commander Duel  ·  100-card decks  ·  40 life",
-                25, SetupGold, Theme.Font, 960, 119, 1100, 36, 0.9f);
+            string ladder = RankedLadderFor(yours);
+            SetupText(text, "Facts", ladder != null
+                    ? Ranked.LadderName(ladder) + " Ranked  ·  " + Ranked.Title(ladder) + "  ·  win +" + Ranked.BpWin + " BP, loss −" + Ranked.BpLoss + " BP"
+                    : sixty ? "60-card Duel  ·  60-card decks  ·  20 life" : "Commander Duel  ·  100-card decks  ·  40 life",
+                25, ladder != null ? (Color)RankArt.UnrankedOrange : SetupGold, Theme.Font, 960, 119, 1100, 36, 0.9f);
             var close = SetupControl(controls, "Close", null, 1844 - 28, 64 - 28, 56, 56, CloseOverlay);
             var x = ArtSlots.Icon("Icon", close.transform.Find("Art"), "close", SetupCream, 30);
             x.anchoredPosition = Vector2.zero;
@@ -88,6 +91,15 @@ namespace Planes
             }
         }
 
+        /// <summary>The ladder the game will count toward: the Play menu's ranked queue, while the deck still fits it
+        /// (a 60-card deck for Constructed, a Commander deck for Commander). Null: not a ranked game.</summary>
+        string RankedLadderFor(JObject deck)
+        {
+            string l = Ranked.Pending;
+            if (l == null || deck == null) return null;
+            return IsConstructed(deck) == (l == Ranked.Constructed) ? l : null;
+        }
+
         /// <summary>Hides or shows the page, the top bar and the footer under the battle setup window.</summary>
         void MenuUnderSetup(bool on)
         {
@@ -101,7 +113,7 @@ namespace Planes
         {
             if (yours == null) return "Pick your starter deck on the Decks page first.";
             if (Missing(yours) > 0) return "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
-            if (OppMode == Opponent.Chosen && OppDeck(sixty) == null) return "Pick a deck for the AI to start.";
+            if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null) return "Pick a deck for the AI to start.";
             return null;
         }
 
@@ -156,7 +168,7 @@ namespace Planes
             var level = SetupText(text, "Difficulty", AiSetup.Label(AiSetup.Profile) + " difficulty", 23, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
             FitLine(level, level.text, 23, 15, 312, controls);
             var deck = SetupText(text, "OpponentDeck", "", 21, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
-            FitLine(deck, OppDeckLine(yours, sixty), 21, 14, 312, controls);
+            FitLine(deck, RankedLadderFor(yours) != null ? "A random deck  ·  Ranked" : OppDeckLine(yours, sixty), 21, 14, 312, controls);
             SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Opponent); },
                 "Edit Opponent", 22, MenuKit.Teal);
         }

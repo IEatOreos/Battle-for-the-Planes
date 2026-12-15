@@ -235,7 +235,8 @@ namespace Planes
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
                     // an AI vs AI game is only watched: it earns nothing and counts on no record
-                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString());
+                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString()) { Ladder = Ranked.Current };
+                    Ranked.Current = null;
                     break;
                 case "state":
                     lastState = msg;
@@ -355,10 +356,24 @@ namespace Planes
                 MenuKit.Shadowed(earned);
             }
 
+            // a ranked game: the BP it moved and where the ladder stands now (Meta/Ranked.cs)
+            float buttonsY = -200;
+            var rank = rewards != null ? rewards.Rank : null;
+            if (rank != null)
+            {
+                var emblem = RankArt.EmblemFor("RankEmblem", screenRoot, rank.StepAfter, 84);
+                emblem.anchoredPosition = new Vector2(0, -196);
+                var line = UIKit.Label("RankChange", screenRoot, rank.Line, 24,
+                    rank.Won ? (Color)RankArt.UnrankedOrange : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                line.rectTransform.Place(0, -258, 1400, 36);
+                MenuKit.Shadowed(line, 0.9f);
+                buttonsY = -330;
+            }
+
             var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
-            again.GetComponent<RectTransform>().Place(-190, -200, 340, 78);
+            again.GetComponent<RectTransform>().Place(-190, buttonsY, 340, 78);
             var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 26);
-            back.GetComponent<RectTransform>().Place(190, -200, 340, 78);
+            back.GetComponent<RectTransform>().Place(190, buttonsY, 340, 78);
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
         }
 

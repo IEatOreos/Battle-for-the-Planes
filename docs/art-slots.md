@@ -95,9 +95,32 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 
 | Key | Size | Notes |
 |---|---|---|
-| `profile/crest` | 170 x 170 | Behind the Mastery level number on the overview. |
+| `profile/crest` | 160 x 160 | Behind the Mastery level number in the overview's Progression tile. |
+| `profile/collection` | 160 x 160 | Behind the cards-collected number in the Set Collection tile (Arena draws a ring here). |
 | `profile/title_plaque` | 320 x 80 | Behind the player's title. The title text is drawn on top. |
 | `set/<SET>` | 120 x 120 | The set symbol in the Set Collection grid. Transparent background. |
+
+### Ranked
+
+Constructed and Commander ranks (`Meta/Ranked.cs`, `Meta/RankArt.cs`, `MainMenuRanked.cs`). Until a picture exists,
+each emblem is drawn from shapes in the rank's color: the tier is the number of pips under the diamond (one for
+Tier 4 up to four for Tier 1). Emblems should be square PNGs with a transparent background; they are shown at
+50 to 270 px.
+
+| Key | Size | Notes |
+|---|---|---|
+| `rank/unranked` | 512 x 512 | Before your first ranked game of the season (Arena's dark crest with an orange "!"). |
+| `rank/bronze_4` ... `rank/bronze_1` | 512 x 512 | Bronze, Tier 4 (lowest) to Tier 1. |
+| `rank/silver_4` ... `rank/silver_1` | 512 x 512 | Silver tiers. |
+| `rank/gold_4` ... `rank/gold_1` | 512 x 512 | Gold tiers. |
+| `rank/platinum_4` ... `rank/platinum_1` | 512 x 512 | Platinum tiers. |
+| `rank/diamond_4` ... `rank/diamond_1` | 512 x 512 | Diamond tiers. |
+| `rank/mythic` | 512 x 512 | Mythic (no tiers). |
+| `rank/tile` | 210 x 210 | The square behind each rank emblem, Mastery crest and collection ring on the Profile overview. |
+| `rank/reward_banner` | 800 x 96 | One row of the Season Rewards list: a dark chevron banner pointing right. |
+| `rank/reward_pack` | 48 x 66 | A pack in the Season Rewards list. |
+| `rank/reward_coins` | 60 x 66 | The stack of coins in the Season Rewards list. |
+| `rank/reward_style` | 48 x 66 | A card style in the Season Rewards list. |
 
 ### Mastery
 

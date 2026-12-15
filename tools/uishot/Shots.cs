@@ -194,7 +194,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs";      // the pack opening walk plays the engine itself
+        bool offline = only == "packs" || only == "ranked";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -245,6 +245,7 @@ static class Shots
             if (only == null || only == "watch") WatchWalk();
             if (only == null || only == "packs") PacksWalk();
             if (only == null || only == "craft") CraftWalk();
+            if (only == null || only == "ranked") RankedWalk();
         }
         catch (Exception e)
         {
@@ -673,6 +674,136 @@ static class Shots
         Stage.Advance(0.1f);
     }
 
+    // ------------------------------------------------------------------ ranked (no engine needed)
+    static JArray RankedDecks()
+    {
+        return new JArray(
+            new JObject { ["id"] = "rk-sixty", ["name"] = "Sunfire Charge", ["source"] = "custom", ["kind"] = "constructed", ["format"] = "Standard",
+                          ["colors"] = "RW", ["artCard"] = "Lightning Helix", ["artSet"] = "RAV", ["missing"] = 0 },
+            new JObject { ["id"] = "rk-cmdr", ["name"] = "Grave Danger", ["source"] = "custom", ["kind"] = "commander",
+                          ["commanders"] = new JArray("Meren of Clan Nel Toth"), ["colors"] = "BG", ["artCard"] = "Meren of Clan Nel Toth", ["artSet"] = "C15", ["missing"] = 0 });
+    }
+
+    static void RankedWalk()
+    {
+        Console.WriteLine("== Ranked: Constructed and Commander ladders, the Profile tiles, the Season Rank window, the Play menu");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        var clock = new DateTime(2026, 12, 15, 10, 0, 0);
+        Profile.Now = () => clock;
+        Profile.Reset();
+        Ranked.Pending = Ranked.Current = null;
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats ?? new[] { "Standard" });
+        menu.SetDecks(RankedDecks());
+        Stage.Advance(0.5f);
+
+        // ---- the rules
+        Check("everyone starts Unranked on both ladders", Ranked.IsUnranked(Ranked.Constructed) && Ranked.IsUnranked(Ranked.Commander)
+            && Ranked.Title(Ranked.Constructed) == "Unranked");
+        var c = Profile.RecordRanked(Ranked.Constructed, false);
+        Check("the first game places you in Bronze Tier 4, even a loss (no BP below 0)", c.WasUnranked && Ranked.Title(Ranked.Constructed) == "Bronze Tier 4" && Ranked.State(Ranked.Constructed).Bp == 0);
+        c = Profile.RecordRanked(Ranked.Constructed, true);
+        Check("a win is +10 BP", c.BpAfter - c.BpBefore == 10 && c.Line.StartsWith("+10 BP"));
+        for (int i = 0; i < 4; i++) Profile.RecordRanked(Ranked.Constructed, true);
+        Check("50 BP climbs a tier: Bronze Tier 3", Ranked.Title(Ranked.Constructed) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Constructed) == 0);
+        c = Profile.RecordRanked(Ranked.Constructed, false);
+        Check("a loss is −10 BP, and can drop a tier inside a rank", c.BpAfter - c.BpBefore == -10 && Ranked.Title(Ranked.Constructed) == "Bronze Tier 4");
+        Ranked.State(Ranked.Constructed).Bp = Ranked.StepFor(2, 4) * Ranked.BpPerTier;     // Gold Tier 4, just reached
+        c = Profile.RecordRanked(Ranked.Constructed, false);
+        Check("a loss never drops you out of a rank you reached (Gold Tier 4 stays)", Ranked.Title(Ranked.Constructed) == "Gold Tier 4" && c.BpAfter == c.BpBefore);
+        Ranked.State(Ranked.Constructed).Bp = Ranked.MythicBp - 10;
+        c = Profile.RecordRanked(Ranked.Constructed, true);
+        Check("Diamond Tier 1 + a win is Mythic", Ranked.Title(Ranked.Constructed) == "Mythic" && c.Promoted);
+        Check("the ladders are apart: Commander is still Unranked", Ranked.IsUnranked(Ranked.Commander));
+        for (int i = 0; i < 7; i++) Profile.RecordRanked(Ranked.Commander, true);
+        Check("seven Commander wins: Bronze Tier 3 with 20 BP", Ranked.Title(Ranked.Commander) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Commander) == 20);
+
+        // a game through the tracker counts toward the ladder it was started for
+        var t = new MatchTracker("ranked-test-1") { Ladder = Ranked.Commander };
+        var g = t.End(true);
+        Check("a tracked ranked game moves its ladder and says so for the result screen", g.Rank != null && g.Rank.Ladder == Ranked.Commander
+            && Ranked.State(Ranked.Commander).Bp == 80 && g.Rank.Line.Contains("Commander Rank: Bronze Tier 3  (30 / 50 BP)"));
+        var t2 = new MatchTracker("ranked-test-2");
+        Check("an unranked game leaves the ladders alone", t2.End(true).Rank == null && Ranked.State(Ranked.Commander).Bp == 80);
+
+        // ---- the Profile page: Arena's layout with Constructed and Commander tiles
+        Ranked.State(Ranked.Constructed).Bp = Ranked.MythicBp + 40;
+        Click("NavProfile");
+        Stage.Advance(0.5f);
+        Check("the Profile shows the season and both rank tiles", TextOf("SeasonRank") == "Planes December 2026 - Season Rank"
+            && TextOf("SeasonEnds") == "(Season ends in 17 days)" && Exists("RankTileconstructed") && Exists("RankTilecommander"));
+        Check("each tile names its rank and ladder; Mythic shows its BP", TextOf("RankName", 0) == "Mythic" && TextOf("RankLadder", 0) == "Constructed Rank"
+            && TextOf("RankName", 1) == "Bronze Tier 3" && TextOf("RankLadder", 1) == "Commander Rank" && TextOf("MythicLine") == "40 BP");
+        Check("Progression shows Mastery and Set Collection", Exists("Progression") && Exists("MasteryTile") && Exists("CollectionTile"));
+        Shot("80-profile-ranks");
+
+        // ---- the Season Rank window
+        Click("RankTilecommander");
+        Stage.Advance(0.5f);
+        Check("a tile opens the Season Rank window on its ladder", Exists("RankWindow") && TextOf("RankTitle") == "Bronze Tier 3" && TextOf("RankLadder", 2) == "Commander Rank");
+        Check("the six season rewards, Bronze to Mythic", new[] { "bronze", "silver", "gold", "platinum", "diamond", "mythic" }.All(r => Exists("Reward" + r))
+            && All(One("Rewardbronze"), "BadgeYOUR RANK").Any());
+        Check("Gold gives 2 packs, 1,000 coins and a card style", All(One("Rewardgold"), "Line0").First().GetComponent<Text>().text == "2 Packs"
+            && All(One("Rewardgold"), "Line1").First().GetComponent<Text>().text == "1,000 Coins" && All(One("Rewardgold"), "Line2").First().GetComponent<Text>().text == "1 Card Style");
+        Shot("81-season-rewards");
+        Click("RankViewAllRanks");
+        Stage.Advance(0.5f);
+        Check("All Ranks lists Bronze to Diamond with four tiers, and Mythic", Exists("RankTable") && Exists("Rowbronze") && Exists("Rowmythic")
+            && All(One("Rowdiamond"), "Tier1").Any() && !All(One("Rowmythic"), "Tier3").Any() && All(One("Rowbronze"), "BadgeYOU").Any());
+        Shot("82-all-ranks");
+        Click("Ladderconstructed");
+        Stage.Advance(0.5f);
+        Check("the switch shows Constructed: Mythic", TextOf("RankTitle") == "Mythic" && All(One("Rowmythic"), "BadgeYOU").Any());
+        Shot("83-all-ranks-mythic");
+        Click("RankViewSeasonRewards");
+        Profile.Data.Ranked.Clear();
+        Click("Ladderconstructed");
+        Stage.Advance(0.5f);
+        Check("an Unranked ladder says the first game places you", TextOf("RankTitle") == "Unranked" && TextOf("BpLine").StartsWith("Play a ranked game"));
+        Shot("84-unranked");
+
+        // ---- the Play menu: both ranked queues work
+        Click("PlayRanked");
+        Stage.Advance(0.5f);
+        Check("Play Constructed Ranked opens the Play menu on that queue", Exists("PlayBlade") && Exists("RankStrip")
+            && TextOf("PlayStatus") == "Constructed Ranked  ·  Sunfire Charge");
+        Shot("85-play-ranked-constructed");
+        Click("Queuecommander-ranked");
+        Check("Commander Ranked picks the Commander deck", TextOf("PlayStatus") == "Commander Ranked  ·  Grave Danger" && TextOf("RankLadder") == "Commander Rank");
+        Shot("86-play-ranked-commander");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("Play goes to battle setup as a ranked game", Exists("BattleSetup") && Ranked.Pending == Ranked.Commander
+            && TextOf("Facts").StartsWith("Commander Ranked  ·  Unranked") && TextOf("OpponentDeck").Contains("Ranked"));
+        Shot("87-battle-setup-ranked");
+        Click("Start");
+        Check("Start marks the game for the Commander ladder", Ranked.Current == Ranked.Commander);
+        menu.StartFailed();
+        Click("Close");
+        Ranked.Current = null;
+        Ranked.Pending = Ranked.Constructed;
+        var playMode = typeof(MainMenu).GetMethod("PlayMode", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        playMode.Invoke(menu, new object[] { "commander" });
+        Check("Home's duels are never ranked", Ranked.Pending == null && !TextOf("Facts").Contains("Ranked"));
+        Click("Close");
+
+        // ---- a new season: rewards to the inbox, back to Unranked
+        Profile.RecordRanked(Ranked.Commander, true);
+        Ranked.State(Ranked.Commander).Bp = Ranked.StepFor(1, 2) * Ranked.BpPerTier;     // Silver Tier 2
+        int inbox = Profile.Data.Inbox.Count;
+        clock = new DateTime(2027, 1, 2, 9, 0, 0);
+        Profile.Tick();
+        var msg = Profile.Data.Inbox.FirstOrDefault();
+        Check("the new month sends the Silver reward and resets to Unranked", Profile.Data.Inbox.Count == inbox + 1 && msg.Title.StartsWith("Silver Reward")
+            && msg.Rewards.Count == 2 && Ranked.IsUnranked(Ranked.Commander) && Ranked.State(Ranked.Commander).Season == "2027-01");
+        Profile.Claim(msg);
+        Check("claiming it gives the pack and coins", Profile.TotalPacks > 0);
+        Profile.Now = () => DateTime.Now;
+        Ranked.Pending = Ranked.Current = null;
+    }
+
     static void PacksWalk()
     {
         Console.WriteLine("== Pack opening (this walk answers for the engine)");
@@ -972,7 +1103,8 @@ static class Shots
         Click("Queuestandard-play");
         Check("a queue that isn't open says so above Play", TextOf("PlayStatus") == "Standard Play isn't open yet");
         Click("Moderanked");
-        Check("Ranked lists its four queues, all coming", new[] { "standard", "alchemy", "historic", "timeless" }.All(q => Exists("Queue" + q + "-ranked")));
+        Check("Ranked lists Constructed Ranked and Commander Ranked, both open, with the rank under them",
+            Exists("Queueconstructed-ranked") && Exists("Queuecommander-ranked") && !All(One("Queueconstructed-ranked"), "BadgeSOON").Any() && Exists("RankStrip"));
         Click("MyDecks");
         Check("a section folds shut and open again", !Exists("NoDecks"));
         Click("MyDecks");
@@ -1312,7 +1444,8 @@ static class Shots
 
         Console.WriteLine("== Profile");
         Click("NavProfile");
-        Check("the overview shows name, Mastery and record", Exists("PlayerName") && Exists("MasteryPanel") && Exists("StatsPanel"));
+        Check("the overview shows name, the two rank tiles, Mastery and record", Exists("PlayerName") && Exists("RankTileconstructed")
+            && Exists("RankTilecommander") && Exists("MasteryTile") && Exists("StatsPanel"));
         Shot("39-profile");
         Click("ViewCustomization");
         Profile.Grant(new JObject { ["kind"] = "avatar", ["id"] = "20" });

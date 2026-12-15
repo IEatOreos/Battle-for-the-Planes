@@ -652,6 +652,9 @@ namespace Planes
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
+            // ranked: the AI brings a random deck of the same kind, and the result moves that ladder (PlanesApp)
+            Ranked.Current = RankedLadderFor(Find(deck));
+            if (Ranked.Current != null) mode = Opponent.Random;
             string opp = mode == Opponent.Mirror ? deck
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;

@@ -118,6 +118,7 @@ namespace Planes
                 case "border": return "Border: " + Borders.Name(r.Value<string>("id"));
                 case "wildcard":
                     return n + " " + Profile.RarityName(Profile.CraftRarity(r.Value<string>("rarity"))).ToLowerInvariant() + (n == 1 ? " wildcard" : " wildcards");
+                case "style": return n + (n == 1 ? " card style" : " card styles");
                 default: return r.Value<string>("kind");
             }
         }
@@ -140,6 +141,7 @@ namespace Planes
                 case "avatar": return "avatar";
                 case "border": return "border";
                 case "wildcard": return "wildcard";
+                case "style": return "style";
                 default: return "gift";
             }
         }

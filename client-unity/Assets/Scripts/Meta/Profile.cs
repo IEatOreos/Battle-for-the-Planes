@@ -77,6 +77,9 @@ namespace Planes
         public int TrackRares;              // rare wildcards from the track since its last mythic one
         public int Vault;                   // vault progress, 1000 opens it
         public bool CraftingGift;           // the one-time wildcards that came with crafting were given
+        // ranked (Ranked.cs): "constructed" and "commander" -> this season's BP and record
+        public Dictionary<string, RankState> Ranked = new Dictionary<string, RankState>();
+        public int CardStyles;              // card styles from season rewards, kept until card styles arrive
     }
 
     /// <summary>What one finished game added (shown on the result screen).</summary>
@@ -85,6 +88,8 @@ namespace Planes
         public bool Counted;
         public int Coins, Xp, LevelsGained;
         public List<string> Lines = new List<string>();
+        /// <summary>A ranked game: what it did to the ladder (null otherwise).</summary>
+        public RankChange Rank;
     }
 
     public static partial class Profile
@@ -217,6 +222,7 @@ namespace Planes
                 }
                 changed = true;
             }
+            if (Ranked.RollSeason()) changed = true;   // a new month: last season's rank rewards, back to Unranked
             if (changed) Save();
         }
 
@@ -294,6 +300,7 @@ namespace Planes
                 case "avatar": { int id = r.Value<int?>("id") ?? 0; if (!d.Avatars.Contains(id)) d.Avatars.Add(id); break; }
                 case "border": { string id = r.Value<string>("id"); if (!string.IsNullOrEmpty(id) && !d.Borders.Contains(id)) d.Borders.Add(id); break; }
                 case "wildcard": AddWildcards(r.Value<string>("rarity"), n); break;
+                case "style": d.CardStyles += n; break;
             }
         }
 

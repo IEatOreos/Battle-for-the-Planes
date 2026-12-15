@@ -3,13 +3,15 @@
 //   left    your decks for the chosen queue, in two sections that fold open and shut: My Decks (the decks you
 //           built or got as a starter) and Starter Decks (the starter choices). Each deck is a deck box with
 //           its art, colors and name. Edit Deck (bottom left) opens the chosen deck in the deck editor.
-//   right   three tabs. Find Match: the modes (Ranked, Play, Commander), each with its list of queues.
+//   right   three tabs. Find Match: the modes (Ranked, Play, Commander), each with its list of queues. Ranked
+//           has Constructed Ranked and Commander Ranked (Meta/Ranked.cs), with your rank on that ladder under them.
 //           Events: the game's events. Recently Played: the queue and deck of your last games.
 //           Play (bottom right) goes to battle setup with the chosen deck.
 //
-// What works today: Bot Match (60-card decks) and Commander Bot Match against the AI opponent, the Commander
-// Duel, 60-card Duel and Random Duel events, the starters and your own decks. Everything else (games against
-// other players, ranked, drafts...) is listed as it will be, marked SOON, and says so when picked.
+// What works today: Constructed Ranked and Commander Ranked, Bot Match (60-card decks) and Commander Bot Match
+// against the AI opponent, the Commander Duel, 60-card Duel and Random Duel events, the starters and your own
+// decks. Everything else (games against other players, drafts...) is listed as it will be, marked SOON, and
+// says so when picked.
 //
 // Emblems and logos are art slots and icons with placeholders (docs/art-slots.md): icon/events, icon/findmatch,
 // icon/recent, icon/ranked, icon/play, icon/commander, icon/<event id>-event, play/deckbox and play/deckbox_logo.
@@ -32,6 +34,8 @@ namespace Planes
             public bool Works, Commander;
             /// <summary>AI vs AI: Play opens the watch setup (MainMenuWatch.cs) instead of battle setup.</summary>
             public bool Watch;
+            /// <summary>A ranked queue: the ladder its games count toward (Ranked.Constructed or Ranked.Commander).</summary>
+            public string Ladder;
         }
 
         static readonly string[][] PlayModes = { new[] { "ranked", "Ranked" }, new[] { "play", "Play" }, new[] { "commander", "Commander" } };
@@ -40,10 +44,10 @@ namespace Planes
 
         static readonly PlayQueue[] PlayQueues =
         {
-            new PlayQueue { Id = "standard-ranked", Mode = "ranked", Name = "Standard Ranked", Blurb = "Climb the ranks in Standard. Ranked play is coming." },
-            new PlayQueue { Id = "alchemy-ranked", Mode = "ranked", Name = "Alchemy Ranked", Blurb = "Climb the ranks in Alchemy. Ranked play is coming." },
-            new PlayQueue { Id = "historic-ranked", Mode = "ranked", Name = "Historic Ranked", Blurb = "Climb the ranks in Historic. Ranked play is coming." },
-            new PlayQueue { Id = "timeless-ranked", Mode = "ranked", Name = "Timeless Ranked", Blurb = "Climb the ranks in Timeless. Ranked play is coming." },
+            new PlayQueue { Id = "constructed-ranked", Mode = "ranked", Name = "Constructed Ranked", Works = true, Ladder = Ranked.Constructed,
+                            Blurb = "Climb the Constructed ladder with a 60-card deck against the AI: a win adds BP, a loss takes BP away. Bronze to Mythic." },
+            new PlayQueue { Id = "commander-ranked", Mode = "ranked", Name = "Commander Ranked", Works = true, Commander = true, Ladder = Ranked.Commander,
+                            Blurb = "Climb the Commander ladder with a Commander deck against the AI: a win adds BP, a loss takes BP away. Bronze to Mythic." },
             new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Blurb = Online },
             new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Blurb = Online },
             new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Blurb = Online },
@@ -429,8 +433,18 @@ namespace Planes
                 var t = UIKit.Label("Label", row.transform, q.Name, 21, q.Works ? Color.white : Theme.TextDim, TextAnchor.MiddleLeft);
                 t.rectTransform.Place(10, 0, 260, 40);
                 if (!q.Works) MenuKit.Badge(row.transform, "SOON", new Color32(54, 58, 92, 255), Theme.Text, 156, 0, 60);
+                else if (q.Ladder != null)
+                {
+                    var mini = RankArt.Emblem("RankEmblem", row.transform, q.Ladder, 50);
+                    mini.anchoredPosition = new Vector2(164, 0);
+                }
                 tip.Attach(row, () => q.Name, () => q.Blurb, null, null, Tooltip.Side.Left, 320);
             }
+
+            // Ranked: your rank on the chosen queue's ladder
+            var chosen = QueueById(bladeQueue);
+            if (bladeMode == "ranked" && chosen != null && chosen.Ladder != null)
+                BladeRankStrip(side, chosen.Ladder, 100 - queues.Count * 62 - 70);
         }
 
         void SelectMode(string mode)
@@ -551,6 +565,7 @@ namespace Planes
             if (q.Watch) { OpenWatchSetup(!q.Commander); return; }
             if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
             if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
+            Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();
             NoteRecentPlay(q.Id, bladeDeck);

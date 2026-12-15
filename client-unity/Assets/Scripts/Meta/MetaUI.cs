@@ -215,6 +215,7 @@ namespace Planes
                 case "coins": return Gold;
                 case "xp": return Theme.Aether;
                 case "pack": return new Color32(255, 150, 90, 255);
+                case "style": return new Color32(150, 120, 255, 255);
                 case "wildcard": return Profile.RarityColor(Profile.CraftRarity(r.Value<string>("rarity")));
                 case "sleeve": return r.Value<string>("id") != null ? Catalog.SleeveTint(r.Value<string>("id")) : Theme.Text;
                 default: return Theme.Brass;

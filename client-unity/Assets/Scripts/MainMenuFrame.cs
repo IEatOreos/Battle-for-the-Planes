@@ -339,6 +339,7 @@ namespace Planes
         void PlayMode(string mode)
         {
             if (decks == null) return;
+            Ranked.Pending = null;      // Home's duels are never ranked
             if (mode == "random")
             {
                 var ready = decks.OfType<JObject>().Where(d => IsMine(d) && Missing(d) == 0).ToList();

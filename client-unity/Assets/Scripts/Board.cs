@@ -2673,8 +2673,20 @@ namespace Planes
             float side = isYou ? -step : step;
             grave = new ZonePile(table, shadows, "Graveyard", new Vector2(at.x + side, at.y), scale, () => showZone(data, "Graveyard"), hover);
             library = new ZonePile(table, shadows, "Library", at, scale, null, null);
-            if (isYou) library.UseSleeve(Profile.Data.Sleeve);   // your own sleeve on your library
+            library.UseSleeve(isYou ? Profile.Data.Sleeve : OpponentSleeve(p));
             exile = new ZonePile(table, shadows, "Exile", new Vector2(at.x - side, at.y), scale, () => showZone(data, "Exile"), hover);
+        }
+
+        /// <summary>The sleeve on an opponent's library: the one the game names for them ("sleeve"), else a random
+        /// one from the catalog for a computer opponent (picked once, when their piles are made, so it holds for
+        /// the whole game), else the plain card back.</summary>
+        static string OpponentSleeve(JObject p)
+        {
+            string named = p.Value<string>("sleeve");
+            if (!string.IsNullOrEmpty(named)) return named;
+            if (p.Value<bool?>("isAI") != true) return "default";
+            var ids = Catalog.Sleeves.Select(s => s.Value<string>("id")).Where(id => !string.IsNullOrEmpty(id)).ToList();
+            return ids.Count == 0 ? "default" : ids[UnityEngine.Random.Range(0, ids.Count)];
         }
 
         public void Apply(JObject p)

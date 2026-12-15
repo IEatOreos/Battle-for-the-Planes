@@ -153,7 +153,7 @@ aren't cached by the game, and after a page that showed many of them Unity frees
 
 | Key | Size | Notes |
 |---|---|---|
-| `sleeve/<id>` | 300 x 420 | A card back, one per sleeve in `catalog.json` (19 so far: `default`, `dusk`, `ember`, `tide`, `grove`, `bone`, `void`, `gilded`, `starfall`, `cinder`, `verdant`, `frost`, `eclipse`, `aether`, `sunforge`, `nightfall`, `moonlit`, `prism`, `conqueror`). Card-shaped with rounded corners. Used in the Store, the Profile picker, Mastery and on your library in a game. Until a sleeve has art, the default card back is tinted with the sleeve's colour. |
+| `sleeve/<id>` | 300 x 420 | A card back, one per sleeve in `catalog.json` (19 so far: `default`, `dusk`, `ember`, `tide`, `grove`, `bone`, `void`, `gilded`, `starfall`, `cinder`, `verdant`, `frost`, `eclipse`, `aether`, `sunforge`, `nightfall`, `moonlit`, `prism`, `conqueror`). Card-shaped with rounded corners. Used in the Store, the Profile picker, Mastery and on the libraries in a game (yours, and a random one on a computer opponent's). Until a sleeve has art, the default card back is tinted with the sleeve's colour. |
 
 ## Where the rest of the content lives
 

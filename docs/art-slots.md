@@ -116,7 +116,8 @@ Every slot above but the set's own pack has a stand-in drawn in code, so the ope
 Sounds for the opening go in `Resources/Audio/pack/<cue>.wav` (optionally `<cue>_01` to `_03` takes): `pack_hover`,
 `pack_select`, `foil_crinkle`, `energy_charge`, `foil_tear`, `pack_release`, `card_whoosh`, `card_land`, `card_flip`,
 `uncommon_reveal`, `rare_reveal`, `mythic_reveal`, `wildcard_reveal`, `wildcard_progress`, `card_collect` and the
-`ambient_chamber` loop.
+`ambient_chamber` loop. All sixteen are in place (48 kHz, 16-bit; `card_land` and `card_flip` have three takes
+each); `Editor/PackAudioImportSettings.cs` imports them as PCM, with the bed as Vorbis.
 
 ### Store
 

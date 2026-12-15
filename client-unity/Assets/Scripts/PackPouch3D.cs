@@ -7,8 +7,8 @@
 // (x, y) in the overlay lands on screen exactly where a UI element at (x, y) would. One shared material per
 // sheet; each pouch sets its own print and highlights with a MaterialPropertyBlock.
 //
-// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>.wav, named in docs/PackOpening.md) when those
-// files exist; until then it is silent. Queued cues are dropped when the opening is skipped or closed.
+// PackSounds plays the opening's cues (Resources/Audio/pack/<cue>.wav, listed in docs/art-slots.md); a cue
+// without a file is silent. Queued cues are dropped when the opening is skipped or closed.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -216,13 +216,13 @@ namespace Planes
     /// their small pitch changes never cut each other off. A cue with no file is silent.</summary>
     public sealed class PackSounds
     {
-        const int Voices = 6;
+        const int Voices = 12;
         static readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>();
+        static readonly Dictionary<string, int> lastTake = new Dictionary<string, int>();
         static readonly System.Random dice = new System.Random();
         static AudioSource shared;
         readonly AudioSource[] voices = new AudioSource[Voices];
         readonly AudioSource bed;
-        int next;
         float bedTarget, bedLevel;
         readonly List<Cue> queue = new List<Cue>();
 
@@ -286,12 +286,11 @@ namespace Planes
                 queue.RemoveAt(i);
                 var c = Clips(q.Name);
                 if (c.Length == 0) continue;
-                var v = voices[next];
-                next = (next + 1) % Voices;
+                var v = FreeVoice();
                 if (v == null) continue;
                 v.pitch = 1f + q.Jitter * (float)(dice.NextDouble() * 2.0 - 1.0);
                 v.volume = q.Volume;
-                v.clip = c[dice.Next(c.Length)];
+                v.clip = c[Take(q.Name, c.Length)];
                 v.Play();
             }
             if (bed != null && bed.clip != null)
@@ -300,6 +299,34 @@ namespace Planes
                 bed.volume = bedLevel;
                 if (bedLevel <= 0f && bedTarget <= 0f && bed.isPlaying) bed.Stop();
             }
+        }
+
+        /// <summary>A silent voice, else the one closest to finishing, so a long reveal chime is never cut off by
+        /// the quick landings and flips that follow it.</summary>
+        AudioSource FreeVoice()
+        {
+            AudioSource best = null;
+            float left = float.MaxValue;
+            foreach (var v in voices)
+            {
+                if (v == null) continue;
+                if (!v.isPlaying || v.clip == null) return v;
+                float l = (v.clip.length - v.time) / Mathf.Max(0.01f, Mathf.Abs(v.pitch));
+                if (l < left) { left = l; best = v; }
+            }
+            return best;
+        }
+
+        /// <summary>Which take of a cue to play: random, but never the same take twice in a row.</summary>
+        static int Take(string cue, int takes)
+        {
+            if (takes <= 1) return 0;
+            int last;
+            if (!lastTake.TryGetValue(cue, out last)) last = -1;
+            int pick = dice.Next(last >= 0 ? takes - 1 : takes);
+            if (last >= 0 && pick >= last) pick++;
+            lastTake[cue] = pick;
+            return pick;
         }
 
         /// <summary>Drops every queued cue and stops the short sounds (the ambience fades on its own).</summary>
@@ -321,7 +348,7 @@ namespace Planes
                 shared = Voice(go);
             }
             shared.pitch = 1f + jitter * (float)(dice.NextDouble() * 2.0 - 1.0);
-            shared.PlayOneShot(c[dice.Next(c.Length)], volume);
+            shared.PlayOneShot(c[Take(cue, c.Length)], volume);
         }
     }
 }

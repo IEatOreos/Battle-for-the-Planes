@@ -1,0 +1,553 @@
+// Battle for the Planes - the Play menu: what opens when Play is pressed. It covers the page under the tab bar:
+//
+//   left    your decks for the chosen queue, in two sections that fold open and shut: My Decks (the decks you
+//           built or got as a starter) and Starter Decks (the starter choices). Each deck is a deck box with
+//           its art, colors and name. Edit Deck (bottom left) opens the chosen deck in the deck editor.
+//   right   three tabs. Find Match: the modes (Ranked, Play, Commander), each with its list of queues.
+//           Events: the game's events. Recently Played: the queue and deck of your last games.
+//           Play (bottom right) goes to battle setup with the chosen deck.
+//
+// What works today: Bot Match (60-card decks) and Commander Bot Match against the AI opponent, the Commander
+// Duel, 60-card Duel and Random Duel events, the starters and your own decks. Everything else (games against
+// other players, ranked, drafts...) is listed as it will be, marked SOON, and says so when picked.
+//
+// Emblems and logos are art slots and icons with placeholders (docs/art-slots.md): icon/events, icon/findmatch,
+// icon/recent, icon/ranked, icon/play, icon/commander, icon/<event id>-event, play/deckbox and play/deckbox_logo.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Planes
+{
+    public partial class MainMenu
+    {
+        const string PrefQueue = "planes.playQueue", PrefRecentPlay = "planes.recentPlay";
+
+        sealed class PlayQueue
+        {
+            public string Id, Mode, Name, Blurb;
+            public bool Works, Commander;
+        }
+
+        static readonly string[][] PlayModes = { new[] { "ranked", "Ranked" }, new[] { "play", "Play" }, new[] { "commander", "Commander" } };
+
+        const string Online = "Games against other players are coming. Bot Match plays the same decks against the AI today.";
+
+        static readonly PlayQueue[] PlayQueues =
+        {
+            new PlayQueue { Id = "standard-ranked", Mode = "ranked", Name = "Standard Ranked", Blurb = "Climb the ranks in Standard. Ranked play is coming." },
+            new PlayQueue { Id = "alchemy-ranked", Mode = "ranked", Name = "Alchemy Ranked", Blurb = "Climb the ranks in Alchemy. Ranked play is coming." },
+            new PlayQueue { Id = "historic-ranked", Mode = "ranked", Name = "Historic Ranked", Blurb = "Climb the ranks in Historic. Ranked play is coming." },
+            new PlayQueue { Id = "timeless-ranked", Mode = "ranked", Name = "Timeless Ranked", Blurb = "Climb the ranks in Timeless. Ranked play is coming." },
+            new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Blurb = Online },
+            new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Blurb = Online },
+            new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Blurb = Online },
+            new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Blurb = Online },
+            new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Blurb = Online },
+            new PlayQueue { Id = "bot-match", Mode = "play", Name = "Bot Match", Works = true, Blurb = "A 60-card game against your AI opponent." },
+            new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Commander = true, Blurb = Online },
+            new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Commander = true, Blurb = "Commander for four is coming." },
+            new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
+        };
+
+        // events beyond the three on Home (catalog home.events): listed, not open yet
+        static readonly string[][] SoonEvents =
+        {
+            new[] { "quick-draft", "Quick Draft", "Draft against AI drafters, then play your deck" },
+            new[] { "sealed", "Sealed", "Build a deck from six packs" },
+            new[] { "cube", "Cube Draft", "Draft from a hand-picked cube of cards" },
+            new[] { "gauntlet", "Planeswalker Gauntlet", "Beat every AI difficulty in a row" },
+        };
+
+        bool bladeOpen, bladeMineOpen = true, bladeStartersOpen = true;
+        string bladeTab = "find", bladeMode, bladeQueue, bladeDeck;
+        float bladeScrollPos = 1f;
+        ScrollRect bladeScroll;
+
+        PlayQueue QueueById(string id) { return PlayQueues.FirstOrDefault(q => q.Id == id); }
+
+        /// <summary>Play: opens the Play menu over Home.</summary>
+        void OpenPlayBlade()
+        {
+            if (decks == null || StartingGame) return;
+            if (string.IsNullOrEmpty(bladeQueue) || QueueById(bladeQueue) == null)
+            {
+                var play = Find(PlayDeckId);
+                string saved = PlayerPrefs.GetString(PrefQueue, "");
+                bladeQueue = QueueById(saved) != null ? saved : play != null && IsConstructed(play) ? "bot-match" : "commander-bot";
+            }
+            bladeMode = QueueById(bladeQueue).Mode;
+            bladeTab = "find";
+            bladeDeck = null;
+            bladeScrollPos = 1f;
+            bladeOpen = true;
+            if (page != Page.Home) ShowPage(Page.Home);    // ShowPage builds the menu again over Home
+            else BuildPlayBlade();
+        }
+
+        /// <summary>The decks that fit the chosen queue: Commander decks for Commander, 60-card decks for the rest.</summary>
+        bool FitsQueue(JObject d)
+        {
+            var q = QueueById(bladeQueue);
+            return d != null && q != null && IsConstructed(d) != q.Commander;
+        }
+
+        string BladeDeckId()
+        {
+            var d = Find(bladeDeck);
+            if (IsMine(d) && FitsQueue(d)) return bladeDeck;
+            d = Find(PlayDeckId);
+            if (IsMine(d) && FitsQueue(d)) return PlayDeckId;
+            d = Profile.Data.RecentDecks.Select(Find).FirstOrDefault(x => IsMine(x) && FitsQueue(x) && Missing(x) == 0)
+                ?? decks.OfType<JObject>().FirstOrDefault(x => IsMine(x) && FitsQueue(x) && Missing(x) == 0);
+            return d != null ? d.Value<string>("id") : null;
+        }
+
+        void BuildPlayBlade()
+        {
+            if (!bladeOpen || decks == null) return;
+            if (bladeScroll != null) bladeScrollPos = bladeScroll.verticalNormalizedPosition;
+            UIKit.Clear(overlay);
+            if (tip != null) tip.Hide();
+            bladeDeck = BladeDeckId();
+
+            var root = UIKit.Rect("PlayBlade", overlay);
+            root.Place(0, PageY, 1920, PageH);
+            var bg = UIKit.Panel("Shade", root, new Color(0.02f, 0.025f, 0.06f, 0.975f));
+            bg.rectTransform.Fill();
+
+            BuildBladeDecks(root);
+            BuildBladeSide(root);
+            MenuKit.FadeIn(root, 0.16f, 0f);
+        }
+
+        // ------------------------------------------------------------------ the decks (left)
+
+        void BuildBladeDecks(RectTransform root)
+        {
+            var area = UIKit.Rect("DeckArea", root);
+            area.Place(-200, 0, 1520, PageH);
+
+            var close = MenuKit.IconBtn("CloseBlade", area, "close", CloseOverlay, 64);
+            close.GetComponent<RectTransform>().Place(700, 440, 64, 64);
+
+            // a scrolling column: the sections are placed from the top by hand (no layout groups)
+            var view = UIKit.Panel("DeckScroll", area, new Color(0, 0, 0, 0.001f));
+            view.rectTransform.Place(-30, 40, 1460, 840);
+            bladeScroll = view.gameObject.AddComponent<ScrollRect>();
+            bladeScroll.horizontal = false;
+            bladeScroll.scrollSensitivity = 40;
+            bladeScroll.movementType = ScrollRect.MovementType.Clamped;
+            var viewport = UIKit.Rect("Viewport", view.transform).Fill();
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var list = UIKit.Rect("Content", viewport);
+            list.anchorMin = new Vector2(0, 1);
+            list.anchorMax = new Vector2(1, 1);
+            list.pivot = new Vector2(0.5f, 1);
+            list.anchoredPosition = Vector2.zero;
+            bladeScroll.viewport = viewport;
+            bladeScroll.content = list;
+
+            var q = QueueById(bladeQueue);
+            float top = 0;
+            var mine = decks.OfType<JObject>().Where(d => IsMine(d) && FitsQueue(d))
+                .OrderBy(d => { int i = Profile.Data.RecentDecks.IndexOf(d.Value<string>("id")); return i < 0 ? int.MaxValue : i; })
+                .ThenBy(d => DisplayName(d.Value<string>("name"))).ToList();
+
+            top = BladeSection(list, "MyDecks", "My Decks", mine.Count, bladeMineOpen, () => { bladeMineOpen = !bladeMineOpen; BuildPlayBlade(); }, top);
+            if (bladeMineOpen)
+            {
+                if (mine.Count == 0)
+                {
+                    var none = UIKit.Label("NoDecks", list, q.Commander
+                        ? "No Commander deck of your own yet. Pick your starter below."
+                        : "No 60-card deck of your own yet. Build one on the Decks page from the cards you earn.", 21, Theme.TextDim, TextAnchor.MiddleLeft);
+                    none.rectTransform.PlaceTop(0, top, 1380, 50);
+                    top += 70;
+                }
+                else top = BladeGrid(list, mine.Select(d => (Action<RectTransform>)(cell => DeckBox(cell, d))).ToList(), top);
+            }
+
+            var starters = q.Commander ? Catalog.List("starters.commander").ToList()
+                                       : (StarterStandard != null ? new List<JObject> { StarterStandard } : new List<JObject>());
+            top = BladeSection(list, "StarterDecks", "Starter Decks", starters.Count, bladeStartersOpen, () => { bladeStartersOpen = !bladeStartersOpen; BuildPlayBlade(); }, top + 10);
+            if (bladeStartersOpen)
+            {
+                string intro = NeedsStarter
+                    ? (q.Commander ? "Pick one Commander starter to begin. It becomes your own deck, and the 60-card " + (StarterStandard != null ? StarterStandard.Value<string>("name") : "Standard starter") + " comes with it. Every other deck is built from cards you earn."
+                                   : "The 60-card starter comes with your Commander starter. Switch to Commander to pick one.")
+                    : "Your starter decks are in My Decks. Open packs to earn cards and build more.";
+                var t = UIKit.Label("StarterIntro", list, intro, 20, Theme.TextDim, TextAnchor.UpperLeft);
+                t.rectTransform.PlaceTop(0, top, 1380, 56);
+                top += 64;
+                top = BladeGrid(list, starters.Select(s => (Action<RectTransform>)(cell => StarterBox(cell, s, !q.Commander))).ToList(), top);
+            }
+
+            list.sizeDelta = new Vector2(0, top + 20);
+            bladeScroll.verticalNormalizedPosition = bladeScrollPos;
+
+            // Edit Deck, bottom left
+            var edit = MenuKit.Btn("EditDeck", root, "Edit Deck", () => { if (bladeDeck != null) { bladeOpen = false; UIKit.Clear(overlay); OpenBuilder(bladeDeck); } }, 28);
+            edit.GetComponent<RectTransform>().Place(-740, -444, 300, 76);
+            edit.interactable = bladeDeck != null;
+        }
+
+        /// <summary>A section title that folds its section open and shut. Returns the next free top.</summary>
+        float BladeSection(RectTransform list, string name, string title, int count, bool open, Action toggle, float top)
+        {
+            var row = UIKit.Rect(name, list);
+            row.PlaceTop(0, top, 1400, 76);
+            var hit = row.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0.001f);
+            var b = row.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => toggle());
+            MenuKit.PassScroll(row, bladeScroll);
+            var chevron = UIKit.Icon("Chevron", row, open ? "down" : "next", Theme.Text, 34);
+            chevron.rectTransform.Place(-670, 0, 34, 34);
+            var t = UIKit.Title("Title", row, title, 46, Theme.Text, TextAnchor.MiddleLeft);
+            t.rectTransform.Place(-60, 0, 1160, 70);
+            MenuKit.Shadowed(t, 0.9f);
+            var n = UIKit.Label("Count", row, count + (count == 1 ? " deck" : " decks"), 18, Theme.TextDim, TextAnchor.MiddleRight);
+            n.rectTransform.Place(600, 0, 180, 30);
+            var line = UIKit.Panel("Line", row, new Color(1, 1, 1, 0.16f));
+            line.raycastTarget = false;
+            line.rectTransform.Place(0, -38, 1400, 2);
+            return top + 92;
+        }
+
+        /// <summary>Lays cells out five to a row from top; returns the next free top.</summary>
+        float BladeGrid(RectTransform list, List<Action<RectTransform>> cells, float top)
+        {
+            const float w = 264, h = 300, gap = 18;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int col = i % 5, row = i / 5;
+                var cell = UIKit.Rect("Cell" + i, list);
+                cell.PlaceTop(-2 * (w + gap) + col * (w + gap), top + row * (h + gap), w, h);
+                cells[i](cell);
+            }
+            int rows = (cells.Count + 4) / 5;
+            return top + rows * (h + gap) + 6;
+        }
+
+        /// <summary>A deck box: the box (art slot play/deckbox, with its logo strip), the deck's art in the window,
+        /// its colors and its name. Returns the box's clickable root.</summary>
+        Button DeckBoxShell(RectTransform cell, string name, string artCard, string artSet, string colors, string title, bool selected, bool dim)
+        {
+            var box = new ArtSlot("Box", cell, "play/deckbox", new Color32(30, 30, 44, 255), "play/deckbox");
+            box.Root.Place(0, 26, 250, 250);
+            var logo = new ArtSlot("Logo", box.Root, "play/deckbox_logo", new Color32(52, 48, 66, 255), "logo");
+            logo.Root.Place(0, 112, 150, 20);
+
+            var window = UIKit.Rect("Window", box.Root);
+            window.Place(0, -6, 226, 196);
+            window.gameObject.AddComponent<RectMask2D>();
+            var back = UIKit.Panel("ArtBg", window, new Color32(10, 12, 26, 255));
+            back.rectTransform.Fill();
+            back.raycastTarget = false;
+            var art = MenuKit.Art("Art", window);
+            art.rectTransform.Fill();
+            MenuKit.LoadArt(art, artCard, artSet, "art_crop", dim ? 0.45f : 1f, 0.4f);
+
+            MenuKit.Gems(cell, colors, 0, -66, 28);
+            var plate = MenuKit.RoundPanel("NamePlate", cell, new Color32(8, 9, 18, 240));
+            plate.rectTransform.Place(0, -118, 262, 56);
+            plate.raycastTarget = false;
+            var label = UIKit.Label("Name", plate.transform, title, 21, dim ? Theme.TextDim : Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            label.rectTransform.Fill(6);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 13;
+            label.resizeTextMaxSize = 21;
+            if (selected)
+            {
+                var f = MenuKit.Frame(cell, 2f);
+                f.color = Theme.Brass;
+                var halo = MenuKit.Halo(cell, Theme.Brass, 14f);
+                halo.gameObject.SetActive(true);
+                halo.transform.SetAsFirstSibling();
+            }
+
+            var hit = cell.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0.001f);
+            var b = cell.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            cell.name = name;
+            MenuKit.PassScroll(cell, bladeScroll);
+            var pop = cell.gameObject.AddComponent<HoverPop>();
+            pop.Scale = 1.03f;
+            return b;
+        }
+
+        void DeckBox(RectTransform cell, JObject d)
+        {
+            string id = d.Value<string>("id");
+            var b = DeckBoxShell(cell, "Deck" + id, d.Value<string>("artCard"), d.Value<string>("artSet"), d.Value<string>("colors"),
+                DisplayName(d.Value<string>("name")), id == bladeDeck, Missing(d) > 0);
+            if (Missing(d) > 0) MenuKit.Badge(cell, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 120, 140);
+            b.onClick.AddListener(() =>
+            {
+                bladeDeck = id;
+                BuildPlayBlade();
+            });
+            tip.Attach(b, () => DisplayName(d.Value<string>("name")), () => Subtitle(d), null,
+                () => Missing(d) > 0 ? "You haven't earned " + Missing(d) + " of its cards yet." : null, Tooltip.Side.Above, 300);
+        }
+
+        /// <summary>A starter: the player's own copy when they have it, the choice while they haven't picked
+        /// one, or locked once they picked another.</summary>
+        void StarterBox(RectTransform cell, JObject s, bool standard)
+        {
+            string name = s.Value<string>("name");
+            var own = decks.OfType<JObject>().FirstOrDefault(d => IsMine(d) && DisplayName(d.Value<string>("name")) == name);
+            bool canPick = !standard && own == null && NeedsStarter;
+            bool locked = own == null && !canPick;
+            string artCard = standard ? s.Value<string>("artCard") : s.Value<string>("commander");
+            string artSet = standard ? s.Value<string>("artSet") : s.Value<string>("set");
+            string id = own != null ? own.Value<string>("id") : null;
+            var b = DeckBoxShell(cell, "Starter" + (s.Value<string>("id") ?? "standard"), artCard, artSet, s.Value<string>("colors"), name,
+                id != null && id == bladeDeck, locked);
+            if (own != null) MenuKit.Badge(cell, "YOURS", Theme.Aether, new Color32(8, 20, 24, 255), 0, 120, 90);
+            else if (canPick) MenuKit.Badge(cell, "FREE", MetaUI.Gold, new Color32(30, 22, 10, 255), 0, 120, 80);
+            else MenuKit.Badge(cell, standard && NeedsStarter ? "WITH STARTER" : "LOCKED", new Color32(60, 62, 84, 255), Theme.Text, 0, 120, standard && NeedsStarter ? 140 : 96);
+            b.onClick.AddListener(() =>
+            {
+                if (own != null) { bladeDeck = id; BuildPlayBlade(); }
+                else if (canPick) ConfirmStarter(s);
+                else if (standard && NeedsStarter) toast(name + " comes with your Commander starter. Pick one under Commander.", Theme.Ember);
+                else toast("You picked your starter already. Open packs to earn cards and build more decks.", Theme.Ember);
+            });
+            tip.Attach(b, () => name, () => s.Value<string>("blurb"), null, null, Tooltip.Side.Above, 320);
+        }
+
+        // ------------------------------------------------------------------ the tabs, modes and queues (right)
+
+        void BuildBladeSide(RectTransform root)
+        {
+            var side = UIKit.Panel("Side", root, new Color(0.01f, 0.012f, 0.03f, 0.96f));
+            side.rectTransform.Place(760, 0, 400, PageH);
+            var glow = UIKit.Panel("Edge", root, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.85f));
+            glow.raycastTarget = false;
+            glow.rectTransform.Place(558, 0, 4, PageH);
+            var soft = UIKit.Panel("EdgeGlow", root, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.22f), Skin.Sprite("glow"));
+            soft.raycastTarget = false;
+            soft.rectTransform.Place(558, 0, 60, PageH);
+
+            string[][] tabs = { new[] { "events", "Events" }, new[] { "find", "Find Match" }, new[] { "recent", "Recently Played" } };
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                string id = tabs[i][0];
+                bool on = id == bladeTab;
+                var tab = MenuKit.Btn("Tab" + id, side.transform, "", () => { bladeTab = id; BuildPlayBlade(); }, 16, on ? new Color32(30, 34, 64, 255) : new Color(0, 0, 0, 0));
+                MenuKit.Flat(tab);
+                tab.GetComponent<RectTransform>().Place(-130 + i * 130, 420, 124, 128);
+                ArtSlots.Icon("Icon", tab.transform, id == "find" ? "findmatch" : id, on ? Color.white : Theme.TextDim, 58).anchoredPosition = new Vector2(0, 20);
+                var t = UIKit.Label("Label", tab.transform, tabs[i][1], 17, on ? Color.white : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Place(0, -38, 124, 40);
+                if (on)
+                {
+                    var line = UIKit.Panel("Underline", tab.transform, Theme.Aether);
+                    line.raycastTarget = false;
+                    line.rectTransform.Place(0, -62, 110, 4);
+                }
+            }
+
+            if (bladeTab == "events") BuildBladeEvents(side.transform);
+            else if (bladeTab == "recent") BuildBladeRecent(side.transform);
+            else BuildBladeQueues(side.transform);
+
+            // Play, bottom right: the same plate as the footer's (art slot home/play when it exists)
+            var q = QueueById(bladeQueue);
+            var d = Find(bladeDeck);
+            bool ready = q != null && q.Works && d != null && Missing(d) == 0;
+            var status = UIKit.Label("PlayStatus", root, !q.Works ? q.Name + " isn't open yet"
+                : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned" : q.Name + "  ·  " + DisplayName(d.Value<string>("name")),
+                17, ready ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleCenter);
+            status.rectTransform.Place(760, -366, 380, 26);
+            var playArt = ArtSlots.Sprite("home/play");
+            var play = MenuKit.Btn("BladePlay", root, "PLAY", BladePlay, 56, playArt != null ? Color.white : (Color?)null, true);
+            if (playArt != null)
+            {
+                var img = play.GetComponent<Image>();
+                img.type = Image.Type.Simple;
+                img.sprite = playArt;
+            }
+            play.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+            var label = play.GetComponentInChildren<Text>();
+            label.font = Theme.FontTitle;
+            label.color = Color.white;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.rectTransform.Fill();
+            if (!ready)
+            {
+                var cg = play.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = 0.55f;
+            }
+        }
+
+        void BuildBladeQueues(Transform side)
+        {
+            for (int i = 0; i < PlayModes.Length; i++)
+            {
+                string id = PlayModes[i][0];
+                bool on = id == bladeMode;
+                var tile = MenuKit.Btn("Mode" + id, side, "", () => SelectMode(id), 16, on ? new Color32(34, 38, 70, 255) : new Color(0, 0, 0, 0));
+                MenuKit.Flat(tile);
+                tile.GetComponent<RectTransform>().Place(-130 + i * 130, 250, 124, 160);
+                if (on)
+                {
+                    var bar = UIKit.Panel("TopLine", tile.transform, Theme.Ember);
+                    bar.raycastTarget = false;
+                    bar.rectTransform.Place(0, 78, 110, 4);
+                }
+                ArtSlots.Icon("Emblem", tile.transform, id, on ? Color.white : new Color(1, 1, 1, 0.7f), 88).anchoredPosition = new Vector2(0, 18);
+                var t = UIKit.Label("Label", tile.transform, PlayModes[i][1], 19, on ? Color.white : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Place(0, -54, 124, 30);
+            }
+
+            var queues = PlayQueues.Where(q => q.Mode == bladeMode).ToList();
+            for (int i = 0; i < queues.Count; i++)
+            {
+                var q = queues[i];
+                bool on = q.Id == bladeQueue;
+                var row = MenuKit.Btn("Queue" + q.Id, side, "", () => { bladeQueue = q.Id; PlayerPrefs.SetString(PrefQueue, q.Id); PlayerPrefs.Save(); BuildPlayBlade(); },
+                    16, on ? new Color32(30, 34, 64, 255) : new Color32(14, 16, 32, 255));
+                MenuKit.Flat(row);
+                row.GetComponent<RectTransform>().Place(0, 100 - i * 62, 396, 58);
+                Diamond(row.transform, -160, on);
+                var t = UIKit.Label("Label", row.transform, q.Name, 21, q.Works ? Color.white : Theme.TextDim, TextAnchor.MiddleLeft);
+                t.rectTransform.Place(10, 0, 260, 40);
+                if (!q.Works) MenuKit.Badge(row.transform, "SOON", new Color32(54, 58, 92, 255), Theme.Text, 156, 0, 60);
+                tip.Attach(row, () => q.Name, () => q.Blurb, null, null, Tooltip.Side.Left, 320);
+            }
+        }
+
+        void SelectMode(string mode)
+        {
+            bladeMode = mode;
+            var keep = QueueById(bladeQueue);
+            if (keep == null || keep.Mode != mode)
+                bladeQueue = (PlayQueues.FirstOrDefault(q => q.Mode == mode && q.Works) ?? PlayQueues.First(q => q.Mode == mode)).Id;
+            PlayerPrefs.SetString(PrefQueue, bladeQueue);
+            PlayerPrefs.Save();
+            BuildPlayBlade();
+        }
+
+        static void Diamond(Transform parent, float x, bool on)
+        {
+            var outer = UIKit.Panel("Diamond", parent, on ? MetaUI.Gold : new Color(1, 1, 1, 0.55f));
+            outer.raycastTarget = false;
+            outer.rectTransform.Place(x, 0, 22, 22);
+            outer.rectTransform.localEulerAngles = new Vector3(0, 0, 45);
+            var inner = UIKit.Panel("Fill", outer.transform, on ? new Color32(255, 236, 170, 255) : new Color32(14, 16, 32, 255));
+            inner.raycastTarget = false;
+            inner.rectTransform.Fill(on ? 4 : 3);
+        }
+
+        void BuildBladeEvents(Transform side)
+        {
+            var rows = new List<string[]>();
+            foreach (var e in Catalog.List("home.events"))
+                rows.Add(new[] { e.Value<string>("id"), e.Value<string>("title"), e.Value<string>("text"), "open" });
+            rows.AddRange(SoonEvents.Select(e => new[] { e[0], e[1], e[2], "soon" }));
+            for (int i = 0; i < rows.Count; i++)
+            {
+                string id = rows[i][0], title = rows[i][1];
+                bool open = rows[i][3] == "open";
+                var row = MenuKit.Btn("PlayEvent" + id, side, "", () => PickEvent(id, title, open), 16, new Color32(14, 16, 32, 255));
+                MenuKit.Flat(row);
+                row.GetComponent<RectTransform>().Place(0, 290 - i * 92, 396, 86);
+                ArtSlots.Icon("Emblem", row.transform, id + "-event", open ? Color.white : new Color(1, 1, 1, 0.6f), 66).anchoredPosition = new Vector2(-152, 0);
+                var t = UIKit.Label("Title", row.transform, title, 21, open ? Color.white : Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                t.rectTransform.Place(46, 16, 290, 30);
+                var s = UIKit.Label("Text", row.transform, rows[i][2], 15, Theme.TextDim, TextAnchor.UpperLeft);
+                s.rectTransform.Place(46, -16, 290, 40);
+                MenuKit.Badge(row.transform, open ? "OPEN" : "SOON", open ? Theme.Aether : new Color32(54, 58, 92, 255), open ? new Color32(8, 20, 24, 255) : Theme.Text, 158, 28, 60);
+            }
+        }
+
+        void PickEvent(string id, string title, bool open)
+        {
+            if (!open) { toast(title + " is coming. It isn't open yet.", Theme.Ember); return; }
+            if (id == "random") { bladeOpen = false; PlayMode("random"); return; }
+            bladeQueue = id == "sixty" ? "bot-match" : "commander-bot";
+            bladeMode = QueueById(bladeQueue).Mode;
+            bladeTab = "find";
+            PlayerPrefs.SetString(PrefQueue, bladeQueue);
+            PlayerPrefs.Save();
+            BuildPlayBlade();
+        }
+
+        List<JObject> RecentPlays()
+        {
+            try
+            {
+                var a = JArray.Parse(PlayerPrefs.GetString(PrefRecentPlay, "[]"));
+                return a.OfType<JObject>().Where(r => QueueById(r.Value<string>("queue")) != null && IsMine(Find(r.Value<string>("deck")))).ToList();
+            }
+            catch (Exception) { return new List<JObject>(); }
+        }
+
+        void NoteRecentPlay(string queue, string deck)
+        {
+            var list = RecentPlays().Where(r => !(r.Value<string>("queue") == queue && r.Value<string>("deck") == deck)).Take(5).ToList();
+            list.Insert(0, new JObject { ["queue"] = queue, ["deck"] = deck });
+            PlayerPrefs.SetString(PrefRecentPlay, new JArray(list).ToString(Newtonsoft.Json.Formatting.None));
+            PlayerPrefs.Save();
+        }
+
+        void BuildBladeRecent(Transform side)
+        {
+            var recent = RecentPlays();
+            if (recent.Count == 0)
+            {
+                var none = UIKit.Label("NoRecent", side, "Nothing yet. The queues and decks of your games show up here, ready to play again.", 19, Theme.TextDim);
+                none.rectTransform.Place(0, 240, 340, 120);
+                return;
+            }
+            for (int i = 0; i < recent.Count; i++)
+            {
+                var r = recent[i];
+                var q = QueueById(r.Value<string>("queue"));
+                var d = Find(r.Value<string>("deck"));
+                string qid = q.Id, did = d.Value<string>("id");
+                var row = MenuKit.Btn("Recent" + i, side, "", () =>
+                {
+                    bladeQueue = qid; bladeMode = q.Mode; bladeDeck = did; bladeTab = "find";
+                    BuildPlayBlade();
+                }, 16, new Color32(14, 16, 32, 255));
+                MenuKit.Flat(row);
+                row.GetComponent<RectTransform>().Place(0, 280 - i * 100, 396, 92);
+                var art = UIKit.Rect("ArtFrame", row.transform);
+                art.Place(-146, 0, 84, 72);
+                art.gameObject.AddComponent<RectMask2D>();
+                var pic = MenuKit.Art("Art", art);
+                pic.rectTransform.Fill();
+                MenuKit.LoadArt(pic, d.Value<string>("artCard"), d.Value<string>("artSet"));
+                var t = UIKit.Label("Deck", row.transform, DisplayName(d.Value<string>("name")), 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+                t.rectTransform.Place(46, 14, 290, 30);
+                var s = UIKit.Label("Queue", row.transform, q.Name, 16, Theme.TextDim, TextAnchor.MiddleLeft);
+                s.rectTransform.Place(46, -16, 290, 26);
+            }
+        }
+
+        void BladePlay()
+        {
+            var q = QueueById(bladeQueue);
+            var d = Find(bladeDeck);
+            if (q == null) return;
+            if (!q.Works) { toast(q.Name + " isn't open yet. " + q.Blurb, Theme.Ember); return; }
+            if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
+            if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
+            PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
+            PlayerPrefs.Save();
+            NoteRecentPlay(q.Id, bladeDeck);
+            bladeOpen = false;
+            OpenBattleSetup();
+        }
+    }
+}

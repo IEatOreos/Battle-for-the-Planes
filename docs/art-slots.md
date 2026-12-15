@@ -124,6 +124,20 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 | `starter/<id>` | 284 x 284 | The picture on each starter choice the first time the Decks page opens: `first-flight`, `grave-danger`, `chaos-incarnate`, `draconic-destruction`, `token-triumph`. Until it exists, the commander's card art is shown. |
 | `starter/standard` | 160 x 90 | Beside the 60-card Standard starter (Sunfire Charge) on the same screen. |
 
+### Play menu
+
+What opens when Play is pressed: decks on the left, Events / Find Match / Recently Played on the right.
+
+| Key | Size | Notes |
+|---|---|---|
+| `play/deckbox` | 250 x 250 | The deck box behind every deck's art. Keep the middle 226 x 196 (6 px below center) clear: the deck's card art shows there. |
+| `play/deckbox_logo` | 150 x 20 | The logo strip on top of each deck box. |
+| `icon/events`, `icon/findmatch`, `icon/recent` | 128 x 128 | The three tabs, shown at 58 px. |
+| `icon/ranked`, `icon/play`, `icon/commander` | 128 x 128 | The mode emblems under Find Match, shown at 88 px. |
+| `icon/<id>-event` | 128 x 128 | Event emblems, shown at 66 px: `commander`, `sixty`, `random`, `quick-draft`, `sealed`, `cube`, `gauntlet`. |
+
+The Play button reuses `home/play`.
+
 ### Portraits (avatars)
 
 | Key | Size | Notes |

@@ -638,6 +638,7 @@ namespace Planes
 
         void CloseOverlay()
         {
+            bladeOpen = false;
             UIKit.Clear(overlay);
             builder = null;
             startBtn = null;

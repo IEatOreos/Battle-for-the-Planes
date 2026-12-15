@@ -281,6 +281,8 @@ namespace Planes
                 case Page.Opponent: BuildOpponent(); break;
             }
             MenuKit.FadeIn(content, 0.20f, 12f);
+            if (bladeOpen && p == Page.Home) BuildPlayBlade();   // the Play menu stays open while Home is built again
+            else bladeOpen = false;
         }
 
         /// <summary>Play (bottom right) and the AI opponent (bottom left), on the pages that leave those corners free.</summary>
@@ -290,7 +292,7 @@ namespace Planes
             bool show = page == Page.Home || (page == Page.Profile && profileView != 2) || page == Page.Mastery || page == Page.Achievements;
             if (!show || decks == null) return;
 
-            var playBtn = MenuKit.Btn("Play", footer, "", OpenBattleSetup, 40, null, true);
+            var playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, null, true);
             playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
             // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
             // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)

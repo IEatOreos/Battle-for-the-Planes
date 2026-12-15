@@ -18,7 +18,7 @@ namespace Planes
     public partial class DeckBuilder
     {
         /// <summary>The strip between the search bar and the cards: the wildcards, then the Craft toggle.</summary>
-        const float StripY = 414;
+        const float StripY = 446;     // under the toolbar's rule, over the cards (GridTop)
         bool craftMode;
         Button craftBtn;
         RectTransform wallet;

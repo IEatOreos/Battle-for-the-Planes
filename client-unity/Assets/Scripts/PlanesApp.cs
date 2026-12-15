@@ -12,6 +12,9 @@ namespace Planes
 {
     public class PlanesApp : MonoBehaviour
     {
+        /// <summary>The line under the busy ring while the rules engine starts.</summary>
+        const string LaunchLine = "Battle for the Planes";
+
         public const string Disclaimer =
             "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. " +
             "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. " +
@@ -29,8 +32,8 @@ namespace Planes
         EngineConnection engine;
         AppScreen screen = AppScreen.Connecting;
         float nextConnectTry;
-        float connectStarted;
         bool launchedEngine;
+        bool reconnecting;      // the title screen says "Reconnecting..." instead of the game's name
 
         Canvas canvas;
         RectTransform root, menuLayer, gameLayer, overlayLayer, loadingLayer, toastLayer;
@@ -72,10 +75,9 @@ namespace Planes
             loadingLayer = UIKit.Rect("Loading", root).Fill();
             toastLayer = UIKit.Rect("Toasts", root).Fill();
 
-            ShowSplash("Starting the rules engine...");
+            ShowSplash(LaunchLine);
 
             engine = new EngineConnection();
-            connectStarted = Time.time;
         }
 
         void OnDestroy()
@@ -101,7 +103,7 @@ namespace Planes
             {
                 ShowToast("Lost connection to the rules engine. Reconnecting...", Theme.Danger);
                 screen = AppScreen.Connecting;
-                connectStarted = Time.time;
+                reconnecting = true;
                 UIKit.Clear(gameLayer);
                 UIKit.Clear(overlayLayer);
                 board = null;
@@ -123,11 +125,12 @@ namespace Planes
             if (engine.TryConnect())
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
-                engine.Send(new { type = "collection", cards = Profile.CollectionByName() });   // the deck editor offers only cards earned so far
+                engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
                 screen = AppScreen.Menu;
+                reconnecting = false;
                 SetStatus("Loading decks...", false);
                 return;
             }
@@ -145,23 +148,25 @@ namespace Planes
                 SetStatus(EngineLauncher.LastError, true);
                 return;
             }
-            int secs = (int)(Time.time - connectStarted);
-            SetStatus("Starting the rules engine and loading 30,000+ cards...  " + secs + "s\n" +
-                      "The first start takes about 20 to 60 seconds.", false);
+            // the busy ring turns while the engine loads its cards; the line under it names the game
+            SetStatus(reconnecting ? "Reconnecting..." : LaunchLine, false);
         }
 
         /// <summary>Tells the engine which cards the player has earned (it limits the deck editor to them).</summary>
         void SendCollection()
         {
             if (engine == null || screen == AppScreen.Connecting) return;
-            engine.Send(new { type = "collection", cards = Profile.CollectionByName() });
+            engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });
         }
 
         void SetStatus(string text, bool problem)
         {
             if (statusText == null) return;
             statusText.text = text;
-            statusText.color = problem ? Theme.Ember : Theme.Text;
+            statusText.color = problem ? Theme.Ember : Theme.Brass;
+            // a problem is a sentence or two in the body font; otherwise the line is a title (the game's name)
+            statusText.font = problem ? Theme.Font : Theme.FontTitle;
+            statusText.fontSize = problem ? 23 : 34;
         }
 
         // ------------------------------------------------------------------ messages
@@ -235,7 +240,8 @@ namespace Planes
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
                     // an AI vs AI game is only watched: it earns nothing and counts on no record
-                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString());
+                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString()) { Ladder = Ranked.Current };
+                    Ranked.Current = null;
                     break;
                 case "state":
                     lastState = msg;
@@ -290,29 +296,27 @@ namespace Planes
             MenuWallpapers.BeginVisit();
             Backdrop.Create(menuLayer, "home", 0.46f, true);
 
-            var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f), Skin.Sprite("glow"));
+            // layers, bottom to top: the glow (effect), the emblem (art, slot "launch/emblem"), then the text
+            var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.24f), Skin.Sprite("glow"));
             glow.raycastTarget = false;
-            glow.rectTransform.Place(0, 190, 620, 620);
-            var emblem = UIKit.Panel("Emblem", menuLayer, Color.white, Skin.Sprite("emblem"));
+            glow.rectTransform.Place(0, 150, 900, 900);
+            var emblem = UIKit.Panel("Emblem", menuLayer, Color.white, ArtSlots.Sprite("launch/emblem") ?? Skin.Sprite("emblem"));
             emblem.raycastTarget = false;
             emblem.preserveAspect = true;
-            emblem.rectTransform.Place(0, 190, 300, 300);
+            emblem.rectTransform.Place(0, 150, 500, 500);
 
-            var title = UIKit.Title("Title", menuLayer, "BATTLE FOR THE PLANES", 68, Theme.Brass);
-            title.rectTransform.Place(0, -30, 1700, 90);
-            MenuKit.Shadowed(title, 0.9f);
             var tag = UIKit.Label("Tagline", menuLayer, "A free, fan-made Commander game", 24, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Italic);
-            tag.rectTransform.Place(0, -92, 1200, 34);
+            tag.rectTransform.Place(0, -132, 1200, 34);
             MenuKit.Shadowed(tag);
-            MenuKit.Divider(menuLayer, 0, -130, 560);
+            MenuKit.Divider(menuLayer, 0, -170, 560);
 
             var spinner = UIKit.Panel("Spinner", menuLayer, Color.white, Skin.Sprite("orb_ring"));
             spinner.raycastTarget = false;
-            spinner.rectTransform.Place(0, -200, 56, 56);
+            spinner.rectTransform.Place(0, -228, 56, 56);
             spinner.gameObject.AddComponent<Spin>();
-            statusText = UIKit.Label("Status", menuLayer, status, 23, Theme.Text, TextAnchor.UpperCenter);
-            statusText.rectTransform.Place(0, -310, 1400, 130);
-            MenuKit.Shadowed(statusText);
+            statusText = UIKit.Title("Status", menuLayer, status, 34, Theme.Brass, TextAnchor.UpperCenter);
+            statusText.rectTransform.Place(0, -340, 1400, 130);
+            MenuKit.Shadowed(statusText, 0.9f);
 
             var legal = UIKit.Label("Legal", menuLayer, Disclaimer, 14, new Color(1, 1, 1, 0.55f));
             legal.rectTransform.Place(0, -500, 1700, 40);
@@ -355,10 +359,24 @@ namespace Planes
                 MenuKit.Shadowed(earned);
             }
 
+            // a ranked game: the BP it moved and where the ladder stands now (Meta/Ranked.cs)
+            float buttonsY = -200;
+            var rank = rewards != null ? rewards.Rank : null;
+            if (rank != null)
+            {
+                var emblem = RankArt.EmblemFor("RankEmblem", screenRoot, rank.StepAfter, 84);
+                emblem.anchoredPosition = new Vector2(0, -196);
+                var line = UIKit.Label("RankChange", screenRoot, rank.Line, 24,
+                    rank.Won ? (Color)RankArt.UnrankedOrange : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                line.rectTransform.Place(0, -258, 1400, 36);
+                MenuKit.Shadowed(line, 0.9f);
+                buttonsY = -330;
+            }
+
             var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
-            again.GetComponent<RectTransform>().Place(-190, -200, 340, 78);
+            again.GetComponent<RectTransform>().Place(-190, buttonsY, 340, 78);
             var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 26);
-            back.GetComponent<RectTransform>().Place(190, -200, 340, 78);
+            back.GetComponent<RectTransform>().Place(190, buttonsY, 340, 78);
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
         }
 

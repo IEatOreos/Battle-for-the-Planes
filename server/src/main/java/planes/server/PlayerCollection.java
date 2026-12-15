@@ -18,11 +18,25 @@ import java.util.Map;
  */
 final class PlayerCollection {
     private static volatile Map<String, Integer> owned;
+    /** Card name to the printing the player's collection shows it in ("SET#number"): the version they opened. */
+    private static volatile Map<String, String> shownAs = Map.of();
 
     private PlayerCollection() { }
 
     /** Takes {@code cards}: an object of card name to copies owned. A missing or null {@code cards} lifts the limit. */
     static void set(JsonObject msg) {
+        JsonElement printings = msg.get("printings");
+        Map<String, String> shown = new HashMap<>();
+        if (printings != null && printings.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : printings.getAsJsonObject().entrySet()) {
+                try {
+                    shown.put(e.getKey(), e.getValue().getAsString());
+                } catch (RuntimeException ignored) {
+                    // not a string: skip it
+                }
+            }
+        }
+        shownAs = shown;
         JsonElement cards = msg.get("cards");
         if (cards == null || cards.isJsonNull()) {
             owned = null;
@@ -40,6 +54,28 @@ final class PlayerCollection {
             }
         }
         owned = m;
+    }
+
+    /**
+     * The card in the printing the player got it in (the set and version of the pack they opened it from, or the
+     * set they crafted it in), so the collection shows the art they own. The card itself when nothing is known.
+     */
+    static PaperCard shown(PaperCard pc) {
+        String p = pc == null ? null : shownAs.get(pc.getName());
+        if (p == null) return regular(pc);
+        if (p.equalsIgnoreCase(pc.getEdition() + "#" + pc.getCollectorNumber())) return pc;
+        PaperCard mine = DeckLibrary.lookup(pc.getName(), p);
+        return mine != null && mine.getName().equals(pc.getName()) ? mine : pc;
+    }
+
+    /**
+     * A card the player doesn't have yet is shown (and crafted) as the regular version of its set: full-art,
+     * borderless and other special versions only come from packs. The card itself when its set has no regular one.
+     */
+    static PaperCard regular(PaperCard pc) {
+        if (pc == null || CardCatalog.style(pc) == null) return pc;
+        PaperCard plain = DeckLibrary.lookup(pc.getName(), pc.getEdition());
+        return plain != null && plain.getName().equals(pc.getName()) && CardCatalog.style(plain) == null ? plain : pc;
     }
 
     static boolean active() {

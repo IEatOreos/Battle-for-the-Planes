@@ -479,7 +479,7 @@ namespace Planes
             CostCover.Count(card.Value<string>("manaCost"), out symbols, out wide);
             tileCostSymbols = token ? 0 : symbols;
             tileCostWide = wide;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != artKey && CardImages.Instance != null)
             {
                 artKey = key;
@@ -497,7 +497,7 @@ namespace Planes
                     nameText.enabled = costText.enabled = typeText.enabled = false;
                 }
                 else if (!faceDown)
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || artKey != key) return;
                         art.texture = tex;
@@ -765,12 +765,13 @@ namespace Planes
             // gems on the seam: one per color (up to three), a single gold one beyond that
             float seam = shape.PlateTop ? shape.Size.y - shape.Plate - 1f : shape.Plate + 1f, mid = shape.Size.x / 2;
             int n = shape.Tile ? 0 : gems.Length > 3 ? 1 : gems.Length;
-            float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 0.86f;
+            float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 1.04f;
             for (int i = 0; i < pGems.Length; i++)
             {
                 pGems[i].gameObject.SetActive(i < n);
                 if (i >= n) continue;
-                pGems[i].color = gems.Length > 3 ? Theme.Brass : MenuKit.GemColor(gems[i]);
+                pGems[i].sprite = gems.Length > 3 ? MenuKit.Gem : MenuKit.Mana(gems[i], glossy: false);
+                pGems[i].color = gems.Length > 3 ? Theme.Brass : Color.white;
                 At(pGems[i].rectTransform, mid + (i - (n - 1) / 2f) * step, seam, size, size);
             }
 
@@ -829,7 +830,7 @@ namespace Planes
             At(pBlock.rectTransform, w / 2, up ? h - 1 : 1, 40, 44);
 
             bool token = card.Value<bool?>("token") == true;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != pieceArtKey && CardImages.Instance != null)
             {
                 pieceArtKey = key;
@@ -850,7 +851,7 @@ namespace Planes
                 else if (card.Value<bool?>("faceDown") != true)
                 {
                     bool tile = shape.Tile;
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;
                         if (tile) TileCrop(tex);

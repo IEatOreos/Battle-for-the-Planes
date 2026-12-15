@@ -119,6 +119,117 @@
    ]
   }
  },
+ "ranked": {
+  "note": "Ranked play (Ranked.cs): two ladders, Constructed and Commander. Everyone starts Unranked; the first ranked game places you in Bronze Tier 4. bpWin / bpLoss: Battle Points a win adds and a loss takes. bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked. 'style' rewards are card styles, kept until card styles arrive.",
+  "seasonPrefix": "Planes",
+  "bpWin": 10,
+  "bpLoss": 10,
+  "bpPerTier": 50,
+  "ranks": [
+   {
+    "id": "bronze",
+    "name": "Bronze",
+    "color": "#D08A55",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "id": "silver",
+    "name": "Silver",
+    "color": "#B9C6D8",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "coins",
+      "n": 500
+     }
+    ]
+   },
+   {
+    "id": "gold",
+    "name": "Gold",
+    "color": "#F2C14E",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 2
+     },
+     {
+      "kind": "coins",
+      "n": 1000
+     },
+     {
+      "kind": "style",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "id": "platinum",
+    "name": "Platinum",
+    "color": "#58C7A4",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 3
+     },
+     {
+      "kind": "coins",
+      "n": 1000
+     },
+     {
+      "kind": "style",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "id": "diamond",
+    "name": "Diamond",
+    "color": "#A893FF",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 4
+     },
+     {
+      "kind": "coins",
+      "n": 1000
+     },
+     {
+      "kind": "style",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "id": "mythic",
+    "name": "Mythic",
+    "color": "#FF5A2A",
+    "rewards": [
+     {
+      "kind": "pack",
+      "n": 5
+     },
+     {
+      "kind": "coins",
+      "n": 1000
+     },
+     {
+      "kind": "style",
+      "n": 2
+     }
+    ]
+   }
+  ]
+ },
  "welcome": {
   "title": "Welcome to Battle for the Planes",
   "body": "Everything here is earned by playing: coins from wins and quests, packs from the Store and Mastery. Here are some coins and packs to start your collection.",

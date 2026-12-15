@@ -30,8 +30,9 @@ So artwork should be **text-free**: titles, prices, counts and button labels are
 ## Sizes
 
 The UI is laid out at **1920 x 1080** and scales to 1440p and 4K. Sizes below are at 1920 x 1080. Supply art at
-**2x** (double both numbers) so it stays sharp at 4K. Keep the same aspect ratio; the game stretches the picture
-to the slot.
+**2x** (double both numbers) except where a specific export size is given. Home and frame slots use the
+entire texture. Other slots using MenuKit.Cover can crop the edges if the aspect ratio differs.
+MenuArtImportSettings keeps the original pixel dimensions up to 4096 for the Home screen and shared artwork.
 
 ### Frame (every menu page)
 
@@ -45,16 +46,25 @@ to the slot.
 
 | Key | Size | Notes |
 |---|---|---|
-| `home/feature/<id>` | 1076 x 616 | One per carousel slide. Ids come from `home.features` in the catalog: `mastery`, `packs`, `decks`, `store`, `achievements`. The bottom 200 px get a dark fade for the title. |
+| `home/feature/<id>` | 1076 x 616 | One per carousel slide. Ids come from `home.features` in the catalog: `mastery`, `packs`, `decks`, `store`, `achievements`. The bottom 270 px get a dark fade for the title. |
 | `home/event/<id>` | 164 x 616 | The three tall tiles beside the carousel: `commander`, `sixty`, `random`. The bottom 260 px get a dark fade. |
 | `home/token/quest` | 100 x 100 | Background of the three quest tokens. A ring is drawn over it. |
 | `home/token/daily` | 100 x 100 | Daily wins token. |
 | `home/token/weekly` | 100 x 100 | Weekly wins token. |
 | `home/token/mastery` | 100 x 100 | Mastery level token. |
+| `home/feature_rim` | 1088 x 628 | Transparent overlay. Its border sits 6 px in from each edge. |
+| `home/event_rim` | 176 x 628 | Transparent overlay with a divider between the live title and description. |
+| `home/play` | 360 x 112 | Home only. Keep the central 254 px clear for the deck name. |
+| `home/opponent` | 340 x 80 | Home only. Keep the left end clear for the selected portrait. |
+
+Home keeps the player's existing wallpaper selection, rotation and artist credit. The five feature
+illustrations rotate independently. Removing either rim or footer PNG restores its built-in appearance.
+The new emblem also fills the Home opponent portrait when there is no portrait to show.
 
 ### Icons
 
-Icons are round, drawn on a transparent background, and shown from 24 to 56 px. Supply them at **128 x 128**.
+Icons are drawn on a transparent background and shown from 24 to 56 px. Supply them at **128 x 128**.
+Use grayscale highlights and shadows so the runtime color tint can supply the final hue.
 Until an icon exists, a coloured disc with the key's first letter stands in.
 
 | Key | Used for |
@@ -95,9 +105,33 @@ Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse
 
 | Key | Size | Notes |
 |---|---|---|
-| `profile/crest` | 170 x 170 | Behind the Mastery level number on the overview. |
+| `profile/crest` | 160 x 160 | Behind the Mastery level number in the overview's Progression tile. |
+| `profile/collection` | 160 x 160 | Behind the cards-collected number in the Set Collection tile (Arena draws a ring here). |
 | `profile/title_plaque` | 320 x 80 | Behind the player's title. The title text is drawn on top. |
 | `set/<SET>` | 120 x 120 | The set symbol in the Set Collection grid. Transparent background. |
+
+### Ranked
+
+Constructed and Commander ranks (`Meta/Ranked.cs`, `Meta/RankArt.cs`, `MainMenuRanked.cs`). Until a picture exists,
+each emblem is drawn from shapes in the rank's color: the tier is the number of pips under the diamond (one for
+Tier 4 up to four for Tier 1). Emblems should be square PNGs with a transparent background; they are shown at
+50 to 270 px. The 21 tier and Mythic emblems are in (320 x 320, cut from the artist's sheet with every emblem
+centred on the same canvas, so Tier 1 stays bigger than Tier 4); `rank/unranked` still uses the drawn stand-in.
+
+| Key | Size | Notes |
+|---|---|---|
+| `rank/unranked` | 320 x 320 | Before your first ranked game of the season (Arena's dark crest with an orange "!"). |
+| `rank/bronze_4` ... `rank/bronze_1` | 320 x 320 | Bronze, Tier 4 (lowest) to Tier 1. |
+| `rank/silver_4` ... `rank/silver_1` | 320 x 320 | Silver tiers. |
+| `rank/gold_4` ... `rank/gold_1` | 320 x 320 | Gold tiers. |
+| `rank/platinum_4` ... `rank/platinum_1` | 320 x 320 | Platinum tiers. |
+| `rank/diamond_4` ... `rank/diamond_1` | 320 x 320 | Diamond tiers. |
+| `rank/mythic` | 320 x 320 | Mythic (no tiers). |
+| `rank/tile` | 210 x 210 | The square behind each rank emblem, Mastery crest and collection ring on the Profile overview. |
+| `rank/reward_banner` | 800 x 96 | One row of the Season Rewards list: a dark chevron banner pointing right. |
+| `rank/reward_pack` | 48 x 66 | A pack in the Season Rewards list. |
+| `rank/reward_coins` | 60 x 66 | The stack of coins in the Season Rewards list. |
+| `rank/reward_style` | 48 x 66 | A card style in the Season Rewards list. |
 
 ### Mastery
 

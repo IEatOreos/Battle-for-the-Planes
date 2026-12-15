@@ -267,7 +267,7 @@ namespace Planes
             for (int i = 0; i < colors.Length; i++)
             {
                 char c = colors[i];
-                var g = UIKit.Panel("Filter" + c, content, MenuKit.GemColor(c), MenuKit.Gem);
+                var g = UIKit.Panel("Filter" + c, content, Color.white, MenuKit.Mana(c));
                 g.rectTransform.Place(310 + i * 52, 468, 44, 44);
                 filterGems[c] = g;
                 var b = g.gameObject.AddComponent<Button>();
@@ -319,7 +319,7 @@ namespace Planes
                 Image img;
                 if (!filterGems.TryGetValue(c, out img) || img == null) continue;
                 bool on = colorFilter.Contains(c);
-                var col = MenuKit.GemColor(c);
+                var col = Color.white;
                 img.color = colorFilter.Count == 0 || on ? col : new Color(col.r, col.g, col.b, 0.3f);
                 img.transform.localScale = on ? Vector3.one * 1.18f : Vector3.one;
             }
@@ -652,6 +652,9 @@ namespace Planes
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
+            // ranked: the AI brings a random deck of the same kind, and the result moves that ladder (PlanesApp)
+            Ranked.Current = RankedLadderFor(Find(deck));
+            if (Ranked.Current != null) mode = Opponent.Random;
             string opp = mode == Opponent.Mirror ? deck
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;

@@ -177,6 +177,7 @@ final class StateSerializer {
             o.addProperty("loyalty", s.getLoyalty());
         }
         o.addProperty("setCode", s.getSetCode());
+        printing(o, s);
         o.addProperty("colors", s.getColors() == null ? "" : s.getColors().toString());
         o.addProperty("tapped", c.isTapped());
         o.addProperty("summoningSick", c.isSick());
@@ -242,6 +243,36 @@ final class StateSerializer {
             o.add("real", r);
         }
         return o;
+    }
+
+    /** "printing" answers per image key: the exact printing's "img", "num" and "style", or empty for none. */
+    private static final Map<String, JsonObject> PRINTINGS = new ConcurrentHashMap<>();
+
+    /**
+     * Adds which exact printing a card in the game is (see CardCatalog.addPrinting), from Forge's image key
+     * ("c:Name|SET|art index"), so a full-art Plains on the table shows the full-art picture and not the
+     * set's regular one. Only for a card's front face as printed; tokens and other faces keep name and set.
+     */
+    private static void printing(JsonObject o, CardStateView s) {
+        String key = s.getTrackableImageKey();
+        if (key == null || !key.startsWith(forge.ImageKeys.CARD_PREFIX) || key.contains("$")) return;
+        JsonObject p = PRINTINGS.computeIfAbsent(key, k -> {
+            JsonObject r = new JsonObject();
+            try {
+                forge.item.PaperCard pc = forge.util.ImageUtil.getPaperCardFromImageKey(k);
+                if (pc != null) {
+                    r.addProperty("name", pc.getName());
+                    CardCatalog.addPrinting(r, pc);
+                }
+            } catch (RuntimeException ignored) {
+                // an unusual key: name and set will do
+            }
+            return r;
+        });
+        if (!p.has("num") || !p.get("name").getAsString().equals(s.getName())) return;
+        o.add("img", p.get("img"));
+        o.add("num", p.get("num"));
+        if (p.has("style")) o.add("style", p.get("style"));
     }
 
     private static JsonObject counters(Multiset<CounterType> counters) {

@@ -165,7 +165,15 @@ namespace Planes
             placeholder.color = tint;
             placeholder.gameObject.SetActive(tex == null);
             placeholderLabel.text = label ?? key;
-            if (tex != null) MenuKit.Cover(Picture, tex);
+            // These PNGs match their slots exactly. The parent is still square during
+            // construction, so computing a cover crop now would cut off the art.
+            if (tex != null && (key.StartsWith("home/") || key.StartsWith("frame/")))
+            {
+                Picture.texture = tex;
+                Picture.color = Color.white;
+                Picture.uvRect = new Rect(0, 0, 1, 1);
+            }
+            else if (tex != null) MenuKit.Cover(Picture, tex);
             else Picture.color = new Color(1, 1, 1, 0);
         }
 

@@ -65,14 +65,14 @@ namespace Planes
                 scrim.rectTransform.anchorMax = new Vector2(1, 0);
                 scrim.rectTransform.pivot = new Vector2(0.5f, 0);
                 scrim.rectTransform.anchoredPosition = Vector2.zero;
-                scrim.rectTransform.sizeDelta = new Vector2(0, 230);
-                var title = UIKit.Title("Title", art.TextLayer, f.Value<string>("title"), 44, Theme.Text, TextAnchor.MiddleLeft);
-                title.rectTransform.Place(-40, -170, 900, 60);
+                scrim.rectTransform.sizeDelta = new Vector2(0, 270);
+                var title = UIKit.Title("Title", art.TextLayer, f.Value<string>("title"), 50, MenuKit.PlateText, TextAnchor.MiddleLeft);
+                title.rectTransform.Place(-40, -184, 900, 70);
                 MenuKit.Shadowed(title, 0.95f);
                 var text = UIKit.Label("Text", art.TextLayer, f.Value<string>("text"), 22, Theme.Aether, TextAnchor.MiddleLeft);
-                text.rectTransform.Place(-40, -222, 900, 34);
+                text.rectTransform.Place(-40, -234, 900, 34);
                 MenuKit.Shadowed(text);
-                MenuKit.Frame(art.Fx);
+                HomeRim(art.Fx, "home/feature_rim");
                 MenuKit.FadeIn(art.Root, 0.35f, 0f);
                 for (int d = 0; d < dots.Count; d++) dots[d].color = d == featureIndex ? Theme.Brass : new Color(1, 1, 1, 0.35f);
             };
@@ -99,6 +99,15 @@ namespace Planes
             };
         }
 
+        static void HomeRim(Transform parent, string key)
+        {
+            var sprite = ArtSlots.Sprite(key);
+            if (sprite == null) { MenuKit.Frame(parent); return; }
+            var rim = UIKit.Panel("Frame", parent, Color.white, sprite);
+            rim.raycastTarget = false;
+            rim.rectTransform.Fill(-6);
+        }
+
         // ------------------------------------------------------------------ event tiles
 
         void BuildEvents()
@@ -118,12 +127,16 @@ namespace Planes
                 scrim.rectTransform.pivot = new Vector2(0.5f, 0);
                 scrim.rectTransform.anchoredPosition = Vector2.zero;
                 scrim.rectTransform.sizeDelta = new Vector2(0, 260);
-                MenuKit.Frame(tile.Fx);
+                HomeRim(tile.Fx, "home/event_rim");
                 var title = UIKit.Title("Title", tile.TextLayer, e.Value<string>("title"), 22, Theme.Brass);
+                title.resizeTextForBestFit = true;
+                title.resizeTextMinSize = 16;
+                title.resizeTextMaxSize = 22;
                 title.rectTransform.Place(0, -170, 150, 64);
                 MenuKit.Shadowed(title, 1f);
-                var text = UIKit.Label("Text", tile.TextLayer, e.Value<string>("text"), 16, Theme.Text);
-                text.rectTransform.Place(0, -228, 150, 48);
+                var text = UIKit.Label("Text", tile.TextLayer, e.Value<string>("text"), 17, Theme.Text);
+                text.rectTransform.Place(0, -236, 150, 48);
+                MenuKit.Shadowed(text);
                 var open = UIKit.Label("Open", tile.TextLayer, "ALWAYS OPEN", 13, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Bold);
                 open.rectTransform.Place(0, -282, 150, 20);
                 var pop = tile.Root.gameObject.AddComponent<HoverPop>();

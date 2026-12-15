@@ -42,7 +42,7 @@ the current game.
 | `pack_sets` | `limit` (optional, default 24, at most 200) | Answers `pack_sets`: the sets that make booster packs, newest first, for the Packs and Store pages. (0.3) |
 | `open_pack` | `set` (a set code), `tag` (optional, echoed) | Opens one pack the way the big online client's store packs are made: 5 commons, 2 uncommons and a rare that is a mythic at that client's published rate for the set (about 1 in 7 for recent sets, 1 in 8 for 2017–2021 sets), drawn from Forge's own boosters for the set. Strixhaven, The Brothers' War, Wilds of Eldraine and Outlaws put one bonus-sheet card in place of a common (an uncommon, a rare 1 in 3, a mythic 1 in 15); Bloomburrow, Duskmourn, Foundations, Aetherdrift, Tarkir: Dragonstorm and Modern Horizons 3 turn a common into a Special Guest about 1 in 64; an Outlaws mythic is from The Big Score about 1 in 5. The rare or mythic comes first. Answers `pack`. Packs are bought with coins earned in play; the client keeps the collection. After a `collection` message, a rare or mythic the player has four copies of is swapped for another of the same rarity from the set that they have fewer of (duplicate protection). Wildcards, the Wildcard Track and the Vault are the client's own (it turns some pack cards into wildcards itself). (0.3) |
 | `set_info` | `set` | Answers `set_info`: how many different cards of each rarity the set has, for Set Collection. (0.3) |
-| `collection` | `cards`: `{ "Card name": copies, ... }`, or null | The cards the player has earned (the client keeps the collection). From then on the deck editor offers only these cards (plus basic lands, always free) and won't add more copies than the player has; `card_search` takes `unowned: true` to search everything anyway (the deck editor's craft mode); each card then still carries `owned`, the copies the player has. Deck summaries of the player's decks gain `missing`. Null lifts the limit. Answers `decks`. The AI's decks are never limited. (0.3) |
+| `collection` | `cards`: `{ "Card name": copies, ... }`, or null; `printings` (optional): `{ "Card name": "SET#number" or "SET" }`, the version the collection shows each card in | The cards the player has earned (the client keeps the collection). From then on the deck editor offers only these cards (plus basic lands, always free) and won't add more copies than the player has; `card_search` takes `unowned: true` to search everything anyway (the deck editor's craft mode); each card then still carries `owned`, the copies the player has. Deck summaries of the player's decks gain `missing`. Null lifts the limit. Answers `decks`. The AI's decks are never limited. (0.3) |
 | `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
 | `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
@@ -202,7 +202,9 @@ The library is never sent, only its size.
 }
 ```
 
-`setCode` + `name` are what the client uses to fetch art from Scryfall.
+`setCode` + `name` are what the client uses to fetch art from Scryfall. A card that is a printed card (not a
+token) also carries `num`, `img` and, for a special version, `style`, as in `card_search`, so a full-art land on the
+table shows its full art.
 
 **StackItem**: `{ id, text, sourceCardId, sourceCard: Card, controllerId, selectable, targets: [Ref] }`
 
@@ -330,10 +332,14 @@ draws what comes back. One deck is open at a time per connection.
 | `offset`, `limit` | paging |
 
 Each card in `cards` is `{ name, set, manaCost, mv, typeLine, group, colors, identity, rarity, text,
-power?, toughness?, loyalty?, basic?, img? }`. `img` is where Scryfall keeps that printing's picture,
+power?, toughness?, loyalty?, basic?, img?, num?, style? }`. `img` is where Scryfall keeps that printing's picture,
 after `https://api.scryfall.com/cards/`: `set/number/lang?format=image&version=normal` (plus `&face=front`
 for cards with two faces), built the way Forge builds its own download links. Asking Scryfall by set and
-number is allowed 10 times a second; asking by name only 2. While a deck is open they also carry `inMain`, `inSide`,
+number is allowed 10 times a second; asking by name only 2. `num` is the printing's collector number and
+`style`, for a special version, which kind (`full art`, `borderless`, `showcase`, `extended art`, `alternate art`...):
+one set can print a card several ways, so the client keys its pictures by name, set and number (`SET#number`), and
+`editor_op` and `card_printings` take and give `set` as `SET#number` for one exact version. With a `collection`
+that names `printings`, search results show each owned card in the version the player got. While a deck is open they also carry `inMain`, `inSide`,
 `isCommander`, `max` (copies allowed; 99 = any number), `limit` (copies the deck's rules allow, before the
 collection limits `max`; lets the client update `max` right after crafting), `issue` (why it isn't allowed, if so) and
 `canCommand`.

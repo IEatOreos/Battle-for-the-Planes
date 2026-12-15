@@ -1,5 +1,6 @@
 // Battle for the Planes - the Profile page, with three views along the bottom:
-//   Overview        your name and title, Mastery level, record and collection numbers, and your portrait
+//   Overview        your name and title, the season rank (Constructed and Commander tiles, MainMenuRanked.cs),
+//                   Progression (Mastery and Set Collection), your record, and your portrait
 //   Customization   avatar, avatar border, sleeve and title, each opening a picker; locked items say how to earn them
 //   Set Collection  every set with packs, how much of it you own, by rarity
 // Pickers keep a draft (the item you clicked) apart from what is equipped: nothing changes until "Use this".
@@ -52,41 +53,76 @@ namespace Planes
             title.rectTransform.Place(-480, 364, 900, 32);
             MenuKit.Shadowed(title);
 
-            // Mastery
-            var m = MenuKit.Window("MasteryPanel", content);
-            m.Place(-500, 190, 860, 250);
-            var crest = new ArtSlot("Crest", m, "profile/crest", new Color32(40, 46, 92, 255), "");
-            crest.Root.Place(-310, 0, 170, 170);
-            var lv = UIKit.Title("Level", crest.TextLayer, Profile.Level.ToString(), 64, Theme.Brass);
+            // the season's ranks, as on Arena's profile: "<season> - Season Rank", then a tile for each ladder
+            var season = UIKit.Label("SeasonRank", content, Ranked.SeasonName + " - Season Rank", 24, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            season.rectTransform.Place(-480, 318, 900, 32);
+            MenuKit.Shadowed(season, 0.9f);
+            var ends = UIKit.Label("SeasonEnds", content, "(Season ends in " + Ranked.DaysLeft + (Ranked.DaysLeft == 1 ? " day)" : " days)"), 20, RankArt.UnrankedOrange, TextAnchor.MiddleLeft);
+            ends.rectTransform.Place(-480, 290, 900, 28);
+            MenuKit.Shadowed(ends, 0.9f);
+            RankTile(content, Ranked.Constructed, -812, 146, 210);
+            RankTile(content, Ranked.Commander, -578, 146, 210);
+
+            // Progression: Mastery and Set Collection
+            var prog = UIKit.Label("Progression", content, "Progression", 24, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            prog.rectTransform.Place(-480, -52, 900, 32);
+            MenuKit.Shadowed(prog, 0.9f);
+            var progLine = UIKit.Panel("ProgressionRule", content, new Color(1, 1, 1, 0.18f));
+            progLine.raycastTarget = false;
+            progLine.rectTransform.Place(-695, -72, 450, 2);
+
+            var mTile = RankArt.Tile("MasteryTile", content, 210);
+            mTile.Root.anchoredPosition = new Vector2(-812, -190);
+            var crest = new ArtSlot("Crest", mTile.Fx, "profile/crest", new Color32(40, 46, 92, 255), "");
+            crest.Root.Place(0, 6, 160, 160);
+            var lv = UIKit.Title("Level", crest.TextLayer, Profile.Level.ToString(), 56, Theme.Brass);
             lv.rectTransform.Fill();
-            Caption(m, Catalog.MasteryName.ToUpperInvariant(), -190, 84, 500);
-            var lvl = UIKit.Label("LevelLine", m, "Level " + Profile.Level + " of " + Catalog.MaxLevel, 26, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            lvl.rectTransform.Place(60, 40, 500, 36);
-            var bar = MetaUI.Progress(m, "Xp", Profile.XpIntoLevel, Profile.XpForLevel, Theme.Aether, true, 20);
-            bar.Place(60, -6, 500, 20);
-            var view = MenuKit.Btn("ViewMastery", m, "Reward track", () => ShowPage(Page.Mastery), 20);
-            view.GetComponent<RectTransform>().Place(190, -70, 240, 50);
+            MenuKit.Shadowed(lv, 1f);
+            var xp = MetaUI.Progress(mTile.TextLayer, "Xp", Profile.XpIntoLevel, Profile.XpForLevel, Theme.Aether, false, 10);
+            xp.Place(0, -88, 160, 10);
+            mTile.Clickable(() => ShowPage(Page.Mastery)).name = "ViewMastery";
+            mTile.Root.gameObject.AddComponent<HoverPop>().Scale = 1.04f;
+            var mName = UIKit.Label("MasteryName", content, Catalog.MasteryName, 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            mName.rectTransform.Place(-812, -317, 270, 30);
+            MenuKit.Shadowed(mName, 0.9f);
+            var mLine = UIKit.Label("LevelLine", content, "Level " + Profile.Level + " of " + Catalog.MaxLevel, 18, Theme.TextDim);
+            mLine.rectTransform.Place(-812, -343, 270, 26);
+
+            var cTile = RankArt.Tile("CollectionTile", content, 210);
+            cTile.Root.anchoredPosition = new Vector2(-578, -190);
+            var ring = new ArtSlot("Ring", cTile.Fx, "profile/collection", new Color32(30, 70, 86, 255), "");
+            ring.Root.Place(0, 6, 160, 160);
+            var cards = UIKit.Title("Cards", ring.TextLayer, Profile.UniqueCards.ToString("N0"), 40, Theme.Aether);
+            cards.rectTransform.Fill();
+            MenuKit.Shadowed(cards, 1f);
+            cTile.Clickable(() => { profileView = 2; ShowPage(Page.Profile); }).name = "OpenCollection";
+            cTile.Root.gameObject.AddComponent<HoverPop>().Scale = 1.04f;
+            var cName = UIKit.Label("CollectionName", content, "Set Collection", 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            cName.rectTransform.Place(-578, -317, 270, 30);
+            MenuKit.Shadowed(cName, 0.9f);
+            var cLine = UIKit.Label("CollectionLine", content, "cards collected", 18, Theme.TextDim);
+            cLine.rectTransform.Place(-578, -343, 270, 26);
 
             // numbers
             var s = MenuKit.Window("StatsPanel", content);
-            s.Place(-500, -160, 860, 380);
-            Caption(s, "YOUR RECORD", -400, 158, 400);
+            s.Place(-190, -40, 380, 600);
+            Caption(s, "YOUR RECORD", -170, 274, 340);
             int games = Profile.Stat("games"), wins = Profile.Stat("wins");
             int total = Achievements.Groups().SelectMany(Achievements.Goals).Count();
             var stats = new[]
             {
                 new[] { games.ToString("N0"), "games" }, new[] { wins.ToString("N0"), "wins" },
-                new[] { games == 0 ? "-" : Mathf.RoundToInt(100f * wins / games) + "%", "win rate" }, new[] { Profile.Stat("questsDone").ToString("N0"), "quests done" },
-                new[] { Profile.Stat("packsOpened").ToString("N0"), "packs opened" }, new[] { Profile.UniqueCards.ToString("N0"), "cards collected" },
+                new[] { games == 0 ? "-" : Mathf.RoundToInt(100f * wins / games) + "%", "win rate" }, new[] { Profile.Stat("rankedGames").ToString("N0"), "ranked games" },
+                new[] { Profile.Stat("questsDone").ToString("N0"), "quests done" }, new[] { Profile.Stat("packsOpened").ToString("N0"), "packs opened" },
                 new[] { d.Achieved.Count + " / " + total, "achievements" }, new[] { (d.Sleeves.Count + d.Titles.Count + d.Avatars.Count + Borders.All.Count(b => Profile.OwnsBorder(b.Value<string>("id")))).ToString(), "cosmetics" },
             };
             for (int i = 0; i < stats.Length; i++)
             {
-                float x = -300 + (i % 4) * 200, y = 70 - (i / 4) * 150;
-                var v = UIKit.Title("Value", s, stats[i][0], 40, i % 2 == 0 ? Theme.Aether : Theme.Brass);
-                v.rectTransform.Place(x, y, 190, 54);
-                var l = UIKit.Label("Label", s, stats[i][1], 17, Theme.TextDim);
-                l.rectTransform.Place(x, y - 42, 190, 24);
+                float x = -88 + (i % 2) * 176, y = 186 - (i / 2) * 128;
+                var v = UIKit.Title("Value", s, stats[i][0], 36, i % 2 == 0 ? Theme.Aether : Theme.Brass);
+                v.rectTransform.Place(x, y, 170, 50);
+                var lbl = UIKit.Label("Label", s, stats[i][1], 17, Theme.TextDim);
+                lbl.rectTransform.Place(x, y - 38, 170, 24);
             }
 
             // portrait
@@ -102,7 +138,7 @@ namespace Planes
             pt.rectTransform.Place(0, -22, 500, 28);
             var custom = MenuKit.Btn("Customize", content, "Customize", () => { profileView = 1; ShowPage(Page.Profile); }, 20, null, true);
             custom.GetComponent<RectTransform>().Place(330, -280, 220, 54);
-            var coll = MenuKit.Btn("OpenCollection", content, "Set Collection", () => { profileView = 2; ShowPage(Page.Profile); }, 20);
+            var coll = MenuKit.Btn("CollectionButton", content, "Set Collection", () => { profileView = 2; ShowPage(Page.Profile); }, 20);
             coll.GetComponent<RectTransform>().Place(570, -280, 220, 54);
         }
 

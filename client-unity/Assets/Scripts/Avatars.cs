@@ -117,7 +117,7 @@ namespace Planes
             var commander = fixedPortrait ? null : Commander(p);
             if (commander != null && CardImages.Instance != null)
             {
-                string name = commander.Value<string>("name"), set = commander.Value<string>("setCode");
+                string name = commander.Value<string>("name"), set = CardImages.SetOf(commander, "setCode");
                 string key = name + "|" + set;
                 if (key != artKey && !string.IsNullOrEmpty(name))
                 {

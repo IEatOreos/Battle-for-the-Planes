@@ -10,6 +10,8 @@ namespace Planes
     public class MatchTracker
     {
         public readonly string Token;
+        /// <summary>The ranked ladder this game counts toward (Ranked.cs), or null.</summary>
+        public string Ladder;
         readonly HashSet<int> stackSeen = new HashSet<int>();
         readonly HashSet<string> attackSeen = new HashSet<string>();
         readonly Dictionary<int, int> life = new Dictionary<int, int>();
@@ -84,7 +86,9 @@ namespace Planes
         {
             if (recorded) return new GameRewards();
             recorded = true;
-            return Profile.RecordGame(Token, won, commander, Colors);
+            var g = Profile.RecordGame(Token, won, commander, Colors);
+            if (g.Counted && !string.IsNullOrEmpty(Ladder)) g.Rank = Profile.RecordRanked(Ladder, won);
+            return g;
         }
     }
 }

@@ -134,6 +134,9 @@ namespace Planes
                 t.text = TabLabel(p).ToUpperInvariant();
                 t.font = Theme.FontTitle;
                 t.fontSize = 17;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 14;
+                t.resizeTextMaxSize = 17;
                 t.transform.SetAsLastSibling();
                 navMarks[p] = MetaUI.NewMark(b.transform, 62, 18, 14);
                 navButtons[p] = b;
@@ -309,7 +312,9 @@ namespace Planes
             bool show = page == Page.Home || (page == Page.Profile && profileView != 2) || page == Page.Mastery || page == Page.Achievements;
             if (!show || decks == null) return;
 
-            var playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, null, true);
+            var playArt = page == Page.Home ? ArtSlots.Sprite("home/play") : null;
+            var playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, playArt != null ? Color.white : (Color?)null, true);
+            if (playArt != null) SetFooterArt(playBtn, playArt);
             playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
             // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
             // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)
@@ -328,8 +333,10 @@ namespace Planes
 
             var chip = MenuKit.Btn("NavAI Opponent", footer, "", () => ShowPage(Page.Opponent), 18, new Color32(10, 12, 28, 220));
             MenuKit.Flat(chip);
+            if (page == Page.Home) SetFooterArt(chip, ArtSlots.Sprite("home/opponent"));
             chip.GetComponent<RectTransform>().Place(-770, -470, 340, 80);
-            var portrait = new AiPortrait(chip.transform, 62, "ChipPortrait");
+            var portrait = new AiPortrait(chip.transform, 62, "ChipPortrait",
+                page == Page.Home ? ArtSlots.Sprite("emblem") : null);
             portrait.Root.anchoredPosition = new Vector2(-128, 0);
             portrait.Show(AiSetup.Avatar, null);
             portrait.Frame(AiSetup.Border);
@@ -339,10 +346,20 @@ namespace Planes
             who.rectTransform.Place(40, 0, 240, 64);
         }
 
+        static void SetFooterArt(Button button, Sprite art)
+        {
+            if (art == null) return;
+            var image = button.GetComponent<Image>();
+            image.type = Image.Type.Simple;
+            image.sprite = art;
+            image.color = Color.white;
+        }
+
         /// <summary>The Home page's event tiles: pick the kind of game, then open battle setup.</summary>
         void PlayMode(string mode)
         {
             if (decks == null) return;
+            Ranked.Pending = null;      // Home's duels are never ranked
             if (mode == "random")
             {
                 var ready = decks.OfType<JObject>().Where(d => IsMine(d) && Missing(d) == 0).ToList();

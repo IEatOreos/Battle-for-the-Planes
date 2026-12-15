@@ -653,7 +653,7 @@ namespace Planes
                 return;
             }
             if (CardImages.Instance == null) return;
-            CardImages.Instance.Request(name, shown.Value<string>("setCode"), tex =>
+            CardImages.Instance.Request(name, CardImages.SetOf(shown, "setCode"), tex =>
             {
                 // the pointer may have moved on to another card while this picture was on its way
                 if (previewPanel == null || !previewPanel.gameObject.activeSelf || previewOf != card) return;
@@ -1272,7 +1272,7 @@ namespace Planes
             castCard.gameObject.SetActive(false);
             if (CardImages.Instance == null) return;
             var want = card;
-            CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+            CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
             {
                 if (castPanel == null || castOf != want) return;
                 castArt.texture = tex;
@@ -2764,7 +2764,7 @@ namespace Planes
                 float w = parts.Count * 54, x = -w / 2 + 12;
                 foreach (var pr in parts)
                 {
-                    var gem = UIKit.Panel("Gem", manaRow, MenuKit.GemColor(ManaLetter(pr.Name)), MenuKit.Gem);
+                    var gem = UIKit.Panel("Gem", manaRow, Color.white, MenuKit.Mana(ManaLetter(pr.Name)));
                     gem.raycastTarget = false;
                     gem.rectTransform.Place(x, 0, 22, 22);
                     var n = UIKit.Label("N", manaRow, ((int)pr.Value).ToString(), 17, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -2903,6 +2903,7 @@ namespace Planes
             if (backTop == null) return;
             Color tint;
             backTop.sprite = ArtSlots.SleeveSprite(id, out tint);
+            backTop.preserveAspect = true;
             backTop.color = tint;
         }
 
@@ -3024,13 +3025,13 @@ namespace Planes
             if (face == null) return;
             // the top card's picture (a face-down card in exile shows its back)
             bool hidden = card == null || card.Value<bool?>("hidden") == true || card.Value<bool?>("faceDown") == true;
-            string key = card == null ? "" : hidden ? "back" : card.Value<string>("name") + "|" + card.Value<string>("setCode");
+            string key = card == null ? "" : hidden ? "back" : card.Value<string>("name") + "|" + CardImages.SetOf(card, "setCode");
             if (key == faceKey) return;
             faceKey = key;
             if (card == null) return;
             face.texture = Skin.Texture("UI/cardback");
             if (hidden || CardImages.Instance == null) return;
-            CardImages.Instance.Request(card.Value<string>("name"), card.Value<string>("setCode"), tex =>
+            CardImages.Instance.Request(card.Value<string>("name"), CardImages.SetOf(card, "setCode"), tex =>
             {
                 if (face == null || faceKey != key) return;
                 face.texture = tex;

@@ -211,7 +211,7 @@ namespace Planes
                     var f = MenuKit.Frame(banner.Fx, 1f);
                     f.color = Ranked.RankColor(r);
                 }
-                var emblem = RankArt.EmblemFor("Emblem", row, Ranked.StepFor(r, 4), 112);
+                var emblem = RankArt.EmblemFor("Emblem", row, Ranked.StepFor(r, 1), 112);   // each rank at its finest, Tier 1
                 emblem.anchoredPosition = new Vector2(-396, 0);
 
                 var rewards = Ranked.Rewards(r).OfType<JObject>().ToList();

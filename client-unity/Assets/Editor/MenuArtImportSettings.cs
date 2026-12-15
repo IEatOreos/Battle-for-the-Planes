@@ -10,11 +10,12 @@ namespace Planes.EditorTools
     // emblem) gets the same rules. pack/ is the pack wrappers: the same, but trilinear and uncompressed, because the
     // pack opening enlarges and tilts them. wildcard/ (the wildcard card faces) and craft/ (the ownership diamonds)
     // are treated like pack/: the faces are tilted in the pack opening and drawn small in the deck editor, the
-    // diamonds shrink to 15 units, so mipmaps keep their edges smooth.
+    // diamonds shrink to 15 units, so mipmaps keep their edges smooth. rank/ (the ranked emblems) too: they are
+    // drawn from 270 units down to 50 in the Play menu's queue rows.
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 5; }
+        public override uint GetVersion() { return 6; }
 
         void OnPreprocessTexture()
         {
@@ -23,7 +24,7 @@ namespace Planes.EditorTools
             string key = assetPath.Substring(root.Length);
             // launch/ is the title screen's art (the big emblem): drawn below its authored size, so like match/
             bool match = key.StartsWith("match/") || key.StartsWith("launch/");
-            bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/");
+            bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/") || key.StartsWith("rank/");
             if (!key.StartsWith("home/") && !key.StartsWith("frame/") &&
                 !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 

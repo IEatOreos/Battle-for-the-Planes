@@ -26,7 +26,8 @@
 //   targets      : the spell shows large on the right with an arc to the target under the pointer;
 //                  Cancel / "Submit 1"
 // Combat damage plays out: each creature lunges at what it hits, damage numbers float up, a player who is
-// hit shakes and flashes (and the life on their plate drops as the blow lands).
+// hit shakes and flashes (and the life on their plate drops as the blow lands), and each landing blow plays
+// the heavy hit sound (BattleSounds).
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
 using System;
 using System.Collections.Generic;
@@ -2383,8 +2384,12 @@ namespace Planes
                     // combat damage: the creature lunges at the player's portrait and the blow lands there
                     if (data.Value<bool?>("combat") == true && widgets.TryGetValue(src, out sw) && sw != null
                         && (at = AvatarOnTable(av)) != null)
-                        Strike(sw, at.Value, () => av.Hit(amount), av);
-                    else av.Hit(amount);
+                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount); av.Hit(amount); }, av);
+                    else
+                    {
+                        if (data.Value<bool?>("combat") == true) BattleSounds.Hit(amount);
+                        av.Hit(amount);
+                    }
                     break;
                 }
                 case "CardDamaged":
@@ -2402,7 +2407,7 @@ namespace Planes
                     };
                     // an attacker and its blocker hit each other: each lunges at the other
                     if (widgets.TryGetValue(src, out sw) && sw != null && sw != w && InCombat(sw) && InCombat(w))
-                        Strike(sw, w.TargetPos, hit, null);
+                        Strike(sw, w.TargetPos, () => { if (amount > 0) BattleSounds.Hit(amount); hit(); }, null);
                     else hit();
                     break;
                 }

@@ -6,16 +6,17 @@ namespace Planes.EditorTools
     // The pack opening's sounds (Resources/Audio/pack): the short effects are kept as uncompressed PCM, loaded
     // and decompressed up front, so the rapid eight-card run of landings and flips starts on the exact frame with
     // no decoding hitch. The stereo ambient_chamber bed (20 s, looped by PackSounds) stays compressed in memory as
-    // Vorbis. All are 2D (PackSounds sets spatialBlend 0) and keep their authored levels and channels.
+    // Vorbis. The battle's short effects (Resources/Audio/Combat, played by BattleSounds) get the same PCM rule.
+    // All are 2D (PackSounds and BattleSounds set spatialBlend 0) and keep their authored levels and channels.
     public sealed class PackAudioImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the sounds again with them.
-        public override uint GetVersion() { return 1; }
+        public override uint GetVersion() { return 2; }
 
         void OnPreprocessAudio()
         {
-            const string root = "Assets/Resources/Audio/pack/";
-            if (!assetPath.StartsWith(root, System.StringComparison.Ordinal)) return;
+            if (!assetPath.StartsWith("Assets/Resources/Audio/pack/", System.StringComparison.Ordinal)
+                && !assetPath.StartsWith("Assets/Resources/Audio/Combat/", System.StringComparison.Ordinal)) return;
             var audio = (AudioImporter)assetImporter;
             bool bed = System.IO.Path.GetFileNameWithoutExtension(assetPath).StartsWith("ambient_", System.StringComparison.Ordinal);
             audio.forceToMono = false;

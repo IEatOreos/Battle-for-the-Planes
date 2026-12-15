@@ -409,6 +409,21 @@ static class Shots
         Send(new { type = "ai_options" });
         Pump();
         Stage.Advance(1f);
+        try { PlayMenuSteps(); }
+        finally
+        {
+            // leave the engine as it was: no starter decks, no limit
+            foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                     (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+                Send(new { type = "delete_deck", id = d.Value<string>("id") });
+            Profile.CollectionChanged -= SendCollection;
+            Send(new { type = "collection", cards = (object)null });
+            Pump();
+        }
+    }
+
+    static void PlayMenuSteps()
+    {
         Click("Play");
         Stage.Advance(1f);
         Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
@@ -469,7 +484,7 @@ static class Shots
         Click("BladePlay");
         Check("Play goes to battle setup with that deck", Exists("BattleSetup") && !Exists("PlayBlade")
             && menuDeck(PlayerPrefs.GetString("planes.playDeck", "")).StartsWith("Sunfire Charge"));
-        Click("NavHome");
+        Click("Close");
         Click("Play");
         Click("Tabrecent");
         Check("Recently Played lists it", Exists("Recent0") && TextOf("Queue") == "Bot Match");
@@ -477,13 +492,6 @@ static class Shots
         Check("and picks it again", Exists("Queuebot-match") && TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
         Click("CloseBlade");
         Check("the X closes the Play menu", !Exists("PlayBlade"));
-
-        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
-                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
-            Send(new { type = "delete_deck", id = d.Value<string>("id") });
-        Profile.CollectionChanged -= SendCollection;
-        Send(new { type = "collection", cards = (object)null });
-        Pump();
     }
 
     static string menuDeck(string id)

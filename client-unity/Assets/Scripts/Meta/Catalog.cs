@@ -139,7 +139,12 @@ namespace Planes
                 case "title": return "title";
                 case "avatar": return "avatar";
                 case "border": return "border";
-                case "wildcard": return "wildcard";
+                case "wildcard":
+                    {
+                        // the rarity's own icon once it has art (icon/wildcard/rare), else the tinted stand-in
+                        string k = "wildcard/" + Profile.RarityName(Profile.CraftRarity(r.Value<string>("rarity"))).ToLowerInvariant();
+                        return ArtSlots.Own("icon/" + k) ? k : "wildcard";
+                    }
                 default: return "gift";
             }
         }

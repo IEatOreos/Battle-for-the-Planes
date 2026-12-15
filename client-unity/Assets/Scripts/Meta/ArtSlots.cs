@@ -50,6 +50,10 @@ namespace Planes
 
         public static bool Has(string key) { return Texture(key) != null; }
 
+        /// <summary>True when the key has its own picture in Resources/Art (not a stand-in from Resources/UI).
+        /// Such art is final, full-colour art, so the game shows it as it is instead of tinting it.</summary>
+        public static bool Own(string key) { return !string.IsNullOrEmpty(key) && Skin.Texture("Art/" + key) != null; }
+
         /// <summary>The picture for a key as a sprite (null while the slot has no art).</summary>
         public static Sprite Sprite(string key)
         {
@@ -112,7 +116,7 @@ namespace Planes
             var sp = Sprite("icon/" + key);
             if (sp != null)
             {
-                var img = UIKit.Panel(name, parent, color, sp);
+                var img = UIKit.Panel(name, parent, Own("icon/" + key) ? Color.white : color, sp);
                 img.raycastTarget = false;
                 img.preserveAspect = true;
                 img.rectTransform.sizeDelta = new Vector2(size, size);

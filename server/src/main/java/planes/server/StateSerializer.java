@@ -40,6 +40,11 @@ final class StateSerializer {
     private final Predicate<CardView> mayView;
     /** The player the client plays as (set with each state), who may peek at their own face-down cards. */
     private volatile PlayerView viewer;
+    /**
+     * Printed (base) power and toughness of the creatures on the battlefield by card id, refreshed with each
+     * state, so the client can show a boosted number in blue and a lowered one in red. Empty when unknown.
+     */
+    volatile Map<Integer, int[]> baseStats = Map.of();
 
     StateSerializer(Predicate<CardView> mayView) {
         this.mayView = mayView;
@@ -162,6 +167,11 @@ final class StateSerializer {
         if (s.isCreature()) {
             o.addProperty("power", s.getPower());
             o.addProperty("toughness", s.getToughness());
+            int[] base = baseStats.get(c.getId());
+            if (base != null) {
+                o.addProperty("basePower", base[0]);
+                o.addProperty("baseToughness", base[1]);
+            }
         }
         if (s.isPlaneswalker()) {
             o.addProperty("loyalty", s.getLoyalty());

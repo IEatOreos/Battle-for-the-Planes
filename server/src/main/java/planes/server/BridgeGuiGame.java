@@ -204,6 +204,23 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
     }
 
+    /** Base power and toughness of every creature on the battlefield (see StateSerializer.baseStats). */
+    private static Map<Integer, int[]> baseStats(GameView gv) {
+        forge.game.Game game = gv.getGame();
+        if (game == null) {
+            return Map.of();
+        }
+        Map<Integer, int[]> out = new java.util.HashMap<>();
+        for (forge.game.card.Card c : game.getCardsIn(ZoneType.Battlefield)) {
+            // a power or toughness the card defines itself ("*", as on Tarmogoyf) has no number to compare with
+            if (c.isCreature() && !c.isFaceDown() && !String.valueOf(c.getBasePowerString()).contains("*")
+                    && !String.valueOf(c.getBaseToughnessString()).contains("*")) {
+                out.put(c.getId(), new int[] { c.getBasePower(), c.getBaseToughness() });
+            }
+        }
+        return out;
+    }
+
     private void pushStateNow() {
         pushScheduled.set(false);
         GameView gv = getGameView();
@@ -216,6 +233,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 JsonObject state = Messages.of("state");
                 state.addProperty("seq", stateSeq.incrementAndGet());
                 Selection sel = getSelection();
+                serializer.baseStats = baseStats(gv);
                 state.add("game", serializer.game(gv, me, sel));
                 JsonObject prompt = new JsonObject();
                 prompt.addProperty("message", promptMessage);

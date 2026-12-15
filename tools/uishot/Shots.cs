@@ -28,6 +28,8 @@ static class Shots
     static string closedWith = "(still open)";
     static int failures;
 
+    static void SendCollection() { Send(new { type = "collection", cards = Profile.CollectionByName() }); }
+
     static void Send(object m)
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
@@ -139,6 +141,10 @@ static class Shots
     {
         foreach (var h in t.gameObject.GetComponents<IPointerEnterHandler>()) if (on) h.OnPointerEnter(new PointerEventData());
         foreach (var h in t.gameObject.GetComponents<IPointerExitHandler>()) if (!on) h.OnPointerExit(new PointerEventData());
+        var trigger = t.gameObject.GetComponent<EventTrigger>();      // MenuKit.OnHover
+        if (trigger != null)
+            foreach (var e in trigger.triggers.Where(e => e.eventID == (on ? EventTriggerType.PointerEnter : EventTriggerType.PointerExit)).ToList())
+                e.callback.Invoke(new PointerEventData());
         Stage.Advance(0.6f);
     }
 
@@ -204,6 +210,9 @@ static class Shots
         layer = UIKit.Rect("MenuLayer", canvas).Fill();
         toasts = UIKit.Rect("Toasts", canvas).Fill();
 
+        // a scratch profile: the walks never touch a real player's coins
+        Profile.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-profile.json");
+        Profile.Reset();
         NewBuilder();
         Send(new { type = "hello", protocol = "0.3", client = "uishot" });
         Send(new { type = "list_decks" });
@@ -216,6 +225,8 @@ static class Shots
             if (only == null || only == "fresh") Fresh();
             if (only == null || only == "menu") Menu();
             if (only == null || only == "opponent") Opponent();
+            if (only == null || only == "meta") Meta();
+            if (only == null || only == "play") PlayMenu();
         }
         catch (Exception e)
         {
@@ -284,8 +295,10 @@ static class Shots
         // table view
         Click("ViewTable");
         Check("the table view lays out piles", All(One("Table"), "Card").Count() > 40);
+        Check("the split view keeps one row of 7 collection cards over the deck", All(One("Collection"), "Card").Count() == 7);
         Shot("06-table-view");
         Click("ViewCollection");
+        Check("back in the grid: a full page of the collection again", All(One("Collection"), "Card").Count() > 7);
 
         // printings of a card in the deck
         var sol = All(One("List"), "Plate").First(p => All(p, "Name").First().GetComponent<Text>().text == "Sol Ring");
@@ -379,19 +392,147 @@ static class Shots
         Check("nothing was saved", closedWith == "(nothing saved)");
     }
 
+    // ------------------------------------------------------------------ the Play menu
+    static void PlayMenu()
+    {
+        Console.WriteLine("== the Play menu: decks on the left, Events / Find Match / Recently Played on the right");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        Profile.CollectionChanged += SendCollection;
+        SendCollection();
+        Pump();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        try { PlayMenuSteps(); }
+        finally
+        {
+            // leave the engine as it was: no starter decks, no limit
+            foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                     (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+                Send(new { type = "delete_deck", id = d.Value<string>("id") });
+            Profile.CollectionChanged -= SendCollection;
+            Send(new { type = "collection", cards = (object)null });
+            Pump();
+        }
+    }
+
+    static void PlayMenuSteps()
+    {
+        Click("Play");
+        Stage.Advance(1f);
+        Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
+        Check("Find Match shows Ranked, Play and Commander", Exists("Moderanked") && Exists("Modeplay") && Exists("Modecommander"));
+        Check("a new player starts on Commander Bot Match, with Commander Play and Four-Player Commander listed as coming",
+            Exists("Queuecommander-bot") && Exists("Queuecommander-play") && Exists("Queuecommander-four")
+            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any());
+        string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
+        Check("My Decks and Starter Decks fold, and the five starters are free to pick",
+            Exists("MyDecks") && Exists("StarterDecks") && Exists("NoDecks") && starters.All(x => All(One("Starter" + x), "BadgeFREE").Any()));
+        Check("deck boxes and emblems are placeholders until their art exists", Exists("Box") && Exists("Logo") && All(One("Modecommander"), "Emblem").Any());
+        Check("Play says to pick a deck", TextOf("PlayStatus") == "Pick a deck");
+        Shot("45-play-menu");
+
+        Click("Modeplay");
+        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play (coming) and Bot Match (open)",
+            new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.All(q => Exists("Queue" + q))
+            && All(One("Queuebot-match"), "BadgeSOON").Count() == 0 && All(One("Queuepioneer-play"), "BadgeSOON").Any());
+        Check("for 60-card queues the Standard starter shows, coming with the Commander starter", All(One("Starterstandard"), "BadgeWITH STARTER").Any());
+        Click("Queuestandard-play");
+        Check("a queue that isn't open says so above Play", TextOf("PlayStatus") == "Standard Play isn't open yet");
+        Click("Moderanked");
+        Check("Ranked lists its four queues, all coming", new[] { "standard", "alchemy", "historic", "timeless" }.All(q => Exists("Queue" + q + "-ranked")));
+        Click("MyDecks");
+        Check("a section folds shut and open again", !Exists("NoDecks"));
+        Click("MyDecks");
+
+        Click("Tabevents");
+        Check("Events lists the three duels and the events to come",
+            new[] { "commander", "sixty", "random", "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e))
+            && All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
+        Shot("46-play-events");
+        Click("PlayEventcommander");
+        Check("an open event goes to its queue", Exists("Queuecommander-bot") && TextOf("PlayStatus") == "Pick a deck");
+        Click("Tabrecent");
+        Check("Recently Played is empty at first", Exists("NoRecent"));
+        Click("Tabfind");
+
+        Click("Startergrave-danger");
+        Check("picking a starter here asks first", Exists("Yes"));
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        Check("the starter becomes mine and the Play menu stays open with it chosen",
+            Exists("PlayBlade") && !Exists("NoDecks") && TextOf("PlayStatus").StartsWith("Commander Bot Match") && TextOf("PlayStatus").Contains("Grave Danger"));
+        Check("the other starters are locked now", All(One("Starterfirst-flight"), "BadgeLOCKED").Any() && All(One("Startergrave-danger"), "BadgeYOURS").Any());
+        Shot("47-play-menu-mine");
+
+        Click("Modeplay");
+        Check("Bot Match picks my 60-card starter", TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Click("EditDeck");
+        Pump();
+        Check("Edit Deck opens it in the deck editor", Exists("DeckName") && TextOf("DeckName").StartsWith("Sunfire Charge"));
+        Click(All(One("DeckBuilder"), "Back").First());
+        Click("NavHome");
+        Click("Play");
+        Click("Modeplay");
+        Click("BladePlay");
+        Check("Play goes to battle setup with that deck", Exists("BattleSetup") && !Exists("PlayBlade")
+            && menuDeck(PlayerPrefs.GetString("planes.playDeck", "")).StartsWith("Sunfire Charge"));
+        Click("Close");
+        Click("Play");
+        Click("Tabrecent");
+        Check("Recently Played lists it", Exists("Recent0") && TextOf("Queue") == "Bot Match");
+        Click("Recent0");
+        Check("and picks it again", Exists("Queuebot-match") && TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Click("CloseBlade");
+        Check("the X closes the Play menu", !Exists("PlayBlade"));
+    }
+
+    static string menuDeck(string id)
+    {
+        var d = decks.OfType<JObject>().FirstOrDefault(x => x.Value<string>("id") == id);
+        return d != null ? d.Value<string>("name") : "";
+    }
+
     // ------------------------------------------------------------------ from the game's own menu
     static void Menu()
     {
-        Console.WriteLine("== the Decks page of the menu: starting a new deck, editing a ready-made one");
+        Console.WriteLine("== the Decks page of the menu: picking a starter deck, starting a new deck, editing my starter");
         UIKit.Clear(layer);
         builder = null;
+        Profile.CollectionChanged += SendCollection;    // as the game does: the engine limits the editor to earned cards
+        SendCollection();
+        Pump();
         menu = new MainMenu(layer, Send, Toast);
         menu.SetFormats(formats);
         menu.SetDecks(decks);
         Stage.Advance(1f);
         Click("NavDecks");
         Stage.Advance(1f);
-        Check("the Decks page shows the decks", All(canvas, "Deck").Count() > 5 && Exists("NewDeck"));
+        string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
+        Check("the first visit asks for a starter: the five Starter Commander Decks", starters.All(s => Exists("Starter" + s)) && !Exists("NewDeck"));
+        Check("with the Standard starter shown beside them", Exists("StandardStarter"));
+        Shot("18-starter-picker");
+        Click("Seegrave-danger");
+        Pump();
+        Check("See the cards lists the deck", Exists("ContentsList") && All(One("ContentsList"), "Card").Count() > 30);
+        Shot("18b-starter-contents");
+        Click("ChooseThis");
+        Check("choosing asks first", Exists("Yes"));
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        var mine = decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom").Select(d => d.Value<string>("name")).ToList();
+        Check("the starter and the Standard starter are now my decks", mine.Any(n => n.StartsWith("Grave Danger")) && mine.Any(n => n.StartsWith("Sunfire Charge")));
+        Check("their cards are in my collection (" + Profile.CollectionByName().Count + " different)", Profile.CollectionByName().Count > 70 && Profile.Data.StarterDeck == "grave-danger" && Profile.Data.StandardStarter);
+        Check("the Decks page shows only my own decks", Exists("NewDeck") && All(canvas, "Deck").Count() == mine.Count && !Exists("Starterfirst-flight"));
+        Check("both are ready to play, and Play uses the starter", !All(canvas, "Deck").Any(t => All(t, "Text").Any(x => x.GetComponent<Text>().text.StartsWith("MISSING"))) && Exists("BadgePLAYING"));
         Shot("18-decks-page");
 
         Click("NewDeck");
@@ -403,20 +544,39 @@ static class Shots
         Shot("20-new-sixty-card-deck");
         All(canvas, "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null).text = "Menu test deck";
         Click("Start");
+        Pump();
         Check("Start building opens the editor on an empty 60-card deck", Exists("DeckCount") && TextOf("DeckCount").StartsWith("0") && TextOf("DeckName") == "Menu test deck");
         Check("in the chosen format (" + formats[3] + ")", TextOf("Format").StartsWith(formats[3]));
+        int offered = int.Parse(new string(TextOf("Found").TakeWhile(c => char.IsDigit(c) || c == ',').Where(char.IsDigit).ToArray()));
+        Check("the editor offers only cards I've earned (" + offered + ")", offered > 50 && offered < 400);
+        Type("Search", "Lightning Bolt");
+        Pump();
+        Check("a card I haven't earned isn't offered", PageNames().Count == 0);
+        Type("Search", "");
+        Pump();
         Click(All(One("DeckBuilder"), "Back").First());
         Check("leaving an untouched new deck goes straight back to the Decks page", !Exists("DeckCount") && Exists("NewDeck"));
 
-        var precon = All(canvas, "Deck").First(t => All(t, "Name").Any(n => n.GetComponent<Text>().text.StartsWith("Abzan Armor")));
-        Click(precon);
+        var starter = All(canvas, "Deck").First(t => All(t, "Name").Any(n => n.GetComponent<Text>().text.StartsWith("Grave Danger")));
+        Click(starter);
         Click("Edit deck");
-        Check("a ready-made deck opens in the editor as my own copy", Exists("DeckName") && TextOf("DeckName").EndsWith("(my copy)"));
+        Pump();
+        Check("my starter opens in the editor, every card earned", Exists("DeckName") && TextOf("DeckName").StartsWith("Grave Danger") && TextOf("Status") == "Ready to play");
         Click(All(One("DeckBuilder"), "Back").First());
-        Check("and closes again without saving anything", !Exists("DeckCount") && !decks.OfType<JObject>().Any(d => d.Value<string>("name").EndsWith("(my copy)")));
+        Check("and closes again", !Exists("DeckCount"));
+
+        // leave the engine as it was: no starter decks, no limit
+        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+            Send(new { type = "delete_deck", id = d.Value<string>("id") });
+        Profile.CollectionChanged -= SendCollection;
+        Send(new { type = "collection", cards = (object)null });
+        Pump();
 
         Console.WriteLine("== the Settings page: getting every card picture");
         Click("NavSettings");
+        Check("the gear opens Options", Exists("OptionsWindow"));
+        Click("OptionSettings");
         Stage.Advance(1f);
         Check("Settings shows the saved card pictures with Get all and Clear", Exists("GetAllArt") && Exists("ClearArt"));
         Shot("21-settings");
@@ -455,8 +615,14 @@ static class Shots
         Check("the portrait picker shows every Forge portrait plus commander art and random",
             All(canvas, "Avatar7").Any() && Exists("AvatarRandom") && Exists("AvatarCommander") && Exists("Avatar" + (AiSetup.AvatarCount - 1)));
         Shot("24-portraits");
+        Check("picker tiles use the 512 x 512 copy of the remastered portraits",
+            PortraitFile(One("Avatar7")).EndsWith("Art/avatar/small/007.jpg") && PortraitFile(One("Avatar124")).EndsWith("Art/avatar/small/124.jpg"));
         Click("Avatar7");
         Check("picking one closes the picker and shows it", !Exists("Portraits") && TextOf("PortraitLine").StartsWith("Forge portrait 8 of"));
+        Check("the big ring on the AI's page uses the full 1024 x 1024 portrait", PortraitFile(One("PortraitPanel")).EndsWith("Art/avatar/007.png"));
+        AiSetup.TrimPortraits();
+        Check("after a page of portraits, unused ones are freed on the next frame (not the same one)",
+            !AiSetup.TrimDue() && (Time.frameCount += 2) > 0 && AiSetup.TrimDue() && !AiSetup.TrimDue());
 
         Click("ProfileHard");
         Check("Hard difficulty is kept", AiSetup.Profile == "Hard" && Exists("Check"));
@@ -478,6 +644,213 @@ static class Shots
         Shot("26-battle-setup");
         Click("EditOpponent");
         Check("Edit opponent goes back to the AI Opponent page", !Exists("BattleSetup") && Exists("DifficultyPanel"));
+        menu = null;
+    }
+
+    // ------------------------------------------------------------------ the progression pages
+    /// <summary>The picture file of the first portrait ring under root ("" when it shows none).</summary>
+    static string PortraitFile(Transform root)
+    {
+        var img = root == null ? null : All(root, "Art").Select(t => t.GetComponent<RawImage>()).FirstOrDefault(r => r != null && r.texture != null);
+        return img == null ? "" : img.texture.file ?? "";
+    }
+
+    static string Label(string name) => One(name).GetComponentInChildren<Text>().text;
+
+    static JObject FakeState(int turn, int active, int stackId, string colors, bool creature, int oppLife, int lands, int attacker)
+    {
+        var you = new JObject
+        {
+            ["id"] = 0, ["isYou"] = true, ["life"] = 20, ["landsPlayedThisTurn"] = lands,
+            ["zones"] = new JObject { ["Battlefield"] = new JArray(new JObject { ["id"] = 50 }, new JObject { ["id"] = 51 }) },
+        };
+        var opp = new JObject { ["id"] = 1, ["isYou"] = false, ["life"] = oppLife, ["zones"] = new JObject { ["Battlefield"] = new JArray() } };
+        var stack = new JArray();
+        if (stackId > 0)
+            stack.Add(new JObject { ["id"] = stackId, ["controllerId"] = 0, ["sourceCard"] = new JObject { ["zone"] = "Stack", ["colors"] = colors, ["isCreature"] = creature } });
+        var combat = attacker > 0 ? new JArray(new JObject { ["attackerId"] = attacker }) : null;
+        return new JObject
+        {
+            ["type"] = "state",
+            ["game"] = new JObject
+            {
+                ["turn"] = turn, ["activePlayerId"] = active, ["youId"] = 0, ["gameType"] = "Constructed",
+                ["players"] = new JArray(you, opp), ["stack"] = stack, ["combat"] = combat,
+            },
+        };
+    }
+
+    static void Meta()
+    {
+        Console.WriteLine("== Home, inbox, Options, Packs, Store, Profile, Mastery and Achievements");
+        UIKit.Clear(layer);
+        builder = null;
+        Profile.Reset();
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        Check("the tab bar has the seven Arena tabs", new[] { "Home", "Profile", "Decks", "Packs", "Store", "Mastery", "Achievements" }.All(t => Exists("Nav" + t)));
+        Check("a new profile starts with 1,500 coins and no packs", Label("Coins") == "1,500" && Label("PackCount") == "0");
+        Check("three quests are waiting", Profile.Data.Quests.Count == 3 && Exists("Quest0") && Exists("Quest2"));
+        Check("Play and the AI opponent sit in the bottom corners", Exists("Play") && Exists("NavAI Opponent"));
+        var playTexts = One("Play").GetComponentsInChildren<Text>();
+        Check("the Play button says only PLAY: big, white, centered, never truncated away",
+            playTexts.Length == 1 && playTexts[0].text == "PLAY" && playTexts[0].color == Color.white && playTexts[0].fontSize >= 48
+            && playTexts[0].alignment == TextAnchor.MiddleCenter && playTexts[0].verticalOverflow == VerticalWrapMode.Overflow);
+        Check("the engine listed the sets with packs", Profile.NewestSet != null);
+        Shot("30-home");
+        Hover(One("Quest0"));
+        Check("hovering a quest shows its goal and rewards in one tooltip", All(canvas, "Tooltip").Count() == 1 && All(One("Tooltip"), "Reward").Count() == 2);
+        Hover(One("DailyWins"));
+        Check("moving to daily wins replaces it", All(canvas, "Tooltip").Count() == 1 && All(One("Tooltip"), "Title").First().GetComponent<Text>().text.StartsWith("Daily wins"));
+        Shot("31-home-tooltip");
+        Hover(One("DailyWins"), false);
+        Check("leaving hides it", !Exists("Tooltip"));
+        Stage.Advance(8.5f);
+        Check("the feature moves on by itself", All(canvas, "Slide").Any() && All(One("Slide"), "FeatureArt" + Catalog.List("home.features").Skip(1).First().Value<string>("id")).Any());
+
+        Click("Inbox");
+        Check("the inbox opens as a drawer with the welcome gift", Exists("Drawer") && Exists("Message1"));
+        Click("Message1");
+        Check("opening a message shows its gift", Exists("Claim"));
+        Shot("32-inbox");
+        Click("Claim");
+        Check("claiming gives 500 coins and 3 packs", Profile.Coins == 2000 && Profile.TotalPacks == 3 && Label("Coins") == "2,000" && Label("PackCount") == "3");
+        Check("and the message stays, marked claimed", Exists("Message1") && !Exists("Claim"));
+        Click("NavSettings");
+        Check("Options opens over the inbox", Exists("OptionsWindow") && Exists("Drawer"));
+        Click("OptionSettings");
+        Check("then Settings over Options", Exists("GetAllArt") && Exists("OptionsWindow"));
+        Shot("33-settings-over-options");
+        Click(All(One("Settings"), "Back").First());
+        Check("Back closes only Settings", !Exists("GetAllArt") && Exists("OptionsWindow") && Exists("Drawer"));
+        Click(All(One("OptionsWindow"), "Back").First());
+        Check("then only Options", !Exists("OptionsWindow") && Exists("Drawer"));
+        Click("CloseInbox");
+        Check("then the inbox", !Exists("Drawer"));
+
+        Console.WriteLine("== Packs");
+        Click("NavPacks");
+        Check("the packs page shows the newest set's pack", Exists("OpenPack") && Exists("Pack" + Profile.NewestSet));
+        Shot("34-packs");
+        Click("OpenPack");
+        Check("opening uses up one pack at once", Profile.TotalPacks == 2);
+        Pump(3000);
+        Stage.Advance(1.5f);
+        Check("eight cards are dealt face down", All(canvas, "Back").Count(t => t.parent != null && t.parent.name.StartsWith("Card")) == 8);
+        Check("and they are already in the collection", Profile.UniqueCards >= 7 && Profile.Stat("packsOpened") == 1);
+        Check("Reveal all is offered", Exists("RevealAll"));
+        Click("Card0");
+        Stage.Advance(0.6f);
+        Check("clicking a card turns it over", All(One("Card0"), "Face").Any());
+        Click("RevealAll");
+        Stage.Advance(1.5f);
+        Check("Reveal all turns the rest, then Continue", Exists("Continue") && All(canvas, "Face").Count() == 8);
+        Shot("35-pack-opened");
+        Click("Continue");
+        Check("Continue goes back to the packs", !Exists("PackOpening") && Exists("OpenPack"));
+        Check("the first-pack achievement paid out", Profile.Data.Achieved.Contains("first_pack"));
+
+        Console.WriteLine("== Store");
+        Click("NavStore");
+        Check("the Store opens on Featured with coin prices only", Exists("CatFeatured".Replace("F", "f")) && All(canvas, "Buy").Any());
+        Shot("36-store-featured");
+        Click("Catcosmetics");
+        int before = Profile.Coins;
+        Click(All(One("Offersleeve-ember"), "Buy").First());
+        Click("Yes");
+        Check("buying a sleeve takes its 500 coins and gives it", Profile.Stat("coinsSpent") == 500 && Profile.OwnsSleeve("ember"));
+        Check("its tile now says owned", All(One("Offersleeve-ember"), "Owned").Any());
+        Shot("37-store-cosmetics");
+        Check("the Store sells portraits from 018 on at 1,000 coins: not the 8 free ones or Mastery's 009-017",
+            Exists("Offeravatar-17") && !Exists("Offeravatar-7") && !Exists("Offeravatar-8") && !Exists("Offeravatar-16")
+            && All(One("Offeravatar-17"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "1,000"));
+        Check("Store portraits use the small copy", PortraitFile(One("Offeravatar-17")).EndsWith("Art/avatar/small/017.jpg"));
+        Click("StoreNext");
+        Click("StoreNext");
+        Shot("38-store-portraits");
+        var masteryAvatars = Catalog.Data["mastery"]["levels"].SelectMany(l => l["items"].Select(i => new { l, i }))
+            .Where(x => x.i.Value<string>("kind") == "avatar").Select(x => x.l.Value<int>("level") + ":" + x.i.Value<string>("id"));
+        Check("Mastery still gives portraits 009-017 at levels 1, 10, 20 ... 80, with 8 free and 1,000 coins each in the Store",
+            string.Join(",", masteryAvatars) == "1:8,10:9,20:10,30:11,40:12,50:13,60:14,70:15,80:16"
+            && Catalog.Eco("avatarPrice", 0) == 1000 && Catalog.Eco("freeAvatars", 0) == 8);
+        Click("Catpacks");
+        Check("packs offer 1, 3, 6 and 10 of the chosen set", All(canvas, "Buy").Count() == 4 && Exists("StoreSet" + Profile.NewestSet));
+        Check("ready-made decks aren't sold: they belong to the AI", !Exists("Catdecks") && !All(canvas, "Badge" + "FREE").Any());
+
+        Console.WriteLine("== Profile");
+        Click("NavProfile");
+        Check("the overview shows name, Mastery and record", Exists("PlayerName") && Exists("MasteryPanel") && Exists("StatsPanel"));
+        Shot("39-profile");
+        Click("ViewCustomization");
+        Profile.Grant(new JObject { ["kind"] = "avatar", ["id"] = "20" });
+        Click("AvatarRegion");
+        Check("the avatar picker uses the small copies", PortraitFile(One("Pick20")).EndsWith("Art/avatar/small/020.jpg"));
+        Click("Pick20");
+        Shot("40a-avatar-picker");
+        Check("its big preview uses the full portrait", PortraitFile(One("PreviewArt")).EndsWith("Art/avatar/020.png"));
+        Click("UseThis");
+        Check("Use this puts the portrait on", Profile.Data.Avatar == 20 && Exists("AvatarRegion")
+            && PortraitFile(One("AvatarRegion")).EndsWith("Art/avatar/020.png"));
+        Shot("40b-customization");
+        Click("SleeveRegion");
+        Check("the sleeve picker shows every sleeve, locked ones too", All(canvas, "Lock").Any() && Exists("Pickember"));
+        Click("Pickember");
+        Check("picking one previews it without using it", Profile.Data.Sleeve == "default" && Exists("UseThis"));
+        Shot("40-sleeve-picker");
+        Click("UseThis");
+        Check("Use this puts it on", Profile.Data.Sleeve == "ember" && Exists("SleeveRegion"));
+        Click("TitleRegion");
+        Click("Picktactician");
+        Check("a locked title can be bought from the picker", Exists("Buy"));
+        Click("PickerBack");
+        Click("ViewSetCollection");
+        Pump();
+        Check("the set collection lists sets and counts the opened pack", Exists("SetGrid") && Exists("SetDetail") && Exists("BarTotal"));
+        Shot("41-set-collection");
+
+        Console.WriteLine("== Mastery");
+        Profile.Grant(new JObject { ["kind"] = "xp", ["n"] = 12500 });
+        Click("NavMastery");
+        Check("the track is at level 13, page 2", Profile.Level == 13 && TextOf("PageLabel").StartsWith("Page 2"));
+        Check("level 12's reward was given on the way", Profile.Data.MasteryClaimed == 13);
+        Shot("42-mastery");
+        for (int i = 0; i < 9 && One("MasteryNext").GetComponent<Button>().interactable; i++) Click("MasteryNext");
+        Stage.Advance(1f);
+        Check("paging stops at the last page with the repeat reward", TextOf("PageLabel").StartsWith("Page 8") && Exists("Infinity"));
+        Shot("43-mastery-end");
+
+        Console.WriteLine("== Achievements and a game");
+        var t = new MatchTracker("game-1");
+        t.OnState(FakeState(1, 0, 0, "", false, 20, 0, 0));
+        t.OnState(FakeState(1, 0, 0, "", false, 20, 1, 0));
+        t.OnState(FakeState(1, 0, 101, "W", true, 20, 1, 0));
+        t.OnState(FakeState(1, 0, 102, "WU", false, 20, 1, 0));
+        t.OnState(FakeState(1, 0, 102, "WU", false, 20, 1, 50));
+        t.OnState(FakeState(1, 0, 0, "", false, 17, 1, 50));
+        Check("the game counted 1 land, 2 spells (W and U), 1 creature spell, 1 attack, 3 damage",
+            Profile.Stat("lands") == 1 && Profile.Stat("spells") == 2 && Profile.Stat("spells:W") == 2 && Profile.Stat("spells:U") == 1
+            && Profile.Stat("creatureSpells") == 1 && Profile.Stat("attacks") == 1 && Profile.Stat("damage") == 3);
+        int coins = Profile.Coins;
+        var won = t.End(true);
+        Check("a win pays the first daily win (250 coins) and game XP", won.Counted && Profile.Coins - coins >= 250 && Profile.Data.DailyWins == 1 && Profile.Data.WeeklyWins == 1);
+        Check("and is counted once", !t.End(true).Counted && Profile.Stat("wins") == 1 && !Profile.RecordGame("game-1", true, false, "W").Counted);
+        Click("NavAchievements");
+        Check("achievements list the categories and Recommended", Exists("Categoryrecommended") && Exists("Categorycore"));
+        Click("Categorycore");
+        Check("Getting Started shows progress", Exists("Groupwelcome") && All(canvas, "Goal" + "first_win").Any());
+        Shot("44-achievements");
+
+        Console.WriteLine("== a new day");
+        var now = DateTime.Now;
+        Profile.Now = () => now.AddDays(1);
+        Profile.Tick();
+        Check("daily wins start again, weekly wins carry on", Profile.Data.DailyWins == 0 && (Profile.Data.WeeklyWins == 1 || Profile.ThisWeek != now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7)).ToString("yyyy-MM-dd")));
+        Check("and the swap comes back", Profile.RerollsLeft == 1);
+        Profile.Now = () => DateTime.Now;
         menu = null;
     }
 }

@@ -1,6 +1,6 @@
 # uishot: pictures of the deck editor without opening Unity
 
-The deck editor (`DeckBuilder*.cs`) and the main menu (`MainMenu.cs`) build their screens from code. This tool compiles that same code
+The deck editor (`DeckBuilder*.cs`) and the main menu (`MainMenu*.cs`, with `Meta/` for the profile, catalog and art slots) build their screens from code. This tool compiles that same code
 against a small stand-in for the parts of Unity it uses, runs it against a real engine server, clicks
 through it like a player would, checks what happens, and draws each screen to a PNG. It is a quick way to
 see a change and to catch a broken click, and it runs anywhere Mono and Node do. It is not a replacement
@@ -8,10 +8,10 @@ for looking at the game in Unity: the stand-in lays things out the way Unity's U
 
 | file | what it is |
 |------|------------|
-| `UnityStub.cs` | The stand-in: `GameObject`, `RectTransform` (anchors, pivots, sizes), `Image`, `RawImage`, `Text`, `Button`, `InputField`, `ScrollRect`, the grid layout, masks, `Resources`, `PlayerPrefs`, a clock, and `Stage.Dump`, which writes the screen out as JSON. |
+| `UnityStub.cs` | The stand-in: `GameObject`, `RectTransform` (anchors, pivots, sizes), `Image`, `RawImage`, `Text`, `Button`, `InputField`, `ScrollRect`, the grid and vertical layouts, masks, `TextAsset`, `Resources`, `PlayerPrefs`, a clock, and `Stage.Dump`, which writes the screen out as JSON. |
 | `FakeCardImages.cs` | Stands in for `CardImages.cs` (no downloads). Point `CARD_ART` at a folder of card pictures named like the game's own cache to see real cards; without it every card shows the editor's own stand-in face. |
 | `MenuStubs.cs` | Empty stand-ins for what the main menu touches but the pictures don't need (the battlefield catalogue). The Settings page is the real one. |
-| `Shots.cs` | The script: four walks (a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, and the menu's Decks page with its New deck window), with checks and named screens. |
+| `Shots.cs` | The script: walks through a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, the menu's Decks page with its New deck window, Settings, the AI Opponent page, and the `meta` walk (Home, inbox, Options, Packs, Store, Profile, Mastery, a tracked game, Achievements and the next day), with checks and named screens. The meta walk keeps its profile in the temp folder and starts it fresh each run. |
 | `render.html` | Draws one dumped screen on a canvas: 9-sliced sprites, tints, repeating textures, masks, and text in the game's fonts with wrapping, best fit and rich text. |
 | `shoot.js` | Opens `render.html` for every dumped screen in a headless Chromium (Playwright) and saves the PNGs. |
 | `build.sh` | Compiles everything into `uishot.exe`. |
@@ -25,7 +25,7 @@ Playwright, and the engine server listening on 127.0.0.1:7777 (`run-server.bat`,
 ```sh
 # from the repository folder
 NEWTONSOFT=/path/to/Newtonsoft.Json.dll OUT=/tmp/uishot bash tools/uishot/build.sh
-mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh" or "menu" for one walk
+mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh", "menu", "opponent" or "meta" for one walk
 node tools/uishot/shoot.js /tmp/shots 2           # draws every screen at 2x (3840 x 2160)
 ```
 

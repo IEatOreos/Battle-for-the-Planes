@@ -1,0 +1,162 @@
+# Art slots: where final artwork goes
+
+The menus are built from code, but no picture is baked into that code. Every picture the menus show is an
+**art slot**: a named key such as `home/feature/mastery` or `pack/FDN`. When the file for a key is missing, the
+game draws a tinted placeholder panel (with the key written on it for the larger slots), so every screen works
+before any art exists.
+
+To add artwork, drop a PNG at:
+
+```
+client-unity/Assets/Resources/Art/<key>.png
+```
+
+For example, `home/feature/mastery` becomes `client-unity/Assets/Resources/Art/home/feature/mastery.png`. Nothing
+else changes: no code edit, no scene edit. Remove the file and the placeholder comes back.
+
+## How a slot is layered
+
+Each slot is four layers, bottom to top, so art can be swapped without touching anything above it:
+
+| Layer | What it holds |
+|---|---|
+| `Art` | The picture (or the placeholder). Only this layer changes when art arrives. |
+| `Fx` | Glows, frames, rings, scrims and "new" marks drawn by code. |
+| `Text` | Titles, counts and labels. Text is never part of the artwork. |
+| Click | An invisible button on top, so hover and click work the same with or without art. |
+
+So artwork should be **text-free**: titles, prices, counts and button labels are drawn by the game on top.
+
+## Sizes
+
+The UI is laid out at **1920 x 1080** and scales to 1440p and 4K. Sizes below are at 1920 x 1080. Supply art at
+**2x** (double both numbers) so it stays sharp at 4K. Keep the same aspect ratio; the game stretches the picture
+to the slot.
+
+### Frame (every menu page)
+
+| Key | Size | Notes |
+|---|---|---|
+| `frame/topbar` | 1920 x 72 | The tab bar along the top. Full width; keep the middle quiet behind the tab names. |
+| `frame/drawer` | 540 x 1080 | The inbox drawer that slides in from the right. |
+| `emblem` | 50 x 50 | The round emblem at the top left. A built-in one is used until this exists. |
+
+### Home
+
+| Key | Size | Notes |
+|---|---|---|
+| `home/feature/<id>` | 1076 x 616 | One per carousel slide. Ids come from `home.features` in the catalog: `mastery`, `packs`, `decks`, `store`, `achievements`. The bottom 200 px get a dark fade for the title. |
+| `home/event/<id>` | 164 x 616 | The three tall tiles beside the carousel: `commander`, `sixty`, `random`. The bottom 260 px get a dark fade. |
+| `home/token/quest` | 100 x 100 | Background of the three quest tokens. A ring is drawn over it. |
+| `home/token/daily` | 100 x 100 | Daily wins token. |
+| `home/token/weekly` | 100 x 100 | Weekly wins token. |
+| `home/token/mastery` | 100 x 100 | Mastery level token. |
+
+### Icons
+
+Icons are round, drawn on a transparent background, and shown from 24 to 56 px. Supply them at **128 x 128**.
+Until an icon exists, a coloured disc with the key's first letter stands in.
+
+| Key | Used for |
+|---|---|
+| `icon/coin` | Coins: the top bar, prices, rewards. |
+| `icon/pack` | Packs: the top bar, rewards. |
+| `icon/xp` | Mastery XP and level. |
+| `icon/inbox` | The inbox button. |
+| `icon/quest` | Quests. |
+| `icon/gift` | Any other reward. |
+| `icon/sleeve`, `icon/title`, `icon/avatar` | Cosmetic rewards. |
+| `icon/lock` | Locked rewards and cosmetics. |
+
+The older menu icons (`icon/home`, `icon/decks`, `icon/settings`, `icon/back`, `icon/next`, `icon/check`,
+`icon/close`, `icon/search` and so on) already have pictures in `Resources/UI`; a file under `Art/icon/` replaces
+them.
+
+### Packs
+
+| Key | Size | Notes |
+|---|---|---|
+| `pack/<SET>` | 300 x 520 | A booster wrapper for one set, by set code: `pack/FDN`, `pack/DSK`. |
+| `pack/wrapper` | 300 x 520 | The wrapper used for any set that has no `pack/<SET>` yet. |
+| `pack/burst` | 1400 x 1100 | The flash when a pack opens. Light on transparent; drawn additively over the table. |
+| `set/<SET>/logo` | 640 x 110 | The set's logo above the pack strip (also shown at 480 x 130 in Set Collection). Transparent background. |
+| `packs/meter` | 300 x 120 | Background of the collection meters on the Packs page. |
+
+### Store
+
+| Key | Size | Notes |
+|---|---|---|
+| `store/tile` | 300 x 600 | The frame of every offer tile. Prices and the Buy button sit in the bottom 120 px. |
+| `store/bundle/<id>` | 280 x 300 | One per bundle: `starter`, `explorer`, `tides`. |
+
+Packs in the Store reuse `pack/<SET>`. Sleeves reuse `sleeve/<id>`. Titles reuse `profile/title_plaque`.
+
+### Profile
+
+| Key | Size | Notes |
+|---|---|---|
+| `profile/crest` | 170 x 170 | Behind the Mastery level number on the overview. |
+| `profile/title_plaque` | 320 x 80 | Behind the player's title. The title text is drawn on top. |
+| `set/<SET>` | 120 x 120 | The set symbol in the Set Collection grid. Transparent background. |
+
+### Mastery
+
+| Key | Size | Notes |
+|---|---|---|
+| `mastery/crest` | 150 x 150 | Behind the current level number. |
+| `mastery/companion` | 110 x 110 | A companion character beside the XP bar. |
+| `mastery/cell` | 134 x 150 | A reward cell on the track. Icons and the reward name are drawn on top. |
+| `mastery/cell_empty` | 134 x 150 | A cell with no reward. Keep it faint. |
+| `mastery/infinity` | 134 x 380 | The tall "beyond level 80" tile at the end of the track. |
+
+### Achievements
+
+| Key | Size | Notes |
+|---|---|---|
+| `achievements/column` | 400 x 1008 | The category column on the left. |
+| `achievements/milestone` | 56 x 56 | A milestone marker on a group's progress bar. |
+| `achievements/card` | 430 x 156 | One goal card. The goal text, progress bar and prize icon are drawn on top. |
+
+### Starter decks
+
+| Key | Size | Notes |
+|---|---|---|
+| `starter/<id>` | 284 x 284 | The picture on each starter choice the first time the Decks page opens: `first-flight`, `grave-danger`, `chaos-incarnate`, `draconic-destruction`, `token-triumph`. Until it exists, the commander's card art is shown. |
+| `starter/standard` | 160 x 90 | Beside the 60-card Standard starter (Sunfire Charge) on the same screen. |
+
+### Play menu
+
+What opens when Play is pressed: decks on the left, Events / Find Match / Recently Played on the right.
+
+| Key | Size | Notes |
+|---|---|---|
+| `play/deckbox` | 250 x 250 | The deck box behind every deck's art. Keep the middle 226 x 196 (6 px below center) clear: the deck's card art shows there. |
+| `play/deckbox_logo` | 150 x 20 | The logo strip on top of each deck box. |
+| `icon/events`, `icon/findmatch`, `icon/recent` | 128 x 128 | The three tabs, shown at 58 px. |
+| `icon/ranked`, `icon/play`, `icon/commander` | 128 x 128 | The mode emblems under Find Match, shown at 88 px. |
+| `icon/<id>-event` | 128 x 128 | Event emblems, shown at 66 px: `commander`, `sixty`, `random`, `quick-draft`, `sealed`, `cube`, `gauntlet`. |
+
+The Play button reuses `home/play`.
+
+### Portraits (avatars)
+
+| Key | Size | Notes |
+|---|---|---|
+| `avatar/<NNN>` | 1024 x 1024 | A portrait by Forge avatar number, three digits from 000: `avatar/000` is the first portrait in Forge's sheet. Shown round everywhere a portrait appears (Profile, AI opponent, battle setup, the table). Without a file the portrait is cut from Forge's own sheet. All 125 are done: 000 to 007 are the free starters, 008 to 016 come from Mastery (levels 1, 10, 20 ... 80) and 017 to 124 are sold in the Store. |
+| `avatar/small/<NNN>` | 512 x 512 | Made from `avatar/<NNN>` by `python3 tools/art/portrait_thumbs.py`; run it again after adding or changing a portrait. Rings up to 256 px (the Store, the pickers, the top bar, battle setup) use this copy, bigger ones the full portrait. |
+
+Unity imports both with `Assets/Editor/PortraitImportSettings.cs`: high-quality compression (BC7 on PC) with mipmaps, at most
+1024 px (512 for the small copies). A full portrait takes about 1.4 MB of memory and a small one about 0.35 MB. Portraits
+aren't cached by the game, and after a page that showed many of them Unity frees the ones nothing shows any more.
+
+### Card sleeves
+
+| Key | Size | Notes |
+|---|---|---|
+| `sleeve/<id>` | 300 x 420 | A card back, one per sleeve in `catalog.json` (19 so far: `default`, `dusk`, `ember`, `tide`, `grove`, `bone`, `void`, `gilded`, `starfall`, `cinder`, `verdant`, `frost`, `eclipse`, `aether`, `sunforge`, `nightfall`, `moonlit`, `prism`, `conqueror`). Card-shaped with rounded corners. Used in the Store, the Profile picker, Mastery and on your library in a game. Until a sleeve has art, the default card back is tinted with the sleeve's colour. |
+
+## Where the rest of the content lives
+
+Names, prices, rewards, quests, achievements, Mastery levels, carousel slides and event tiles come from one
+data file, `client-unity/Assets/Resources/Meta/catalog.json`. A new sleeve, bundle or slide added there gets its
+art slot automatically, under the keys above.

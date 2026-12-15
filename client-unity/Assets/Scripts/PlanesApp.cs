@@ -46,6 +46,8 @@ namespace Planes
         JObject lastState;
         // while the decks' card art downloads, the engine's messages wait here
         ArtPreload preload;
+        // the profile: quests, achievements and rewards follow the game (Meta/MatchTracker.cs)
+        MatchTracker tracker;
         readonly Queue<JObject> held = new Queue<JObject>();
 
         void Start()
@@ -53,6 +55,9 @@ namespace Planes
             Application.runInBackground = true;
             Settings.Apply();
             gameObject.AddComponent<CardImages>();
+            Profile.Notify = ShowToast;
+            Profile.Load();
+            Profile.CollectionChanged += SendCollection;
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
@@ -79,6 +84,7 @@ namespace Planes
         void Update()
         {
             if (screen == AppScreen.Connecting) UpdateConnecting();
+            if (AiSetup.TrimDue()) Resources.UnloadUnusedAssets();   // portraits no page shows any more
             JObject msg;
             int handled = 0;
             if (preload != null && preload.Done) preload = null;
@@ -114,6 +120,7 @@ namespace Planes
             if (engine.TryConnect())
             {
                 engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "collection", cards = Profile.CollectionByName() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
@@ -138,6 +145,13 @@ namespace Planes
             int secs = (int)(Time.time - connectStarted);
             SetStatus("Starting the rules engine and loading 30,000+ cards...  " + secs + "s\n" +
                       "The first start takes about 20 to 60 seconds.", false);
+        }
+
+        /// <summary>Tells the engine which cards the player has earned (it limits the deck editor to them).</summary>
+        void SendCollection()
+        {
+            if (engine == null || screen == AppScreen.Connecting) return;
+            engine.Send(new { type = "collection", cards = Profile.CollectionByName() });
         }
 
         void SetStatus(string text, bool problem)
@@ -180,6 +194,9 @@ namespace Planes
                 case "printings":
                 case "sets":
                 case "editor_text":
+                case "pack_sets":       // packs: the sets, an opened pack, a set's size for the collection book
+                case "pack":
+                case "set_info":
                     menu?.OnMessage(msg);
                     break;
                 case "card_pictures":   // every card, for "download all card pictures"
@@ -209,10 +226,12 @@ namespace Planes
                     MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
+                    tracker = new MatchTracker(System.DateTime.Now.Ticks.ToString());
                     break;
                 case "state":
                     lastState = msg;
                     board?.ApplyState(msg);
+                    tracker?.OnState(msg);
                     break;
                 case "event":
                     board?.OnEvent(msg);
@@ -234,7 +253,10 @@ namespace Planes
                     break;
                 case "game_over":
                     board?.ClearDecisions();
-                    ShowGameOver(msg.Value<bool?>("youWon") == true, msg.Value<string>("winner"));
+                    bool won = msg.Value<bool?>("youWon") == true;
+                    var rewards = tracker != null ? tracker.End(won) : new GameRewards();
+                    tracker = null;
+                    ShowGameOver(won, msg.Value<string>("winner"), rewards);
                     break;
             }
         }
@@ -279,7 +301,7 @@ namespace Planes
         // ------------------------------------------------------------------ main menu
         // The menu itself (Home, Decks, About, Play and the game-mode picker) lives in MainMenu.cs.
 
-        void ShowGameOver(bool won, string winner)
+        void ShowGameOver(bool won, string winner, GameRewards rewards)
         {
             menu?.RecordResult(won, yourDeckName);
             UIKit.Clear(loadingLayer);
@@ -304,6 +326,14 @@ namespace Planes
             var rec = UIKit.Label("Record", screenRoot, deck + "Your record: " + wins + (wins == 1 ? " win, " : " wins, ") + losses + (losses == 1 ? " loss" : " losses"), 22, Theme.TextDim);
             rec.rectTransform.Place(0, -84, 1400, 34);
             MenuKit.Shadowed(rec);
+
+            // what the game earned: coins, Mastery XP, a new level
+            if (rewards != null && rewards.Lines.Count > 0)
+            {
+                var earned = UIKit.Label("Earned", screenRoot, string.Join("     ", rewards.Lines), 26, Theme.Brass);
+                earned.rectTransform.Place(0, -128, 1400, 40);
+                MenuKit.Shadowed(earned);
+            }
 
             var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
             again.GetComponent<RectTransform>().Place(-190, -200, 340, 78);

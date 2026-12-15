@@ -39,6 +39,10 @@ the current game.
 | `card_printings` | `name` | Answers `printings`: every printing of one card. (0.3) |
 | `card_sets` | — | Answers `sets`: every set, for the set filter. (0.3) |
 | `card_pictures` | — | Answers `card_pictures`: every card in the collection with its picture path, for "download all card pictures". (0.3) |
+| `pack_sets` | `limit` (optional, default 24, at most 200) | Answers `pack_sets`: the sets that make booster packs, newest first, for the Packs and Store pages. (0.3) |
+| `open_pack` | `set` (a set code), `tag` (optional, echoed) | Opens one pack with Forge's own booster rules for that set, cut to eight cards. Answers `pack`. Packs are bought with coins earned in play; the client keeps the collection. (0.3) |
+| `set_info` | `set` | Answers `set_info`: how many different cards of each rarity the set has, for Set Collection. (0.3) |
+| `collection` | `cards`: `{ "Card name": copies, ... }`, or null | The cards the player has earned (the client keeps the collection). From then on the deck editor offers only these cards (plus basic lands, always free) and won't add more copies than the player has; `card_search` takes `unowned: true` to search everything anyway. Deck summaries of the player's decks gain `missing`. Null lifts the limit. Answers `decks`. The AI's decks are never limited. (0.3) |
 | `editor_open` | `id` (a deck to edit), or `kind` (`commander` / `constructed`), `format`, `name`, `text` (optional pasted list) for a new one | Opens a deck in the editor. Answers `editor`. A `precon:` deck opens as an unsaved copy. (0.3) |
 | `editor_op` | `op`, plus the fields that op needs | Changes the open deck. Answers `editor` with the whole new state. (0.3) |
 | `editor_save` | `as` (optional: save a copy under this name and keep editing the copy) | Writes the deck to the player's decks. Answers `editor` with `saved` (the id), then `decks`. (0.3) |
@@ -100,7 +104,7 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | type | fields |
 |------|--------|
 | `welcome` | `protocol`, `server`, `disclaimer` (the Wizards Fan Content Policy notice), `constructedFormats` (the formats a 60-card deck can be built for, `Freeform` first) (0.3) |
-| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` (the player's Commander decks), `con:<name>` (the player's 60-card decks) or `precon:<name>`; `source` is `custom` or `precon`; `kind` is `commander` or `constructed` and `format` names the format (0.3); `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). |
+| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` (the player's Commander decks), `con:<name>` (the player's 60-card decks) or `precon:<name>`; `source` is `custom` or `precon`; `kind` is `commander` or `constructed` and `format` names the format (0.3); `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). After a `collection` message, the player's own decks also carry `missing`: copies in the deck beyond what the player has earned (0 = ready to play). |
 | `deck` | `deck`: a summary plus `text` (the list in the import format below) and `counts` (cards per type, e.g. `{ "Creatures": 31, "Lands": 38 }`) |
 | `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
 | `deck_deleted` | `id` |
@@ -109,6 +113,9 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `printings` | `name`, `printings`: `[{ set, setName, number, rarity, year, img? }]`, newest first (0.3) |
 | `card_pictures` | `cards`: `[[name, set, img or null], ...]`, one entry per card in its default printing (0.3) |
 | `sets` | `sets`: `[{ code, name, year, cards }]` (0.3) |
+| `pack_sets` | `sets`: `[{ code, name, year }]`, newest first (0.3) |
+| `pack` | `set`, `tag` (if one was sent), `cards`: eight cards as in `cards` (each with `rarity`: `C` `U` `R` `M`), rarest first. On failure `cards` is empty and `error` says why (0.3) |
+| `set_info` | `set`, `info`: `{ code, name, year, counts: { C, U, R, M } }` (distinct names, basic lands and tokens left out; special rarity counts as `R`). `info` is missing for an unknown set (0.3) |
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
 | `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
@@ -180,6 +187,8 @@ The library is never sent, only its size.
   "name": "Llanowar Elves", "manaCost": "{G}", "typeLine": "Creature - Elf Druid",
   "oracleText": "{T}: Add {G}.", "isCreature": true, "isLand": false,
   "power": 1, "toughness": 1,      // creatures only
+  "basePower": 1, "baseToughness": 1,   // creatures on the battlefield, when the card has fixed printed numbers:
+                                   // power/toughness above these show in blue, below in red (optional, additive)
   "loyalty": "3",                  // planeswalkers only
   "setCode": "M19", "colors": "G",
   "tapped": false, "summoningSick": true, "token": false, "commander": false, "faceDown": false,

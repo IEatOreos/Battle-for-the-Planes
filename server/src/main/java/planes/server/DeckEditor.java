@@ -245,10 +245,17 @@ final class DeckEditor {
             return false;
         }
         int max = maxCopies(pc);
-        int room = max == Integer.MAX_VALUE ? count : Math.min(count, max - copies(pc.getName()));
+        int own = PlayerCollection.allowed(pc);
+        int limit = Math.min(max, own);
+        int room = limit == Integer.MAX_VALUE ? count : Math.min(count, limit - copies(pc.getName()));
         if (room <= 0) {
-            say(max == 1 ? "Only one copy of " + pc.getName() + " is allowed in this deck."
-                    : "A deck can have at most " + max + " copies of " + pc.getName() + ".", "warning");
+            if (own < max) {
+                say(own == 0 ? "You don't have " + pc.getName() + " yet. Open packs to earn it."
+                        : "You have " + own + (own == 1 ? " copy" : " copies") + " of " + pc.getName() + ".", "warning");
+            } else {
+                say(max == 1 ? "Only one copy of " + pc.getName() + " is allowed in this deck."
+                        : "A deck can have at most " + max + " copies of " + pc.getName() + ".", "warning");
+            }
             return false;
         }
         remember();
@@ -326,6 +333,10 @@ final class DeckEditor {
         }
         if (!DeckFormat.Commander.isLegalCommander(pc.getRules())) {
             say(pc.getName() + " can't be a commander.", "warning");
+            return false;
+        }
+        if (deck.getMain().countByName(pc.getName()) == 0 && PlayerCollection.allowed(pc) <= copies(pc.getName())) {
+            say("You don't have " + pc.getName() + " yet. Open packs to earn it.", "warning");
             return false;
         }
         CardPool seat = deck.getOrCreate(DeckSection.Commander);
@@ -616,11 +627,16 @@ final class DeckEditor {
         if (CMD.equals(section)) {
             if (!DeckFormat.Commander.isLegalCommander(pc.getRules())) {
                 issue = "Can't be a commander";
+            } else {
+                issue = ownershipIssue(pc);
             }
         } else {
             issue = illegalReason(pc);
             if (issue == null && max != Integer.MAX_VALUE && copies(pc.getName()) > max) {
                 issue = max == 1 ? "Only one copy allowed" : "At most " + max + " copies allowed";
+            }
+            if (issue == null) {
+                issue = ownershipIssue(pc);
             }
             if (canCommand(pc.getRules())) {
                 o.addProperty("canCommand", true);
@@ -815,6 +831,15 @@ final class DeckEditor {
         return s;
     }
 
+    /** "You have 2" when the deck holds more copies of a card than the player has earned, else null. */
+    private String ownershipIssue(PaperCard pc) {
+        int own = PlayerCollection.allowed(pc);
+        if (own == Integer.MAX_VALUE || copies(pc.getName()) <= own) {
+            return null;
+        }
+        return own == 0 ? "Not in your collection yet" : "You have " + own;
+    }
+
     /** Adds what the editor needs to a card from the collection: how many are in the deck, whether it fits. */
     void annotate(JsonObject card, PaperCard pc) {
         int inMain = deck.getMain().countByName(pc.getName());
@@ -825,8 +850,10 @@ final class DeckEditor {
         if (inMain > 0) card.addProperty("inMain", inMain);
         if (inSide > 0) card.addProperty("inSide", inSide);
         if (isCmd) card.addProperty("isCommander", true);
-        int max = maxCopies(pc);
+        int max = Math.min(maxCopies(pc), PlayerCollection.allowed(pc));
         card.addProperty("max", max == Integer.MAX_VALUE ? 99 : max);
+        int own = PlayerCollection.allowed(pc);
+        if (own != Integer.MAX_VALUE) card.addProperty("owned", own);
         String why = illegalReason(pc);
         if (why != null) {
             card.addProperty("issue", why);

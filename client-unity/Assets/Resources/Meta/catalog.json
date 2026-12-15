@@ -1,0 +1,2120 @@
+{
+ "economy": {
+  "startCoins": 1500,
+  "xpPerLevel": 1000,
+  "maxLevel": 80,
+  "xpPerGame": 50,
+  "xpPerWin": 0,
+  "dailyWinCount": 15,
+  "dailyWinFirst": [
+   {
+    "kind": "coins",
+    "n": 250
+   },
+   {
+    "kind": "xp",
+    "n": 25
+   }
+  ],
+  "dailyWinRest": [
+   {
+    "kind": "coins",
+    "n": 100
+   },
+   {
+    "kind": "xp",
+    "n": 25
+   }
+  ],
+  "weeklyWinCount": 15,
+  "weeklyWin": [
+   {
+    "kind": "xp",
+    "n": 250
+   }
+  ],
+  "questSlots": 3,
+  "questRewards": [
+   {
+    "kind": "coins",
+    "n": 500
+   },
+   {
+    "kind": "xp",
+    "n": 500
+   }
+  ],
+  "questRerollsPerDay": 1,
+  "infinityEvery": 1000,
+  "infinityReward": [
+   {
+    "kind": "coins",
+    "n": 250
+   }
+  ],
+  "avatarPrice": 1000,
+  "freeAvatars": 8,
+  "dailyDealDiscount": 0.25
+ },
+ "welcome": {
+  "title": "Welcome to Battle for the Planes",
+  "body": "Everything here is earned by playing: coins from wins and quests, packs from the Store and Mastery. Here are some coins and packs to start your collection.",
+  "rewards": [
+   {
+    "kind": "coins",
+    "n": 500
+   },
+   {
+    "kind": "pack",
+    "n": 3
+   }
+  ]
+ },
+ "sleeves": [
+  {
+   "id": "default",
+   "name": "Planes Classic",
+   "tint": "#FFFFFF",
+   "unlock": "free"
+  },
+  {
+   "id": "dusk",
+   "name": "Duskwatch",
+   "tint": "#9C8CFF",
+   "unlock": "free"
+  },
+  {
+   "id": "ember",
+   "name": "Ember Weave",
+   "tint": "#FF9A6A",
+   "unlock": "store",
+   "price": 500
+  },
+  {
+   "id": "tide",
+   "name": "Tidecaller",
+   "tint": "#6AC8FF",
+   "unlock": "store",
+   "price": 500
+  },
+  {
+   "id": "grove",
+   "name": "Grovekeeper",
+   "tint": "#7EE08A",
+   "unlock": "store",
+   "price": 500
+  },
+  {
+   "id": "bone",
+   "name": "Bone Lattice",
+   "tint": "#E8E0C8",
+   "unlock": "store",
+   "price": 750
+  },
+  {
+   "id": "void",
+   "name": "Voidglass",
+   "tint": "#6A5A8A",
+   "unlock": "store",
+   "price": 1000
+  },
+  {
+   "id": "gilded",
+   "name": "Gilded Ward",
+   "tint": "#FFD878",
+   "unlock": "store",
+   "price": 1500
+  },
+  {
+   "id": "starfall",
+   "name": "Starfall",
+   "tint": "#B8D8FF",
+   "unlock": "mastery"
+  },
+  {
+   "id": "cinder",
+   "name": "Cinder Crown",
+   "tint": "#FF6A4A",
+   "unlock": "mastery"
+  },
+  {
+   "id": "verdant",
+   "name": "Verdant Spiral",
+   "tint": "#5ED08A",
+   "unlock": "mastery"
+  },
+  {
+   "id": "frost",
+   "name": "Frostbound",
+   "tint": "#D8F4FF",
+   "unlock": "mastery"
+  },
+  {
+   "id": "eclipse",
+   "name": "Eclipse",
+   "tint": "#7A6AB8",
+   "unlock": "mastery"
+  },
+  {
+   "id": "aether",
+   "name": "Aether Bloom",
+   "tint": "#5CE6D6",
+   "unlock": "mastery"
+  },
+  {
+   "id": "sunforge",
+   "name": "Sunforge",
+   "tint": "#FFC46A",
+   "unlock": "mastery"
+  },
+  {
+   "id": "nightfall",
+   "name": "Nightfall",
+   "tint": "#4A5A9A",
+   "unlock": "mastery"
+  },
+  {
+   "id": "moonlit",
+   "name": "Moonlit Path",
+   "tint": "#C8C8F0",
+   "unlock": "mastery"
+  },
+  {
+   "id": "prism",
+   "name": "Prismatic",
+   "tint": "#FFAEE0",
+   "unlock": "achievement"
+  },
+  {
+   "id": "conqueror",
+   "name": "Conqueror",
+   "tint": "#E0B060",
+   "unlock": "achievement"
+  }
+ ],
+ "titles": [
+  {
+   "id": "none",
+   "name": "No title",
+   "unlock": "free"
+  },
+  {
+   "id": "planeswalker",
+   "name": "Planeswalker",
+   "unlock": "free"
+  },
+  {
+   "id": "duelist",
+   "name": "Duelist",
+   "unlock": "free"
+  },
+  {
+   "id": "spark",
+   "name": "Spark Seeker",
+   "unlock": "mastery"
+  },
+  {
+   "id": "unbowed",
+   "name": "The Unbowed",
+   "unlock": "mastery"
+  },
+  {
+   "id": "lorekeeper",
+   "name": "Lorekeeper",
+   "unlock": "mastery"
+  },
+  {
+   "id": "champion",
+   "name": "Champion of the Planes",
+   "unlock": "mastery"
+  },
+  {
+   "id": "manaweaver",
+   "name": "Mana Weaver",
+   "unlock": "store",
+   "price": 300
+  },
+  {
+   "id": "stormborn",
+   "name": "Stormborn",
+   "unlock": "store",
+   "price": 300
+  },
+  {
+   "id": "wanderer",
+   "name": "Wanderer",
+   "unlock": "store",
+   "price": 300
+  },
+  {
+   "id": "tactician",
+   "name": "Tactician",
+   "unlock": "store",
+   "price": 300
+  },
+  {
+   "id": "virtuous",
+   "name": "The Virtuous",
+   "unlock": "achievement"
+  },
+  {
+   "id": "scholar",
+   "name": "The Scholar",
+   "unlock": "achievement"
+  },
+  {
+   "id": "shadow",
+   "name": "Shadow of the Planes",
+   "unlock": "achievement"
+  },
+  {
+   "id": "fury",
+   "name": "Living Fury",
+   "unlock": "achievement"
+  },
+  {
+   "id": "wildheart",
+   "name": "Wildheart",
+   "unlock": "achievement"
+  },
+  {
+   "id": "initiate",
+   "name": "Initiate",
+   "unlock": "achievement"
+  },
+  {
+   "id": "collector",
+   "name": "Collector",
+   "unlock": "achievement"
+  },
+  {
+   "id": "legend",
+   "name": "Legend",
+   "unlock": "achievement"
+  }
+ ],
+ "mastery": {
+  "name": "Planes Mastery",
+  "levels": [
+   {
+    "level": 1,
+    "items": [
+     {
+      "kind": "avatar",
+      "id": "8"
+     },
+     {
+      "kind": "sleeve",
+      "id": "starfall"
+     }
+    ]
+   },
+   {
+    "level": 2,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 3,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 4,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 5,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     },
+     {
+      "kind": "sleeve",
+      "id": "cinder"
+     }
+    ]
+   },
+   {
+    "level": 6,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 7,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 8,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 9,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 10,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     },
+     {
+      "kind": "avatar",
+      "id": "9"
+     }
+    ]
+   },
+   {
+    "level": 11,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 12,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 13,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 14,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 15,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "sleeve",
+      "id": "verdant"
+     }
+    ]
+   },
+   {
+    "level": 16,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 17,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 18,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 19,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 20,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     },
+     {
+      "kind": "avatar",
+      "id": "10"
+     },
+     {
+      "kind": "title",
+      "id": "spark"
+     }
+    ]
+   },
+   {
+    "level": 21,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 22,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 23,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 24,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 25,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     },
+     {
+      "kind": "sleeve",
+      "id": "frost"
+     },
+     {
+      "kind": "pack",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "level": 26,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 27,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 28,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 29,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 30,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "avatar",
+      "id": "11"
+     }
+    ]
+   },
+   {
+    "level": 31,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 32,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 33,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 34,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 35,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     },
+     {
+      "kind": "sleeve",
+      "id": "eclipse"
+     }
+    ]
+   },
+   {
+    "level": 36,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 37,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 38,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 100
+     }
+    ]
+   },
+   {
+    "level": 39,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 40,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "avatar",
+      "id": "12"
+     },
+     {
+      "kind": "title",
+      "id": "unbowed"
+     }
+    ]
+   },
+   {
+    "level": 41,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 42,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 43,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 44,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 45,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "sleeve",
+      "id": "aether"
+     }
+    ]
+   },
+   {
+    "level": 46,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 47,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 48,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 49,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 50,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "avatar",
+      "id": "13"
+     },
+     {
+      "kind": "pack",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "level": 51,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 52,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 53,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 54,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 55,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "sleeve",
+      "id": "sunforge"
+     }
+    ]
+   },
+   {
+    "level": 56,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 57,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 58,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 59,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 60,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "avatar",
+      "id": "14"
+     },
+     {
+      "kind": "title",
+      "id": "lorekeeper"
+     }
+    ]
+   },
+   {
+    "level": 61,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 62,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 63,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 64,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 65,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "sleeve",
+      "id": "nightfall"
+     }
+    ]
+   },
+   {
+    "level": 66,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 67,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 68,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 69,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 70,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "avatar",
+      "id": "15"
+     }
+    ]
+   },
+   {
+    "level": 71,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 72,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 73,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 74,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 75,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     },
+     {
+      "kind": "sleeve",
+      "id": "moonlit"
+     },
+     {
+      "kind": "pack",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "level": 76,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 77,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 78,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "level": 79,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     }
+    ]
+   },
+   {
+    "level": 80,
+    "items": [
+     {
+      "kind": "coins",
+      "n": 150
+     },
+     {
+      "kind": "avatar",
+      "id": "16"
+     },
+     {
+      "kind": "title",
+      "id": "champion"
+     }
+    ]
+   }
+  ]
+ },
+ "quests": [
+  {
+   "id": "creatures",
+   "text": "Cast 20 creature spells",
+   "stat": "creatureSpells",
+   "goal": 20
+  },
+  {
+   "id": "wu",
+   "text": "Cast 20 white or blue spells",
+   "stat": "spells",
+   "colors": "WU",
+   "goal": 20
+  },
+  {
+   "id": "wb",
+   "text": "Cast 20 white or black spells",
+   "stat": "spells",
+   "colors": "WB",
+   "goal": 20
+  },
+  {
+   "id": "wr",
+   "text": "Cast 20 white or red spells",
+   "stat": "spells",
+   "colors": "WR",
+   "goal": 20
+  },
+  {
+   "id": "ub",
+   "text": "Cast 20 blue or black spells",
+   "stat": "spells",
+   "colors": "UB",
+   "goal": 20
+  },
+  {
+   "id": "ur",
+   "text": "Cast 20 blue or red spells",
+   "stat": "spells",
+   "colors": "UR",
+   "goal": 20
+  },
+  {
+   "id": "bg",
+   "text": "Cast 20 black or green spells",
+   "stat": "spells",
+   "colors": "BG",
+   "goal": 20
+  },
+  {
+   "id": "rg",
+   "text": "Cast 20 red or green spells",
+   "stat": "spells",
+   "colors": "RG",
+   "goal": 20
+  },
+  {
+   "id": "gw",
+   "text": "Cast 20 green or white spells",
+   "stat": "spells",
+   "colors": "GW",
+   "goal": 20
+  },
+  {
+   "id": "attack",
+   "text": "Attack with 30 creatures",
+   "stat": "attacks",
+   "goal": 30
+  },
+  {
+   "id": "lands",
+   "text": "Play 25 lands",
+   "stat": "lands",
+   "goal": 25
+  },
+  {
+   "id": "wins",
+   "text": "Win 4 games",
+   "stat": "wins",
+   "goal": 4
+  },
+  {
+   "id": "damage",
+   "text": "Deal 60 damage to opponents",
+   "stat": "damage",
+   "goal": 60
+  },
+  {
+   "id": "games",
+   "text": "Play 5 games",
+   "stat": "games",
+   "goal": 5
+  }
+ ],
+ "store": {
+  "categories": [
+   {
+    "id": "featured",
+    "name": "Featured"
+   },
+   {
+    "id": "packs",
+    "name": "Packs"
+   },
+   {
+    "id": "bundles",
+    "name": "Bundles"
+   },
+   {
+    "id": "cosmetics",
+    "name": "Cosmetics"
+   },
+   {
+    "id": "deals",
+    "name": "Daily Deals"
+   }
+  ],
+  "packQuantities": [
+   {
+    "n": 1,
+    "price": 200
+   },
+   {
+    "n": 3,
+    "price": 550
+   },
+   {
+    "n": 6,
+    "price": 1050
+   },
+   {
+    "n": 10,
+    "price": 1700
+   }
+  ],
+  "bundles": [
+   {
+    "id": "starter",
+    "name": "Starter Bundle",
+    "text": "5 packs and the Ember Weave sleeve",
+    "price": 1100,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 5
+     },
+     {
+      "kind": "sleeve",
+      "id": "ember"
+     }
+    ],
+    "featured": true
+   },
+   {
+    "id": "explorer",
+    "name": "Explorer Bundle",
+    "text": "10 packs, the Wanderer title and 500 bonus coins back",
+    "price": 2200,
+    "items": [
+     {
+      "kind": "pack",
+      "n": 10
+     },
+     {
+      "kind": "title",
+      "id": "wanderer"
+     },
+     {
+      "kind": "coins",
+      "n": 500
+     }
+    ]
+   },
+   {
+    "id": "tides",
+    "name": "Tides Bundle",
+    "text": "Tidecaller sleeve and the Stormborn title",
+    "price": 700,
+    "items": [
+     {
+      "kind": "sleeve",
+      "id": "tide"
+     },
+     {
+      "kind": "title",
+      "id": "stormborn"
+     }
+    ],
+    "featured": true
+   }
+  ]
+ },
+ "achievements": {
+  "categories": [
+   {
+    "id": "recommended",
+    "name": "Recommended",
+    "computed": true
+   },
+   {
+    "id": "core",
+    "name": "Getting Started",
+    "groups": [
+     {
+      "id": "welcome",
+      "name": "Welcome to the Planes",
+      "text": "Your first steps: games, decks and packs.",
+      "track": [
+       {
+        "at": 2,
+        "reward": {
+         "kind": "pack",
+         "n": 1
+        }
+       },
+       {
+        "at": 5,
+        "reward": {
+         "kind": "title",
+         "id": "initiate"
+        }
+       },
+       {
+        "at": 7,
+        "reward": {
+         "kind": "coins",
+         "n": 500
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "first_game",
+        "text": "Play a game",
+        "stat": "games",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       },
+       {
+        "id": "first_win",
+        "text": "Win a game",
+        "stat": "wins",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       },
+       {
+        "id": "first_pack",
+        "text": "Open a pack",
+        "stat": "packsOpened",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       },
+       {
+        "id": "first_quest",
+        "text": "Complete a quest",
+        "stat": "questsDone",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       },
+       {
+        "id": "first_deck",
+        "text": "Save a deck of your own",
+        "stat": "decksSaved",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       },
+       {
+        "id": "first_level",
+        "text": "Reach Mastery level 2",
+        "stat": "level",
+        "goal": 2,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       },
+       {
+        "id": "first_cosmetic",
+        "text": "Buy something in the Store",
+        "stat": "purchases",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 100
+        }
+       }
+      ]
+     },
+     {
+      "id": "milestones",
+      "name": "Milestones",
+      "text": "Keep playing and the rewards keep coming.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "pack",
+         "n": 2
+        }
+       },
+       {
+        "at": 6,
+        "reward": {
+         "kind": "title",
+         "id": "legend"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "games10",
+        "text": "Play 10 games",
+        "stat": "games",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "games50",
+        "text": "Play 50 games",
+        "stat": "games",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 400
+        }
+       },
+       {
+        "id": "games200",
+        "text": "Play 200 games",
+        "stat": "games",
+        "goal": 200,
+        "reward": {
+         "kind": "pack",
+         "n": 3
+        }
+       },
+       {
+        "id": "wins10",
+        "text": "Win 10 games",
+        "stat": "wins",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "wins50",
+        "text": "Win 50 games",
+        "stat": "wins",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 500
+        }
+       },
+       {
+        "id": "wins150",
+        "text": "Win 150 games",
+        "stat": "wins",
+        "goal": 150,
+        "reward": {
+         "kind": "pack",
+         "n": 5
+        }
+       }
+      ]
+     },
+     {
+      "id": "formats",
+      "name": "Formats",
+      "text": "Win in every way the game can be played.",
+      "track": [
+       {
+        "at": 4,
+        "reward": {
+         "kind": "sleeve",
+         "id": "conqueror"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "cmd1",
+        "text": "Win a Commander Duel",
+        "stat": "winsCommander",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       },
+       {
+        "id": "cmd10",
+        "text": "Win 10 Commander Duels",
+        "stat": "winsCommander",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 300
+        }
+       },
+       {
+        "id": "sixty1",
+        "text": "Win a 60-card Duel",
+        "stat": "winsSixty",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       },
+       {
+        "id": "sixty10",
+        "text": "Win 10 60-card Duels",
+        "stat": "winsSixty",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 300
+        }
+       },
+       {
+        "id": "cmdcast",
+        "text": "Cast your commander 25 times",
+        "stat": "commanderCasts",
+        "goal": 25,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "colors",
+    "name": "Colors",
+    "groups": [
+     {
+      "id": "white",
+      "name": "White Mastery",
+      "text": "Order, light and many small soldiers.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "title",
+         "id": "virtuous"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "w_spells",
+        "text": "Cast 100 white spells",
+        "stat": "spells:W",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "w_wins",
+        "text": "Win 10 games with a white deck",
+        "stat": "winsWith:W",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "w_creatures",
+        "text": "Cast 50 white creature spells",
+        "stat": "creatureSpells:W",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     },
+     {
+      "id": "blue",
+      "name": "Blue Mastery",
+      "text": "Knowledge, tricks and control.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "title",
+         "id": "scholar"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "u_spells",
+        "text": "Cast 100 blue spells",
+        "stat": "spells:U",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "u_wins",
+        "text": "Win 10 games with a blue deck",
+        "stat": "winsWith:U",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "u_creatures",
+        "text": "Cast 50 blue creature spells",
+        "stat": "creatureSpells:U",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     },
+     {
+      "id": "black",
+      "name": "Black Mastery",
+      "text": "Ambition at any price.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "title",
+         "id": "shadow"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "b_spells",
+        "text": "Cast 100 black spells",
+        "stat": "spells:B",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "b_wins",
+        "text": "Win 10 games with a black deck",
+        "stat": "winsWith:B",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "b_creatures",
+        "text": "Cast 50 black creature spells",
+        "stat": "creatureSpells:B",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     },
+     {
+      "id": "red",
+      "name": "Red Mastery",
+      "text": "Speed, fire and fury.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "title",
+         "id": "fury"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "r_spells",
+        "text": "Cast 100 red spells",
+        "stat": "spells:R",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "r_wins",
+        "text": "Win 10 games with a red deck",
+        "stat": "winsWith:R",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "r_creatures",
+        "text": "Cast 50 red creature spells",
+        "stat": "creatureSpells:R",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     },
+     {
+      "id": "green",
+      "name": "Green Mastery",
+      "text": "Big creatures and a lot of land.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "title",
+         "id": "wildheart"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "g_spells",
+        "text": "Cast 100 green spells",
+        "stat": "spells:G",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "g_wins",
+        "text": "Win 10 games with a green deck",
+        "stat": "winsWith:G",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "g_creatures",
+        "text": "Cast 50 green creature spells",
+        "stat": "creatureSpells:G",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "combat",
+    "name": "Combat",
+    "groups": [
+     {
+      "id": "battle",
+      "name": "Into Battle",
+      "text": "Attack, deal damage and keep your lands coming.",
+      "track": [
+       {
+        "at": 3,
+        "reward": {
+         "kind": "pack",
+         "n": 2
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "atk50",
+        "text": "Attack with 50 creatures",
+        "stat": "attacks",
+        "goal": 50,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       },
+       {
+        "id": "atk500",
+        "text": "Attack with 500 creatures",
+        "stat": "attacks",
+        "goal": 500,
+        "reward": {
+         "kind": "coins",
+         "n": 400
+        }
+       },
+       {
+        "id": "dmg200",
+        "text": "Deal 200 damage to opponents",
+        "stat": "damage",
+        "goal": 200,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "dmg2000",
+        "text": "Deal 2,000 damage to opponents",
+        "stat": "damage",
+        "goal": 2000,
+        "reward": {
+         "kind": "coins",
+         "n": 500
+        }
+       },
+       {
+        "id": "lands100",
+        "text": "Play 100 lands",
+        "stat": "lands",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "collection",
+    "name": "Collection",
+    "groups": [
+     {
+      "id": "collector",
+      "name": "Collector",
+      "text": "Open packs and fill your collection book.",
+      "track": [
+       {
+        "at": 2,
+        "reward": {
+         "kind": "sleeve",
+         "id": "prism"
+        }
+       },
+       {
+        "at": 4,
+        "reward": {
+         "kind": "title",
+         "id": "collector"
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "packs10",
+        "text": "Open 10 packs",
+        "stat": "packsOpened",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "packs50",
+        "text": "Open 50 packs",
+        "stat": "packsOpened",
+        "goal": 50,
+        "reward": {
+         "kind": "pack",
+         "n": 2
+        }
+       },
+       {
+        "id": "cards100",
+        "text": "Collect 100 different cards",
+        "stat": "cardsCollected",
+        "goal": 100,
+        "reward": {
+         "kind": "coins",
+         "n": 200
+        }
+       },
+       {
+        "id": "cards500",
+        "text": "Collect 500 different cards",
+        "stat": "cardsCollected",
+        "goal": 500,
+        "reward": {
+         "kind": "pack",
+         "n": 3
+        }
+       },
+       {
+        "id": "mythic1",
+        "text": "Open a mythic rare",
+        "stat": "mythicsOpened",
+        "goal": 1,
+        "reward": {
+         "kind": "coins",
+         "n": 150
+        }
+       }
+      ]
+     },
+     {
+      "id": "quests",
+      "name": "Questing",
+      "text": "Daily quests add up.",
+      "track": [
+       {
+        "at": 2,
+        "reward": {
+         "kind": "coins",
+         "n": 500
+        }
+       }
+      ],
+      "goals": [
+       {
+        "id": "quests10",
+        "text": "Complete 10 quests",
+        "stat": "questsDone",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 250
+        }
+       },
+       {
+        "id": "quests50",
+        "text": "Complete 50 quests",
+        "stat": "questsDone",
+        "goal": 50,
+        "reward": {
+         "kind": "pack",
+         "n": 3
+        }
+       },
+       {
+        "id": "level10",
+        "text": "Reach Mastery level 10",
+        "stat": "level",
+        "goal": 10,
+        "reward": {
+         "kind": "coins",
+         "n": 300
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "home": {
+  "features": [
+   {
+    "id": "mastery",
+    "title": "Planes Mastery",
+    "text": "Every game earns XP. Climb 80 levels of free rewards.",
+    "action": "route:Mastery"
+   },
+   {
+    "id": "packs",
+    "title": "Open your packs",
+    "text": "Packs come from Mastery, quests and the Store, all for coins.",
+    "action": "route:Packs"
+   },
+   {
+    "id": "decks",
+    "title": "Build a deck",
+    "text": "Build your own decks from the cards you earn. Every pack adds to your collection.",
+    "action": "route:Decks"
+   },
+   {
+    "id": "store",
+    "title": "Sleeves and portraits",
+    "text": "Spend the coins you win on new sleeves, avatars and titles.",
+    "action": "route:Store"
+   },
+   {
+    "id": "achievements",
+    "title": "Achievements",
+    "text": "Goals for every color and format, each with its own reward.",
+    "action": "route:Achievements"
+   }
+  ],
+  "events": [
+   {
+    "id": "commander",
+    "title": "Commander Duel",
+    "text": "100-card decks, 40 life",
+    "action": "play:commander"
+   },
+   {
+    "id": "sixty",
+    "title": "60-card Duel",
+    "text": "60-card decks, 20 life",
+    "action": "play:sixty"
+   },
+   {
+    "id": "random",
+    "title": "Random Duel",
+    "text": "One of your decks, picked at random",
+    "action": "play:random"
+   }
+  ]
+ },
+ "starters": {
+  "title": "Choose your starter deck",
+  "text": "Pick one Commander deck to begin your collection. Its 100 cards become yours, along with a 60-card Standard starter. Every other card is earned from packs.",
+  "commander": [
+   {
+    "id": "first-flight",
+    "deck": "precon:First Flight [SCD] [2022]",
+    "name": "First Flight",
+    "commander": "Isperia, Supreme Judge",
+    "set": "SCD",
+    "colors": "WU",
+    "blurb": "White and blue fliers. Take to the skies and win in the air while your opponents stay grounded."
+   },
+   {
+    "id": "grave-danger",
+    "deck": "precon:Grave Danger [SCD] [2022]",
+    "name": "Grave Danger",
+    "commander": "Gisa and Geralf",
+    "set": "SCD",
+    "colors": "UB",
+    "blurb": "Blue and black zombies. Fill your graveyard, then bring the dead back to fight for you."
+   },
+   {
+    "id": "chaos-incarnate",
+    "deck": "precon:Chaos Incarnate [SCD] [2022]",
+    "name": "Chaos Incarnate",
+    "commander": "Kardur, Doomscourge",
+    "set": "SCD",
+    "colors": "BR",
+    "blurb": "Black and red mayhem. Force everyone to attack each other and profit from the chaos."
+   },
+   {
+    "id": "draconic-destruction",
+    "deck": "precon:Draconic Destruction [SCD] [2022]",
+    "name": "Draconic Destruction",
+    "commander": "Atarka, World Render",
+    "set": "SCD",
+    "colors": "RG",
+    "blurb": "Red and green dragons. Ramp up your mana and unleash huge flying threats."
+   },
+   {
+    "id": "token-triumph",
+    "deck": "precon:Token Triumph [SCD] [2022]",
+    "name": "Token Triumph",
+    "commander": "Emmara, Soul of the Accord",
+    "set": "SCD",
+    "colors": "WG",
+    "blurb": "Green and white tokens. Build a wide army of small creatures and overwhelm the table."
+   }
+  ],
+  "standard": {
+   "name": "Sunfire Charge",
+   "format": "Standard",
+   "colors": "WR",
+   "artCard": "Serra Angel",
+   "artSet": "FDN",
+   "blurb": "A red and white Foundations deck: fast creatures, angels and burn. Standard legal.",
+   "text": "Deck\n2 Healer's Hawk (FDN)\n2 Fanatical Firebrand (FDN)\n2 Bishop's Soldier (FDN)\n2 Viashino Pyromancer (FDN)\n2 Inspiring Overseer (FDN)\n2 Dazzling Angel (FDN)\n2 Brazen Scourge (FDN)\n2 Inspiring Paladin (FDN)\n2 Battlesong Berserker (FDN)\n2 Serra Angel (FDN)\n2 Gorehorn Raider (FDN)\n2 Burst Lightning (FDN)\n2 Scorching Dragonfire (FDN)\n2 Pacifism (FDN)\n2 Joust Through (FDN)\n2 Dragon Fodder (FDN)\n2 Goblin Surprise (FDN)\n2 Sure Strike (FDN)\n12 Plains (FDN)\n12 Mountain (FDN)\n"
+  }
+ }
+}

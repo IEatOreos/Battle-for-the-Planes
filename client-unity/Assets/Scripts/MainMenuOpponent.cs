@@ -59,6 +59,11 @@ namespace Planes
         public void OnAiOptions()
         {
             if (page == Page.Opponent && pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0) ShowPage(Page.Opponent);
+            else if (pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0 && (layers == null || layers.Count == 0))
+            {
+                if (page == Page.Profile || page == Page.Store) ShowPage(page);   // portraits and avatar offers
+                else BuildFooter();                                               // the AI opponent's portrait
+            }
         }
 
         // ================================================================== the summary in battle setup
@@ -224,7 +229,7 @@ namespace Planes
             kind.rectTransform.Place(0, -262, 440, 70);
             var editDeck = MenuKit.Btn("EditAiDeck", right, "Open in the deck editor", () => { if (shown != null) OpenBuilder(shown.Value<string>("id")); }, 18);
             editDeck.GetComponent<RectTransform>().Place(0, -336, 280, 44);
-            editDeck.interactable = shown != null && mode == Opponent.Chosen;
+            editDeck.interactable = shown != null && mode == Opponent.Chosen && IsMine(shown);   // the AI's own decks stay as they are
 
             // ---- Play
             var playBtn = MenuKit.Btn("PlayVs", content, "", OpenBattleSetup, 34, null, true);

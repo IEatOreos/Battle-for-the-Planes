@@ -137,6 +137,14 @@ public final class PlanesServer {
                         case "card_search" -> cardSearch(msg);
                         case "card_printings" -> cardPrintings(msg);
                         case "card_sets" -> cardSets();
+                        case "pack_sets" -> packSets(msg);
+                        case "open_pack" -> openPack(msg);
+                        case "set_info" -> setInfo(msg);
+                        case "collection" -> {
+                            PlayerCollection.set(msg);
+                            if (editor != null) sendEditor(null);
+                            listDecks();
+                        }
                         case "card_pictures" -> cardPictures();
                         case "editor_open" -> editorOpen(msg);
                         case "editor_op" -> editorOp(msg);
@@ -274,6 +282,11 @@ public final class PlanesServer {
                 if (CardCatalog.bool(msg, "legalOnly", true)) {
                     q.deckFilter = ed.legalFilter();
                 }
+                if (PlayerCollection.active() && !CardCatalog.bool(msg, "unowned", false)) {
+                    // the editor offers only cards the player has earned
+                    java.util.function.Predicate<CardCatalog.Item> own = it -> PlayerCollection.owns(it.card);
+                    q.deckFilter = q.deckFilter == null ? own : q.deckFilter.and(own);
+                }
             }
             List<CardCatalog.Item> found = CardCatalog.search(q);
             int offset = Math.max(0, CardCatalog.integer(msg, "offset", 0));
@@ -313,6 +326,35 @@ public final class PlanesServer {
         private void cardPictures() {
             JsonObject o = Messages.of("card_pictures");
             o.add("cards", CardCatalog.pictures());
+            conn.send(o);
+        }
+
+        /** The sets packs can be opened from, newest first ("limit", default 24). Answers "pack_sets". */
+        private void packSets(JsonObject msg) {
+            JsonObject o = Messages.of("pack_sets");
+            int limit = msg.has("limit") ? msg.get("limit").getAsInt() : 24;
+            o.add("sets", CardCatalog.packSets(Math.max(1, Math.min(200, limit))));
+            conn.send(o);
+        }
+
+        /** Opens one pack of "set" ("tag" is echoed). Answers "pack" with eight cards, rarest first. */
+        private void openPack(JsonObject msg) {
+            String set = str(msg, "set");
+            JsonArray cards = set == null ? null : CardCatalog.openPack(set);
+            JsonObject o = Messages.of("pack");
+            o.addProperty("set", set);
+            if (msg.has("tag")) o.add("tag", msg.get("tag"));
+            o.add("cards", cards == null ? new JsonArray() : cards);
+            if (cards == null) o.addProperty("error", "No packs for set " + set);
+            conn.send(o);
+        }
+
+        /** How many different cards of each rarity a set has ("set"). Answers "set_info". */
+        private void setInfo(JsonObject msg) {
+            JsonObject info = CardCatalog.setInfo(str(msg, "set"));
+            JsonObject o = Messages.of("set_info");
+            o.addProperty("set", str(msg, "set"));
+            if (info != null) o.add("info", info);
             conn.send(o);
         }
 

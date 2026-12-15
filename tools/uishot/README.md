@@ -25,7 +25,7 @@ Playwright, and the engine server listening on 127.0.0.1:7777 (`run-server.bat`,
 ```sh
 # from the repository folder
 NEWTONSOFT=/path/to/Newtonsoft.Json.dll OUT=/tmp/uishot bash tools/uishot/build.sh
-mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh", "menu", "opponent", "meta", "play", "watch", "packs", "craft" or "ranked" for one walk
+mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh", "menu", "opponent", "meta", "play", "watch", "packs", "craft", "ranked" or "reset" for one walk
 node tools/uishot/shoot.js /tmp/shots 2           # draws every screen at 2x (3840 x 2160)
 ```
 

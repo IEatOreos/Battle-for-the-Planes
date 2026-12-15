@@ -246,6 +246,7 @@ static class Shots
             if (only == null || only == "packs") PacksWalk();
             if (only == null || only == "craft") CraftWalk();
             if (only == null || only == "ranked") RankedWalk();
+            if (only == null || only == "reset") ResetWalk();
         }
         catch (Exception e)
         {
@@ -255,6 +256,108 @@ static class Shots
         }
         Console.WriteLine(failures == 0 ? "ALL STEPS PASSED" : failures + " STEP(S) FAILED");
         return failures == 0 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ Settings > Debug: Reset account
+    static void ResetWalk()
+    {
+        Console.WriteLine("== Settings > Debug: Reset account wipes everything back to a new account");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        Func<string> noSeen = () => { var j = JObject.FromObject(Profile.Data); j.Remove("Seen"); return j.ToString(); };   // tab badges change as pages open
+        string fresh = noSeen();
+        var fd = Profile.Data;
+        int freshCoins = fd.Coins, freshPacks = fd.Packs.Values.Sum(), freshCards = fd.Collection.Count, freshWild = fd.Wildcards.Values.Sum(),
+            freshMail = fd.Inbox.Count, freshSleeves = fd.Sleeves.Count, freshAvatars = fd.Avatars.Count;
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Profile.CollectionChanged += SendCollection;
+        Pump();
+
+        // an account that has played a while: every system has something in it, and a deck of its own
+        var d = Profile.Data;
+        d.Coins = 98765; d.Xp = 12000; d.MasteryClaimed = 13; d.Packs[""] = 7; d.Packs["DMU"] = 3;
+        d.Collection["DMU|Llanowar Elves"] = 4; d.Rarity["DMU|Llanowar Elves"] = "C"; d.Shown["Llanowar Elves"] = "DMU#168";
+        d.Wildcards["C"] = 9; d.Wildcards["R"] = 4; d.Wildcards["M"] = 2; d.WildcardMisses["R"] = 5;
+        d.TrackUncommon = 5; d.TrackRare = 4; d.TrackRares = 2; d.Vault = 700; d.CardStyles = 3;
+        d.Ranked["constructed"] = new RankState { Season = d.Ranked.ContainsKey("constructed") ? d.Ranked["constructed"].Season : "", Placed = true, Bp = 240, Wins = 9, Losses = 2 };
+        d.Achieved.Add("first-win"); d.TrackClaimed.Add("wins@10"); d.Stats["wins"] = 30;
+        d.Sleeves.Add("gold"); d.Titles.Add("champion"); d.Avatars.Add(90); d.Borders.Add("mythic");
+        d.StarterDeck = "test"; d.StandardStarter = true; d.Name = "Old Name";
+        Profile.AddMessage("Old mail", "from before", null);
+        Profile.Save();
+        PlayerPrefs.SetInt("planes.wins", 12); PlayerPrefs.SetInt("planes.losses", 3); PlayerPrefs.SetString("planes.lastGame", "Victory");
+        PlayerPrefs.SetString("planes.playQueue", "ranked-constructed"); PlayerPrefs.SetString("planes.recentPlay", "[\"x\"]");
+        PlayerPrefs.SetInt("planes.opt.vsync", 0); PlayerPrefs.SetString("playmat", "keep-mat");
+        Send(new { type = "save_deck", kind = "constructed", name = "Reset Me", text = "20 Forest\n20 Mountain\n20 Island" });
+        Pump();
+        Func<bool> haveMine = () => decks.OfType<JObject>().Any(x => x.Value<string>("source") == "custom");
+        Check("the account has a deck of its own before the reset", haveMine());
+
+        Click("NavSettings");
+        Click("OptionSettings");
+        Stage.Advance(1f);
+        Check("Settings has a Debug button where Reset progress was", Exists("OpenDebug") && !Exists("ResetProfile"));
+        Click("OpenDebug");
+        Stage.Advance(1f);
+        Check("Debug offers Reset account and Reset progress", Exists("DebugLayer") && Exists("ResetAccount") && Exists("ResetProgress"));
+        Shot("95-debug");
+        int coinsBefore = Profile.Data.Coins;     // saving a deck can finish a quest, so not exactly the 98,765 set above
+        Click("ResetAccount");
+        Stage.Advance(1f);
+        Check("Reset account asks first, in a layer over the Debug window", Exists("ConfirmReset") && Exists("ConfirmResetYes") && Exists("ConfirmResetNo") && Exists("DebugLayer"));
+        Shot("96-debug-confirm-reset");
+        Click("ConfirmResetNo");
+        Stage.Advance(1f);
+        Check("Cancel closes only the question and changes nothing", !Exists("ConfirmReset") && Exists("DebugLayer") && Profile.Data.Coins == coinsBefore && coinsBefore > 90000 && haveMine());
+
+        Click("ResetAccount");
+        Stage.Advance(1f);
+        Click("ConfirmResetYes");
+        Pump();
+        Stage.Advance(1f);
+        d = Profile.Data;
+        Check("coins, Mastery and level are back to a new account's", d.Coins == freshCoins && d.Xp == 0 && d.MasteryClaimed == 1 && Profile.Level == 1);
+        Check("packs are back to a new account's", d.Packs.Values.Sum() == freshPacks);
+        Check("the card collection is empty again", d.Collection.Count == freshCards && d.Rarity.Count == 0 && d.Shown.Count == 0);
+        Check("wildcards, the Wildcard Track and the Vault start again", d.Wildcards.Values.Sum() == freshWild && d.WildcardMisses.Count == 0
+            && d.TrackUncommon == 3 && d.TrackRare == 0 && d.TrackRares == 0 && d.Vault == 0 && d.CardStyles == 0);
+        Check("both ladders are Unranked", d.Ranked.Values.All(r => !r.Placed && r.Bp == 0 && r.Wins == 0 && r.Losses == 0));
+        Check("achievements and stats are gone", d.Achieved.Count == 0 && d.TrackClaimed.Count == 0 && !d.Stats.ContainsKey("wins"));
+        Check("cosmetics are back to the free ones", d.Sleeves.Count == freshSleeves && !d.Sleeves.Contains("gold") && !d.Titles.Contains("champion")
+            && d.Avatars.Count == freshAvatars && d.Borders.Count == 0);
+        Check("mail is only a new account's welcome", d.Inbox.Count == freshMail && d.Inbox.All(m => m.Title != "Old mail"));
+        Check("the starter deck choice comes back", d.StarterDeck == "" && !d.StandardStarter && d.Name == "Planeswalker");
+        Check("the whole profile matches a brand-new one", noSeen() == fresh);
+        Check("the engine deleted every deck I made, the ready-made ones stay", !haveMine() && decks.Count > 0);
+        Check("the record and remembered picks are forgotten", PlayerPrefs.GetInt("planes.wins") == 0 && PlayerPrefs.GetInt("planes.losses") == 0
+            && PlayerPrefs.GetString("planes.lastGame", "") == "" && PlayerPrefs.GetString("planes.playQueue", "") == "" && PlayerPrefs.GetString("planes.recentPlay", "") == "");
+        Check("settings and the battlefield are kept", PlayerPrefs.GetInt("planes.opt.vsync", 1) == 0 && PlayerPrefs.GetString("playmat", "") == "keep-mat");
+        Check("the menu is back on Home with nothing open", !Exists("DebugLayer") && !Exists("Settings") && Label("Coins") == freshCoins.ToString("N0"));
+        Shot("97-after-reset-account");
+
+        // Reset progress keeps the decks
+        Send(new { type = "save_deck", kind = "constructed", name = "Keep Me", text = "20 Forest\n20 Mountain\n20 Island" });
+        Pump();
+        Profile.Data.Coins = 4321;
+        Profile.Save();
+        Click("NavSettings");
+        Click("OptionSettings");
+        Click("OpenDebug");
+        Click("ResetProgress");
+        Check("Reset progress asks first too", Exists("ConfirmResetYes"));
+        Click("ConfirmResetYes");
+        Pump();
+        Check("Reset progress starts the profile again and keeps the decks", Profile.Data.Coins == freshCoins && haveMine());
+        foreach (var x in decks.OfType<JObject>().Where(x => x.Value<string>("source") == "custom").ToList())
+            Send(new { type = "delete_deck", id = x.Value<string>("id") });
+        Profile.CollectionChanged -= SendCollection;
+        Send(new { type = "collection", cards = (object)null });
+        Pump();
+        menu = null;
     }
 
     // ------------------------------------------------------------------ a ready-made Commander deck

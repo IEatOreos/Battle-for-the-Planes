@@ -453,9 +453,9 @@ namespace Planes
             SettingsView.Build(body, toast, () => { layers.Pop(); OpenSettings(); }, () => { layers.Clear(); OpenBattlefields(); }, false);
             var wall = MenuKit.Btn("MenuBackground", win, "Menu background", () => { layers.Clear(); OpenWallpapers(); }, 20);
             wall.GetComponent<RectTransform>().Place(560, 444, 260, 52);
-            var reset = MenuKit.Btn("ResetProfile", win, "Reset progress", () => Dialog("Start your profile again? Coins, packs, collection, Mastery and achievements all go back to the start. Decks are kept.",
-                "Reset", () => { Profile.Reset(); layers.Clear(); ShowPage(Page.Home); toast("Your profile starts again.", Theme.TextDim); }, true), 18);
-            reset.GetComponent<RectTransform>().Place(320, 444, 200, 52);
+            // resets live under Debug (MainMenuDebug.cs), each behind an "are you sure?"
+            var debug = MenuKit.Btn("OpenDebug", win, "Debug", OpenDebug, 18);
+            debug.GetComponent<RectTransform>().Place(340, 444, 160, 52);
         }
 
         void OpenAbout()

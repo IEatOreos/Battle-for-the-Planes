@@ -145,7 +145,7 @@ namespace Planes
             lotus.GetComponent<RectTransform>().Place(282, 0, 52, 44);
             var li = ArtSlots.Icon("Icon", lotus.transform, "lotus", MetaUI.Gold, 32);
             li.anchoredPosition = Vector2.zero;
-            tip.Attach(lotus, () => "Wildcards", WildcardTip);
+            tip.Attach(lotus, () => "Wildcards", WildcardTip, null, VaultTip, Tooltip.Side.Below, 230);
             coinText = Utility(row, "Coins", "coin", MetaUI.Gold, 404, 180, () => ShowPage(Page.Store),
                 () => "Coins", () => "Earned from wins, quests, Mastery levels and achievements. Spend them in the Store on packs, sleeves, avatars and titles. Nothing costs real money.");
             packText = Utility(row, "PackCount", "pack", new Color32(255, 150, 90, 255), 572, 128, () => ShowPage(Page.Packs),
@@ -188,11 +188,15 @@ namespace Planes
             return t;
         }
 
-        /// <summary>The wildcard balances, as the lotus shows them on hover.</summary>
+        /// <summary>The wildcard balances, as the lotus shows them on hover: one line a rarity, then the Vault.</summary>
         static string WildcardTip()
         {
-            var lines = Profile.WildcardRarities.Select(r => Profile.RarityName(r) + ":  " + Profile.Wildcards(r).ToString("N0"));
-            return string.Join("\n", lines) + "\n\nCraft any card of the same rarity in the deck editor (Craft, over the cards).";
+            return string.Join("\n", Profile.WildcardRarities.Select(r => Profile.Wildcards(r).ToString("N0") + " " + Profile.RarityName(r)));
+        }
+
+        static string VaultTip()
+        {
+            return "Vault: " + (100f * Profile.Data.Vault / Mathf.Max(1, Profile.VaultSize)).ToString("0.0") + "%";
         }
 
         string PackTip()

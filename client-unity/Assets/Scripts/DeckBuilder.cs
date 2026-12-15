@@ -682,13 +682,14 @@ namespace Planes
             var hit = UIKit.Panel("Hit", cell.Root, new Color(0, 0, 0, 0.001f));
             hit.rectTransform.Fill();
             cell.Glow = MenuKit.Halo(cell.Root, Theme.Aether, 20f);
-            cell.Glow.rectTransform.offsetMin = new Vector2(-20, 6);          // around the card, not the studs under it
+            cell.Glow.rectTransform.offsetMax = new Vector2(20, -6);          // around the card, not the diamonds over it
             cell.Face = new CardFace("Face", cell.Root, w);
-            cell.Face.Root.Place(0, 13, w, h);
-            cell.Studs = UIKit.Rect("Studs", cell.Root).Place(0, -h / 2 - 2, w, 18);
+            cell.Face.Root.Place(0, -13, w, h);
+            // the four diamonds over the card: the copies you own (craft mode) or have in the deck
+            cell.Studs = UIKit.Rect("Studs", cell.Root).Place(0, h / 2 + 2, w, 18);
 
             // what appears under the mouse: take one out, the count, add one; and the crown
-            cell.Controls = UIKit.Rect("Controls", cell.Root).Place(0, 13 - h / 2 + 24, w - 14, 36);
+            cell.Controls = UIKit.Rect("Controls", cell.Root).Place(0, -13 - h / 2 + 24, w - 14, 36);
             var bar = Stone.Plate("Bar", cell.Controls, new Color32(8, 10, 24, 236));
             bar.raycastTarget = false;
             bar.rectTransform.Fill();
@@ -697,7 +698,7 @@ namespace Planes
             cell.CountText = UIKit.Label("InDeck", cell.Controls, "", 15, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             cell.CountText.rectTransform.Place(0, 0, w - 90, 30);
             cell.Controls.gameObject.SetActive(false);
-            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, 13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
+            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
             cell.Crown.gameObject.SetActive(false);
 
             var hot = Hot.On(cell.Root);

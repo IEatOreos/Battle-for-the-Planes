@@ -15,7 +15,7 @@
 // says so when picked.
 //
 // Emblems and logos are art slots and icons with placeholders (docs/art-slots.md): icon/events, icon/findmatch,
-// icon/recent, icon/ranked, icon/play, icon/commander, icon/<event id>-event, play/deckbox and play/deckbox_logo.
+// icon/recent, icon/ranked, icon/play, icon/commander, icon/<event id>-event.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -250,25 +250,10 @@ namespace Planes
             return top + rows * (h + gap) + 6;
         }
 
-        /// <summary>A deck box: the box (art slot play/deckbox, with its logo strip), the deck's art in the window,
-        /// its colors and its name. Returns the box's clickable root.</summary>
+        /// <summary>Clickable deck with a live art wrap, name and mana colors.</summary>
         Button DeckBoxShell(RectTransform cell, string name, string artCard, string artSet, string colors, string title, bool selected, bool dim)
         {
-            var box = new ArtSlot("Box", cell, "play/deckbox", new Color32(30, 30, 44, 255), "play/deckbox");
-            box.Root.Place(0, 26, 250, 250);
-            var logo = new ArtSlot("Logo", box.Root, "play/deckbox_logo", new Color32(52, 48, 66, 255), "logo");
-            logo.Root.Place(0, 112, 150, 20);
-
-            var window = UIKit.Rect("Window", box.Root);
-            window.Place(0, -6, 226, 196);
-            window.gameObject.AddComponent<RectMask2D>();
-            var back = UIKit.Panel("ArtBg", window, new Color32(10, 12, 26, 255));
-            back.rectTransform.Fill();
-            back.raycastTarget = false;
-            var art = MenuKit.Art("Art", window);
-            art.rectTransform.Fill();
-            MenuKit.LoadArt(art, artCard, artSet, "art_crop", dim ? 0.45f : 1f, 0.4f);
-
+            DeckBoxView.Attach(cell, cell, 0, 32, 245, artCard, artSet, selected, dim);
             MenuKit.Gems(cell, colors, 0, -66, 28);
             var plate = MenuKit.RoundPanel("NamePlate", cell, new Color32(8, 9, 18, 240));
             plate.rectTransform.Place(0, -118, 262, 56);
@@ -294,8 +279,6 @@ namespace Planes
             cell.name = name;
             MenuKit.PassScroll(cell, bladeScroll);
             BoxLidSound(b, name);
-            var pop = cell.gameObject.AddComponent<HoverPop>();
-            pop.Scale = 1.03f;
             return b;
         }
 
@@ -558,12 +541,7 @@ namespace Planes
                 MenuKit.Flat(row);
                 row.GetComponent<RectTransform>().Place(0, 280 - i * 100, 396, 92);
                 BoxLidSound(row, "Recent" + i);
-                var art = UIKit.Rect("ArtFrame", row.transform);
-                art.Place(-146, 0, 84, 72);
-                art.gameObject.AddComponent<RectMask2D>();
-                var pic = MenuKit.Art("Art", art);
-                pic.rectTransform.Fill();
-                MenuKit.LoadArt(pic, d.Value<string>("artCard"), d.Value<string>("artSet"));
+                DeckBoxView.Attach(row, row.transform, -146, 0, 88, d.Value<string>("artCard"), d.Value<string>("artSet"));
                 var t = UIKit.Label("Deck", row.transform, DisplayName(d.Value<string>("name")), 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
                 t.rectTransform.Place(46, 14, 290, 30);
                 var s = UIKit.Label("Queue", row.transform, q.Name, 16, Theme.TextDim, TextAnchor.MiddleLeft);

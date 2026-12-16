@@ -1223,19 +1223,19 @@ static class Shots
         for (int i = 0; i < 3; i++) Profile.RecordRanked(Ranked.Commander, true);
         Check("three Commander wins: Bronze Tier 3 with 10 BP", Ranked.Title(Ranked.Commander) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Commander) == 10);
 
-        // four-player places: 1st +35, 3rd and 4th −20; 2nd −10, +1 per 5 damage dealt and +3 per knockout, up to +5
-        Check("Four-Player in Gold: 1st +35, 2nd −10, 3rd and 4th −20", Ranked.BpFor(8, 1, 4) == 35 && Ranked.BpFor(8, 2, 4) == -10
-            && Ranked.BpFor(8, 3, 4) == -20 && Ranked.BpFor(8, 4, 4) == -20 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +35, 2nd −10 to +5, 3rd and 4th −20 BP");
-        Check("2nd earns BP back: 10 damage and a knockout is −5; 60 damage and 2 knockouts stops at +5", Ranked.BpFor(8, 2, 4, 10, 1) == -5
-            && Ranked.BpFor(8, 2, 4, 14, 0) == -8 && Ranked.BpFor(8, 2, 4, 60, 2) == 5 && Ranked.BpFor(8, 2, 4, 50, 0) == 0);
+        // four-player places: 1st +35, 3rd −15, 4th −20; 2nd 0, +1 per 5 damage dealt and +3 per knockout, up to +10
+        Check("Four-Player in Gold: 1st +35, 2nd 0, 3rd −15, 4th −20", Ranked.BpFor(8, 1, 4) == 35 && Ranked.BpFor(8, 2, 4) == 0
+            && Ranked.BpFor(8, 3, 4) == -15 && Ranked.BpFor(8, 4, 4) == -20 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +35, 2nd 0 to +10, 3rd −15, 4th −20 BP");
+        Check("2nd earns BP: 10 damage and a knockout is +5; 60 damage and 2 knockouts stops at +10", Ranked.BpFor(8, 2, 4, 10, 1) == 5
+            && Ranked.BpFor(8, 2, 4, 14, 0) == 2 && Ranked.BpFor(8, 2, 4, 60, 2) == 10 && Ranked.BpFor(8, 2, 4, 50, 0) == 10);
         Check("the same at every rank", Ranked.BpFor(0, 1, 4) == 35 && Ranked.BpFor(Ranked.StepFor(5, 0), 1, 4) == 35
-            && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 60, 2) == 5 && Ranked.BpFor(Ranked.StepFor(4, 1), 4, 4) == -20);
+            && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 60, 2) == 10 && Ranked.BpFor(Ranked.StepFor(4, 1), 4, 4) == -20 && Ranked.BpFor(0, 3, 4) == -15);
         c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4, 10, 1);
-        Check("2nd of 4 places you, counts as a loss, says what it earned back and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 0
-            && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4 (10 damage, 1 knockout)"));
+        Check("2nd of 4 places you, counts as a loss, says what it earned and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 5
+            && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4 (10 damage, 1 knockout)   ·   +5 BP"));
         Ranked.State(Ranked.FourPlayer).Bp = Ranked.StepFor(2, 3) * Ranked.BpPerTier + 30;     // Gold Tier 3, 30 in
-        c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4, 22, 0);
-        Check("2nd with 22 damage in Gold: −10 + 4 = −6 BP", c.BpAfter - c.BpBefore == -6 && c.Line.StartsWith("2nd of 4 (22 damage, 0 knockouts)   ·   −6 BP"));
+        c = Profile.RecordRanked(Ranked.FourPlayer, 4, 4);
+        Check("4th in Gold: −20 BP", c.BpAfter - c.BpBefore == -20);
         Profile.Data.Ranked.Remove(Ranked.FourPlayer);
 
         // a game through the tracker counts toward the ladder it was started for
@@ -1378,7 +1378,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +35, 2nd −10 to +5, 3rd and 4th −20 BP"
+            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +35, 2nd 0 to +10, 3rd −15, 4th −20 BP"
             && TextOf("Seat0Name") == "Opponent" && TextOf("Seat2Rank") == "Starting the season" && !Exists("Seat0Level"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");

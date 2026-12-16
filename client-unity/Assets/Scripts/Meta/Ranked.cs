@@ -7,9 +7,9 @@
 //
 //   Bronze 4, 3, 2, 1  ->  Silver 4..1  ->  Gold 4..1  ->  Platinum 4..1  ->  Diamond 4..1  ->  Mythic
 //
-// A four-player game scores by place (the catalog's fourPlayer): 1st +35, 3rd and 4th -20, and 2nd starts at -10
-// and earns BP back for the game it played: +1 for every 5 damage it dealt to the others and +3 for each player it
-// knocked out, up to +5 at most. (fromRank can give a rank and up its own numbers.) 1st place counts as a win in
+// A four-player game scores by place (the catalog's fourPlayer): 1st +35, 3rd -15, 4th -20, and 2nd starts at 0
+// and earns BP for the game it played: +1 for every 5 damage it dealt to the others and +3 for each player it
+// knocked out, up to +10 at most. (fromRank can give a rank and up its own numbers.) 1st place counts as a win in
 // the record, the others as losses.
 //
 // Like Arena, once you reach a rank you keep it for the season: a loss never drops you below its Tier 4.
@@ -127,7 +127,7 @@ namespace Planes
         }
 
         /// <summary>Four-Player: the BP of each place at a step, before 2nd's comeback (catalog fourPlayer.places:
-        /// [35, -10, -20, -20]); a three-player table uses 1st, 2nd and the last.</summary>
+        /// [35, 0, -15, -20]); a three-player table uses 1st, 2nd and the last.</summary>
         public static int PlaceBp(int place, int seats, int step = -1)
         {
             var list = FourRule(step)["places"] as JArray;
@@ -136,7 +136,7 @@ namespace Planes
             return place <= 2 ? d[place - 1] : d[Math.Min(d.Length - 1, Math.Max(2, d.Length - 1 - (seats - place)))];
         }
 
-        /// <summary>Four-Player: the most 2nd place can end on at a step (catalog fourPlayer.secondUpTo: +5).</summary>
+        /// <summary>Four-Player: the most 2nd place can end on at a step (catalog fourPlayer.secondUpTo: +10).</summary>
         public static int SecondUpTo(int step = -1) { return FourRule(step).Value<int?>("secondUpTo") ?? 0; }
         /// <summary>Four-Player: damage dealt for each BP 2nd place earns back (5), and BP per player knocked out (3).</summary>
         public static int DamagePerBp { get { return Math.Max(1, FourCfg.Value<int?>("damagePerBp") ?? 5); } }
@@ -161,14 +161,14 @@ namespace Planes
         }
 
         /// <summary>What a win and a loss do at a ladder's current rank: "win +20 BP, a loss costs nothing".
-        /// Four-Player: "1st +35, 2nd −10 to +5, 3rd and 4th −20 BP".</summary>
+        /// Four-Player: "1st +35, 2nd 0 to +10, 3rd −15, 4th −20 BP".</summary>
         public static string RulesLine(string ladder)
         {
             int step = Step(ladder);
             if (ladder == FourPlayer)
             {
                 int third = PlaceBp(3, 4, step), fourth = PlaceBp(4, 4, step);
-                return "1st " + Signed(PlaceBp(1, 4, step)) + ", 2nd " + Signed(PlaceBp(2, 4, step)) + " to " + (SecondUpTo(step) == 0 ? "0" : Signed(SecondUpTo(step))) + ", "
+                return "1st " + Signed(PlaceBp(1, 4, step)) + ", 2nd " + (PlaceBp(2, 4, step) == 0 ? "0" : Signed(PlaceBp(2, 4, step))) + " to " + (SecondUpTo(step) == 0 ? "0" : Signed(SecondUpTo(step))) + ", "
                        + (third == fourth ? "3rd and 4th " + Signed(third) : "3rd " + Signed(third) + ", 4th " + Signed(fourth)) + " BP";
             }
             int win = BpFor(step, 1, 2), loss = -BpFor(step, 2, 2);

@@ -57,13 +57,13 @@ first time (done while the engine starts), a few milliseconds an hour after that
 BP depends on the rank you're at, like Arena (catalog `ranked.ranks[].bpWin` / `bpLoss`): Bronze +20 / −0, Silver
 +20 / −5, Gold, Platinum and Diamond +15 / −10, Mythic +10 / −10.
 
-Four-Player Commander is its own ladder, scored by place (`ranked.fourPlayer`, Marshall's numbers): 1st +10, 3rd and
-4th −10, and 2nd starts at −10 and earns BP back for the game it played: +1 for every 5 damage it dealt the others
-and +3 for each player it knocked out, up to 0 at most (10 damage and a knockout: −5). From Platinum up, 1st is +15
-and 2nd can earn back up to +5. Damage counts for whoever controls what dealt it; a knockout counts for the last
-player to deal the one knocked out damage (`MatchTracker`, from the engine's `PlayerDamaged` events). 1st counts as
-a win in the record, the rest as losses, and the places are kept too. When you are knocked out, the bots still
-playing take the places above yours, most likely in order of life and skill.
+Four-Player Commander is its own ladder, scored by place (`ranked.fourPlayer`, Marshall's numbers): 1st +35, 3rd and
+4th −20, and 2nd starts at −10 and earns BP back for the game it played: +1 for every 5 damage it dealt the others
+and +3 for each player it knocked out, up to +5 at most (10 damage and a knockout: −5; 50 damage: 0). The same at
+every rank (`fromRank` can give a rank and up its own numbers). Damage counts for whoever controls what dealt it; a
+knockout counts for the last player to deal the one knocked out damage (`MatchTracker`, from the engine's
+`PlayerDamaged` events). 1st counts as a win in the record, the rest as losses, and the places are kept too. When
+you are knocked out, the bots still playing take the places above yours, most likely in order of life and skill.
 
 How a month ends (tuned with `ranked.bots.gamesPerDay` 3.6 and `keenness` 0.3: better players play more, as on
 any ladder), over about 63,000 players placed on each ladder:
@@ -72,24 +72,25 @@ any ladder), over about 63,000 players placed on each ladder:
 |---|---|---|---|---|---|---|
 | Constructed | 29% | 20.5% | 25% | 13% | 6.5% | 5.8% |
 | Commander | 29% | 20.5% | 25% | 13% | 6.5% | 5.8% |
-| Four-Player | 100% | 0% (about 20 players) | 0% | 0% | 0% | 0% |
+| Four-Player | 64% | 22.5% | 9% | 3.2% | 1.1% | 0.65% |
 
 That's about 3,700 Mythic players on each one-on-one ladder; about 500 are there by the middle of the month. The top
 1,500 of Mythic are nearly all Master and Expert bots.
 
-Four-Player with these numbers: a game hands out +10 once and −10 two or three times, so the ladder loses about 4 BP
-a game on average, and below Platinum a player has to finish 1st in about 38% of games just to hold their place (a
-quarter is an even share). Even Master bots finish 1st in about 41%, so almost no one leaves Bronze. In the
-crowd's own games 2nd place is taken to deal about 30 damage (give or take 12) and knock out 0.7 players. Other
-numbers tried (everything else as above):
+Four-Player with these numbers: an average game adds +35 once and takes −20 twice and about −2 from 2nd, so the
+ladder loses about 2 BP a game on average; a player has to finish 1st in about 31% of games to hold their place (a
+quarter is an even share). The ladder still climbs, mostly the best: about 400 players reach Mythic, nearly all
+Masters. In the crowd's own games 2nd place is taken to deal about 30 damage (give or take 12) and knock out 0.7
+players; the +5 cap hardly matters (no cap gives the same spread). Other numbers tried (2nd as above):
 
-| 1st below / from Platinum | Bronze | Silver | Gold | Platinum | Diamond | Mythic |
+| 1st / 3rd / 4th | Bronze | Silver | Gold | Platinum | Diamond | Mythic |
 |---|---|---|---|---|---|---|
-| +10 / +15 (as set) | 100% | 0% | 0% | 0% | 0% | 0% |
-| +20 / +20 | 82.5% | 15% | 2.3% | 0.2% | 0% | 0% |
-| +30 / +35 | 55.5% | 23% | 11.3% | 4.2% | 2.5% | 3.6% |
-| +35 / +35 | 46% | 22% | 13% | 8% | 4.6% | 6.2% |
-| +35 / +35, 3rd and 4th free in Bronze | 32% | 27% | 17% | 10% | 6% | 7.9% |
+| +10 / −10 / −10 (+15 from Platinum, 2nd up to 0, +5 from Platinum) | 100% | 0% | 0% | 0% | 0% | 0% |
+| +35 / −10 / −10 | 46% | 22% | 13% | 8% | 4.6% | 6.2% |
+| +35 / −10 / −20 | 55% | 23% | 12% | 5.5% | 2.7% | 2.3% |
+| +35 / −20 / −20 (as set) | 64% | 22.5% | 9% | 3.2% | 1.1% | 0.65% |
+| +45 / −20 / −20 | 45% | 22.5% | 13.6% | 8% | 4.6% | 5.9% |
+| +50 / −20 / −20 | 39% | 21% | 14% | 9% | 6.3% | 10% |
 
 For leaderboards (not built yet): `RankedBots.Standings(ladder)` gives this season's top 1,500 (numbered like
 Arena's Mythic) and you; `RankedBots.YourPlacing(ladder)` says where you stand the way Arena does ("#402 in

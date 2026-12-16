@@ -126,17 +126,11 @@
   "bpLoss": 10,
   "bpPerTier": 50,
   "fourPlayer": {
-   "places": [10, -10, -10, -10],
-   "secondUpTo": 0,
+   "places": [35, -10, -20, -20],
+   "secondUpTo": 5,
    "damagePerBp": 5,
    "bpPerKill": 3,
-   "fromRank": [
-    {
-     "rank": "platinum",
-     "places": [15, -10, -10, -10],
-     "secondUpTo": 5
-    }
-   ]
+   "fromRank": []
   },
   "bots": {
    "count": 75000,

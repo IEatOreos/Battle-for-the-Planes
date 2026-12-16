@@ -1223,14 +1223,13 @@ static class Shots
         for (int i = 0; i < 3; i++) Profile.RecordRanked(Ranked.Commander, true);
         Check("three Commander wins: Bronze Tier 3 with 10 BP", Ranked.Title(Ranked.Commander) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Commander) == 10);
 
-        // four-player places: 1st +10, 3rd and 4th −10; 2nd −10, +1 per 5 damage dealt and +3 per knockout, up to 0
-        Check("Four-Player in Gold: 1st +10, 2nd −10, 3rd and 4th −10", Ranked.BpFor(8, 1, 4) == 10 && Ranked.BpFor(8, 2, 4) == -10
-            && Ranked.BpFor(8, 3, 4) == -10 && Ranked.BpFor(8, 4, 4) == -10 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +10, 2nd −10 to 0, 3rd and 4th −10 BP");
-        Check("2nd earns BP back: 10 damage and a knockout is −5; 60 damage and 2 knockouts stops at 0", Ranked.BpFor(8, 2, 4, 10, 1) == -5
-            && Ranked.BpFor(8, 2, 4, 14, 0) == -8 && Ranked.BpFor(8, 2, 4, 60, 2) == 0);
-        Check("from Platinum: 1st +15, and 2nd can earn back up to +5", Ranked.BpFor(Ranked.StepFor(3, 4), 1, 4) == 15
-            && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 10, 1) == -5 && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 60, 2) == 5
-            && Ranked.BpFor(Ranked.StepFor(5, 0), 1, 4) == 15 && Ranked.BpFor(Ranked.StepFor(3, 4), 4, 4) == -10 && Ranked.BpFor(Ranked.StepFor(2, 1), 1, 4) == 10);
+        // four-player places: 1st +35, 3rd and 4th −20; 2nd −10, +1 per 5 damage dealt and +3 per knockout, up to +5
+        Check("Four-Player in Gold: 1st +35, 2nd −10, 3rd and 4th −20", Ranked.BpFor(8, 1, 4) == 35 && Ranked.BpFor(8, 2, 4) == -10
+            && Ranked.BpFor(8, 3, 4) == -20 && Ranked.BpFor(8, 4, 4) == -20 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +35, 2nd −10 to +5, 3rd and 4th −20 BP");
+        Check("2nd earns BP back: 10 damage and a knockout is −5; 60 damage and 2 knockouts stops at +5", Ranked.BpFor(8, 2, 4, 10, 1) == -5
+            && Ranked.BpFor(8, 2, 4, 14, 0) == -8 && Ranked.BpFor(8, 2, 4, 60, 2) == 5 && Ranked.BpFor(8, 2, 4, 50, 0) == 0);
+        Check("the same at every rank", Ranked.BpFor(0, 1, 4) == 35 && Ranked.BpFor(Ranked.StepFor(5, 0), 1, 4) == 35
+            && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 60, 2) == 5 && Ranked.BpFor(Ranked.StepFor(4, 1), 4, 4) == -20);
         c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4, 10, 1);
         Check("2nd of 4 places you, counts as a loss, says what it earned back and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 0
             && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4 (10 damage, 1 knockout)"));
@@ -1379,7 +1378,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +10, 2nd −10 to 0, 3rd and 4th −10 BP"
+            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +35, 2nd −10 to +5, 3rd and 4th −20 BP"
             && TextOf("Seat0Name") == "Opponent" && TextOf("Seat2Rank") == "Starting the season" && !Exists("Seat0Level"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");

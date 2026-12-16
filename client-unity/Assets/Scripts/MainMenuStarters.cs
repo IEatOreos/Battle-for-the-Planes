@@ -60,18 +60,7 @@ namespace Planes
             var tile = MenuKit.RoundPanel("Starter" + id, content, MenuKit.Card);
             tile.rectTransform.Place(x, y, 300, 640);
 
-            var slot = new ArtSlot("Art", tile.transform, "starter/" + id, ArtSlots.TintFor(id, 0.4f, 0.4f), "");
-            slot.Root.Place(0, 170, 284, 284);
-            var mask = UIKit.Rect("Mask", slot.ArtLayer).Fill();
-            mask.gameObject.AddComponent<RectMask2D>();
-            if (!ArtSlots.Has("starter/" + id))
-            {
-                // until there is final art, the commander's own card art stands in
-                var pic = MenuKit.Art("Commander", mask);
-                pic.rectTransform.Fill();
-                MenuKit.LoadArt(pic, s.Value<string>("commander"), s.Value<string>("set"), "art_crop", 1f, 0.6f);
-            }
-            MenuKit.Frame(slot.Fx);
+            DeckBoxView.Attach(tile, tile.transform, 0, 169, 286, s.Value<string>("commander"), s.Value<string>("set"));
 
             var name = UIKit.Title("Name", tile.transform, s.Value<string>("name"), 26, Theme.Brass);
             name.rectTransform.Place(0, -4, 284, 40);

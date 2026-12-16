@@ -255,7 +255,12 @@ namespace Planes
         static void LidSound(Component box, int index, string key)
         {
             string clip = Sfx.Lids[(index % Sfx.Lids.Length + Sfx.Lids.Length) % Sfx.Lids.Length];
-            HoverSound(box, () => MenuAudio.Lid(clip, VolLid), null, key);
+            HoverSound(box, () => MenuAudio.Lid(clip, VolLid), left =>
+            {
+                if (!left || box == null) return;
+                var lid = box.GetComponent<DeckBoxView>();
+                if (lid != null && lid.CanClose) MenuAudio.Lid("37_decks_graveyard_gifts_return", VolLid * .55f);
+            }, key);
         }
 
         // ------------------------------------------------------------------ Packs

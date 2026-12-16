@@ -286,7 +286,7 @@ namespace Planes
             MenuKit.Shadowed(countLabel);
 
             ScrollRect scroll;
-            grid = MenuKit.ScrollGrid("Grid", content, new Vector2(312, 236), new Vector2(18, 18), out scroll);
+            grid = MenuKit.ScrollGrid("Grid", content, new Vector2(312, 332), new Vector2(18, 18), out scroll);
             ((RectTransform)scroll.transform).Place(0, 40, 1660, 770);
 
             // Action bar for the selected deck.
@@ -398,32 +398,25 @@ namespace Planes
             LidSound(tile, index, "deck:" + id);
             MenuKit.PassScroll(tile, scroll);
 
-            var frame = UIKit.Rect("ArtFrame", tile.transform);
-            frame.Place(0, 30, 296, 162);
-            frame.gameObject.AddComponent<RectMask2D>();
-            var artBg = UIKit.Panel("ArtBg", frame, new Color32(10, 12, 26, 255));
-            artBg.rectTransform.Fill();
-            artBg.raycastTarget = false;
-            var art = MenuKit.Art("Art", frame);
-            art.rectTransform.Fill();
-            MenuKit.LoadArt(art, d.Value<string>("artCard"), d.Value<string>("artSet"));
-            if (selected)
-            {
-                var f = MenuKit.Frame(tile.transform, 1f);
-                f.color = Theme.Brass;
-            }
+            DeckBoxView.Attach(tile, tile.transform, 0, 32, 267,
+                d.Value<string>("artCard"), d.Value<string>("artSet"), selected, Missing(d) > 0);
+            MenuKit.Gems(tile.transform, d.Value<string>("colors"), 0, -78, 26);
+            var plate = MenuKit.RoundPanel("NamePlate", tile.transform, new Color32(8, 9, 18, 240));
+            plate.rectTransform.Place(0, -126, 300, 68);
+            plate.raycastTarget = false;
+            if (selected) MenuKit.Frame(plate.transform, 1f).color = Theme.Brass;
 
-            var gems = MenuKit.Gems(tile.transform, d.Value<string>("colors"), 0, 96, 26);
-            gems.anchoredPosition = new Vector2(148 - 8 - gems.sizeDelta.x / 2, 96); // top-right corner of the art
-
-            if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), -94, 94, 96);
-            if (Missing(d) > 0) MenuKit.Badge(tile.transform, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, -36, 150);
-            if (!string.IsNullOrEmpty(d.Value<string>("problem"))) MenuKit.Badge(tile.transform, "!", Theme.Danger, Color.white, -128, -36, 26);
+            if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), -94, 143, 96);
+            if (Missing(d) > 0) MenuKit.Badge(tile.transform, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 143, 150);
+            if (!string.IsNullOrEmpty(d.Value<string>("problem"))) MenuKit.Badge(tile.transform, "!", Theme.Danger, Color.white, -128, -78, 26);
 
             var name = UIKit.Label("Name", tile.transform, DisplayName(d.Value<string>("name")), 20, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            name.rectTransform.Place(0, -71, 296, 30);
+            name.rectTransform.Place(0, -111, 284, 30);
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 13;
+            name.resizeTextMaxSize = 20;
             var cmd = UIKit.Label("Commander", tile.transform, Subtitle(d), 15, Theme.TextDim);
-            cmd.rectTransform.Place(0, -99, 296, 22);
+            cmd.rectTransform.Place(0, -140, 284, 22);
         }
 
         void UpdateActions()

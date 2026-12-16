@@ -801,7 +801,7 @@ namespace UnityEngine
                     }
                     sb.Append('}');
                 }
-                else if (g is UI.RawImage raw)
+                else if (g is UI.RawImage raw && !g.HasOwnMesh)
                 {
                     sb.Append(",\"g\":{\"t\":\"raw\",\"c\":").Append(C(raw.color)).Append(",\"src\":").Append(Tex(raw.texture));
                     sb.Append(",\"uv\":[").Append(F(raw.uvRect.x)).Append(',').Append(F(raw.uvRect.y)).Append(',').Append(F(raw.uvRect.width)).Append(',').Append(F(raw.uvRect.height)).Append(']');
@@ -974,6 +974,7 @@ namespace UnityEngine.UI
     {
         public Texture texture;
         public Rect uvRect = new Rect(0, 0, 1, 1);
+        public override Texture mainTexture => texture;
     }
 
     public class Text : MaskableGraphic

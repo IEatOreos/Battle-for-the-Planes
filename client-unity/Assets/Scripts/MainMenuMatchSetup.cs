@@ -174,7 +174,7 @@ namespace Planes
             var level = SetupText(text, "Difficulty", AiSetup.Label(AiSetup.Profile) + " difficulty", 23, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
             FitLine(level, level.text, 23, 15, 312, controls);
             var deck = SetupText(text, "OpponentDeck", "", 21, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
-            FitLine(deck, RankedLadderFor(yours) != null ? "A random deck  ·  Ranked" : OppDeckLine(yours, sixty), 21, 14, 312, controls);
+            FitLine(deck, RankedLadderFor(yours) != null ? "A deck that suits its difficulty  ·  Ranked" : OppDeckLine(yours, sixty), 21, 14, 312, controls);
             SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Opponent); },
                 "Edit Opponent", 22, MenuKit.Teal);
         }
@@ -210,7 +210,7 @@ namespace Planes
                 var deckLine = SetupText(text, "Seat" + i + "Deck", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
                 Action refresh = () => level.text = AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty";
                 refresh();
-                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A random ready-made deck", 16, 12, w, controls);
+                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A deck that suits its difficulty", 16, 12, w, controls);
 
                 Button diff = null;
                 diff = SetupControl(controls, "Seat" + i + "Level", "match/change", left + 16, top + 152, 160, 52, () =>

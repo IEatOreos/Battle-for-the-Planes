@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The AI opponent the player sets up in the menu: its name, its portrait (one of Forge's avatars) and its
- * difficulty (one of Forge's AI profiles, the "AI personality" in Forge's own preferences).
+ * The AI opponent the player sets up in the menu: its name, its portrait (one of Forge's avatars), how well it
+ * plays (a hidden skill level, see AiSkill) and how it likes to play (its style).
  *
  * "ai_options" tells the client what it can choose from; "start_game" carries the choice as "opponent".
  */
@@ -96,6 +96,9 @@ final class AiOpponent {
         JsonArray p = new JsonArray();
         profiles().forEach(p::add);
         o.add("profiles", p);
+        // skill levels (easiest first) and play styles: what the AI Opponent page offers (see AiSkill)
+        o.add("levels", AiSkill.levelsJson());
+        o.add("styles", AiSkill.stylesJson());
         File sprite = avatarSprite();
         if (sprite.isFile()) {
             o.addProperty("avatarSprite", sprite.getAbsolutePath());
@@ -112,22 +115,35 @@ final class AiOpponent {
         return o;
     }
 
-    /** The opponent for one game, from the "opponent" object of "start_game" (missing parts get defaults). */
+    /**
+     * The opponent for one game, from the "opponent" object of "start_game" (missing parts get defaults):
+     * { name, avatar, skill, style }. "skill" is a level (1-6, or its id: "novice" ... "master", or "random");
+     * "style" is "auto", "aggressive", "balanced" or "defensive". An older client's "profile" (one of Forge's AI
+     * profiles: Default, Hard, Reckless...) still works and means the same as before (see AiSkill.fromForgeProfile).
+     */
     static final class Choice {
         final String name;
-        final String profile;
+        /** The skill level (hidden; see AiSkill). */
+        final AiSkill.Level level;
+        /** The style asked for: "auto" until the deck is known (see player). */
+        String style;
+        /** The Forge AI profile the AI plays with (set by player). */
+        String profile;
         /** The avatar's index in "avatars" (-1: none chosen). */
         final int avatar;
 
-        private Choice(String name, String profile, int avatar) {
+        private Choice(String name, AiSkill.Level level, String style, int avatar) {
             this.name = name;
-            this.profile = profile;
+            this.level = level;
+            this.style = style;
             this.avatar = avatar;
+            this.profile = AiSkill.profileName(level, style);
         }
 
         static Choice from(JsonObject o) {
             Random rnd = new Random();
-            String name = o != null && o.has("name") && !o.get("name").isJsonNull() ? o.get("name").getAsString().trim() : "";
+            String name = str(o, "name");
+            name = name == null ? "" : name.trim();
             if (name.isEmpty()) {
                 name = DEFAULT_NAME;
             }
@@ -137,20 +153,73 @@ final class AiOpponent {
             if ("You".equalsIgnoreCase(name)) {
                 name = name + " (AI)"; // the two players must not share a name
             }
-            List<String> known = profiles();
-            String profile = o != null && o.has("profile") && !o.get("profile").isJsonNull() ? o.get("profile").getAsString() : "Default";
-            if (RANDOM.equals(profile) || AiProfileUtil.AI_PROFILE_RANDOM_DUEL.equals(profile)
-                    || AiProfileUtil.AI_PROFILE_RANDOM_MATCH.equals(profile)) {
-                profile = known.get(rnd.nextInt(known.size()));
-            } else if (!known.contains(profile)) {
-                profile = "Default";
+            String skill = str(o, "skill");
+            String style = str(o, "style");
+            String profile = str(o, "profile");
+            if (skill == null && profile != null) {
+                // an older client: a Forge AI profile, or a skill level sent as the profile
+                String[] old = AiSkill.fromForgeProfile(profile);
+                if (old != null) {
+                    skill = old[0];
+                    if (style == null) {
+                        style = old[1];
+                    }
+                } else {
+                    skill = profile;
+                }
+            }
+            AiSkill.Level level;
+            if (skill != null && (RANDOM.equalsIgnoreCase(skill) || AiProfileUtil.AI_PROFILE_RANDOM_DUEL.equals(skill)
+                    || AiProfileUtil.AI_PROFILE_RANDOM_MATCH.equals(skill))) {
+                level = AiSkill.LEVELS[rnd.nextInt(AiSkill.LEVELS.length)];
+            } else {
+                level = AiSkill.find(skill);
+                if (level == null) {
+                    level = AiSkill.level(AiSkill.DEFAULT_LEVEL);
+                }
+            }
+            String st = AiSkill.normalizeStyle(style);
+            if (style != null && RANDOM.equalsIgnoreCase(style)) {
+                st = AiSkill.STYLES[1 + rnd.nextInt(AiSkill.STYLES.length - 1)];
             }
             int count = cachedCells().size();
             int avatar = o != null && o.has("avatar") && !o.get("avatar").isJsonNull() ? o.get("avatar").getAsInt() : -1;
             if (avatar >= count) {
                 avatar = -1;
             }
-            return new Choice(name, profile, avatar);
+            return new Choice(name, level, st, avatar);
+        }
+
+        private static String str(JsonObject o, String key) {
+            return o != null && o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : null;
+        }
+
+        /** The Forge player for this AI, playing <code>deck</code> (an "auto" style follows the deck). */
+        forge.LobbyPlayer player(String seatName, forge.deck.Deck deck) {
+            if (AiSkill.AUTO.equals(style)) {
+                DeckPower.Rating r = deck == null ? null : DeckPower.rate(deck);
+                style = r != null && r.style != null ? r.style : AiSkill.BALANCED;
+            }
+            profile = AiSkill.ensureProfile(level, style);
+            return AiSkill.player(seatName, avatar, profile, level);
+        }
+
+        /** Adds what the client shows about this AI to a "game_starting" entry. */
+        void describe(JsonObject o, String prefix, forge.deck.Deck deck) {
+            o.addProperty(prefix + "Profile", profile);
+            o.addProperty(prefix + "Skill", level.id);
+            o.addProperty(prefix + "SkillLabel", level.label);
+            o.addProperty(prefix + "Style", style);
+            DeckPower.Rating r = deck == null ? null : DeckPower.rate(deck);
+            if (r != null) {
+                o.addProperty(prefix + "DeckTier", r.tier);
+                o.addProperty(prefix + "DeckTierName", DeckPower.tierName(r.tier));
+            }
+        }
+
+        /** "Expert, Aggressive". */
+        String summary() {
+            return level.label + ", " + AiSkill.styleLabel(style);
         }
     }
 }

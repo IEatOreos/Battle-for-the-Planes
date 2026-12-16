@@ -1,6 +1,6 @@
 // Battle for the Planes - the main menu's AI Opponent page, like Forge's own AI settings: who you face
-// (a portrait from Forge's avatars, its avatar border and a name), how well they play (one of Forge's AI profiles) and the
-// deck they bring. Everything is kept between sessions (AiSetup.cs and MainMenu's saved opponent deck).
+// (a portrait from Forge's avatars, its avatar border and a name), how well they play (Easy, Normal or Hard: the
+// engine's hidden skill levels), how they like to play (their style) and the deck they bring. Everything is kept between sessions (AiSetup.cs and MainMenu's saved opponent deck).
 // The battle setup window shows the same opponent as a summary with an Edit button that comes here.
 using System;
 using System.Linq;
@@ -44,7 +44,7 @@ namespace Planes
                 case Opponent.Chosen:
                     return opp != null ? DisplayName(opp.Value<string>("name")) : "No deck picked yet";
                 default:
-                    return sixty ? "A random deck in its favorite colors" : "A random ready-made deck";
+                    return "A deck that suits its difficulty";
             }
         }
 
@@ -141,7 +141,8 @@ namespace Planes
             {
                 AiSetup.Name = AiSetup.DefaultName;
                 AiSetup.Avatar = AiSetup.CommanderArt;
-                AiSetup.Profile = "Default";
+                AiSetup.Profile = AiSetup.DefaultSkill;
+                AiSetup.Style = AiSetup.AutoStyle;
                 AiSetup.Border = Borders.Default;
                 ShowPage(Page.Opponent);
             }, 18);
@@ -150,10 +151,10 @@ namespace Planes
             // ---- middle: difficulty
             var mid = MenuKit.Window("DifficultyPanel", content);
             mid.Place(0, -20, 580, 780);
-            Caption(mid, "DIFFICULTY  (FORGE AI PROFILE)", -250, 356, 500);
+            Caption(mid, "DIFFICULTY", -250, 356, 500);
             string current = AiSetup.Profile;
             var choices = AiSetup.Profiles();
-            float step = Mathf.Min(92, 680f / Mathf.Max(1, choices.Count));
+            float step = Mathf.Min(100, 440f / Mathf.Max(1, choices.Count));
             float y = 300;
             foreach (var p in choices)
             {
@@ -161,12 +162,26 @@ namespace Planes
                 y -= step;
             }
 
+            // its play style: apart from how well it plays
+            Caption(mid, "PLAY STYLE", -250, -132, 500);
+            var styles = AiSetup.StyleChoices();
+            string style = AiSetup.Style;
+            var styleSeg = MenuKit.Segmented("Style", mid, styles.Select(x => x == AiSetup.AutoStyle ? "Its deck's" : AiSetup.StyleLabel(x)).ToArray(),
+                Mathf.Max(0, styles.IndexOf(style)), i =>
+                {
+                    AiSetup.Style = styles[i];
+                    ShowPage(Page.Opponent);
+                }, 520, 50, 18);
+            styleSeg.anchoredPosition = new Vector2(0, -186);
+            var styleText = UIKit.Label("StyleBlurb", mid, AiSetup.StyleBlurb(style), 17, Theme.TextDim, TextAnchor.UpperLeft);
+            styleText.rectTransform.Place(0, -268, 520, 70);
+
             // ---- right: the AI's deck
             var right = MenuKit.Window("DeckPanel", content);
             right.Place(560, -20, 500, 780);
             Caption(right, "DECK", -220, 356, 300);
             var mode = OppMode;
-            var seg = MenuKit.Segmented("DeckMode", right, new[] { "Random", "Mirror", "Pick one" }, (int)mode, i =>
+            var seg = MenuKit.Segmented("DeckMode", right, new[] { "Matched", "Mirror", "Pick one" }, (int)mode, i =>
             {
                 PlayerPrefs.SetInt(PrefOppMode, i);
                 PlayerPrefs.Save();
@@ -203,7 +218,7 @@ namespace Planes
                 em.rectTransform.Place(0, 62, 120, 120);
             }
             string title = shown != null ? DisplayName(shown.Value<string>("name"))
-                : mode == Opponent.Chosen ? "No deck picked yet" : mode == Opponent.Mirror ? "Same as yours" : "Random deck";
+                : mode == Opponent.Chosen ? "No deck picked yet" : mode == Opponent.Mirror ? "Same as yours" : "Matched to its difficulty";
             var deckName = UIKit.Title("AiDeckName", card.transform, title, 24, Theme.Text, TextAnchor.MiddleLeft);
             deckName.rectTransform.Place(0, -30, 400, 34);
             deckName.resizeTextForBestFit = true;
@@ -218,10 +233,10 @@ namespace Planes
                 ? (yours != null ? "The AI plays a copy of the deck you play with." : "The AI plays the same random deck as you.")
                 : mode == Opponent.Chosen
                     ? (shown != null ? "The AI always brings this deck." : "Pick a deck for the AI below.")
-                    : sixty ? "Each game the AI builds a deck in the colors it likes best that day."
-                            : "Each game the AI brings a different ready-made Commander deck.";
+                    : sixty ? "Each game the AI brings a different 60-card deck that suits its difficulty: a casual deck on Easy, one of the strongest on Hard."
+                            : "Each game the AI brings a different ready-made Commander deck that suits its difficulty: a casual deck on Easy, one of the strongest on Hard.";
             var aboutText = UIKit.Label("AiDeckAbout", right, about, 19, Theme.Text, TextAnchor.UpperLeft);
-            aboutText.rectTransform.Place(0, -32, 440, 60);
+            aboutText.rectTransform.Place(0, -32, 440, mode == Opponent.Random ? 90 : 60);
             if (mode == Opponent.Chosen)
             {
                 var pick = MenuKit.Btn("PickAiDeck", right, shown != null ? "Pick another deck" : "Pick the AI's deck",

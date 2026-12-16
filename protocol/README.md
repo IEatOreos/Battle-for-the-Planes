@@ -50,10 +50,11 @@ the current game.
 | `editor_text` | — | Answers `editor_text` with the list in the import format, for the clipboard. (0.3) |
 | `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
 | `ai_options` | — | Answers `ai_options`: what the AI opponent can be set up with (AI Opponent page). |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random), `opponent` (optional: `{ name, profile, avatar }`, see `ai_options`; missing parts get "Forge AI", `Default` and no avatar) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, profile, avatar, deck }` (deck id, or null for a random precon, never the same one twice), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
+| `deck_power` | — | Answers `deck_power`: every deck in the library rated by power. See [AI skill and deck power](#ai-skill-and-deck-power). |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = a deck that suits the AI's skill), `opponent` (optional: `{ name, skill, style, avatar }`, see `ai_options` and [AI skill and deck power](#ai-skill-and-deck-power); missing parts get "Forge AI", `veteran`, `auto` and no avatar; an older `profile` such as `Default` or `Hard` still works) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, else one of Forge's quest opponent decks that suits the AI's skill and is legal in your deck's format (when none is, Forge builds a few for the format and the one whose power suits the skill best is kept). Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, skill, style, avatar, deck }` (deck id, or null for a precon that suits that AI's skill, never the same one twice), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
-| `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a random deck each game), `player` and `opponent` (`{ name, profile, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
+| `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a deck that suits that seat's skill), `player` and `opponent` (`{ name, skill, style, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
 | `watch_speed` | `speed` (`0` pauses, `1`, `2`, `4`) | Changes the pace of the game being watched. Answers `watch_speed`. |
 | `watch_stop` | — | Ends the game being watched where it stands (its log is written, marked stopped). Answers `watch_stopped`. |
 | `ping` | — | Server answers `pong`. |
@@ -123,8 +124,8 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `set_info` | `set`, `info`: `{ code, name, year, counts: { C, U, R, M } }` (distinct names, basic lands and tokens left out; special rarity counts as `R`). `info` is missing for an unknown set (0.3) |
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
-| `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
-| `game_starting` | `opponentName`, `opponentProfile` (the AI profile it plays with, `Random` already resolved), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown. In four-player Commander (0.4) also `players` (how many), `gameType`, and `opponents`: `[{ name, profile, avatar, deck, cards }]` in seating order; `opponentName`, `opponentProfile`, `opponentAvatar` and `opponentDeck` then describe the first of them and `opponentCards` holds every opponent's cards |
+| `ai_options` | `levels`: the skill levels, easiest first: `[{ level, id, label, blurb, rating, deckTiers }]` (`novice`, `apprentice`, `adept`, `veteran`, `expert`, `master`; `deckTiers` are the deck power tiers that level brings; `start_game` also takes `Random` for a different level each game); `styles`: `[{ id, label, blurb }]` (`auto`, `aggressive`, `balanced`, `defensive`); `profiles`: Forge's own AI profiles (older clients); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
+| `game_starting` | `opponentName`, `opponentSkill` and `opponentSkillLabel` (its skill level, `Random` already resolved), `opponentStyle` (its style, `auto` already resolved by its deck), `opponentDeckTier` and `opponentDeckTierName` (its deck's power tier), `opponentProfile` (the Forge AI profile made for that skill and style), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown. In four-player Commander (0.4) also `players` (how many), `gameType`, and `opponents`: `[{ name, skill, skillLabel, style, profile, avatar, deck, deckTier, deckTierName, cards }]` in seating order; `opponentName`, `opponentProfile`, `opponentAvatar` and `opponentDeck` then describe the first of them and `opponentCards` holds every opponent's cards |
 | `game_started` | `youId`; in AI vs AI also `watching: true` and `watchSpeed` (`youId` is then the first AI, drawn at the bottom) |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |
@@ -393,3 +394,32 @@ collection limits `max`; lets the client update `max` right after crafting), `is
 
 `protocol` in `hello`/`welcome` is `MAJOR.MINOR`. Adding fields or message kinds bumps MINOR and must not
 break older clients; renaming or removing anything bumps MAJOR.
+
+## AI skill and deck power
+
+How well an AI plays and the deck it brings (engine: `AiSkill.java`, `DeckPower.java`).
+
+**Skill** is a hidden level from 1 to 6: `novice`, `apprentice`, `adept`, `veteran`, `expert`, `master`. It is the
+AI's own and never comes from a rank: in ranked play everyone, human or AI, starts each season Unranked. The
+levers are Forge's lookahead (Flat Monte Carlo: off for novice and apprentice, light for adept, then Forge's
+Default, Hard and Hardest settings), land and mulligan planning (off for novice), how early it plays safe at low
+life, and slips: in its own main phase a novice holds a spell it should have cast about 1 time in 4, an
+apprentice 1 in 8, an adept 1 in 20 (never a land drop, a response or a block). No level cheats. Each level has a
+`rating` (Elo-like, 1000 to 1750) for matching ranked AIs later. The menus offer three of them: Easy
+(`apprentice`), Normal (`veteran`) and Hard (`master`).
+
+**Style** is apart from skill: `aggressive` (Forge's Reckless personality), `balanced` (Default), `defensive`
+(Cautious), or `auto`, which follows the deck (fast and full of creatures: aggressive; few creatures and many
+answers: defensive; else balanced). The engine makes one Forge AI profile per skill and style.
+
+**Deck power** is a score from 0 to 100 and a tier from 1 to 5 (`Casual`, `Focused`, `Strong`, `Tuned`, `Elite`),
+worked out from the cards: how many of Forge's cube lists hold each card (the biggest part), Forge's Commander
+bracket check and Game Changers, removal and counterspells, card draw, ramp, tutors, the average mana value, and
+cards Forge's AI can't play well (these take points off). Tiers are fifths of a pool: Commander decks against
+Forge's Commander precons, 60-card decks against Forge's quest opponent decks (whose authors' difficulty counts
+for half). An AI with no deck picked brings one from its level's tiers: novice 1-2, apprentice 1-3, adept 2-3,
+veteran 3-4, expert 3-5, master 4-5. `duel:Name` is the deck id of a quest opponent deck.
+
+`deck_power` answers with `tiers` (the five names), `levels` (as in `ai_options`) and `decks`: `{ id: { score,
+tier, tierName, bracket?, gameChangers?, style, quality, avgManaValue, removal, draw, ramp, tutors, aiUnfit,
+authorDifficulty? } }` for every deck in the library.

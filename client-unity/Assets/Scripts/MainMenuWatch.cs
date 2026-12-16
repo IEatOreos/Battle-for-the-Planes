@@ -21,7 +21,7 @@ namespace Planes
 
         static bool WatchSixty { get { return PlayerPrefs.GetString(PrefWatchKind, "commander") == "constructed"; } }
 
-        /// <summary>A seat's deck: a deck id that fits the format, or null for a random deck each game.</summary>
+        /// <summary>A seat's deck: a deck id that fits the format, or null for one that suits the seat's difficulty each game.</summary>
         string WatchDeck(string pref, bool sixty)
         {
             string id = PlayerPrefs.GetString(pref, "");
@@ -32,7 +32,7 @@ namespace Planes
         static string WatchProfile(string pref)
         {
             string p = PlayerPrefs.GetString(pref, "Default");
-            return AiSetup.Profiles().Contains(p) ? p : "Default";
+            return AiSetup.Offer(AiSetup.Known(p));
         }
 
         /// <summary>Opens the AI vs AI window. "sixty": start on 60-card decks (else Commander).</summary>
@@ -114,7 +114,7 @@ namespace Planes
             string id = WatchDeck(deckPref, sixty);
             var d = Find(id);
             string deckText = d != null ? DisplayName(d.Value<string>("name")) + "\n<size=15><color=#A0A2C0>" + Subtitle(d) + "</color></size>"
-                                        : (sixty ? "Random 60-card deck" : "Random Commander deck") + "\n<size=15><color=#A0A2C0>a different one each game</color></size>";
+                                        : (sixty ? "Matched 60-card deck" : "Matched Commander deck") + "\n<size=15><color=#A0A2C0>suits the seat's difficulty, a different one each game</color></size>";
             var deckBtn = MenuKit.Btn("Deck", box.transform, deckText, () => PickWatchDeck(win, deckPref, sixty), 20);
             deckBtn.GetComponent<RectTransform>().Place(0, 22, 470, 78);
 
@@ -165,7 +165,7 @@ namespace Planes
                 q = (q ?? "").Trim().ToLowerInvariant();
                 if (q.Length == 0)
                 {
-                    var r = MenuKit.Btn("Random", list, "Random deck\n<size=15><color=#A0A2C0>a different one each game</color></size>", () => choose(null, null), 20);
+                    var r = MenuKit.Btn("Random", list, "Matched deck\n<size=15><color=#A0A2C0>suits the seat's difficulty, a different one each game</color></size>", () => choose(null, null), 20);
                     UnityEngine.Object.Destroy(r.GetComponent<HoverPop>());
                     UIKit.Height(r, 62);
                 }
@@ -195,8 +195,8 @@ namespace Planes
                 ["kind"] = sixty ? "constructed" : "commander",
                 ["deck"] = WatchDeck(PrefWatchDeck, sixty),
                 ["opponentDeck"] = WatchDeck(PrefWatchOpp, sixty),
-                ["player"] = new JObject { ["name"] = WatchBottomName, ["profile"] = WatchProfile(PrefWatchProfile) },
-                ["opponent"] = new JObject { ["name"] = WatchTopName, ["profile"] = WatchProfile(PrefWatchOppProfile) },
+                ["player"] = new JObject { ["name"] = WatchBottomName, ["skill"] = WatchProfile(PrefWatchProfile), ["style"] = AiSetup.AutoStyle },
+                ["opponent"] = new JObject { ["name"] = WatchTopName, ["skill"] = WatchProfile(PrefWatchOppProfile), ["style"] = AiSetup.AutoStyle },
             };
             Watch.GamesThisRun = 0;
             Watch.Heard(Watch.StartSpeed);   // the window's "Start at"

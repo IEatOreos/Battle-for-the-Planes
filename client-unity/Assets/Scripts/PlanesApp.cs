@@ -224,8 +224,8 @@ namespace Planes
                     Watch.SeatAvatar = msg.Value<int?>("playerAvatar") ?? -1;
                     menu?.SetStartStatus("Shuffling up...");
                     string who = msg.Value<string>("opponentName");
-                    if (!string.IsNullOrEmpty(who) && msg.Value<string>("opponentProfile") != null)
-                        who += "   ·   " + AiSetup.Label(msg.Value<string>("opponentProfile")) + " difficulty";
+                    if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
+                        who += "   ·   " + AiSetup.LabelOf(msg, "opponent") + " difficulty";
                     // four-player Commander: the three AIs and their decks
                     var opponents = msg["opponents"] as JArray;
                     AiSetup.SetGameOpponents(opponents);
@@ -234,11 +234,11 @@ namespace Planes
                     {
                         theirDeck = opponents.Count == 3 ? "Three opponents" : opponents.Count + " opponents";
                         who = string.Join("   ·   ", opponents.OfType<JObject>().Select(o => o.Value<string>("name") + ": " +
-                            MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.Label(o.Value<string>("profile")) + ")"));
+                            MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.LabelOf(o, "") + ")"));
                     }
                     if (Watch.Active)
-                        who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.Label(msg.Value<string>("playerProfile")) + ")  vs  " +
-                              msg.Value<string>("opponentName") + " (" + AiSetup.Label(msg.Value<string>("opponentProfile")) + ")";
+                        who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.LabelOf(msg, "player") + ")  vs  " +
+                              msg.Value<string>("opponentName") + " (" + AiSetup.LabelOf(msg, "opponent") + ")";
                     if (!Settings.WaitForArt)
                         ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
                             MainMenu.DisplayName(theirDeck) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);

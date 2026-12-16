@@ -597,7 +597,7 @@ namespace Planes
 
         /// <summary>The list of decks the AI can play; picking one (or Back) runs <paramref name="back"/>.</summary>
         /// <para>For a four-player seat, <paramref name="seatName"/> names the AI and <paramref name="pick"/> takes the
-        /// chosen deck id (null: a random deck each game); only Commander decks are listed.</para>
+        /// chosen deck id (null: a deck that suits the seat's difficulty, a different one each game); only Commander decks are listed.</para>
         void OpenOpponentList(Action back, string seatName = null, Action<string> pick = null)
         {
             UIKit.Clear(overlay);
@@ -620,7 +620,7 @@ namespace Planes
                 bool sixty = pick == null && IsConstructed(Find(PlayDeckId));
                 if (pick != null && q.Length == 0)
                 {
-                    var r = MenuKit.Btn("Random", list, "A random ready-made deck\n<size=15><color=#A0A2C0>A different Commander precon each game</color></size>",
+                    var r = MenuKit.Btn("Random", list, "A deck that suits its difficulty\n<size=15><color=#A0A2C0>A different Commander precon each game, stronger on Hard</color></size>",
                                         () => pick(null), 20);
                     UnityEngine.Object.Destroy(r.GetComponent<HoverPop>());
                     UIKit.Height(r, 62);
@@ -676,7 +676,7 @@ namespace Planes
                 return;
             }
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
-            // ranked: the AI brings a random deck of the same kind, and the result moves that ladder (PlanesApp)
+            // ranked: the AI brings a deck of the same kind that suits its difficulty (the engine picks it), and the result moves that ladder (PlanesApp)
             Ranked.Current = RankedLadderFor(Find(deck));
             if (Ranked.Current != null) mode = Opponent.Random;
             string opp = mode == Opponent.Mirror ? deck

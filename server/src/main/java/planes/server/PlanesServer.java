@@ -43,10 +43,12 @@ public final class PlanesServer {
         int port = 7777;
         String forgeDir = null;
         String autoTest = null;
+        String rateDecks = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port" -> port = Integer.parseInt(args[++i]);
                 case "--forge-dir" -> forgeDir = args[++i];
+                case "--rate-decks" -> rateDecks = args[++i];
                 default -> System.err.println("Unknown argument: " + args[i]);
             }
         }
@@ -68,6 +70,13 @@ public final class PlanesServer {
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");
+        if (rateDecks != null) {
+            // for tuning the deck power ratings: write every pool deck's rating and stop
+            DeckPower.writeTable(new File(rateDecks));
+            log("Deck ratings written to " + new File(rateDecks).getAbsolutePath());
+            System.exit(0);
+        }
+        DeckPower.warmUp();
 
         try (ServerSocket server = new ServerSocket(port, 1, InetAddress.getLoopbackAddress())) {
             // The Unity client waits for this exact line when it starts the server itself.
@@ -153,6 +162,7 @@ public final class PlanesServer {
                         case "editor_text" -> editorText();
                         case "editor_close" -> editor = null;
                         case "ai_options" -> conn.send(AiOpponent.options());
+                        case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);
                         case "watch_game" -> watchGame(msg);
                         case "watch_stop" -> {
@@ -529,6 +539,55 @@ public final class PlanesServer {
             return d != null ? d : yours;
         }
 
+        /**
+         * The AI's Commander deck: the one asked for (a deck id), else one that suits an AI of this skill level
+         * (DeckPower.pick), different from the decks in <code>avoid</code> when it can be.
+         */
+        private Deck matchedCommander(String id, int level, java.util.Set<String> avoid, Random rnd) {
+            Deck d = DeckLibrary.find(id);
+            if (d != null) {
+                return d;
+            }
+            try {
+                d = DeckPower.pick(true, level, null, avoid, rnd);
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            }
+            for (int tries = 0; d == null || (avoid.contains(d.getName()) && tries < 20); tries++) {
+                d = pickDeck(null, rnd);
+            }
+            return d;
+        }
+
+        /**
+         * The AI's 60-card deck when none is picked: one of Forge's quest opponent decks that suits an AI of this
+         * skill level and is legal in your deck's format. When the format leaves none (Standard, say), Forge builds
+         * a few decks in the format and the one whose power suits the level best is kept.
+         */
+        private Deck matchedConstructed(Deck yours, int level, Random rnd) {
+            forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+            Deck d = null;
+            try {
+                d = DeckPower.pick(false, level, gf, yours == null ? java.util.Set.of() : java.util.Set.of(yours.getName()), rnd);
+                if (d == null) {
+                    List<Deck> built = new ArrayList<>();
+                    for (int i = 0; i < 4; i++) {
+                        built.add(randomConstructed(yours));
+                    }
+                    d = DeckPower.closest(built, level);
+                }
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            }
+            return d != null ? d : randomConstructed(yours);
+        }
+
+        /** "Strong (tier 3, score 55)" for the log. */
+        private static String deckPowerLine(Deck d) {
+            DeckPower.Rating r = DeckPower.rate(d);
+            return r == null ? "unrated" : DeckPower.tierName(r.tier) + " (tier " + r.tier + ", score " + Math.round(r.score) + ")";
+        }
+
         private void startGame(JsonObject msg) {
             if (msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2) {
                 startMultiplayer(msg);
@@ -541,37 +600,39 @@ public final class PlanesServer {
             // A 60-card deck plays a 60-card game (20 life, no commander); anything else is Commander.
             boolean constructed = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) && DeckLibrary.find(yourDeckName) != null;
             final GameType gameType = constructed ? GameType.Constructed : GameType.Commander;
+            // The AI opponent as set up in the menu: its name, portrait, skill level and style (see AiSkill).
+            AiOpponent.Choice opp = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
+                    ? msg.getAsJsonObject("opponent") : null);
             Deck yours, theirs;
             RegisteredPlayer human, ai;
             if (constructed) {
                 yours = DeckLibrary.find(yourDeckName);
                 Deck picked = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? DeckLibrary.find(aiDeckName) : null;
-                theirs = picked != null ? picked : randomConstructed(yours);
+                // no deck picked for the AI: one that suits its skill (see DeckPower)
+                theirs = picked != null ? picked : matchedConstructed(yours, opp.level.level, rnd);
                 human = new RegisteredPlayer(yours);
                 ai = new RegisteredPlayer(theirs);
             } else {
                 yours = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) ? null : yourDeckName, rnd);
-                theirs = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? null : aiDeckName, rnd);
+                theirs = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? null : aiDeckName,
+                        opp.level.level, java.util.Set.of(yours.getName()), rnd);
                 human = RegisteredPlayer.forCommander(yours);
                 ai = RegisteredPlayer.forCommander(theirs);
             }
             human.setPlayer(GamePlayerUtil.getGuiPlayer());
-            // The AI opponent as set up in the menu: its name, portrait and difficulty (a Forge AI profile).
-            AiOpponent.Choice opp = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
-                    ? msg.getAsJsonObject("opponent") : null);
-            LobbyPlayer aiPlayer = GamePlayerUtil.createAiPlayer(opp.name, Math.max(0, opp.avatar), opp.profile);
+            LobbyPlayer aiPlayer = opp.player(opp.name, theirs);
             ai.setPlayer(aiPlayer);
 
             gui = new BridgeGuiGame(conn);
             match = GuiBase.getInterface().hostMatch();
             log("Starting " + gameType + ": " + yours.getName() + " (you) vs " + theirs.getName() + " (" + opp.name
-                    + ", AI profile " + opp.profile + ")");
+                    + ", " + opp.summary() + ", deck " + deckPowerLine(theirs) + ")");
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
             starting.addProperty("gameType", gameType.toString());
             starting.addProperty("opponentName", opp.name);
-            starting.addProperty("opponentProfile", opp.profile);
+            opp.describe(starting, "opponent", theirs);
             starting.addProperty("opponentAvatar", opp.avatar);
             // every card (name + printing) in both decks, so the client can fetch their art before play
             starting.add("yourCards", cardList(yours));
@@ -624,13 +685,11 @@ public final class PlanesServer {
             for (int i = 0; i < count; i++) {
                 JsonObject want = wanted.get(i).isJsonObject() ? wanted.get(i).getAsJsonObject() : new JsonObject();
                 String deckId = str(want, "deck");
-                Deck d = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckId)) ? null : DeckLibrary.find(deckId);
-                // a random deck for each seat left open, a different one from every other deck at the table
-                for (int tries = 0; d == null || (deckId == null && decksUsed.contains(d.getName()) && tries < 20); tries++) {
-                    d = pickDeck(null, rnd);
-                }
-                decksUsed.add(d.getName());
                 AiOpponent.Choice c = AiOpponent.Choice.from(want);
+                // each seat left open gets a deck that suits its AI's skill, a different one from every other deck at the table
+                Deck d = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckId)) ? null : deckId,
+                        c.level.level, decksUsed, rnd);
+                decksUsed.add(d.getName());
                 // Forge tells the players apart by name
                 String name = c.name;
                 for (int k = 2; names.contains(name.toLowerCase()); k++) {
@@ -638,19 +697,27 @@ public final class PlanesServer {
                 }
                 names.add(name.toLowerCase());
                 RegisteredPlayer ai = RegisteredPlayer.forCommander(d);
-                ai.setPlayer(GamePlayerUtil.createAiPlayer(name, Math.max(0, c.avatar), c.profile));
+                ai.setPlayer(c.player(name, d));
                 players.add(ai);
 
                 JsonObject o = new JsonObject();
                 o.addProperty("name", name);
                 o.addProperty("profile", c.profile);
+                o.addProperty("skill", c.level.id);
+                o.addProperty("skillLabel", c.level.label);
+                o.addProperty("style", c.style);
+                DeckPower.Rating dr = DeckPower.rate(d);
+                if (dr != null) {
+                    o.addProperty("deckTier", dr.tier);
+                    o.addProperty("deckTierName", DeckPower.tierName(dr.tier));
+                }
                 o.addProperty("avatar", c.avatar);
                 o.addProperty("deck", d.getName());
                 JsonArray cards = cardList(d);
                 o.add("cards", cards);
                 cards.forEach(allCards::add);
                 opponents.add(o);
-                line.append(i == 0 ? "" : ", ").append(d.getName()).append(" (").append(name).append(", AI ").append(c.profile).append(")");
+                line.append(i == 0 ? "" : ", ").append(d.getName()).append(" (").append(name).append(", ").append(c.summary()).append(", deck ").append(deckPowerLine(d)).append(")");
             }
 
             gui = new BridgeGuiGame(conn);
@@ -665,6 +732,8 @@ public final class PlanesServer {
             starting.addProperty("opponentDeck", first.get("deck").getAsString());
             starting.addProperty("opponentName", first.get("name").getAsString());
             starting.addProperty("opponentProfile", first.get("profile").getAsString());
+            starting.addProperty("opponentSkill", first.get("skill").getAsString());
+            starting.addProperty("opponentSkillLabel", first.get("skillLabel").getAsString());
             starting.addProperty("opponentAvatar", first.get("avatar").getAsInt());
             starting.add("opponents", opponents);
             starting.add("yourCards", cardList(yours));
@@ -703,49 +772,50 @@ public final class PlanesServer {
             final GameType gameType = constructed ? GameType.Constructed : GameType.Commander;
             Deck a, b;
             RegisteredPlayer seatA, seatB;
-            if (constructed) {
-                Deck pickedA = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? DeckLibrary.find(deckA) : null;
-                Deck pickedB = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? DeckLibrary.find(deckB) : null;
-                a = pickedA != null ? pickedA : randomConstructed(pickedB);
-                b = pickedB != null ? pickedB : randomConstructed(a);
-                seatA = new RegisteredPlayer(a);
-                seatB = new RegisteredPlayer(b);
-            } else {
-                a = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? null : deckA, rnd);
-                b = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? null : deckB, rnd);
-                seatA = RegisteredPlayer.forCommander(a);
-                seatB = RegisteredPlayer.forCommander(b);
-            }
             AiOpponent.Choice ca = AiOpponent.Choice.from(msg.has("player") && msg.get("player").isJsonObject()
                     ? msg.getAsJsonObject("player") : null);
             AiOpponent.Choice cb = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
                     ? msg.getAsJsonObject("opponent") : null);
+            // a seat with no deck picked gets one that suits its AI's skill (see DeckPower)
+            if (constructed) {
+                Deck pickedA = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? DeckLibrary.find(deckA) : null;
+                Deck pickedB = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? DeckLibrary.find(deckB) : null;
+                a = pickedA != null ? pickedA : matchedConstructed(pickedB, ca.level.level, rnd);
+                b = pickedB != null ? pickedB : matchedConstructed(a, cb.level.level, rnd);
+                seatA = new RegisteredPlayer(a);
+                seatB = new RegisteredPlayer(b);
+            } else {
+                a = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckA)) ? null : deckA, ca.level.level, java.util.Set.of(), rnd);
+                b = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckB)) ? null : deckB, cb.level.level, java.util.Set.of(a.getName()), rnd);
+                seatA = RegisteredPlayer.forCommander(a);
+                seatB = RegisteredPlayer.forCommander(b);
+            }
             String nameA = ca.name, nameB = cb.name;
             if (nameA.equalsIgnoreCase(nameB)) {
                 // Forge tells the players apart by name: two AIs called the same would muddle who won
                 nameA = nameA + " 1";
                 nameB = nameB + " 2";
             }
-            seatA.setPlayer(GamePlayerUtil.createAiPlayer(nameA, Math.max(0, ca.avatar), ca.profile));
-            seatB.setPlayer(GamePlayerUtil.createAiPlayer(nameB, Math.max(0, cb.avatar), cb.profile));
+            seatA.setPlayer(ca.player(nameA, a));
+            seatB.setPlayer(cb.player(nameB, b));
 
             int speed = msg.has("speed") && !msg.get("speed").isJsonNull() ? msg.get("speed").getAsInt() : 1;
             WatchLog watchLog = new WatchLog(constructed ? "60-card duel" : "Commander duel", List.of(
                     new WatchLog.Seat(nameA, ca.profile, a.getName()), new WatchLog.Seat(nameB, cb.profile, b.getName())));
             gui = new BridgeGuiGame(conn, new WatchPacer(speed), watchLog);
             match = GuiBase.getInterface().hostMatch();
-            log("Watching " + gameType + ": " + a.getName() + " (" + nameA + ", AI " + ca.profile + ") vs "
-                    + b.getName() + " (" + nameB + ", AI " + cb.profile + ")");
+            log("Watching " + gameType + ": " + a.getName() + " (" + nameA + ", " + ca.summary() + ", deck " + deckPowerLine(a)
+                    + ") vs " + b.getName() + " (" + nameB + ", " + cb.summary() + ", deck " + deckPowerLine(b) + ")");
             JsonObject starting = Messages.of("game_starting");
             starting.addProperty("watching", true);
             starting.addProperty("yourDeck", a.getName());
             starting.addProperty("opponentDeck", b.getName());
             starting.addProperty("gameType", gameType.toString());
             starting.addProperty("playerName", nameA);
-            starting.addProperty("playerProfile", ca.profile);
+            ca.describe(starting, "player", a);
             starting.addProperty("playerAvatar", ca.avatar);
             starting.addProperty("opponentName", nameB);
-            starting.addProperty("opponentProfile", cb.profile);
+            cb.describe(starting, "opponent", b);
             starting.addProperty("opponentAvatar", cb.avatar);
             starting.add("yourCards", cardList(a));
             starting.add("opponentCards", cardList(b));

@@ -1699,7 +1699,7 @@ static class Shots
         Shot("61-watch-setup");
         Click(One("SeatBottom AI").Find("Deck"));
         Stage.Advance(1f);
-        Check("a seat's deck list offers Random first", Exists("WatchDeckList") && Exists("Random"));
+        Check("a seat's deck list offers a matched deck first", Exists("WatchDeckList") && Exists("Random"));
         Shot("62-watch-deck-list");
         var first = All(One("WatchDeckList"), "Deck").First();
         string picked = first.Find("Label").GetComponent<Text>().text.Split('\n')[0];
@@ -1708,10 +1708,10 @@ static class Shots
         Check("the picked deck shows on the bottom seat (" + picked + ")", !Exists("WatchDeckList")
             && One("SeatBottom AI").Find("Deck").Find("Label").GetComponent<Text>().text.StartsWith(picked));
         Click(One("SeatTop AI").Find("Difficulty"));
-        Check("Difficulty steps to the next AI profile", !One("SeatTop AI").Find("Difficulty").Find("Label").GetComponent<Text>().text.EndsWith("Normal"));
+        Check("Difficulty steps to the next difficulty", !One("SeatTop AI").Find("Difficulty").Find("Label").GetComponent<Text>().text.EndsWith("Normal"));
         Click(All(One("Format"), "Option1").First());
-        Check("60-card puts both seats on random 60-card decks",
-            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Random 60-card deck")));
+        Check("60-card puts both seats on matched 60-card decks",
+            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Matched 60-card deck")));
         Shot("63-watch-sixty");
 
         UIKit.Clear(layer);
@@ -1932,13 +1932,15 @@ static class Shots
         menu.SetDecks(decks);
         Send(new { type = "ai_options" });
         Pump();
-        Check("the engine lists Forge's AI profiles and portraits", AiSetup.Profiles().Contains("Hard") && AiSetup.AvatarCount > 100);
+        Check("the engine lists the difficulties (Easy, Normal, Hard) and portraits",
+            string.Join(",", AiSetup.Profiles()) == "apprentice,veteran,master,Random" && AiSetup.AvatarCount > 100);
         Stage.Advance(1f);
         Click("NavAI Opponent");
         Stage.Advance(1f);
         Check("the page shows portrait, difficulty and deck", Exists("PortraitPanel") && Exists("DifficultyPanel") && Exists("DeckPanel"));
-        Check("a new player faces Forge AI at Normal difficulty with a random deck",
-            One("Name").GetComponent<InputField>().text == "Forge AI" && Exists("ProfileDefault") && TextOf("AiDeckName") == "Random deck");
+        Check("a new player faces Forge AI at Normal difficulty, playing to its deck, with a deck matched to it",
+            One("Name").GetComponent<InputField>().text == "Forge AI" && AiSetup.Profile == "veteran" && AiSetup.Style == "auto"
+            && Exists("Profileveteran") && Exists("Style") && TextOf("AiDeckName") == "Matched to its difficulty");
         Shot("23-ai-opponent");
 
         Click("ChoosePortrait");
@@ -1954,8 +1956,13 @@ static class Shots
         Check("after a page of portraits, unused ones are freed on the next frame (not the same one)",
             !AiSetup.TrimDue() && (Time.frameCount += 2) > 0 && AiSetup.TrimDue() && !AiSetup.TrimDue());
 
-        Click("ProfileHard");
-        Check("Hard difficulty is kept", AiSetup.Profile == "Hard" && Exists("Check"));
+        Click("Profilemaster");
+        Check("Hard difficulty is kept", AiSetup.Profile == "master" && Exists("Check"));
+        Click(All(One("Style"), "Option1").First());
+        Check("the Aggressive play style is kept and explained", AiSetup.Style == "aggressive" && TextOf("StyleBlurb").StartsWith("Attacks"));
+        PlayerPrefs.SetString("planes.ai.profile", "Hardest");
+        Check("a difficulty saved before skill levels (Forge's Hardest) reads as Hard", AiSetup.Profile == "master");
+        AiSetup.Profile = "master";
         var nameBox = All(One("PortraitPanel"), "Name").Select(t => t.GetComponent<InputField>()).First(f => f != null);
         nameBox.text = "Lady Elspeth";
         nameBox.onEndEdit.Invoke(nameBox.text);

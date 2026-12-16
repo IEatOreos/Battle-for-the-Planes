@@ -69,7 +69,7 @@ final class DeckLibrary {
 
     /** "commander" or "constructed", from a deck id. */
     static String kindOf(String id) {
-        return id != null && id.startsWith(CON) ? CONSTRUCTED : COMMANDER;
+        return id != null && (id.startsWith(CON) || id.startsWith(DeckPower.DUEL)) ? CONSTRUCTED : COMMANDER;
     }
 
     static boolean isMine(String id) {
@@ -133,6 +133,10 @@ final class DeckLibrary {
         if (id.startsWith(MINE)) {
             String n = id.substring(MINE.length());
             return mine().contains(n) ? mine().get(n) : null;
+        }
+        if (id.startsWith(DeckPower.DUEL)) {
+            // one of Forge's quest opponent decks (60-card), as the AI's deck (see DeckPower)
+            return DeckPower.duel(id.substring(DeckPower.DUEL.length()));
         }
         if (id.startsWith(CON)) {
             String n = id.substring(CON.length());

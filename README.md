@@ -19,9 +19,9 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 
 | Part | State |
 |------|-------|
-| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. Plays AI vs AI games for you to watch (pause, 1x, 2x, 4x) and writes a log of every one, to find the cards the AI plays badly. |
-| Protocol (`protocol/README.md`) | v0.3 documented: game state, events, every player decision, card search and the deck editor. |
-| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), twelve battlefields (seven 3D boards, five painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. Ranked play on two ladders, Constructed and Commander: everyone starts Unranked, wins add and losses take Battle Points from Bronze Tier 4 up to Mythic, and each monthly season ends with rewards by rank. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
+| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI, or a four-player Commander free-for-all against three AIs. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. Plays AI vs AI games for you to watch (pause, 1x, 2x, 4x) and writes a log of every one, to find the cards the AI plays badly. |
+| Protocol (`protocol/README.md`) | v0.4 documented: game state, events, every player decision, card search and the deck editor. |
+| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), twelve battlefields (seven 3D boards, five painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. Four-player Commander from the Play menu: you and three AIs, one on each side of the table, each with its own difficulty and deck; click a portrait to choose who to attack; commander damage on each portrait. Ranked play on two ladders, Constructed and Commander: everyone starts Unranked, wins add and losses take Battle Points from Bronze Tier 4 up to Mythic, and each monthly season ends with rewards by rank. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
 
 ---
 
@@ -214,6 +214,7 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
   what happens; add `--debug` to print the hand each turn).
 - Test the deck editor's engine side: `python tools/deck_editor_test.py` (search, filters, every edit,
   saving) and `python tools/constructed_game_test.py` (builds a 60-card deck and plays a few turns with it).
+- Play a four-player Commander game with the test bot: `python tools/smoke_test_client.py 900 --four` (add `--passive` to be knocked out first, `--watch-rest` to keep watching).
 - See the deck editor without Unity: [tools/uishot](tools/uishot/README.md).
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule

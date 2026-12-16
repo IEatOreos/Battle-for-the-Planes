@@ -239,7 +239,7 @@ namespace Planes
             editDeck.interactable = shown != null && mode == Opponent.Chosen && IsMine(shown);   // the AI's own decks stay as they are
 
             // ---- Play
-            var playBtn = MenuKit.Btn("PlayVs", content, "", OpenBattleSetup, 34, null, true);
+            var playBtn = MenuKit.Btn("PlayVs", content, "", () => { fourPlayer = false; OpenBattleSetup(); }, 34, null, true);
             playBtn.GetComponent<RectTransform>().Place(0, -470, 560, 84);
             var label = playBtn.GetComponentInChildren<Text>();
             label.font = Theme.FontTitle;

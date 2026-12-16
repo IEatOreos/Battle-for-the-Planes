@@ -135,6 +135,99 @@ namespace Planes
             return new { name = Name, profile = Profile, avatar };
         }
 
+        // ------------------------------------------------------------------ four-player Commander
+
+        /// <summary>The AI seats of a four-player game, in turn order after you: on your left, across, on your right.</summary>
+        public const int FourSeats = 3;
+        public static readonly string[] SeatPlaces = { "On your left", "Across from you", "On your right" };
+        /// <summary>The names of the seats your own AI opponent (the AI Opponent page) doesn't take.</summary>
+        static readonly string[] SeatNames = { "", "Vesna", "Corrin" };
+
+        /// <summary>A seat's name: the first is your AI opponent from the AI Opponent page.</summary>
+        public static string SeatName(int seat)
+        {
+            if (seat <= 0) return Name;
+            string n = SeatNames[Mathf.Min(seat, SeatNames.Length - 1)];
+            // never the same name twice at one table (the engine tells players apart by name)
+            return string.Equals(n, Name, StringComparison.OrdinalIgnoreCase) ? n + " " + (seat + 1) : n;
+        }
+
+        /// <summary>A seat's difficulty (its own choice; the first seat starts from the AI Opponent page's).</summary>
+        public static string SeatProfile(int seat)
+        {
+            string p = PlayerPrefs.GetString("planes.four.profile" + seat, Profile);
+            return p == RandomProfile || profiles.Contains(p) ? p : Profile;
+        }
+
+        public static void SetSeatProfile(int seat, string profile)
+        {
+            PlayerPrefs.SetString("planes.four.profile" + seat, profile);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>The deck a seat plays (a deck id), or null for a random Commander precon each game.</summary>
+        public static string SeatDeck(int seat)
+        {
+            string d = PlayerPrefs.GetString("planes.four.deck" + seat, "");
+            return string.IsNullOrEmpty(d) ? null : d;
+        }
+
+        public static void SetSeatDeck(int seat, string deckId)
+        {
+            PlayerPrefs.SetString("planes.four.deck" + seat, deckId ?? "");
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>A seat's portrait: the first seat's from the AI Opponent page; the others' are picked at random
+        /// once and kept (or the commander's art when there are no Forge avatars).</summary>
+        public static int SeatAvatar(int seat)
+        {
+            if (seat <= 0) return Avatar;
+            int a = PlayerPrefs.GetInt("planes.four.avatar" + seat, RandomAvatar);
+            if (a >= 0 && a < cells.Count) return a;
+            if (cells.Count == 0) return CommanderArt;
+            a = UnityEngine.Random.Range(0, cells.Count);
+            PlayerPrefs.SetInt("planes.four.avatar" + seat, a);
+            PlayerPrefs.Save();
+            return a;
+        }
+
+        /// <summary>The three AI opponents of a four-player "start_game", in seating order.</summary>
+        public static object[] ForFourPlayer()
+        {
+            var seats = new object[FourSeats];
+            gameAvatars.Clear();
+            for (int i = 0; i < FourSeats; i++)
+            {
+                int avatar = SeatAvatar(i);
+                if (avatar == RandomAvatar) avatar = cells.Count > 0 ? UnityEngine.Random.Range(0, cells.Count) : CommanderArt;
+                seats[i] = new { name = SeatName(i), profile = SeatProfile(i), avatar, deck = SeatDeck(i) };
+            }
+            return seats;
+        }
+
+        /// <summary>Each AI's portrait in the game being played, by name (from game_starting's "opponents").</summary>
+        static readonly Dictionary<string, int> gameAvatars = new Dictionary<string, int>();
+
+        /// <summary>Notes the portraits of a four-player game's AIs, as the engine names them.</summary>
+        public static void SetGameOpponents(JArray opponents)
+        {
+            gameAvatars.Clear();
+            if (opponents == null) return;
+            foreach (var o in opponents.OfType<JObject>())
+            {
+                string name = o.Value<string>("name");
+                if (!string.IsNullOrEmpty(name)) gameAvatars[name] = o.Value<int?>("avatar") ?? CommanderArt;
+            }
+        }
+
+        /// <summary>The portrait of the AI called <paramref name="name"/> in the game being played.</summary>
+        public static int GameAvatarOf(string name)
+        {
+            int a;
+            return name != null && gameAvatars.TryGetValue(name, out a) ? a : GameAvatar;
+        }
+
         // ------------------------------------------------------------------ portraits
 
         public static int AvatarCount => cells.Count;

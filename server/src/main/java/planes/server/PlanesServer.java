@@ -31,7 +31,7 @@ import java.util.Random;
  * Usage: java -jar planes-server.jar [--port 7777] [--forge-dir path/to/forge/forge-gui]
  */
 public final class PlanesServer {
-    public static final String PROTOCOL_VERSION = "0.3";
+    public static final String PROTOCOL_VERSION = "0.4";
     public static final String DISCLAIMER = "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. "
             + "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. "
             + "©Wizards of the Coast LLC.";
@@ -530,6 +530,10 @@ public final class PlanesServer {
         }
 
         private void startGame(JsonObject msg) {
+            if (msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2) {
+                startMultiplayer(msg);
+                return;
+            }
             endGame();
             Random rnd = new Random();
             String yourDeckName = msg.has("deck") && !msg.get("deck").isJsonNull() ? msg.get("deck").getAsString() : null;
@@ -582,6 +586,99 @@ public final class PlanesServer {
                     // The variant must be listed as "applied" too: Forge only runs the Commander-specific rules
                     // (a commander that died or was exiled may go to the command zone, and others) when it is.
                     m.startMatch(gameType, gameType == GameType.Commander ? java.util.EnumSet.of(GameType.Commander) : null, players, h, g);
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                    conn.send(Messages.error("Could not start the game: " + ex));
+                }
+            }, "planes-match-start");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        /**
+         * Commander free-for-all: you and two or three Forge AIs ("opponents": [{ deck, name, profile, avatar }],
+         * in seating order: the first sits on your left, then across, then on your right). 40 life, 21 combat
+         * damage from one commander knocks a player out, and turns go round the table in seating order.
+         * Forge runs all of it; when you are knocked out before the end, the game ends for you there (see
+         * BridgeGuiGame's elimination check) and the rest is called off when you leave the table.
+         */
+        private void startMultiplayer(JsonObject msg) {
+            endGame();
+            Random rnd = new Random();
+            String yourDeckName = str(msg, "deck");
+            Deck yours = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) ? null : yourDeckName, rnd);
+            RegisteredPlayer human = RegisteredPlayer.forCommander(yours);
+            human.setPlayer(GamePlayerUtil.getGuiPlayer());
+
+            JsonArray wanted = msg.getAsJsonArray("opponents");
+            int count = Math.min(3, wanted.size());
+            List<RegisteredPlayer> players = new ArrayList<>();
+            players.add(human);
+            JsonArray opponents = new JsonArray();
+            JsonArray allCards = new JsonArray();
+            java.util.Set<String> names = new java.util.HashSet<>();
+            names.add(GamePlayerUtil.getGuiPlayer().getName().toLowerCase());
+            java.util.Set<String> decksUsed = new java.util.HashSet<>();
+            decksUsed.add(yours.getName());
+            StringBuilder line = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                JsonObject want = wanted.get(i).isJsonObject() ? wanted.get(i).getAsJsonObject() : new JsonObject();
+                String deckId = str(want, "deck");
+                Deck d = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckId)) ? null : DeckLibrary.find(deckId);
+                // a random deck for each seat left open, a different one from every other deck at the table
+                for (int tries = 0; d == null || (deckId == null && decksUsed.contains(d.getName()) && tries < 20); tries++) {
+                    d = pickDeck(null, rnd);
+                }
+                decksUsed.add(d.getName());
+                AiOpponent.Choice c = AiOpponent.Choice.from(want);
+                // Forge tells the players apart by name
+                String name = c.name;
+                for (int k = 2; names.contains(name.toLowerCase()); k++) {
+                    name = c.name + " " + k;
+                }
+                names.add(name.toLowerCase());
+                RegisteredPlayer ai = RegisteredPlayer.forCommander(d);
+                ai.setPlayer(GamePlayerUtil.createAiPlayer(name, Math.max(0, c.avatar), c.profile));
+                players.add(ai);
+
+                JsonObject o = new JsonObject();
+                o.addProperty("name", name);
+                o.addProperty("profile", c.profile);
+                o.addProperty("avatar", c.avatar);
+                o.addProperty("deck", d.getName());
+                JsonArray cards = cardList(d);
+                o.add("cards", cards);
+                cards.forEach(allCards::add);
+                opponents.add(o);
+                line.append(i == 0 ? "" : ", ").append(d.getName()).append(" (").append(name).append(", AI ").append(c.profile).append(")");
+            }
+
+            gui = new BridgeGuiGame(conn);
+            match = GuiBase.getInterface().hostMatch();
+            log("Starting Commander free-for-all: " + yours.getName() + " (you) vs " + line);
+            JsonObject first = opponents.get(0).getAsJsonObject();
+            JsonObject starting = Messages.of("game_starting");
+            starting.addProperty("players", players.size());
+            starting.addProperty("yourDeck", yours.getName());
+            starting.addProperty("gameType", GameType.Commander.toString());
+            // the first opponent also in the one-on-one fields, for clients that only know those
+            starting.addProperty("opponentDeck", first.get("deck").getAsString());
+            starting.addProperty("opponentName", first.get("name").getAsString());
+            starting.addProperty("opponentProfile", first.get("profile").getAsString());
+            starting.addProperty("opponentAvatar", first.get("avatar").getAsInt());
+            starting.add("opponents", opponents);
+            starting.add("yourCards", cardList(yours));
+            starting.add("opponentCards", allCards);
+            conn.send(starting);
+
+            final BridgeGuiGame g = gui;
+            final HostedMatch m = match;
+            final RegisteredPlayer h = human;
+            final forge.game.GameRules rules = HostedMatch.getDefaultRules(GameType.Commander);
+            rules.setGamesPerMatch(1);
+            Thread t = new Thread(() -> {
+                try {
+                    m.startMatch(rules, java.util.EnumSet.of(GameType.Commander), players, h, g);
                 } catch (RuntimeException ex) {
                     ex.printStackTrace();
                     conn.send(Messages.error("Could not start the game: " + ex));
@@ -745,9 +842,17 @@ public final class PlanesServer {
             if (gui != null) {
                 IGameController ctl = gui.getGameController();
                 gui.onDisconnect();
-                if (match != null && match.getGame() != null && !match.getGame().isGameOver() && ctl != null) {
+                forge.game.Game game = match != null ? match.getGame() : null;
+                if (game != null && !game.isGameOver() && ctl != null) {
                     try {
                         ctl.concede();
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                // more than two at the table: the AIs would play on without you, so the game is called off
+                if (game != null && game.getRegisteredPlayers().size() > 2 && !game.isGameOver()) {
+                    try {
+                        game.setGameOver(forge.game.GameEndReason.Draw);
                     } catch (RuntimeException ignored) {
                     }
                 }

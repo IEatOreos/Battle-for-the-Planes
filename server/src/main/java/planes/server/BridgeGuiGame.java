@@ -347,6 +347,8 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
         if (ev instanceof GameEventGameFinished) {
             sendGameOver();
+        } else {
+            checkKnockedOut();
         }
         markDirty();
         if (pacer != null) {
@@ -361,12 +363,70 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
     }
 
+    /** Sent once: you were knocked out of a game of three or more while the others play on. */
+    private volatile boolean knockedOutSent;
+
+    /**
+     * More than two at the table and you have lost while others still play: the game is over for you, so the
+     * client hears it now ("game_over" with "eliminated", and "place": 4 for the first one out of four). The
+     * rest of the game is called off when the client leaves the table (PlanesServer.endGame).
+     */
+    private void checkKnockedOut() {
+        PlayerView you = me;
+        GameView gv = getGameView();
+        if (knockedOutSent || isWatching() || you == null || gv == null || gv.isGameOver()) {
+            return;
+        }
+        int seats = 0, stillIn = 0;
+        for (PlayerView p : StateSerializer.seated(gv)) {
+            seats++;
+            if (!p.getHasLost()) {
+                stillIn++;
+            }
+        }
+        // the last two: losing ends the game, and the usual game_over names the winner
+        if (seats <= 2 || !you.getHasLost() || stillIn <= 1) {
+            return;
+        }
+        knockedOutSent = true;
+        JsonObject o = Messages.of("game_over");
+        o.addProperty("youWon", false);
+        o.addProperty("eliminated", true);
+        o.addProperty("place", stillIn + 1);
+        o.addProperty("players", seats);
+        send(o);
+        // the AIs would play on with nobody watching: the game is called off once the last blows have been shown
+        final forge.game.Game game = gv.getGame();
+        Thread stop = new Thread(() -> {
+            try {
+                Thread.sleep(2000);
+                if (game != null && !game.isGameOver()) {
+                    game.setGameOver(forge.game.GameEndReason.Draw);
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            }
+        }, "planes-knocked-out");
+        stop.setDaemon(true);
+        stop.start();
+    }
+
     private void sendGameOver() {
+        if (knockedOutSent) {
+            return; // the game ended for you when you were knocked out; the rest was called off
+        }
         GameView gv = getGameView();
         JsonObject o = Messages.of("game_over");
         if (gv != null) {
             o.addProperty("winner", gv.getWinningPlayerName());
             o.addProperty("youWon", me != null && me.getName().equals(gv.getWinningPlayerName()));
+            int seats = 0;
+            for (PlayerView p : StateSerializer.seated(gv)) {
+                seats++;
+            }
+            o.addProperty("players", seats);
             if (isWatching()) {
                 o.addProperty("watching", true);
                 o.addProperty("turns", gv.getTurn());

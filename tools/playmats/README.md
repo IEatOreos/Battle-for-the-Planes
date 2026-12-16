@@ -28,6 +28,8 @@ python3 build_realm.py astral astral/ astral/preview.png 1920 72 astral/board.fb
 # or around it, in both the wide view (4-player Commander) and the closer 1v1 view. keepclear.py lists those
 # spots in table metres (plus the opponent's name and hand); all 3D board builders keep them clear, and print
 # a warning when a big prop lands in one, so the layout can move it instead.
+# A board that is already built can be cleared of new spots without building it again (bpy only):
+#   python3 clear_board.py ../../client-unity/Assets/Resources/Playmats/astral3d/board.fbx out.fbx 4p
 # A menu background: the same scene from a low camera with depth of field
 #   last argument = "camera x,y,z, look-at x,y,z, lens mm" in board metres (x right, y far, z up)
 python3 build_realm.py astral astral/ home.png 3840 64 - "-4.4,-7.4,6.4,-0.6,0.5,0,30"

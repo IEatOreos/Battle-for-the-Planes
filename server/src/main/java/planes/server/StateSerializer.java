@@ -66,8 +66,11 @@ final class StateSerializer {
         viewer = me;
 
         JsonArray players = new JsonArray();
-        for (PlayerView p : gv.getPlayers()) {
-            players.add(player(p, me, sel));
+        Iterable<PlayerView> seated = seated(gv);
+        for (PlayerView p : seated) {
+            JsonObject po = player(p, me, sel);
+            po.add("commanderDamage", commanderDamage(p, seated));
+            players.add(po);
         }
         g.add("players", players);
 
@@ -134,6 +137,48 @@ final class StateSerializer {
         }
         o.add("zones", zones);
         return o;
+    }
+
+    /**
+     * Everyone who sat down at the table, in seating order (turns go round in this order), including players
+     * already out of the game ("hasLost"): Forge's own list drops them, but the table keeps their seats.
+     */
+    static Iterable<PlayerView> seated(GameView gv) {
+        forge.game.Game game = gv.getGame();
+        if (game == null) {
+            return gv.getPlayers();
+        }
+        java.util.List<PlayerView> list = new java.util.ArrayList<>();
+        for (forge.game.player.Player p : game.getRegisteredPlayers()) {
+            list.add(PlayerView.get(p));
+        }
+        return list;
+    }
+
+    /**
+     * Combat damage this player has taken from each commander (Commander: 21 from one commander and they lose),
+     * as [{ commanderId, name, fromPlayerId, amount }], only for commanders that have dealt some.
+     */
+    private static JsonArray commanderDamage(PlayerView p, Iterable<PlayerView> everyone) {
+        JsonArray arr = new JsonArray();
+        for (PlayerView from : everyone) {
+            if (from.getCommanders() == null) {
+                continue;
+            }
+            for (CardView c : from.getCommanders()) {
+                int amount = p.getCommanderDamage(c);
+                if (amount <= 0) {
+                    continue;
+                }
+                JsonObject o = new JsonObject();
+                o.addProperty("commanderId", c.getId());
+                o.addProperty("name", c.getCurrentState() == null ? "" : c.getCurrentState().getName());
+                o.addProperty("fromPlayerId", from.getId());
+                o.addProperty("amount", amount);
+                arr.add(o);
+            }
+        }
+        return arr;
     }
 
     JsonObject card(CardView c, Selection sel) {

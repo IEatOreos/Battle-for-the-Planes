@@ -57,7 +57,8 @@ namespace Planes
             new PlayQueue { Id = "watch-ai", Mode = "play", Name = "Watch AI vs AI", Works = true, Watch = true,
                             Blurb = "Two AIs play 60-card decks while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
             new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Commander = true, Blurb = Online },
-            new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Commander = true, Blurb = "Commander for four is coming." },
+            new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Works = true, Commander = true,
+                            Blurb = "You and three AI opponents in a Commander free-for-all: 40 life, 21 commander damage knocks a player out, last one standing wins." },
             new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
             new PlayQueue { Id = "watch-ai-commander", Mode = "commander", Name = "Watch AI vs AI", Works = true, Commander = true, Watch = true,
                             Blurb = "Two AIs play Commander while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
@@ -577,6 +578,7 @@ namespace Planes
             if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
             if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
             Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
+            fourPlayer = q.Id == "commander-four";
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();
             NoteRecentPlay(q.Id, bladeDeck);

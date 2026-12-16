@@ -131,7 +131,7 @@ namespace Planes
             nextConnectTry = Time.time + 1f;
             if (engine.TryConnect())
             {
-                engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "hello", protocol = "0.4", client = "Battle for the Planes Unity client" });
                 engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
@@ -226,17 +226,27 @@ namespace Planes
                     string who = msg.Value<string>("opponentName");
                     if (!string.IsNullOrEmpty(who) && msg.Value<string>("opponentProfile") != null)
                         who += "   ·   " + AiSetup.Label(msg.Value<string>("opponentProfile")) + " difficulty";
+                    // four-player Commander: the three AIs and their decks
+                    var opponents = msg["opponents"] as JArray;
+                    AiSetup.SetGameOpponents(opponents);
+                    string theirDeck = msg.Value<string>("opponentDeck");
+                    if (opponents != null && opponents.Count > 1)
+                    {
+                        theirDeck = opponents.Count == 3 ? "Three opponents" : opponents.Count + " opponents";
+                        who = string.Join("   ·   ", opponents.OfType<JObject>().Select(o => o.Value<string>("name") + ": " +
+                            MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.Label(o.Value<string>("profile")) + ")"));
+                    }
                     if (Watch.Active)
                         who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.Label(msg.Value<string>("playerProfile")) + ")  vs  " +
                               msg.Value<string>("opponentName") + " (" + AiSetup.Label(msg.Value<string>("opponentProfile")) + ")";
                     if (!Settings.WaitForArt)
                         ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
-                            MainMenu.DisplayName(msg.Value<string>("opponentDeck")) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
+                            MainMenu.DisplayName(theirDeck) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
                     else
                     {
                         // the loading screen shows the match; the table is set up behind it
                         preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
-                            msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"), who);
+                            msg.Value<string>("yourDeck"), theirDeck, who);
                         if (!Watch.Active) BattleAudio.Play("Entry/Versus", BattleAudio.Banner);   // the match, side by side
                         if (preload.Done) preload = null;
                     }
@@ -294,6 +304,11 @@ namespace Planes
                 {
                     bool won = msg.Value<bool?>("youWon") == true;
                     string winner = msg.Value<string>("winner");
+                    // more than two players: knocked out while the others play on, or the table's last one standing
+                    int seats = msg.Value<int?>("players") ?? 2;
+                    string resultLine = msg.Value<bool?>("eliminated") == true
+                        ? "You were knocked out in " + Ordinal(msg.Value<int?>("place") ?? seats) + " place of " + seats
+                        : seats > 2 && won ? "You are the last one standing of " + seats : null;
                     float wait = 0f;
                     if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
                     board?.ClearDecisions();
@@ -303,9 +318,9 @@ namespace Planes
                     if (wait > 0f)
                     {
                         var shownFor = board;
-                        Later.Do(gameObject, wait, () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards); });
+                        Later.Do(gameObject, wait, () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards, resultLine); });
                     }
-                    else ShowGameOver(won, winner, rewards);
+                    else ShowGameOver(won, winner, rewards, resultLine);
                     break;
                 }
             }
@@ -349,7 +364,13 @@ namespace Planes
         // ------------------------------------------------------------------ main menu
         // The menu itself (Home, Decks, About, Play and the game-mode picker) lives in MainMenu.cs.
 
-        void ShowGameOver(bool won, string winner, GameRewards rewards)
+        static string Ordinal(int n)
+        {
+            return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th");
+        }
+
+        /// <param name="resultLine">What the line under the title says instead of "X wins the game" (null: that).</param>
+        void ShowGameOver(bool won, string winner, GameRewards rewards, string resultLine = null)
         {
             menu?.RecordResult(won, yourDeckName);
             UIKit.Clear(loadingLayer);
@@ -367,7 +388,7 @@ namespace Planes
             outline.effectColor = new Color(0, 0, 0, 0.8f);
             outline.effectDistance = new Vector2(3, -3);
             MenuKit.Divider(screenRoot, 0, 14, 640);
-            var w = UIKit.Label("Winner", screenRoot, (winner ?? "?") + " wins the game", 30, Theme.Text);
+            var w = UIKit.Label("Winner", screenRoot, resultLine ?? (winner ?? "?") + " wins the game", 30, Theme.Text);
             w.rectTransform.Place(0, -34, 1200, 46);
             MenuKit.Shadowed(w);
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");

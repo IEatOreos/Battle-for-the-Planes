@@ -21,6 +21,9 @@ namespace Planes
     {
         const int StripSlots = 5;
         int stripFirst;     // the first battlefield shown in the strip
+        /// <summary>The battle setup is for four-player Commander: you and three AIs (the Play menu's Four-Player
+        /// Commander queue). Kept for "Play again"; the other ways into battle setup clear it.</summary>
+        static bool fourPlayer;
 
         static readonly Color SetupCream = new Color32(246, 234, 212, 255);
         static readonly Color SetupGold = new Color32(236, 206, 140, 255);
@@ -62,8 +65,9 @@ namespace Planes
 
             // ---- the heading: Battle Setup, the game's rules, Close
             SetupText(text, "Title", "Battle Setup", 52, SetupCream, CinzelMedium, 960, 66, 1100, 72, 1f);
-            string ladder = RankedLadderFor(yours);
-            SetupText(text, "Facts", ladder != null
+            string ladder = fourPlayer ? null : RankedLadderFor(yours);
+            SetupText(text, "Facts", fourPlayer ? "Commander Free-for-All  ·  4 players  ·  40 life  ·  last one standing wins"
+                    : ladder != null
                     ? Ranked.LadderName(ladder) + " Ranked  ·  " + Ranked.Title(ladder) + "  ·  win +" + Ranked.BpWin + " BP, loss −" + Ranked.BpLoss + " BP"
                     : sixty ? "60-card Duel  ·  60-card decks  ·  20 life" : "Commander Duel  ·  100-card decks  ·  40 life",
                 25, ladder != null ? (Color)RankArt.UnrankedOrange : SetupGold, Theme.Font, 960, 119, 1100, 36, 0.9f);
@@ -74,7 +78,8 @@ namespace Planes
 
             // ---- the two banners
             DeckBanner(art, text, controls, yours);
-            OpponentBanner(art, text, controls, yours, sixty);
+            if (fourPlayer) FourSeatPanel(art, text, controls);
+            else OpponentBanner(art, text, controls, yours, sixty);
 
             // ---- the battlefield: its picture, name and the strip of choices
             BattlefieldPicker(art, fx, text, controls);
@@ -113,6 +118,7 @@ namespace Planes
         {
             if (yours == null) return "Pick your starter deck on the Decks page first.";
             if (Missing(yours) > 0) return "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
+            if (fourPlayer) return sixty ? "Four-Player Commander needs a Commander deck. Pick one on the Decks page." : null;
             if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null) return "Pick a deck for the AI to start.";
             return null;
         }
@@ -171,6 +177,63 @@ namespace Planes
             FitLine(deck, RankedLadderFor(yours) != null ? "A random deck  ·  Ranked" : OppDeckLine(yours, sixty), 21, 14, 312, controls);
             SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Opponent); },
                 "Edit Opponent", 22, MenuKit.Teal);
+        }
+
+        /// <summary>Four-player Commander: the three AI seats, stacked where the opponent's banner stands. Each shows
+        /// its portrait, where it sits, its name, difficulty and deck, with buttons to change the difficulty and deck.</summary>
+        void FourSeatPanel(RectTransform art, RectTransform text, RectTransform controls)
+        {
+            const float left = 1490, width = 360, height = 220, gap = 22;
+            for (int i = 0; i < AiSetup.FourSeats; i++)
+            {
+                int seat = i;
+                float top = 184 + i * (height + gap);
+                var back = UIKit.Panel("Seat" + i, art, new Color(SetupInk.r, SetupInk.g, SetupInk.b, 0.92f));
+                back.raycastTarget = true;     // keeps clicks inside the window
+                At(back.rectTransform, left, top, width, height);
+                var rim = UIKit.Sliced("Seat" + i + "Rim", art, "frame", SetupTeal);
+                rim.fillCenter = false;
+                rim.raycastTarget = false;
+                At(rim.rectTransform, left, top, width, height);
+
+                var deckObj = SeatDeckObject(seat);
+                var portrait = new AiPortrait(art, 118, "Seat" + i + "Portrait");
+                portrait.Root.anchoredPosition = new Vector2(left + 82 - 960, 540 - (top + 80));
+                portrait.Show(AiSetup.SeatAvatar(seat), deckObj);
+                if (seat == 0) portrait.Frame(AiSetup.Border);
+
+                const float cx = left + 254, w = 190;
+                SetupText(text, "Seat" + i + "Place", AiSetup.SeatPlaces[seat], 17, SetupTeal, Theme.Font, cx, top + 30, w, 26, 0.9f);
+                var name = SetupText(text, "Seat" + i + "Name", "", 26, SetupCream, CinzelMedium, cx, top + 62, w, 36, 0.9f);
+                FitLine(name, AiSetup.SeatName(seat), 26, 15, w, controls);
+                var level = SetupText(text, "Seat" + i + "Difficulty", "", 18, SetupTeal, Theme.Font, cx, top + 96, w, 26, 0.9f);
+                var deckLine = SetupText(text, "Seat" + i + "Deck", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
+                Action refresh = () => level.text = AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty";
+                refresh();
+                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A random ready-made deck", 16, 12, w, controls);
+
+                Button diff = null;
+                diff = SetupControl(controls, "Seat" + i + "Level", "match/change", left + 16, top + 152, 160, 52, () =>
+                {
+                    var all = AiSetup.Profiles();
+                    int at = all.IndexOf(AiSetup.SeatProfile(seat));
+                    AiSetup.SetSeatProfile(seat, all[(at + 1) % all.Count]);
+                    refresh();
+                    tip.Show(diff, AiSetup.Label(AiSetup.SeatProfile(seat)), AiSetup.Blurb(AiSetup.SeatProfile(seat)), null, null, Tooltip.Side.Left, 320);
+                }, "Difficulty", 19, MenuKit.Neutral);
+                tip.Attach(diff, () => AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty",
+                           () => AiSetup.Blurb(AiSetup.SeatProfile(seat)) + "\n\nClick for the next difficulty.", null, null, Tooltip.Side.Left, 320);
+                SetupControl(controls, "Seat" + i + "DeckButton", "match/edit", left + 184, top + 152, 160, 52,
+                    () => OpenOpponentList(OpenBattleSetup, AiSetup.SeatName(seat), id => { AiSetup.SetSeatDeck(seat, id); OpenBattleSetup(); }),
+                    "Deck", 19, MenuKit.Teal);
+            }
+        }
+
+        /// <summary>The Commander deck picked for a four-player seat, or null for a random one.</summary>
+        JObject SeatDeckObject(int seat)
+        {
+            var d = Find(AiSetup.SeatDeck(seat));
+            return d != null && !IsConstructed(d) ? d : null;
         }
 
         /// <summary>A tall banner: the mask, the picture inside it and the rim over both. Returns the picture.</summary>

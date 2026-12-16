@@ -270,8 +270,93 @@ namespace Planes
             /// <summary>The banner across the middle of the table, and the left and right ends of the field (screen).</summary>
             public Vector2 Banner = new Vector2(-60, 82);
             public float FieldLeft = -705, FieldRight = 600;
+            /// <summary>The piles' size against the wide table's (null: PermScale).</summary>
+            public float? PileScale;
+            /// <summary>Where the folded log's button sits (screen, top right corner holder).</summary>
+            public Vector2 LogButton = new Vector2(898, 462);
+            /// <summary>The portraits as points on the table (projected to the screen when the game starts), in
+            /// place of AvatarYou and AvatarOpp. An opponent's is in its seat's own frame.</summary>
+            public Vector2? AvatarYouTable, AvatarOppTable;
+
+            // ---- more than two players: each opponent has a seat of its own
+            /// <summary>The opponents' seats in turn order after you (on your left, across, on your right), each a
+            /// layout whose Opp... fields (and Scale, PermScale, AvatarScale...) hold that seat. Null: one opponent,
+            /// across the table, in this layout's own Opp... fields.</summary>
+            public Layout[] Seats;
+            /// <summary>A seat's own frame on the table: every Opp... place of the seat is given as if it sat across
+            /// the table (its side of the field toward the far edge, the middle of the table down), then turned
+            /// SeatAngle degrees (counter-clockwise) about the table centre and moved by SeatOrigin. 90 seats a player
+            /// on your left, facing the middle; -90 on your right.</summary>
+            public Vector2 SeatOrigin;
+            public float SeatAngle;
+
+            /// <summary>A point of this seat's own frame as a point on the table.</summary>
+            public Vector2 SeatPoint(Vector2 local) { return SeatOrigin + Turn(local, SeatAngle); }
+
+            public static Vector2 Turn(Vector2 v, float degrees)
+            {
+                float a = degrees * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+            }
 
             public static readonly Layout Wide = new Layout();
+
+            /// <summary>Four-player Commander (and three): the camera shows the whole table, as in the wide view. You
+            /// sit at the near edge; the opponents sit one to a side, in turn order: on your left, across, on your
+            /// right (with three players, left and right). The side seats' cards lie turned to face the middle.
+            /// Each seat has its own flat, clear spot for its piles: yours in the near left corner, the opponent
+            /// across in the far right one (the wide view's spots), the side seats' in the far corners on their
+            /// side. Every place is listed in tools/playmats/keepclear.py for the boards.</summary>
+            public static readonly Layout Four = new Layout
+            {
+                Scale = 0.8f, PermScale = 0.68f, AvatarScale = 1f, PileScale = 0.85f,
+                HandY = -470, HandTop = -345, HandX = 0, HandWidth = 900, HandSize = new Vector2(130, 182),
+                AvatarYouTable = new Vector2(0, -275),
+                YouCreatures = new Spot(-150, -520, 520),
+                YouLands = new Spot(-268, -520, -80, 1), YouOthers = new Spot(-268, 80, 520, -1),
+                YouCommand = new Vector2(-570, -400), CommandWidth = 80,
+                YouPiles = new Vector2(-749, -378),
+                StackCentre = new Vector2(430, 10), StackCardSize = new Vector2(100, 140), StackPeek = 28,
+                StackSignY = -90, StackSignScale = 0.72f,
+                Banner = new Vector2(-120, 10), FieldLeft = -620, FieldRight = 620,
+                Next = new Vector2(815, -409), LogShown = false, LogButton = new Vector2(700, 510),
+                Seats = new[]
+                {
+                    SideSeat(90),
+                    new Layout
+                    {
+                        Scale = 0.64f, PermScale = 0.544f, AvatarScale = 0.85f, PileScale = 0.75f,
+                        OppCreatures = new Spot(165, -500, 500),
+                        OppLands = new Spot(270, -500, -80, 1), OppOthers = new Spot(270, 80, 500, -1),
+                        OppCommand = new Vector2(-470, 440), CommandWidth = 70,
+                        OppPiles = new Vector2(344, 450), OppName = new Vector2(-380, 440),
+                        TheirHand = new Vector2(0, 525), TheirCard = new Vector2(60, 84), TheirStep = 30, TheirSpread = 260,
+                        AvatarOppTable = new Vector2(0, 280),
+                    },
+                    SideSeat(-90),
+                },
+            };
+
+            /// <summary>A seat on your left (angle 90) or right (-90). In its own frame its field runs along the
+            /// table's side, from a little above your field to near the far corner; its piles, portrait and
+            /// command zone sit in that far corner, its hand off the side edge.</summary>
+            static Layout SideSeat(float angle)
+            {
+                float k = angle > 0 ? 1f : -1f;      // the right seat is the left one mirrored
+                return new Layout
+                {
+                    SeatOrigin = new Vector2(-800 * k, 0), SeatAngle = angle,
+                    Scale = 0.64f, PermScale = 0.544f, AvatarScale = 0.85f, PileScale = 0.75f,
+                    OppCreatures = new Spot(-140, k > 0 ? -120 : -240, k > 0 ? 240 : 120),
+                    OppLands = new Spot(-35, k > 0 ? -120 : -240, k > 0 ? 240 : 120),
+                    OppCommand = new Vector2(270 * k, 60), CommandWidth = 70,
+                    OppPiles = new Vector2(420 * k, 75),
+                    // the name lies flat beneath the portrait (its left end, in the seat's frame)
+                    OppName = new Vector2(330 * k, k > 0 ? 40 : -200),
+                    TheirHand = new Vector2(0, 110), TheirCard = new Vector2(60, 84), TheirStep = 30, TheirSpread = 240,
+                    AvatarOppTable = new Vector2(420 * k, -80),
+                };
+            }
 
             /// <summary>Two players, at about the scale of the big online clients' one-on-one table.</summary>
             /// <summary>Two players, laid out after the big online clients' one-on-one table (Marshall's layout
@@ -301,6 +386,10 @@ namespace Planes
         }
         Layout L = Layout.Wide;
         bool layoutChosen;
+        /// <summary>More than two players at the table (Commander free-for-all).</summary>
+        bool multiplayer;
+        /// <summary>The seat layout each opponent's card was laid out in this state, by card id (yours are not listed).</summary>
+        readonly Dictionary<int, Layout> layoutOf = new Dictionary<int, Layout>();
 
         static readonly string[] PhaseNames = { "Untap", "Upkeep", "Draw", "Main 1", "Combat", "Main 2", "End" };
         static readonly Color Glass = new Color(1, 1, 1, 0.93f);
@@ -825,10 +914,12 @@ namespace Planes
             var game = (JObject)msg["game"];
             youId = game.Value<int?>("youId") ?? -1;
             var players = (JArray)game["players"];
-            if (!layoutChosen) UseLayout(players.Count <= 2 ? Layout.Close : Layout.Wide);
+            if (!layoutChosen) UseLayout(players.Count <= 2 ? Layout.Close : Layout.Four);
             if (game.Value<bool?>("watching") == true) StartWatching(game.Value<int?>("watchSpeed") ?? Watch.Speed);
             var you = players.FirstOrDefault(p => p.Value<bool>("isYou")) as JObject;
-            var opp = players.FirstOrDefault(p => !p.Value<bool>("isYou")) as JObject;
+            var opps = Opponents(players);
+            var opp = opps.FirstOrDefault();
+            multiplayer = players.Count > 2;
 
             // whose turn: their name in their color (teal = you, amber = the opponent), and the step as a dot
             var active = players.FirstOrDefault(p => p.Value<int>("id") == game.Value<int?>("activePlayerId")) as JObject;
@@ -859,15 +950,25 @@ namespace Planes
 
             mode = watching ? Mode.None : ModeOf(game, players, prompt, phase, yourTurn, okOn, priority, message, cancelLabel, promptCard);
             if (mode != Mode.Block) { blockFrom = -1; blockDragging = false; }
-            promptText.text = mode == Mode.Attack ? "Click each creature you want to attack with."
+            // more than one opponent: the attack goes at the player picked (Forge's "current defender"), and a
+            // click on another portrait switches to them
+            var defender = mode == Mode.Attack && multiplayer
+                ? players.OfType<JObject>().FirstOrDefault(p => !p.Value<bool>("isYou") && p.Value<bool?>("chosen") == true) : null;
+            bool pickFirst = message.IndexOf("Who would you like to start this game", StringComparison.OrdinalIgnoreCase) >= 0;
+            promptText.text = defender != null ? "Click each creature you want to attack " + defender.Value<string>("name") +
+                                                 " with. Click another player's portrait to attack them instead."
+                            : pickFirst ? ""
+                            : mode == Mode.Attack ? "Click each creature you want to attack with."
                             : mode == Mode.Block ? "Drag one of your creatures onto an attacker to block it, or click it."
                             : mode == Mode.Target ? "" : CleanPrompt(message);
             // paying for a spell or ability: the cost across the table, so it is plain what the game waits for
             string payCost = mode == Mode.None ? PayCost(message) : null;
-            bannerText.text = mode == Mode.Attack ? "Choose attackers." : mode == Mode.Block ? "Choose blockers."
+            bannerText.text = defender != null ? "Choose attackers:  attacking " + defender.Value<string>("name") + "."
+                            : pickFirst ? "You won the coin toss. Click the portrait of the player who goes first."
+                            : mode == Mode.Attack ? "Choose attackers." : mode == Mode.Block ? "Choose blockers."
                             : mode == Mode.Target ? TargetLine(message)
                             : payCost != null ? "Pay " + payCost + ":  tap your lands" + (okOn ? ", or press Auto" : "") : "";
-            banner.gameObject.SetActive(mode != Mode.None || payCost != null);
+            banner.gameObject.SetActive(mode != Mode.None || payCost != null || pickFirst);
             if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && L.LogShown && mode != Mode.Target);
 
             // the turn buttons (while the game asks for attackers, blockers or targets, the mode's buttons instead)
@@ -916,8 +1017,9 @@ namespace Planes
             var seen = new HashSet<int>();
             piecesShown = Settings.ArtPieces;
             creatureRows.Clear();
-            FindAttachments(opp, you);
-            if (opp != null) LayoutPlayer(opp, false, seen);
+            layoutOf.Clear();
+            FindAttachments(players.OfType<JObject>().ToArray());
+            for (int i = 0; i < opps.Count; i++) LayoutOpponent(opps[i], SeatFor(i, opps.Count), seen);
             if (you != null) LayoutPlayer(you, true, seen);
             PairBlockers(game);
             PlaceAttachments(seen);
@@ -981,6 +1083,48 @@ namespace Planes
             foreach (var t in list) t.SetParent(corner, false);
         }
 
+        /// <summary>A vector turned counter-clockwise by <paramref name="degrees"/> (a seat's frame on the table).</summary>
+        public static Vector2 TurnVector(Vector2 v, float degrees) { return Layout.Turn(v, degrees); }
+
+        /// <summary>The other players in turn order, starting with the one after you (the seating order the
+        /// engine sends, turned so that you come first).</summary>
+        static List<JObject> Opponents(JArray players)
+        {
+            var all = players.OfType<JObject>().ToList();
+            int me = all.FindIndex(p => p.Value<bool>("isYou"));
+            if (me < 0) return all.Skip(1).ToList();
+            return Enumerable.Range(1, all.Count - 1).Select(k => all[(me + k) % all.Count]).ToList();
+        }
+
+        /// <summary>The seat of opponent <paramref name="i"/> of <paramref name="n"/> (in turn order after you): the
+        /// layout's own opponent places with one opponent; with three, left, across, right; with two, left and right.</summary>
+        Layout SeatFor(int i, int n)
+        {
+            if (L.Seats == null || n <= 1) return L.Seats != null && n == 1 ? L.Seats[1] : L;
+            if (n == 2) return L.Seats[i == 0 ? 0 : 2];
+            return L.Seats[Mathf.Min(i, L.Seats.Length - 1)];
+        }
+
+        /// <summary>Lays out an opponent in their seat: in the seat's own frame first (as if they sat across the
+        /// table), then every card they got this state is turned and moved into the seat.</summary>
+        void LayoutOpponent(JObject p, Layout seat, HashSet<int> seen)
+        {
+            var main = L;
+            var before = new HashSet<int>(seen);
+            L = seat;
+            try { LayoutPlayer(p, false, seen); }
+            finally { L = main; }
+            foreach (int id in seen.Where(k => !before.Contains(k)))
+            {
+                layoutOf[id] = seat;
+                CardWidget w;
+                if (seat == main || !widgets.TryGetValue(id, out w) || w == null) continue;
+                if (seat.SeatAngle == 0 && seat.SeatOrigin == Vector2.zero) continue;
+                w.TargetPos = seat.SeatPoint(w.TargetPos);
+                w.TargetRotation += seat.SeatAngle;
+            }
+        }
+
         /// <summary>Sets the table's layout for this game (chosen once, by the number of players) and brings the
         /// camera in to match.</summary>
         void UseLayout(Layout l)
@@ -1027,7 +1171,7 @@ namespace Planes
             if (logButton != null) return;
             if (logPanel != null) logPanel.gameObject.SetActive(false);
             var b = MenuKit.Btn("Log", topRight, "Log", ToggleHistory, 16, new Color32(34, 38, 74, 230));
-            b.GetComponent<RectTransform>().Place(898, 462, 92, 32);
+            b.GetComponent<RectTransform>().Place(L.LogButton.x, L.LogButton.y, 92, 32);
             logButton = b.gameObject;
         }
 
@@ -1258,7 +1402,8 @@ namespace Planes
                 }
             if (mode == Mode.Attack)
                 foreach (var p in players.OfType<JObject>())
-                    if (!p.Value<bool>("isYou")) under.Add(p.Value<int>("id"));
+                    // with several opponents, only the one the attack goes at (the others are a click away)
+                    if (!p.Value<bool>("isYou") && (!multiplayer || p.Value<bool?>("chosen") == true)) under.Add(p.Value<int>("id"));
             foreach (var kv in avatars) kv.Value.SetThreat(under.Contains(kv.Key));
         }
 
@@ -1366,22 +1511,29 @@ namespace Planes
             PlayerHud hud;
             if (!huds.TryGetValue(id, out hud))
             {
-                hud = new PlayerHud(pilesLayer, shadowsLayer, p, isYou, isYou ? L.YouPiles : L.OppPiles, L.PermScale, L.Zoom,
-                                    isYou ? null : L.OppName, ShowZone, PreviewAt);
+                hud = new PlayerHud(pilesLayer, shadowsLayer, p, isYou, isYou ? L.YouPiles : L.SeatPoint(L.OppPiles), L.PileScale ?? L.PermScale, L.Zoom,
+                                    isYou || L.OppName == null ? (Vector2?)null : L.SeatPoint(L.OppName.Value), ShowZone, PreviewAt,
+                                    isYou ? 0f : L.SeatAngle);
                 huds[id] = hud;
             }
+            hud.SetOut(p.Value<bool?>("hasLost") == true);
             hud.Apply(p);
             PlayerAvatar avatar;
             if (!avatars.TryGetValue(id, out avatar))
             {
-                avatar = new PlayerAvatar(layer, fxLayer, p, isYou, isYou ? L.AvatarYou : L.AvatarOpp, engine, OnAvatarHovered);
+                var at = isYou ? (L.AvatarYouTable != null ? TableView.ToScreen(L.AvatarYouTable.Value) : L.AvatarYou)
+                               : (L.AvatarOppTable != null ? TableView.ToScreen(L.SeatPoint(L.AvatarOppTable.Value)) : L.AvatarOpp);
+                avatar = new PlayerAvatar(layer, fxLayer, p, isYou, at, engine, OnAvatarHovered);
                 avatar.Root.localScale = Vector3.one * L.AvatarScale;
-                if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatar);   // the portrait picked on the AI Opponent page
+                if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatarOf(p.Value<string>("name")));   // the portrait picked for this AI
                 else if (watching) avatar.UseForgeAvatar(Watch.SeatAvatar);  // AI vs AI: the bottom AI's own portrait
                 avatar.SetBorder(isYou && !watching ? Profile.EquippedBorder : AiSetup.Border);   // each player's own border
                 avatars[id] = avatar;
             }
+            // more than one opponent: while you choose attackers, every opponent still in can be picked to attack
+            avatar.ForcePick = multiplayer && mode == Mode.Attack && !isYou;
             avatar.Apply(p);
+            avatar.SetTurn(multiplayer && state != null && IntOrNull(state["game"]["activePlayerId"]) == id);
 
             var zones = (JObject)p["zones"];
             var field = zones["Battlefield"].Cast<JObject>().ToList();
@@ -1787,9 +1939,11 @@ namespace Planes
         /// <summary>Turns cards into slots. Identical ones (see Pieces.StackKey) share a slot; the untapped and
         /// the tapped ones of a kind sit side by side, so tapping a land moves it one stack over.</summary>
         /// <summary>How large a piece of this kind lies on the table, against its shape's own size.</summary>
-        float KindScale(PieceKind kind)
+        float KindScale(PieceKind kind) { return KindScale(kind, L); }
+
+        static float KindScale(PieceKind kind, Layout l)
         {
-            return kind == PieceKind.Creature || kind == PieceKind.Token || kind == PieceKind.Card ? L.Scale : L.PermScale;
+            return kind == PieceKind.Creature || kind == PieceKind.Token || kind == PieceKind.Card ? l.Scale : l.PermScale;
         }
 
         void AddSlots(List<Slot> slots, List<JObject> cards, bool newSection, float side)
@@ -1863,7 +2017,7 @@ namespace Planes
             float left = spot.Start(total);
 
             List<PlacedSlot> placed = null;
-            if (attackDir != 0)
+            if (attackDir != 0 && L.SeatAngle == 0 && L.SeatOrigin == Vector2.zero)
             {
                 placed = new List<PlacedSlot>();
                 creatureRows.Add(new KeyValuePair<Spot, List<PlacedSlot>>(spot, placed));
@@ -1995,8 +2149,11 @@ namespace Planes
                 {
                     int host = AttachedTo(c).Value;
                     var kind = Pieces.KindOf(c);
-                    float side = IntOrNull(c["controllerId"]) == youId ? 1f : L.OppScale;
-                    var size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * KindScale(kind) * side;
+                    // sized and turned like what it is attached to (an opponent's seat has its own scale and angle)
+                    Layout seat;
+                    if (!layoutOf.TryGetValue(host, out seat)) seat = L;
+                    float side = seat != L ? 1f : IntOrNull(c["controllerId"]) == youId ? 1f : L.OppScale;
+                    var size = (kind == PieceKind.Card ? FaceDownSize : Pieces.Of(kind).Size) * KindScale(kind, seat) * side;
                     var w = Widget(c, seen);
                     if (pass == 0) w.Apply(c, kind, 0);
                     CardWidget hw;
@@ -2004,7 +2161,8 @@ namespace Planes
                     int n;
                     count.TryGetValue(host, out n);
                     count[host] = n + 1;
-                    w.TargetPos = new Vector2(hw.TargetPos.x, hw.TargetPos.y + hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * L.Scale * (n + 1));
+                    var peek = new Vector2(0, hw.TargetSize.y / 2f - size.y / 2f + AttachPeek * seat.Scale * (n + 1));
+                    w.TargetPos = hw.TargetPos + Layout.Turn(peek, seat.SeatAngle);
                     w.TargetSize = size;
                     w.TargetRotation = hw.TargetRotation;
                     w.TargetOrder = hw.TargetOrder - 1 - Mathf.Min(n, 8);
@@ -2237,6 +2395,11 @@ namespace Planes
                     int? walker = defender != null && defender.Value<string>("kind") == "card" ? IntOrNull(defender["id"]) : null;
                     if (walker != null)
                         list.Add(new ArrowLayer.Arrow { From = CardPoint(attacker.Value), To = CardPoint(walker.Value), Color = Theme.Danger, Strength = 0.9f, Rise = 0.18f });
+                    // more than two at the table: who each attacker goes at is not plain from where it stands
+                    else if (multiplayer && defender != null && defender.Value<string>("kind") == "player"
+                             && (blockers == null || blockers.Count == 0))
+                        list.Add(new ArrowLayer.Arrow { From = CardPoint(attacker.Value), To = PlayerPoint(defender.Value<int>("id")),
+                            Color = Theme.Danger, Strength = 0.7f, Rise = 0.2f });
                 }
 
             // blocking: the line from your creature to the pointer, or to the attacker under it
@@ -2787,8 +2950,10 @@ namespace Planes
         /// <param name="scale">The piles' size against the wide table's.</param>
         /// <param name="zoom">How far the camera is zoomed in (to place the pop-up card on screen beside the piles).</param>
         /// <param name="nameAt">Where the opponent's name starts, in a corner of its own (else right of their piles).</param>
+        /// <param name="angle">How far the seat is turned (a player on your left or right): the piles lie in a
+        /// line along the seat's own edge, turned with it. The name stays level.</param>
         public PlayerHud(RectTransform table, RectTransform shadows, JObject p, bool isYou, Vector2 at, float scale, float zoom,
-                         Vector2? nameAt, Action<JObject, string> showZone, Action<JObject, Vector2> preview)
+                         Vector2? nameAt, Action<JObject, string> showZone, Action<JObject, Vector2> preview, float angle = 0f)
         {
             this.isYou = isYou;
             playerName = p.Value<string>("name");
@@ -2821,10 +2986,11 @@ namespace Planes
             Action<JObject, bool> hover = (card, on) => preview(on ? card : null, new Vector2(screen.x, preY));
             // yours: graveyard left of the library and exile right of it; the opponent's the other way round
             float side = isYou ? -step : step;
-            grave = new ZonePile(table, shadows, "Graveyard", new Vector2(at.x + side, at.y), scale, () => showZone(data, "Graveyard"), hover);
-            library = new ZonePile(table, shadows, "Library", at, scale, null, null);
+            var along = Board.TurnVector(new Vector2(side, 0), angle);
+            grave = new ZonePile(table, shadows, "Graveyard", at + along, scale, () => showZone(data, "Graveyard"), hover, angle);
+            library = new ZonePile(table, shadows, "Library", at, scale, null, null, angle);
             library.UseSleeve(isYou ? Profile.Data.Sleeve : OpponentSleeve(p));
-            exile = new ZonePile(table, shadows, "Exile", new Vector2(at.x - side, at.y), scale, () => showZone(data, "Exile"), hover);
+            exile = new ZonePile(table, shadows, "Exile", at - along, scale, () => showZone(data, "Exile"), hover, angle);
         }
 
         /// <summary>The sleeve on an opponent's library: the one the game names for them ("sleeve"), else a random
@@ -2848,7 +3014,8 @@ namespace Planes
             grave.Apply(z.Value<int>("graveyard"), Top(zones, "Graveyard"));
             exile.Apply(z.Value<int>("exile"), Top(zones, "Exile"));
             // the opponent's hand is hidden: how many cards it holds goes with the name
-            string label = isYou ? playerName : playerName + "   <size=15><color=#C9CBE0>" + z.Value<int>("hand") +
+            string label = isOut ? playerName + "   <size=15>out of the game</size>"
+                : isYou ? playerName : playerName + "   <size=15><color=#C9CBE0>" + z.Value<int>("hand") +
                 (z.Value<int>("hand") == 1 ? " card" : " cards") + " in hand</color></size>";
             if (name.text != label)
             {
@@ -2882,6 +3049,16 @@ namespace Planes
                 }
             }
         }
+
+        /// <summary>A player out of the game: their name dims and says so.</summary>
+        public void SetOut(bool on)
+        {
+            if (on == isOut) return;
+            isOut = on;
+            name.color = on ? Theme.TextDim : (isYou ? Theme.Aether : Theme.Ember);
+            name.text = "";        // written again (with "out") by the next Apply
+        }
+        bool isOut;
 
         /// <summary>The card on top of a graveyard or exile (the last one put there).</summary>
         static JObject Top(JObject zones, string zone)
@@ -3015,8 +3192,13 @@ namespace Planes
             backTop.color = tint;
         }
 
-        public ZonePile(RectTransform table, RectTransform shadows, string zone, Vector2 at, float scale, Action onClick, Action<JObject, bool> onHoverTop)
+        /// <summary>How far the pile is turned on the table (a player seated on your left or right).</summary>
+        readonly float angle;
+
+        public ZonePile(RectTransform table, RectTransform shadows, string zone, Vector2 at, float scale, Action onClick, Action<JObject, bool> onHoverTop,
+                        float angle = 0f)
         {
+            this.angle = angle;
             s = scale;
             w = W * scale;
             h = H * scale;
@@ -3094,6 +3276,15 @@ namespace Planes
             MenuKit.Shadowed(label, 0.95f);
             label.gameObject.SetActive(false);
 
+            if (angle != 0f)
+            {
+                // a turned pile: the pile, its shadow and its count turn with the seat; the words stay level
+                Root.localEulerAngles = new Vector3(0, 0, angle);
+                shadow.rectTransform.localEulerAngles = new Vector3(0, 0, angle);
+                contact.rectTransform.localEulerAngles = new Vector3(0, 0, angle);
+                count.rectTransform.localEulerAngles = new Vector3(0, 0, -angle);
+                label.rectTransform.localEulerAngles = new Vector3(0, 0, -angle);
+            }
             foreach (var g in Root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
             // one invisible face on top catches the pointer for the whole pile
             var hit = UIKit.Panel("Hit", top, new Color(0, 0, 0, 0));
@@ -3183,7 +3374,8 @@ namespace Planes
             var off = TableView.ShadowOffset((height + lift) / TableView.UnitsPerMetre) - TableView.ShadowOffset(0f);
             var srt = shadow.rectTransform;
             srt.anchoredPosition = home + off / 2f;
-            srt.sizeDelta = new Vector2(w + 14 + Mathf.Abs(off.x), h + 14 + Mathf.Abs(off.y));
+            var own = Board.TurnVector(off, -angle);      // the shadow's reach along the pile's own sides
+            srt.sizeDelta = new Vector2(w + 14 + Mathf.Abs(own.x), h + 14 + Mathf.Abs(own.y));
         }
     }
 

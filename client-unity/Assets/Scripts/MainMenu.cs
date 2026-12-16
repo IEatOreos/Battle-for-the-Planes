@@ -596,14 +596,16 @@ namespace Planes
         }
 
         /// <summary>The list of decks the AI can play; picking one (or Back) runs <paramref name="back"/>.</summary>
-        void OpenOpponentList(Action back)
+        /// <para>For a four-player seat, <paramref name="seatName"/> names the AI and <paramref name="pick"/> takes the
+        /// chosen deck id (null: a random deck each game); only Commander decks are listed.</para>
+        void OpenOpponentList(Action back, string seatName = null, Action<string> pick = null)
         {
             UIKit.Clear(overlay);
             MenuKit.Veil(overlay, null, 0.72f);
             var win = MenuKit.Window("OpponentList", overlay);
             win.Place(0, 0, 800, 920);
             MenuKit.FadeIn(win, 0.18f, 10f);
-            MenuKit.Heading(win, "Pick the AI's deck", -350, 404, 560, 34);
+            MenuKit.Heading(win, pick != null ? "Pick " + seatName + "'s deck" : "Pick the AI's deck", -350, 404, 560, 34);
             var close = MenuKit.Btn("Back", win, "Back", back, 18);
             close.GetComponent<RectTransform>().Place(300, 404, 120, 44);
             var box = MenuKit.Input("Search", win, "Search name or commander", 20);
@@ -615,7 +617,14 @@ namespace Planes
             {
                 UIKit.Clear(list);
                 q = (q ?? "").Trim().ToLowerInvariant();
-                bool sixty = IsConstructed(Find(PlayDeckId));
+                bool sixty = pick == null && IsConstructed(Find(PlayDeckId));
+                if (pick != null && q.Length == 0)
+                {
+                    var r = MenuKit.Btn("Random", list, "A random ready-made deck\n<size=15><color=#A0A2C0>A different Commander precon each game</color></size>",
+                                        () => pick(null), 20);
+                    UnityEngine.Object.Destroy(r.GetComponent<HoverPop>());
+                    UIKit.Height(r, 62);
+                }
                 foreach (var d in decks.OfType<JObject>())
                 {
                     if (IsConstructed(d) != sixty) continue;          // only decks for the same kind of game
@@ -625,6 +634,7 @@ namespace Planes
                     var b = MenuKit.Btn("Deck", list, DisplayName(d.Value<string>("name")) +
                         "\n<size=15><color=#A0A2C0>" + Subtitle(d) + (IsMine(d) ? "  ·  mine" : "") + "</color></size>", () =>
                     {
+                        if (pick != null) { pick(id); return; }
                         PlayerPrefs.SetString(PrefOppDeck, id);
                         PlayerPrefs.SetInt(PrefOppMode, (int)Opponent.Chosen);
                         PlayerPrefs.Save();
@@ -653,6 +663,18 @@ namespace Planes
         {
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
+            if (fourPlayer)
+            {
+                // four-player Commander: three AIs, each with its own difficulty and deck; never ranked
+                Ranked.Current = null;
+                StartingGame = true;
+                if (startBtn != null) startBtn.interactable = false;
+                SetStartStatus("Shuffling up...");
+                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+                Profile.NotePlayed(deck);
+                send(new { type = "start_game", deck, opponents = AiSetup.ForFourPlayer() });
+                return;
+            }
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
             // ranked: the AI brings a random deck of the same kind, and the result moves that ladder (PlanesApp)
             Ranked.Current = RankedLadderFor(Find(deck));

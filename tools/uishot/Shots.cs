@@ -1736,9 +1736,10 @@ static class Shots
         Stage.Advance(1f);
         Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
         Check("Find Match shows Ranked, Play and Commander", Exists("Moderanked") && Exists("Modeplay") && Exists("Modecommander"));
-        Check("a new player starts on Commander Bot Match, with Commander Play and Four-Player Commander listed as coming",
+        Check("a new player starts on Commander Bot Match, with Commander Play coming and Four-Player Commander open",
             Exists("Queuecommander-bot") && Exists("Queuecommander-play") && Exists("Queuecommander-four")
-            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any());
+            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any()
+            && !All(One("Queuecommander-four"), "BadgeSOON").Any());
         string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
         Check("My Decks and Starter Decks fold, and the five starters are free to pick",
             Exists("MyDecks") && Exists("StarterDecks") && Exists("NoDecks") && starters.All(x => All(One("Starter" + x), "BadgeFREE").Any()));
@@ -1780,6 +1781,26 @@ static class Shots
             Exists("PlayBlade") && !Exists("NoDecks") && TextOf("PlayStatus").StartsWith("Commander Bot Match") && TextOf("PlayStatus").Contains("Grave Danger"));
         Check("the other starters are locked now", All(One("Starterfirst-flight"), "BadgeLOCKED").Any() && All(One("Startergrave-danger"), "BadgeYOURS").Any());
         Shot("47-play-menu-mine");
+
+        Click("Queuecommander-four");
+        Check("Four-Player Commander takes my Commander deck", TextOf("PlayStatus").StartsWith("Four-Player Commander"));
+        Click("BladePlay");
+        Stage.Advance(1f);
+        Check("four-player battle setup shows the three AI seats in place of the opponent's banner",
+            Exists("BattleSetup") && Exists("Seat0Name") && Exists("Seat1Name") && Exists("Seat2Name") && !Exists("OpponentName")
+            && TextOf("Seat1Place") == "Across from you" && TextOf("Facts").StartsWith("Commander Free-for-All")
+            && Exists("Start") && One("Start").GetComponent<Button>().interactable);
+        Shot("48-four-player-setup");
+        string level = TextOf("Seat1Difficulty");
+        Click("Seat1Level");
+        Check("Difficulty moves a seat on to the next one", TextOf("Seat1Difficulty") != level);
+        Click("Seat2DeckButton");
+        Check("Deck lists the Commander decks with a random one first", Exists("OpponentList") && Exists("Random"));
+        Shot("49-four-player-deck");
+        Click("Random");
+        Check("picking one goes back to the setup", Exists("BattleSetup") && TextOf("Seat2Deck") == "A random ready-made deck");
+        Click("Close");
+        Click("Play");
 
         Click("Modeplay");
         Check("Bot Match picks my 60-card starter", TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
@@ -1948,8 +1969,8 @@ static class Shots
         Shot("25-ai-opponent-set");
 
         Click("PlayVs");
-        Check("Play opens battle setup with the opponent summary", Exists("BattleSetup") && TextOf("OppName") == "Lady Elspeth"
-            && TextOf("OppLevel").StartsWith("Hard") && TextOf("OppDeck") == "Counter Intelligence");
+        Check("Play opens battle setup with the opponent summary", Exists("BattleSetup") && TextOf("OpponentName") == "Lady Elspeth"
+            && TextOf("Difficulty").StartsWith("Hard") && TextOf("OpponentDeck") == "Counter Intelligence");
         Shot("26-battle-setup");
         Click("EditOpponent");
         Check("Edit opponent goes back to the AI Opponent page", !Exists("BattleSetup") && Exists("DifficultyPanel"));

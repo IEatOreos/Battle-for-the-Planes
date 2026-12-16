@@ -1,4 +1,4 @@
-# Battle for the Planes engine protocol — version 0.3
+# Battle for the Planes engine protocol — version 0.4
 
 This is the contract between the **engine server** (Java, `server/`, wraps the Forge rules engine) and the
 **client** (Unity, `client-unity/`). Both sides depend on it, so any change goes here first and bumps the
@@ -50,7 +50,7 @@ the current game.
 | `editor_text` | — | Answers `editor_text` with the list in the import format, for the clipboard. (0.3) |
 | `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
 | `ai_options` | — | Answers `ai_options`: what the AI opponent can be set up with (AI Opponent page). |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random), `opponent` (optional: `{ name, profile, avatar }`, see `ai_options`; missing parts get "Forge AI", `Default` and no avatar) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = random), `opponent` (optional: `{ name, profile, avatar }`, see `ai_options`; missing parts get "Forge AI", `Default` and no avatar) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, or a random one built for your deck's format. Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, profile, avatar, deck }` (deck id, or null for a random precon, never the same one twice), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a random deck each game), `player` and `opponent` (`{ name, profile, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
@@ -124,13 +124,13 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | `editor` | `deck` (the open deck, see [Deck editor](#deck-editor-03)), and when there is something to say: `note` + `noteLevel` (`info` / `warning` / `error`), `warnings` (from a pasted list), `saved` (the id it was just saved under) (0.3) |
 | `editor_text` | `text` (0.3) |
 | `ai_options` | `profiles`: Forge's AI profiles (`Default`, `Cautious`, `Reckless`, `Hard`, `Hardest`, `Experimental`...; `start_game` also takes `Random` for a different one each game); `avatarSprite`: the full path of Forge's avatar picture on this PC; `avatars`: `[[x, y], ...]`, the top-left corner in pixels of each avatar's square in it, in Forge's own order (an avatar's number is its index here); `avatarSize`: the squares' size (100) |
-| `game_starting` | `opponentName`, `opponentProfile` (the AI profile it plays with, `Random` already resolved), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown |
+| `game_starting` | `opponentName`, `opponentProfile` (the AI profile it plays with, `Random` already resolved), `opponentAvatar` (index into `avatars`, or -1), `yourDeck`, `opponentDeck`, `yourCards` and `opponentCards`: every distinct card in each deck (commanders first) as `{ name, set, img? }`, so the client can fetch card art before the game is shown. In four-player Commander (0.4) also `players` (how many), `gameType`, and `opponents`: `[{ name, profile, avatar, deck, cards }]` in seating order; `opponentName`, `opponentProfile`, `opponentAvatar` and `opponentDeck` then describe the first of them and `opponentCards` holds every opponent's cards |
 | `game_started` | `youId`; in AI vs AI also `watching: true` and `watchSpeed` (`youId` is then the first AI, drawn at the bottom) |
 | `state` | full snapshot, see below. Sent (debounced) whenever anything changes. |
 | `event` | `kind`, `data` — one game event, for animation. See below. |
 | `request` | a question that blocks the game until answered. See below. |
 | `message` | `title`, `text`, `level` (`info` / `warning` / `error`) — show as a toast. |
-| `game_over` | `winner` (name), `youWon` (bool); in AI vs AI also `watching: true`, `turns`, `log` (the game's log file) and `logFolder` |
+| `game_over` | `winner` (name), `youWon` (bool), `players` (how many sat at the table, 0.4); when you are knocked out of a game of more than two (0.4) it comes right away with `eliminated: true` and `place` (2nd, 3rd... of `players`), `winner` null, and the engine ends the rest of the game a moment later; in AI vs AI also `watching: true`, `turns`, `log` (the game's log file) and `logFolder` |
 | `watch_speed` | `speed`: the pace the watched game plays at now |
 | `watch_stopped` | `logFolder`: the watched game was ended by `watch_stop` |
 | `error` | `message` — a protocol problem (unknown id, bad JSON...). |
@@ -147,7 +147,7 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
                                    // COMBAT_DAMAGE COMBAT_END MAIN2 END_OF_TURN CLEANUP
     "activePlayerId": 0, "youId": 0,
     "gameType": "Commander", "mulligan": false, "gameOver": false,
-    "players": [ Player, ... ],
+    "players": [ Player, ... ],    // every seat in turn order, players who lost included (hasLost: true, 0.4)
     "stack": [ StackItem, ... ],   // top of the stack first
     "combat": null | [ { "attackerId": 12, "defender": Ref, "blockerIds": [30] } ]
   },
@@ -176,6 +176,8 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
   "manaPool": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
   "counters": { "POISON": 1 },
   "commanderIds": [ 3 ],
+  "commanderDamage": [             // (0.4) combat damage this player took from each commander; 21 from one knocks out
+    { "commanderId": 3, "name": "Atraxa, Praetors' Voice", "fromPlayerId": 1, "amount": 6 } ],
   "zones": { "Battlefield": [Card], "Hand": [Card], "Graveyard": [Card], "Exile": [Card], "Command": [Card] }
 }
 ```

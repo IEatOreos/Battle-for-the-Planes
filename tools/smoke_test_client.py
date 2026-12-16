@@ -1,6 +1,8 @@
 """Smoke test for the engine server: plays a Commander game as a very simple bot.
 
 Usage:  python tools/smoke_test_client.py [max_seconds]
+       python tools/smoke_test_client.py [max_seconds] --four     (4-player Commander: you and three AIs)
+       add --passive to play nothing (you are knocked out first) and --watch-rest to keep watching after that
 Start the server first (server/run-server.bat or java -jar server/target/planes-server.jar).
 The bot plays lands, casts whatever Forge marks as playable, attacks with everything,
 answers every question with the first allowed option, and passes priority otherwise.
@@ -38,6 +40,9 @@ started = False
 turn = 0
 tapped = set()  # lands we tapped by hand this turn
 tried = set()  # cards we already tried to play this turn (some turn out to be unaffordable)
+FOUR = "--four" in sys.argv
+PASSIVE = "--passive" in sys.argv  # play nothing and never attack (to be knocked out first)
+attack_picked = False  # 4-player: who to attack is picked once per attack
 while time.time() - start < MAX_SECONDS:
     m = recv()
     if m is None:
@@ -51,8 +56,10 @@ while time.time() - start < MAX_SECONDS:
             g = m["game"]
             if g["turn"] != turn:
                 turn = g["turn"]; tried.clear(); tapped.clear()
-                lives = {pl["name"]: pl["life"] for pl in g["players"]}
-                print(f"turn {turn} phase {g['phase']} lives {lives}")
+                lives = {pl["name"]: ("OUT" if pl["hasLost"] else pl["life"]) for pl in g["players"]}
+                cmd = {pl["name"]: [(d["name"], d["amount"]) for d in pl.get("commanderDamage", [])] for pl in g["players"] if pl.get("commanderDamage")}
+                active = next((pl["name"] for pl in g["players"] if pl["id"] == g["activePlayerId"]), "?")
+                print(f"turn {turn} ({active}) phase {g['phase']} lives {lives}" + (f" commander damage {cmd}" if cmd else ""))
             latest_state = m
             continue
     counts[t] = counts.get(t, 0) + 1
@@ -60,9 +67,13 @@ while time.time() - start < MAX_SECONDS:
         print("welcome:", m["server"]); print("disclaimer:", m["disclaimer"])
     elif t == "decks":
         print(len(m["decks"]), "decks, e.g.", m["decks"][0])
-        send({"type": "start_game", "deck": None, "opponentDeck": None})
+        if FOUR:
+            send({"type": "start_game", "deck": None, "opponents": [
+                {"name": "Left AI"}, {"name": "Across AI", "profile": "Cautious"}, {"name": "Right AI", "profile": "Reckless"}]})
+        else:
+            send({"type": "start_game", "deck": None, "opponentDeck": None})
     elif t == "game_starting":
-        print("game:", m["yourDeck"], "vs", m["opponentDeck"]); started = True
+        print("game:", m["yourDeck"], "vs", [(o["name"], o["deck"]) for o in m.get("opponents", [])] or m["opponentDeck"]); started = True
     elif t == "request":
         opts = m.get("options", [])
         if m["kind"] in ("choose",):
@@ -82,14 +93,15 @@ while time.time() - start < MAX_SECONDS:
         if m["kind"] in ("SpellAbilityCast", "LandPlayed", "AttackersDeclared", "GameOutcome", "PlayerLivesChanged", "TurnBegan"):
             print("  event", m["kind"], json.dumps(m["data"])[:160])
     elif t == "game_over":
-        print("GAME OVER:", m); break
+        print("GAME OVER:", m)
+        if not (FOUR and "--watch-rest" in sys.argv and m.get("eliminated")): break
     elif t == "message":
         print("  message:", m["level"], m["text"][:120])
     elif t == "error":
         print("  ERROR:", m["message"])
     elif t == "quiet":
         g = m["game"]; p = m["prompt"]
-        if not (p["ok"]["enabled"] or p["cancel"]["enabled"]) and not any(
+        if not (p["ok"]["enabled"] or p["cancel"]["enabled"]) and not any(pl.get("selectable") for pl in g["players"]) and not any(
                 c.get("selectable") for pl in g["players"] for z in pl["zones"].values() for c in z):
             continue
         print(f"    [{g['phase']}] prompt: {p['message'][:70]!r} ok={p['ok']['label']}/{p['ok']['enabled']}")
@@ -98,9 +110,18 @@ while time.time() - start < MAX_SECONDS:
         hand = me["zones"]["Hand"]; field = me["zones"]["Battlefield"]
         if "--debug" in sys.argv and g["activePlayerId"] == me["id"] and g["phase"] == "MAIN1":
             print("      hand:", [(c.get("name"), c.get("actionable"), c.get("selectable")) for c in hand])
-        playable = [c for c in hand + me["zones"]["Command"] if c.get("actionable") and c["id"] not in tried]
+        playable = [] if PASSIVE else [c for c in hand + me["zones"]["Command"] if c.get("actionable") and c["id"] not in tried]
+        if FOUR and g["activePlayerId"] == me["id"] and not msg.startswith("Priority") and "attack" in msg.lower() and not attack_picked:
+            # pick who to attack: an opponent still in the game, a different one each turn
+            foes = [pl for pl in g["players"] if not pl["isYou"] and not pl["hasLost"]]
+            if foes:
+                foe = foes[turn % len(foes)]
+                print(f"  attacking {foe['name']}")
+                attack_picked = True
+                send({"type": "action", "action": "select_player", "playerId": foe["id"]}); continue
         if "attack" in msg.lower() and "declare" in msg.lower():
-            for c in field:
+            attack_picked = False
+            for c in ([] if PASSIVE else field):
                 if c.get("selectable") and c.get("isCreature") and not c.get("tapped"):
                     send({"type": "action", "action": "select_card", "cardId": c["id"]})
             send({"type": "action", "action": "ok"}); continue
@@ -119,6 +140,9 @@ while time.time() - start < MAX_SECONDS:
         sel = [c for pl in g["players"] for z in pl["zones"].values() for c in z if c.get("selectable") and not c.get("chosen")]
         if sel and p["selectMax"] > 0 and not p["ok"]["enabled"]:
             send({"type": "action", "action": "select_card", "cardId": sel[0]["id"]}); continue
+        if "who would you like to start" in msg.lower():
+            # more than two players: the coin toss winner picks who starts by clicking a portrait
+            send({"type": "action", "action": "select_player", "playerId": me["id"]}); continue
         tgt = [pl for pl in g["players"] if pl["selectable"] and not pl["isYou"]]
         if tgt and not p["ok"]["enabled"]:
             send({"type": "action", "action": "select_player", "playerId": tgt[0]["id"]}); continue

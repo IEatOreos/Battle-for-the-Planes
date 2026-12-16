@@ -1,5 +1,5 @@
 // Battle for the Planes - the Profile page, with three views along the bottom:
-//   Overview        your name and title, the season rank (Constructed and Commander tiles, MainMenuRanked.cs),
+//   Overview        your name and title, the season rank (Constructed, Commander and Four-Player tiles, MainMenuRanked.cs),
 //                   Progression (Mastery and Set Collection), your record, and your portrait
 //   Customization   avatar, avatar border, sleeve and title, each opening a picker; locked items say how to earn them
 //   Set Collection  every set with packs, how much of it you own, by rarity
@@ -60,8 +60,10 @@ namespace Planes
             var ends = UIKit.Label("SeasonEnds", content, "(Season ends in " + Ranked.DaysLeft + (Ranked.DaysLeft == 1 ? " day)" : " days)"), 20, RankArt.UnrankedOrange, TextAnchor.MiddleLeft);
             ends.rectTransform.Place(-480, 290, 900, 28);
             MenuKit.Shadowed(ends, 0.9f);
-            RankTile(content, Ranked.Constructed, -812, 146, 210);
-            RankTile(content, Ranked.Commander, -578, 146, 210);
+            // three ladders side by side across the left column (where two 210 tiles stood)
+            RankTile(content, Ranked.Constructed, -846, 110, 142);
+            RankTile(content, Ranked.Commander, -695, 110, 142);
+            RankTile(content, Ranked.FourPlayer, -544, 110, 142);
 
             // Progression: Mastery and Set Collection
             var prog = UIKit.Label("Progression", content, "Progression", 24, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);

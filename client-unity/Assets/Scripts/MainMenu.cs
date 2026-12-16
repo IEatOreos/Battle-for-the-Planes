@@ -663,22 +663,42 @@ namespace Planes
         {
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
+            // ranked: the opponents are ranked bots near your rank (Meta/RankedBots.cs), and the result moves that
+            // ladder for you and for them (PlanesApp, MatchTracker)
+            Ranked.Current = RankedLadderFor(Find(deck));
+            RankedBots.Match = null;
+            List<RankedBot> bots = null;
+            if (Ranked.Current != null)
+            {
+                bots = RankedBots.FindOpponents(Ranked.Current, fourPlayer ? AiSetup.FourSeats : 1);
+                if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
+                RankedBots.Begin(Ranked.Current, bots);
+            }
             if (fourPlayer)
             {
-                // four-player Commander: three AIs, each with its own difficulty and deck; never ranked
-                Ranked.Current = null;
+                // four-player Commander: three AIs, each with its own difficulty and deck (ranked: three bots)
                 StartingGame = true;
                 if (startBtn != null) startBtn.interactable = false;
-                SetStartStatus("Shuffling up...");
+                SetStartStatus(bots != null ? "Found " + string.Join(", ", bots.Select(b => b.Name).ToArray()) + ". Shuffling up..." : "Shuffling up...");
                 BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
                 Profile.NotePlayed(deck);
-                send(new { type = "start_game", deck, opponents = AiSetup.ForFourPlayer() });
+                var seats = bots != null ? bots.Select(b => RankedBots.ForStart(b, Ranked.Current, true)).ToArray() : AiSetup.ForFourPlayer();
+                send(new { type = "start_game", deck, opponents = seats });
                 return;
             }
             var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
-            // ranked: the AI brings a deck of the same kind that suits its difficulty (the engine picks it), and the result moves that ladder (PlanesApp)
-            Ranked.Current = RankedLadderFor(Find(deck));
-            if (Ranked.Current != null) mode = Opponent.Random;
+            if (bots != null)
+            {
+                // a ranked bot: it brings its own deck (the engine picks it from the bot's deck tier and seed)
+                StartingGame = true;
+                if (startBtn != null) startBtn.interactable = false;
+                SetStartStatus("Found " + bots[0].Name + ". Shuffling up...");
+                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+                Profile.NotePlayed(deck);
+                AiSetup.GameAvatar = RankedBots.AvatarOf(bots[0]);
+                send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(bots[0], Ranked.Current) });
+                return;
+            }
             string opp = mode == Opponent.Mirror ? deck
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;

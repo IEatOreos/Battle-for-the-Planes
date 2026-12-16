@@ -387,6 +387,10 @@ final class StateSerializer {
             o.addProperty("kind", "card");
             o.addProperty("id", c.getId());
             o.addProperty("name", mayView.test(c) ? c.getCurrentState().getName() : "Hidden card");
+            PlayerView controller = c.getController();
+            if (controller != null) {
+                o.addProperty("controllerId", controller.getId());   // who dealt it (four-player ranked counts damage and knockouts)
+            }
         } else if (obj instanceof PlayerView p) {
             knownPlayers.put(p.getId(), p);
             o.addProperty("kind", "player");

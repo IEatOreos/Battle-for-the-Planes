@@ -33,6 +33,7 @@ namespace Planes
         AppScreen screen = AppScreen.Connecting;
         float nextConnectTry;
         bool launchedEngine;
+        bool ladderLoaded;
         bool reconnecting;      // the title screen says "Reconnecting..." instead of the game's name
         float waitSince = -1f;  // the first start's busy ring: when it began, and the wait sounds played (56, 57)
         int waitPulses;
@@ -84,6 +85,7 @@ namespace Planes
 
         void OnDestroy()
         {
+            RankedBots.SaveIfChanged();     // the ladder's last few hours, when they weren't saved yet
             engine?.Dispose();
             EngineLauncher.Stop();
         }
@@ -122,6 +124,14 @@ namespace Planes
 
         void UpdateConnecting()
         {
+            if (launchedEngine && !ladderLoaded)
+            {
+                // while the engine loads its cards: the ranked ladder catches up on the games played since last time
+                // (about a second the very first time, a moment after that), so no menu waits for it later
+                ladderLoaded = true;
+                try { RankedBots.Load(); }
+                catch (System.Exception e) { Debug.LogWarning("The ranked ladder could not be loaded: " + e.Message); }
+            }
             if (!reconnecting && waitPulses < 2)
             {
                 if (waitSince < 0f) waitSince = Time.unscaledTime;
@@ -224,7 +234,12 @@ namespace Planes
                     Watch.SeatAvatar = msg.Value<int?>("playerAvatar") ?? -1;
                     menu?.SetStartStatus("Shuffling up...");
                     string who = msg.Value<string>("opponentName");
-                    if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
+                    // ranked: the opponents are ranked players, shown with their rank (their skill stays hidden)
+                    if (Watch.Active || Ranked.Current == null) RankedBots.Match = null;
+                    bool rankedBots = !Watch.Active && RankedBots.Match != null && !RankedBots.Match.Recorded;
+                    if (rankedBots) RankedBots.NoteDecks(msg);
+                    if (rankedBots && !string.IsNullOrEmpty(who)) who = RankedBots.Describe(who);
+                    else if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
                         who += "   ·   " + AiSetup.LabelOf(msg, "opponent") + " difficulty";
                     // four-player Commander: the three AIs and their decks
                     var opponents = msg["opponents"] as JArray;
@@ -233,8 +248,9 @@ namespace Planes
                     if (opponents != null && opponents.Count > 1)
                     {
                         theirDeck = opponents.Count == 3 ? "Three opponents" : opponents.Count + " opponents";
-                        who = string.Join("   ·   ", opponents.OfType<JObject>().Select(o => o.Value<string>("name") + ": " +
-                            MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.LabelOf(o, "") + ")"));
+                        who = string.Join("   ·   ", opponents.OfType<JObject>().Select(o => rankedBots
+                            ? RankedBots.Describe(o.Value<string>("name")) + ": " + MainMenu.DisplayName(o.Value<string>("deck"))
+                            : o.Value<string>("name") + ": " + MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.LabelOf(o, "") + ")"));
                     }
                     if (Watch.Active)
                         who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.LabelOf(msg, "player") + ")  vs  " +
@@ -269,6 +285,7 @@ namespace Planes
                     break;
                 case "event":
                     board?.OnEvent(msg);
+                    tracker?.OnEvent(msg);
                     break;
                 case "request":
                     board?.ShowRequest(msg);
@@ -312,7 +329,8 @@ namespace Planes
                     float wait = 0f;
                     if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
                     board?.ClearDecisions();
-                    var rewards = tracker != null ? tracker.End(won) : new GameRewards();
+                    int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
+                    var rewards = tracker != null ? tracker.End(won, place, seats) : new GameRewards();
                     tracker = null;
                     // on a win the last blow lands and the opponent's portrait bursts before the title comes up
                     if (wait > 0f)

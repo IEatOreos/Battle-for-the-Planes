@@ -31,7 +31,7 @@ namespace Planes
         public const string AutoStyle = "auto";
 
         // The difficulties the menus offer, easiest first: Easy, Normal and Hard. The engine's six levels stay
-        // underneath (novice, apprentice, adept, veteran, expert, master) for the ranked AIs that come later.
+        // underneath (novice, apprentice, adept, veteran, expert, master); the ranked bots use all six (Meta/RankedBots.cs).
         static readonly string[] Offered = { "apprentice", "veteran", "master" };
         static readonly string[] Styles = { AutoStyle, "aggressive", "balanced", "defensive" };
         // the six levels, with the engine's own words for them (filled from "ai_options")

@@ -4,11 +4,12 @@
 //           built or got as a starter) and Starter Decks (the starter choices). Each deck is a deck box with
 //           its art, colors and name. Edit Deck (bottom left) opens the chosen deck in the deck editor.
 //   right   three tabs. Find Match: the modes (Ranked, Play, Commander), each with its list of queues. Ranked
-//           has Constructed Ranked and Commander Ranked (Meta/Ranked.cs), with your rank on that ladder under them.
+//           has Constructed Ranked, Commander Ranked and Four-Player Ranked (Meta/Ranked.cs), with your rank on that
+//           ladder under them. Ranked games are against the ranked bots near your rank (Meta/RankedBots.cs).
 //           Events: the game's events. Recently Played: the queue and deck of your last games.
 //           Play (bottom right) goes to battle setup with the chosen deck.
 //
-// What works today: Constructed Ranked and Commander Ranked, Bot Match (60-card decks) and Commander Bot Match
+// What works today: Constructed Ranked, Commander Ranked and Four-Player Ranked, Bot Match (60-card decks) and Commander Bot Match
 // against the AI opponent, the Commander Duel, 60-card Duel and Random Duel events, the starters and your own
 // decks. Everything else (games against other players, drafts...) is listed as it will be, marked SOON, and
 // says so when picked.
@@ -34,7 +35,7 @@ namespace Planes
             public bool Works, Commander;
             /// <summary>AI vs AI: Play opens the watch setup (MainMenuWatch.cs) instead of battle setup.</summary>
             public bool Watch;
-            /// <summary>A ranked queue: the ladder its games count toward (Ranked.Constructed or Ranked.Commander).</summary>
+            /// <summary>A ranked queue: the ladder its games count toward (Ranked.Constructed, Commander or FourPlayer).</summary>
             public string Ladder;
         }
 
@@ -45,9 +46,11 @@ namespace Planes
         static readonly PlayQueue[] PlayQueues =
         {
             new PlayQueue { Id = "constructed-ranked", Mode = "ranked", Name = "Constructed Ranked", Works = true, Ladder = Ranked.Constructed,
-                            Blurb = "Climb the Constructed ladder with a 60-card deck against the AI: a win adds BP, a loss takes BP away. Bronze to Mythic." },
+                            Blurb = "Climb the Constructed ladder with a 60-card deck against players near your rank: a win adds BP, a loss takes BP away. Bronze to Mythic." },
             new PlayQueue { Id = "commander-ranked", Mode = "ranked", Name = "Commander Ranked", Works = true, Commander = true, Ladder = Ranked.Commander,
-                            Blurb = "Climb the Commander ladder with a Commander deck against the AI: a win adds BP, a loss takes BP away. Bronze to Mythic." },
+                            Blurb = "Climb the Commander ladder one on one with a Commander deck against players near your rank: a win adds BP, a loss takes BP away. Bronze to Mythic." },
+            new PlayQueue { Id = "fourplayer-ranked", Mode = "ranked", Name = "Four-Player Ranked", Works = true, Commander = true, Ladder = Ranked.FourPlayer,
+                            Blurb = "A Commander free-for-all with three players near your rank, on its own ladder. Scored by place: 1st earns the most BP, 2nd a little, 3rd and 4th lose some. Bronze to Mythic." },
             new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Blurb = Online },
             new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Blurb = Online },
             new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Blurb = Online },
@@ -578,7 +581,7 @@ namespace Planes
             if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
             if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
             Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
-            fourPlayer = q.Id == "commander-four";
+            fourPlayer = q.Id == "commander-four" || q.Ladder == Ranked.FourPlayer;
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();
             NoteRecentPlay(q.Id, bladeDeck);

@@ -78,8 +78,10 @@ namespace Planes
         public int TrackRares;              // rare wildcards from the track since its last mythic one
         public int Vault;                   // vault progress, 1000 opens it
         public bool CraftingGift;           // the one-time wildcards that came with crafting were given
-        // ranked (Ranked.cs): "constructed" and "commander" -> this season's BP and record
+        // ranked (Ranked.cs): "constructed", "commander" and "fourplayer" -> this season's BP and record
         public Dictionary<string, RankState> Ranked = new Dictionary<string, RankState>();
+        // where each ladder ended past seasons (Ranked.RollSeason), for leaderboards
+        public List<SeasonFinish> RankHistory = new List<SeasonFinish>();
         public int CardStyles;              // card styles from season rewards, kept until card styles arrive
     }
 

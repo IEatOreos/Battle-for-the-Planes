@@ -120,16 +120,32 @@
   }
  },
  "ranked": {
-  "note": "Ranked play (Ranked.cs): two ladders, Constructed and Commander. Everyone starts Unranked; the first ranked game places you in Bronze Tier 4. bpWin / bpLoss: Battle Points a win adds and a loss takes. bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked. 'style' rewards are card styles, kept until card styles arrive.",
+  "note": "Ranked play (Ranked.cs): three ladders, Constructed, Commander and Four-Player (a Commander free-for-all). Everyone, you and the ranked bots (RankedBots.cs) alike, starts Unranked; the first ranked game places you in Bronze Tier 4. Each rank's bpWin / bpLoss: Battle Points a win adds and a loss takes at that rank (Unranked plays as Bronze); the top-level bpWin / bpLoss stand in for a rank without its own. fourPlayer: Four-Player's BP by place, the same at every rank (places: 1st to 4th); 2nd earns back 1 BP for every damagePerBp damage it dealt the others and bpPerKill for each player it knocked out (the last to damage them), up to secondUpTo at most; fromRank: other numbers from a rank up (the highest one reached applies). bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked.  'style' rewards are card styles, kept until card styles arrive. bots: the ranked bot players (RankedBots.cs): count, gamesPerDay (ranked games a day a typical novice plays, all ladders), keenness (how much more each skill level above novice plays, as a share of gamesPerDay), activitySpread (how widely that varies), eloScale (how much skill decides a bot-against-bot game). Tuned so a month ends with about 6% of each ladder's players in Mythic (tools: RankedBots tuning notes in docs/RankedPlay.md).",
   "seasonPrefix": "Planes",
   "bpWin": 10,
   "bpLoss": 10,
   "bpPerTier": 50,
+  "fourPlayer": {
+   "places": [35, 0, -10, -20],
+   "secondUpTo": 10,
+   "damagePerBp": 5,
+   "bpPerKill": 3,
+   "fromRank": []
+  },
+  "bots": {
+   "count": 75000,
+   "gamesPerDay": 3.6,
+   "keenness": 0.3,
+   "activitySpread": 0.7,
+   "eloScale": 900
+  },
   "ranks": [
    {
     "id": "bronze",
     "name": "Bronze",
     "color": "#D08A55",
+    "bpWin": 20,
+    "bpLoss": 0,
     "rewards": [
      {
       "kind": "pack",
@@ -141,6 +157,8 @@
     "id": "silver",
     "name": "Silver",
     "color": "#B9C6D8",
+    "bpWin": 20,
+    "bpLoss": 5,
     "rewards": [
      {
       "kind": "pack",
@@ -156,6 +174,8 @@
     "id": "gold",
     "name": "Gold",
     "color": "#F2C14E",
+    "bpWin": 15,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -175,6 +195,8 @@
     "id": "platinum",
     "name": "Platinum",
     "color": "#58C7A4",
+    "bpWin": 15,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -194,6 +216,8 @@
     "id": "diamond",
     "name": "Diamond",
     "color": "#A893FF",
+    "bpWin": 15,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -213,6 +237,8 @@
     "id": "mythic",
     "name": "Mythic",
     "color": "#FF5A2A",
+    "bpWin": 10,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",

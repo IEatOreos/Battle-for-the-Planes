@@ -564,6 +564,42 @@ final class DeckPower {
     }
 
     /**
+     * A ranked bot's deck: the same one every game. Its deck tier (1-5) and seed pick one deck from the pool's
+     * decks of that tier (legal in <code>format</code> for 60-card games), so the bot keeps bringing it; when that
+     * deck is in <code>avoid</code> (already at the table) the next one of the tier stands in. When the tier has
+     * nothing legal, the nearest tiers are tried, then null (the caller falls back to the level's own pick).
+     */
+    static Deck pickFor(boolean commander, int tier, long seed, forge.game.GameFormat format, Set<String> avoid) {
+        Pool p = commander ? commanderPool() : duelPool();
+        tier = Math.max(1, Math.min(TIERS, tier));
+        for (int gap = 0; gap < TIERS; gap++) {
+            for (int t : gap == 0 ? new int[] {tier} : new int[] {tier - gap, tier + gap}) {
+                if (t < 1 || t > TIERS) {
+                    continue;
+                }
+                List<Integer> fits = new ArrayList<>();
+                for (int i = 0; i < p.decks.size(); i++) {
+                    if (p.ratings.get(i).tier == t && (format == null || format.isDeckLegal(p.decks.get(i)))) {
+                        fits.add(i);
+                    }
+                }
+                if (fits.isEmpty()) {
+                    continue;
+                }
+                int first = (int) Math.floorMod(seed * 31 + t, (long) fits.size());
+                for (int k = 0; k < fits.size(); k++) {
+                    Deck d = p.decks.get(fits.get((first + k) % fits.size()));
+                    if (avoid == null || !avoid.contains(d.getName())) {
+                        return d;
+                    }
+                }
+                return p.decks.get(fits.get(first));
+            }
+        }
+        return null;
+    }
+
+    /**
      * Of a few decks, the one that suits this level best (its tier closest to the middle of the level's tiers).
      * For 60-card games in a format the quest decks don't fit: Forge builds a few random decks and this keeps one.
      */

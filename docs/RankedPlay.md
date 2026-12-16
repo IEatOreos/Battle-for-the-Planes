@@ -40,21 +40,43 @@ Extend `client-unity/Assets/Scripts/MainMenuPlayBlade.cs`. Keep the current deck
 
 ## Ranked bots and the Four-Player ladder (built)
 
-Ranked games are played against ranked bots (`client-unity/Assets/Scripts/Meta/RankedBots.cs`): 400 players with
-names, portraits, borders and titles, each with a hidden skill level (Novice to Master), a play style, a deck tier
-that suits the skill (the engine picks the same deck from it every game) and a record of its own. They climb by the
-same rules as you (`Ranked.Apply`), start every season Unranked, and play each other while the game is closed (hour
-by hour, more in the evening, paired near their rank), so the ladder fills from Bronze up with the strongest and
-busiest bots at the top. Matchmaking pairs you with bots within a few tiers of your rank.
+Ranked games are played against the ranked ladder's crowd (`client-unity/Assets/Scripts/Meta/RankedBots.cs`):
+75,000 players (`ranked.bots.count`) with names, portraits, borders and titles, each with a hidden skill level
+(Novice to Master), a play style, a deck tier that suits the skill (the engine picks the same deck from it every
+game) and a record of its own. They climb by the same rules as you (`Ranked.Apply`), start every season Unranked,
+and play while the game is closed. Matchmaking finds you bots within a few tiers of your rank, and you play them
+for real.
+
+So that a crowd this big stays quick, the games they play among themselves are worked out a day at a time (by the
+hour, busier in the evening, when less than a day has passed), each bot's games against the typical player at its
+rank on that ladder rather than paired one by one; who wins comes from skill and deck tier (an Elo-like rating,
+`ranked.bots.eloScale`) with plenty of luck. A whole month for all 75,000 takes about a second and a half the very
+first time (done while the engine starts), a few milliseconds an hour after that. The ladder is a 6 MB file,
+`ranked_ladder.dat`, beside the profile.
 
 BP depends on the rank you're at, like Arena (catalog `ranked.ranks[].bpWin` / `bpLoss`): Bronze +20 / −0, Silver
-+20 / −5, Gold and Platinum +15 / −10, Diamond and Mythic +10 / −10.
++20 / −5, Gold, Platinum and Diamond +15 / −10, Mythic +10 / −10.
 
-Four-Player Commander is its own ladder. A game scores by place (`ranked.placeShares`): 1st twice a win, 2nd half a
-win, 3rd minus half a loss, 4th minus a loss. 1st counts as a win in the record, the rest as losses, and the places
-are kept too. When you are knocked out, the bots still playing take the places above yours, most likely in order of
-life and skill.
+Four-Player Commander is its own ladder. A game scores by place (`ranked.placeShares`): 1st one and a half wins,
+2nd half a win, 3rd minus half a loss, 4th minus one and a half losses, so on average a four-player game moves you
+as far as a one-on-one game. 1st counts as a win in the record, the rest as losses, and the places are kept too.
+When you are knocked out, the bots still playing take the places above yours, most likely in order of life and
+skill.
 
-For leaderboards (not built yet): `RankedBots.Standings(ladder)` lists this season's board (bots and you, by BP),
-`RankedBots.PastStandings(ladder, "2026-12")` a past season's, from each bot's `Seasons` and your
-`ProfileData.RankHistory`.
+How a month ends (tuned with `ranked.bots.gamesPerDay` 3.6 and `keenness` 0.3: better players play more, as on
+any ladder), over about 63,000 players placed on each ladder:
+
+| Ladder | Bronze | Silver | Gold | Platinum | Diamond | Mythic |
+|---|---|---|---|---|---|---|
+| Constructed | 29% | 20.5% | 25% | 13% | 6.5% | 5.8% |
+| Commander | 29% | 20.5% | 25% | 13% | 6.5% | 5.9% |
+| Four-Player | 28.5% | 19.5% | 23.5% | 14% | 7.5% | 6.9% |
+
+That's about 3,700 Mythic players on each one-on-one ladder (4,400 in Four-Player); about 500 are there by the
+middle of the month. The top 1,500 of Mythic are nearly all Master and Expert bots.
+
+For leaderboards (not built yet): `RankedBots.Standings(ladder)` gives this season's top 1,500 (numbered like
+Arena's Mythic) and you; `RankedBots.YourPlacing(ladder)` says where you stand the way Arena does ("#402 in
+Mythic", "Mythic: top 34%", below Mythic "Ahead of 58% of 61,234 ranked players"); `RankedBots.PastStandings(ladder,
+"2026-12")` and `PastSpread` give a past season's top 1,500, your place and how the ladder spread over the ranks
+(12 seasons are kept), with your own finishes in `ProfileData.RankHistory`.

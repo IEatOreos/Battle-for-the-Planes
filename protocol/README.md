@@ -427,8 +427,8 @@ authorDifficulty? } }` for every deck in the library.
 
 ## Ranked bots
 
-The ranked ladders are played against bots that look like players (the client's `Meta/RankedBots.cs` keeps them,
-their records and ranks; the engine knows nothing of ranks). A bot has a hidden skill level and a deck of its own,
+The ranked ladders are played against bots that look like players (the client's `Meta/RankedBots.cs` keeps a
+crowd of 75,000 of them, their records and ranks; the engine knows nothing of ranks and only plays the ones you meet). A bot has a hidden skill level and a deck of its own,
 which it brings every game. The client sends it as an ordinary opponent with two more fields:
 
 - `deckTier` (1-5): the bot's deck tier, one its skill level brings (novice and apprentice 1-2, adept 2-3, veteran

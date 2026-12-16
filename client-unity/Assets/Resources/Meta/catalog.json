@@ -120,18 +120,21 @@
   }
  },
  "ranked": {
-  "note": "Ranked play (Ranked.cs): three ladders, Constructed, Commander and Four-Player (a Commander free-for-all). Everyone, you and the ranked bots (RankedBots.cs) alike, starts Unranked; the first ranked game places you in Bronze Tier 4. Each rank's bpWin / bpLoss: Battle Points a win adds and a loss takes at that rank (Unranked plays as Bronze); the top-level bpWin / bpLoss stand in for a rank without its own. placeShares: what each place of a four-player (or three-player) game is worth, as a share of a win (positive) or of a loss (negative). bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked.  'style' rewards are card styles, kept until card styles arrive. bots: the ranked bot players (RankedBots.cs): how many there are and how many ranked games a day a typical one plays.",
+  "note": "Ranked play (Ranked.cs): three ladders, Constructed, Commander and Four-Player (a Commander free-for-all). Everyone, you and the ranked bots (RankedBots.cs) alike, starts Unranked; the first ranked game places you in Bronze Tier 4. Each rank's bpWin / bpLoss: Battle Points a win adds and a loss takes at that rank (Unranked plays as Bronze); the top-level bpWin / bpLoss stand in for a rank without its own. placeShares: what each place of a four-player (or three-player) game is worth, as a share of a win (positive) or of a loss (negative). bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked.  'style' rewards are card styles, kept until card styles arrive. placeShares are symmetric so that, on average, a four-player game moves you as far as a one-on-one game. bots: the ranked bot players (RankedBots.cs): count, gamesPerDay (ranked games a day a typical novice plays, all ladders), keenness (how much more each skill level above novice plays, as a share of gamesPerDay), activitySpread (how widely that varies), eloScale (how much skill decides a bot-against-bot game). Tuned so a month ends with about 6% of each ladder's players in Mythic (tools: RankedBots tuning notes in docs/RankedPlay.md).",
   "seasonPrefix": "Planes",
   "bpWin": 10,
   "bpLoss": 10,
   "bpPerTier": 50,
   "placeShares": {
-   "3": [1.5, 0, -1],
-   "4": [2, 0.5, -0.5, -1]
+   "3": [1.5, 0, -1.5],
+   "4": [1.5, 0.5, -0.5, -1.5]
   },
   "bots": {
-   "count": 400,
-   "gamesPerDay": 4
+   "count": 75000,
+   "gamesPerDay": 3.6,
+   "keenness": 0.3,
+   "activitySpread": 0.7,
+   "eloScale": 900
   },
   "ranks": [
    {
@@ -210,7 +213,7 @@
     "id": "diamond",
     "name": "Diamond",
     "color": "#A893FF",
-    "bpWin": 10,
+    "bpWin": 15,
     "bpLoss": 10,
     "rewards": [
      {

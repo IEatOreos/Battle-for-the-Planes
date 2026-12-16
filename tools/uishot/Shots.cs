@@ -1179,7 +1179,7 @@ static class Shots
         var clock = new DateTime(2026, 12, 15, 10, 0, 0);
         Profile.Now = () => clock;
         Profile.Reset();
-        RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-bots.json");
+        RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");
         if (File.Exists(RankedBots.PathOverride)) File.Delete(RankedBots.PathOverride);
         RankedBots.Load();
         RankedBots.Match = null;
@@ -1189,7 +1189,7 @@ static class Shots
         menu.SetDecks(RankedDecks());
         Stage.Advance(0.5f);
 
-        // ---- the rules: BP by rank (catalog: Bronze +20 / -0, Silver +20 / -5, Gold and Platinum +15 / -10, Diamond and Mythic +10 / -10)
+        // ---- the rules: BP by rank (catalog: Bronze +20 / -0, Silver +20 / -5, Gold, Platinum and Diamond +15 / -10, Mythic +10 / -10)
         Check("everyone starts Unranked on all three ladders", Ranked.Ladders.All(Ranked.IsUnranked) && Ranked.Ladders.Length == 3
             && Ranked.Title(Ranked.Constructed) == "Unranked");
         var c = Profile.RecordRanked(Ranked.Constructed, false);
@@ -1211,6 +1211,11 @@ static class Shots
         Ranked.State(Ranked.Constructed).Bp = Ranked.StepFor(2, 4) * Ranked.BpPerTier;     // Gold Tier 4, just reached
         c = Profile.RecordRanked(Ranked.Constructed, false);
         Check("a loss never drops you out of a rank you reached (Gold Tier 4 stays)", Ranked.Title(Ranked.Constructed) == "Gold Tier 4" && c.BpAfter == c.BpBefore);
+        Ranked.State(Ranked.Constructed).Bp = Ranked.StepFor(4, 2) * Ranked.BpPerTier + 20;     // Diamond Tier 2, 20 in
+        c = Profile.RecordRanked(Ranked.Constructed, true);
+        Check("a win in Diamond is +15 BP", c.BpAfter - c.BpBefore == 15);
+        c = Profile.RecordRanked(Ranked.Constructed, false);
+        Check("a loss in Diamond is −10 BP", c.BpAfter - c.BpBefore == -10);
         Ranked.State(Ranked.Constructed).Bp = Ranked.MythicBp - 10;
         c = Profile.RecordRanked(Ranked.Constructed, true);
         Check("Diamond Tier 1 + a win is Mythic", Ranked.Title(Ranked.Constructed) == "Mythic" && c.Promoted);
@@ -1218,11 +1223,11 @@ static class Shots
         for (int i = 0; i < 3; i++) Profile.RecordRanked(Ranked.Commander, true);
         Check("three Commander wins: Bronze Tier 3 with 10 BP", Ranked.Title(Ranked.Commander) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Commander) == 10);
 
-        // four-player places: 1st twice a win, 2nd half a win, 3rd half a loss, 4th a loss
-        Check("Four-Player in Bronze: 1st +40, 2nd +10, 3rd and 4th ±0", Ranked.BpFor(0, 1, 4) == 40 && Ranked.BpFor(0, 2, 4) == 10
-            && Ranked.BpFor(0, 3, 4) == 0 && Ranked.BpFor(0, 4, 4) == 0 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +40, 2nd +10, 3rd ±0, 4th ±0 BP");
-        Check("Four-Player in Gold: 1st +30, 2nd +8, 3rd −5, 4th −10", Ranked.BpFor(8, 1, 4) == 30 && Ranked.BpFor(8, 2, 4) == 8
-            && Ranked.BpFor(8, 3, 4) == -5 && Ranked.BpFor(8, 4, 4) == -10);
+        // four-player places: 1st one and a half wins, 2nd half a win, 3rd half a loss, 4th one and a half losses
+        Check("Four-Player in Bronze: 1st +30, 2nd +10, 3rd and 4th ±0", Ranked.BpFor(0, 1, 4) == 30 && Ranked.BpFor(0, 2, 4) == 10
+            && Ranked.BpFor(0, 3, 4) == 0 && Ranked.BpFor(0, 4, 4) == 0 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +30, 2nd +10, 3rd ±0, 4th ±0 BP");
+        Check("Four-Player in Gold: 1st +23, 2nd +8, 3rd −5, 4th −15", Ranked.BpFor(8, 1, 4) == 23 && Ranked.BpFor(8, 2, 4) == 8
+            && Ranked.BpFor(8, 3, 4) == -5 && Ranked.BpFor(8, 4, 4) == -15);
         c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4);
         Check("2nd of 4 places you, counts as a loss, adds +10 and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 10
             && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4"));
@@ -1237,31 +1242,42 @@ static class Shots
         Check("an unranked game leaves the ladders alone", t2.End(true).Rank == null && Ranked.State(Ranked.Commander).Bp == 80);
 
         // ---- the ranked bots: made on first use, with this season played from its first day to now
-        var bots = RankedBots.World.Bots;
-        Check("400 ranked bots, every name different and none of them shows a skill", bots.Count == 400
-            && bots.Select(b => b.Name.ToLowerInvariant()).Distinct().Count() == 400 && bots.All(b => b.Name.Length <= 16 && RankedBots.Skills.Contains(b.Skill)));
+        var bots = RankedBots.All.ToList();
+        var byName = bots.ToDictionary(b => b.Name, StringComparer.OrdinalIgnoreCase);
+        Check("75,000 ranked players, every name different and none of them shows a skill", bots.Count == 75000
+            && byName.Count == 75000 && bots.All(b => b.Name.Length <= 16 && RankedBots.Skills.Contains(b.Skill)));
+        int[] mix = new int[6];
+        foreach (var b in bots) mix[b.SkillLevel]++;
+        Console.WriteLine("        skill levels, novice to master: " + string.Join(", ", mix));
         Check("each bot has a deck tier that suits its skill, and a seed for the engine", bots.All(b =>
         {
-            int lv = Array.IndexOf(RankedBots.Skills, b.Skill), tc = b.DeckTier[Ranked.Commander];
+            int lv = Array.IndexOf(RankedBots.Skills, b.Skill), tc = b.DeckTierFor(Ranked.Commander);
             int lo = new[] { 1, 1, 2, 3, 3, 4 }[lv], hi = new[] { 2, 2, 3, 4, 5, 5 }[lv];
             return tc >= lo && tc <= hi && b.Seed > 0;
         }));
         Check("the season so far was played out: it's the 15th, and the bots have games", RankedBots.World.Season == "2026-12"
-            && RankedBots.World.SimulatedTo == new DateTime(2026, 12, 15, 10, 0, 0) && bots.Sum(b => b.CareerGames) > 4000);
+            && RankedBots.World.SimulatedTo == new DateTime(2026, 12, 15, 10, 0, 0) && bots.Sum(b => (long)b.CareerGames) > 75000L * 20);
         foreach (var ladder in Ranked.Ladders)
         {
             var spread = new int[7];
             foreach (var b in bots) spread[RankedBots.Step(b, ladder) < 0 ? 6 : Ranked.RankOf(RankedBots.Step(b, ladder))]++;
             Console.WriteLine("        " + ladder + " on the 15th: " + string.Join(", ", Enumerable.Range(0, 7).Select(r => (r == 6 ? "Unranked" : Ranked.RankName(r)) + " " + spread[r])));
         }
+        var clock0 = System.Diagnostics.Stopwatch.StartNew();
         var board = RankedBots.Standings(Ranked.Constructed);
-        Func<IEnumerable<Standing>, double> avgSkill = list => list.Select(x => bots.First(b => b.Name == x.Name)).Average(b => Array.IndexOf(RankedBots.Skills, b.Skill));
-        var top = board.Where(x => !x.IsYou).Take(40).ToList();
-        var bottom = board.Where(x => !x.IsYou).Skip(Math.Max(0, board.Count - 41)).ToList();
-        Console.WriteLine("        average skill (0 novice ... 5 master): top 40 " + avgSkill(top).ToString("0.00") + ", bottom 40 " + avgSkill(bottom).ToString("0.00"));
-        Check("the leaderboard is in BP order, with you on it, and the top holds stronger bots than the bottom", board.Count > 100
-            && board.Zip(board.Skip(1), (a, b) => a.Bp >= b.Bp).All(x => x) && board.Count(x => x.IsYou) == 1 && board.Select(x => x.Position).SequenceEqual(Enumerable.Range(1, board.Count))
-            && avgSkill(top) > avgSkill(bottom) + 0.8);
+        Console.WriteLine("        the Constructed board in " + clock0.ElapsedMilliseconds + " ms; you are " + RankedBots.YourPlacing(Ranked.Constructed)
+            + " (#" + RankedBots.YourPosition(Ranked.Constructed) + " of " + RankedBots.Placed(Ranked.Constructed) + ")");
+        Func<IEnumerable<RankedBot>, double> avgSkill = list => list.Average(b => (double)b.SkillLevel);
+        var top = board.Where(x => !x.IsYou).Take(40).Select(x => byName[x.Name]).ToList();
+        var bronze = bots.Where(b => RankedBots.Step(b, Ranked.Constructed) >= 0 && RankedBots.Step(b, Ranked.Constructed) < 4).ToList();
+        Console.WriteLine("        average skill (0 novice ... 5 master): top 40 " + avgSkill(top).ToString("0.00") + ", Bronze " + avgSkill(bronze).ToString("0.00"));
+        var others = board.Where(x => !x.IsYou).ToList();
+        Check("the board is the top 1,500 in BP order with you on it once, numbered, and the top holds stronger bots than Bronze", others.Count == RankedBots.TopCount
+            && board.Zip(board.Skip(1), (a, b) => a.Bp >= b.Bp || b.IsYou).All(x => x) && board.Count(x => x.IsYou) == 1
+            && others.Select(x => x.Position).SequenceEqual(Enumerable.Range(1, board.Count).Where(p => p != board.First(x => x.IsYou).Position).Take(others.Count))
+            && avgSkill(top) > avgSkill(bronze) + 1.5);
+        Check("Mythic: you are numbered in the top 1,500, a percentage after that", RankedBots.YourPlacing(Ranked.Constructed).StartsWith(
+            RankedBots.YourPosition(Ranked.Constructed) <= RankedBots.TopCount ? "#" : "Mythic: top "));
 
         // matchmaking: bots near your rank
         Ranked.State(Ranked.Commander).Bp = Ranked.StepFor(1, 3) * Ranked.BpPerTier;      // Silver Tier 3
@@ -1334,7 +1350,7 @@ static class Shots
         Check("Start marks the game for the Commander ladder and finds a ranked bot", Ranked.Current == Ranked.Commander && foe != null
             && RankedBots.Match.Ladder == Ranked.Commander && TextOf("StartStatus").StartsWith("Found " + foe.Name));
         Check("the engine gets the bot's name, hidden skill and style, portrait, deck tier and seed (no deck named)", opp != null && sent.Value<string>("type") == "start_game"
-            && opp.Value<string>("name") == foe.Name && opp.Value<string>("skill") == foe.Skill && opp.Value<int>("deckTier") == foe.DeckTier[Ranked.Commander]
+            && opp.Value<string>("name") == foe.Name && opp.Value<string>("skill") == foe.Skill && opp.Value<int>("deckTier") == foe.DeckTierFor(Ranked.Commander)
             && opp.Value<int>("seed") == foe.Seed && sent["opponentDeck"].Type == JTokenType.Null);
         // the game is won: your ladder and the bot's move by the same game
         var before = RankedBots.State(foe, Ranked.Commander);
@@ -1343,7 +1359,7 @@ static class Shots
         Check("a win against the bot: your BP up, its record takes the loss", rg.Rank != null && rg.Rank.Won && RankedBots.State(foe, Ranked.Commander).Losses == foeLosses + 1
             && foe.CareerGames == foeGames + 1 && foe.GamesVsYou == foeVsYou + 1 && RankedBots.Match.Recorded);
         RankedBots.Load();
-        var saved = RankedBots.World.Bots.First(b => b.Id == foe.Id);
+        var saved = RankedBots.Bot(foe.Index);
         Check("the bots are saved: the result is there after loading again", saved.GamesVsYou == foeVsYou + 1 && saved.Name == foe.Name);
         RankedBots.Match = null;
         menu.StartFailed();
@@ -1357,7 +1373,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +40, 2nd +10, 3rd ±0, 4th ±0 BP"
+            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +30, 2nd +10, 3rd ±0, 4th ±0 BP"
             && TextOf("Seat0Name") == "Opponent" && TextOf("Seat2Rank") == "Starting the season" && !Exists("Seat0Level"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");
@@ -1415,14 +1431,29 @@ static class Shots
         Profile.Claim(silver);
         Check("claiming it gives the pack and coins", Profile.TotalPacks > 0);
         RankedBots.CatchUp();
-        int placedNow = RankedBots.World.Bots.Count(b => RankedBots.Step(b, Ranked.Constructed) >= 0);
+        int placedNow = RankedBots.All.Count(b => RankedBots.Step(b, Ranked.Constructed) >= 0);
         var past = RankedBots.PastStandings(Ranked.Commander, "2026-12");
-        int highest = RankedBots.World.Bots.Max(b => RankedBots.Step(b, Ranked.Constructed));
+        int highest = RankedBots.All.Max(b => RankedBots.Step(b, Ranked.Constructed));
         Console.WriteLine("        on January 2nd: " + placedNow + " bots placed in Constructed, the highest at " + Ranked.StepTitle(highest));
         Check("the bots start the new season Unranked too, and December's finish is kept for the leaderboards", RankedBots.World.Season == "2027-01"
-            && highest < 8 && RankedBots.World.Bots.All(b => b.Ladders.Values.All(x => x.Season == "2027-01"))
-            && past.Count > 200 && past.Count(x => x.IsYou) == 1 && past.First().Step >= past.Last().Step);
+            && highest < Ranked.Steps && Ranked.Ladders.All(l => RankedBots.All.All(b => RankedBots.State(b, l).Season == "2027-01"))
+            && past.Count == RankedBots.TopCount + 1 && past.Count(x => x.IsYou) == 1 && past.First().Step >= past[past.Count - 2].Step
+            && RankedBots.PastSeasons(Ranked.Commander).SequenceEqual(new[] { "2026-12" }));
         Console.WriteLine("        December's top Commander finish: " + past.First().Name + ", " + Ranked.StepTitle(past.First().Step) + " (" + past.First().Bp + " BP)");
+        // how the month ended: Mythic is the top few percent (tuned for about 6%), and the strongest bots are there
+        bool fewMythic = true;
+        foreach (var ladder in Ranked.Ladders)
+        {
+            int placed;
+            var spread = RankedBots.PastSpread(ladder, "2026-12", out placed);
+            double mythic = 100.0 * spread[5] / placed;
+            var mythics = RankedBots.PastStandings(ladder, "2026-12").Where(x => !x.IsYou && Ranked.RankOf(x.Step) == 5).Select(x => byName[x.Name]).ToList();
+            Console.WriteLine("        December's " + ladder + " finish, " + placed.ToString("N0") + " players: " + string.Join(", ", Enumerable.Range(0, 6).Select(r => Ranked.RankName(r) + " "
+                + (100.0 * spread[r] / placed).ToString("0.0") + "%")) + "; its top " + mythics.Count + " Mythic: " + mythics.Count(b => b.Skill == "master") + " masters, "
+                + mythics.Count(b => b.Skill == "expert") + " experts, " + mythics.Count(b => b.SkillLevel < 4) + " others");
+            fewMythic &= mythic >= 4 && mythic <= 8 && spread[0] < placed / 2 && mythics.Count(b => b.SkillLevel >= 4) * 2 > mythics.Count;
+        }
+        Check("December ended with Mythic the top 4 to 8% of each ladder (tuned for about 6%), its top mostly experts and masters", fewMythic);
         Profile.Now = () => DateTime.Now;
         Ranked.Pending = Ranked.Current = null;
     }

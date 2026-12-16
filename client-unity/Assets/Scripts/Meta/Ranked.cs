@@ -7,8 +7,9 @@
 //
 //   Bronze 4, 3, 2, 1  ->  Silver 4..1  ->  Gold 4..1  ->  Platinum 4..1  ->  Diamond 4..1  ->  Mythic
 //
-// A four-player game scores by place: 1st gets twice a win, 2nd half a win, 3rd loses half a loss and 4th a
-// whole loss (the catalog's placeShares). 1st place counts as a win in the record, the others as losses.
+// A four-player game scores by place: 1st gets one and a half wins, 2nd half a win, 3rd loses half a loss and 4th
+// one and a half losses (the catalog's placeShares): on average a four-player game moves you as far as a
+// one-on-one game. 1st place counts as a win in the record, the others as losses.
 //
 // Like Arena, once you reach a rank you keep it for the season: a loss never drops you below its Tier 4.
 // A season is one calendar month. When a new one starts, each ladder you played sends its season reward to the
@@ -99,7 +100,7 @@ namespace Planes
         static int RankForBp(int step) { return step < 0 ? 0 : RankOf(step); }
 
         /// <summary>A place's share of a win (positive) or of a loss (negative), for a table of
-        /// <paramref name="seats"/>: from the catalog's placeShares ("4": [2, 0.5, -0.5, -1]).</summary>
+        /// <paramref name="seats"/>: from the catalog's placeShares ("4": [1.5, 0.5, -0.5, -1.5]).</summary>
         public static double PlaceShare(int place, int seats)
         {
             if (seats <= 2) return place <= 1 ? 1.0 : -1.0;
@@ -121,7 +122,7 @@ namespace Planes
         }
 
         /// <summary>What a win and a loss do at a ladder's current rank: "win +20 BP, a loss costs nothing".
-        /// Four-Player: "1st +40, 2nd +10, 3rd ±0, 4th ±0 BP".</summary>
+        /// Four-Player: "1st +30, 2nd +10, 3rd ±0, 4th ±0 BP".</summary>
         public static string RulesLine(string ladder)
         {
             int step = Step(ladder);

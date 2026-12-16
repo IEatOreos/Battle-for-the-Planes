@@ -33,6 +33,7 @@ namespace Planes
         AppScreen screen = AppScreen.Connecting;
         float nextConnectTry;
         bool launchedEngine;
+        bool ladderLoaded;
         bool reconnecting;      // the title screen says "Reconnecting..." instead of the game's name
         float waitSince = -1f;  // the first start's busy ring: when it began, and the wait sounds played (56, 57)
         int waitPulses;
@@ -84,6 +85,7 @@ namespace Planes
 
         void OnDestroy()
         {
+            RankedBots.SaveIfChanged();     // the ladder's last few hours, when they weren't saved yet
             engine?.Dispose();
             EngineLauncher.Stop();
         }
@@ -122,6 +124,14 @@ namespace Planes
 
         void UpdateConnecting()
         {
+            if (launchedEngine && !ladderLoaded)
+            {
+                // while the engine loads its cards: the ranked ladder catches up on the games played since last time
+                // (about a second the very first time, a moment after that), so no menu waits for it later
+                ladderLoaded = true;
+                try { RankedBots.Load(); }
+                catch (System.Exception e) { Debug.LogWarning("The ranked ladder could not be loaded: " + e.Message); }
+            }
             if (!reconnecting && waitPulses < 2)
             {
                 if (waitSince < 0f) waitSince = Time.unscaledTime;

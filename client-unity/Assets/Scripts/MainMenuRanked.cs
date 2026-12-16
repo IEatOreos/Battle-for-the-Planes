@@ -66,8 +66,8 @@ namespace Planes
             int step = Ranked.Step(ladder);
             string where = step >= Ranked.Steps ? Ranked.MythicLine(ladder) + " past the Mythic line"
                 : Ranked.BpIntoTier(ladder) + " / " + Ranked.BpPerTier + " BP toward " + Ranked.StepTitle(step + 1);
-            int pos = RankedBots.YourPosition(ladder);
-            return Ranked.Title(ladder) + "  ·  " + where + "\nThis season: " + RecordLine(s) + (pos > 0 ? "\n#" + pos.ToString("N0") + " on the ladder" : "");
+            string placing = RankedBots.YourPlacing(ladder);
+            return Ranked.Title(ladder) + "  ·  " + where + "\nThis season: " + RecordLine(s) + (placing.Length > 0 ? "\n" + placing : "");
         }
 
         /// <summary>"5 wins, 3 losses"; Four-Player adds its places.</summary>

@@ -7,7 +7,7 @@
 //
 //   Bronze 4, 3, 2, 1  ->  Silver 4..1  ->  Gold 4..1  ->  Platinum 4..1  ->  Diamond 4..1  ->  Mythic
 //
-// A four-player game scores by place (the catalog's fourPlayer): 1st +35, 3rd -15, 4th -20, and 2nd starts at 0
+// A four-player game scores by place (the catalog's fourPlayer): 1st +35, 3rd -10, 4th -20, and 2nd starts at 0
 // and earns BP for the game it played: +1 for every 5 damage it dealt to the others and +3 for each player it
 // knocked out, up to +10 at most. (fromRank can give a rank and up its own numbers.) 1st place counts as a win in
 // the record, the others as losses.
@@ -127,7 +127,7 @@ namespace Planes
         }
 
         /// <summary>Four-Player: the BP of each place at a step, before 2nd's comeback (catalog fourPlayer.places:
-        /// [35, 0, -15, -20]); a three-player table uses 1st, 2nd and the last.</summary>
+        /// [35, 0, -10, -20]); a three-player table uses 1st, 2nd and the last.</summary>
         public static int PlaceBp(int place, int seats, int step = -1)
         {
             var list = FourRule(step)["places"] as JArray;
@@ -161,7 +161,7 @@ namespace Planes
         }
 
         /// <summary>What a win and a loss do at a ladder's current rank: "win +20 BP, a loss costs nothing".
-        /// Four-Player: "1st +35, 2nd 0 to +10, 3rd −15, 4th −20 BP".</summary>
+        /// Four-Player: "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP".</summary>
         public static string RulesLine(string ladder)
         {
             int step = Step(ladder);

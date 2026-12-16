@@ -126,7 +126,7 @@
   "bpLoss": 10,
   "bpPerTier": 50,
   "fourPlayer": {
-   "places": [35, 0, -15, -20],
+   "places": [35, 0, -10, -20],
    "secondUpTo": 10,
    "damagePerBp": 5,
    "bpPerKill": 3,

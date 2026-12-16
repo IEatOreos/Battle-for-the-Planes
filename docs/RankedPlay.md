@@ -57,7 +57,7 @@ first time (done while the engine starts), a few milliseconds an hour after that
 BP depends on the rank you're at, like Arena (catalog `ranked.ranks[].bpWin` / `bpLoss`): Bronze +20 / −0, Silver
 +20 / −5, Gold, Platinum and Diamond +15 / −10, Mythic +10 / −10.
 
-Four-Player Commander is its own ladder, scored by place (`ranked.fourPlayer`, Marshall's numbers): 1st +35, 3rd −15,
+Four-Player Commander is its own ladder, scored by place (`ranked.fourPlayer`, Marshall's numbers): 1st +35, 3rd −10,
 4th −20, and 2nd starts at 0 and earns BP for the game it played: +1 for every 5 damage it dealt the others and +3
 for each player it knocked out, up to +10 at most (10 damage and a knockout: +5). The same at every rank
 (`fromRank` can give a rank and up its own numbers). Damage counts for whoever controls what dealt it; a
@@ -72,13 +72,13 @@ any ladder), over about 63,000 players placed on each ladder:
 |---|---|---|---|---|---|---|
 | Constructed | 29% | 20.5% | 25% | 13% | 6.5% | 5.8% |
 | Commander | 29% | 20.5% | 25% | 13% | 6.5% | 5.8% |
-| Four-Player | 48% | 22.7% | 13% | 7.5% | 4.3% | 4.6% |
+| Four-Player | 43.5% | 22.5% | 13.7% | 8.3% | 5.1% | 7.0% |
 
 That's about 3,700 Mythic players on each one-on-one ladder; about 500 are there by the middle of the month. The top
 1,500 of Mythic are nearly all Master and Expert bots.
 
-Four-Player with these numbers: about 2,900 players reach Mythic, most of them Masters, about 60 of them in the
-first week. In the crowd's own games 2nd place is taken to deal about 30 damage (give or take 12) and knock out 0.7
+Four-Player with these numbers: about 4,400 players reach Mythic (about 2,550 Masters, 1,700 Experts and 170
+Veterans), about 110 of them in the first week. In the crowd's own games 2nd place is taken to deal about 30 damage (give or take 12) and knock out 0.7
 players (at most 2). Numbers tried before (2nd from −10 up to 0 or +5 unless said):
 
 | 1st / 3rd / 4th | Bronze | Silver | Gold | Platinum | Diamond | Mythic |
@@ -89,7 +89,9 @@ players (at most 2). Numbers tried before (2nd from −10 up to 0 or +5 unless s
 | +35 / −20 / −20 | 64% | 22.5% | 9% | 3.2% | 1.1% | 0.65% |
 | +45 / −20 / −20 | 45% | 22.5% | 13.6% | 8% | 4.6% | 5.9% |
 | +50 / −20 / −20 | 39% | 21% | 14% | 9% | 6.3% | 10% |
-| +35 / −15 / −20, 2nd 0 up to +10 (as set) | 48% | 22.7% | 13% | 7.5% | 4.3% | 4.6% |
+| +35 / −15 / −20, 2nd 0 up to +10 | 48% | 22.7% | 13% | 7.5% | 4.3% | 4.6% |
+| +35 / −10 / −20, 2nd flat 0 | 51% | 23% | 12.4% | 6.4% | 3.4% | 3.2% |
+| +35 / −10 / −20, 2nd 0 up to +10 (as set) | 43.5% | 22.5% | 13.7% | 8.3% | 5.1% | 7.0% |
 
 For leaderboards (not built yet): `RankedBots.Standings(ladder)` gives this season's top 1,500 (numbered like
 Arena's Mythic) and you; `RankedBots.YourPlacing(ladder)` says where you stand the way Arena does ("#402 in

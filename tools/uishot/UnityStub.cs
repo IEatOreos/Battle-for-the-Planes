@@ -718,7 +718,7 @@ namespace UnityEngine
 
         static readonly HashSet<MonoBehaviour> started = new HashSet<MonoBehaviour>();
 
-        /// <summary>Lets time pass: every living script gets its Start (once) and Update calls, as in Unity.</summary>
+        /// <summary>Lets time pass: every living script gets its Start (once), Update and LateUpdate calls, as in Unity.</summary>
         public static void Advance(float seconds, float step = 1f / 30f)
         {
             for (float t = 0; t < seconds; t += step)
@@ -731,6 +731,8 @@ namespace UnityEngine
                     if (started.Add(mb)) Call(mb, "Start");
                     if (!mb.destroyed) Call(mb, "Update");
                 }
+                foreach (var mb in alive.ToArray())
+                    if (!mb.destroyed && mb.enabled && mb.gameObject.activeInHierarchy) Call(mb, "LateUpdate");
             }
         }
 

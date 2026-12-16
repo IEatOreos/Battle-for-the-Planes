@@ -30,7 +30,7 @@ namespace Planes
             intro.rectTransform.Place(-40, 404, 1580, 56);
 
             for (int i = 0; i < starters.Count && i < 5; i++)
-                StarterTile(starters[i], -650 + i * 325, 20);
+                StarterTile(starters[i], -650 + i * 325, 20, i);
 
             var std = StarterStandard;
             if (std != null && !Profile.Data.StandardStarter)
@@ -54,7 +54,7 @@ namespace Planes
             }
         }
 
-        void StarterTile(JObject s, float x, float y)
+        void StarterTile(JObject s, float x, float y, int index)
         {
             string id = s.Value<string>("id");
             var tile = MenuKit.RoundPanel("Starter" + id, content, MenuKit.Card);
@@ -90,6 +90,7 @@ namespace Planes
             choose.GetComponent<RectTransform>().Place(0, -280, 240, 56);
             var pop = tile.gameObject.AddComponent<HoverPop>();
             pop.Scale = 1.02f;
+            LidSound(tile, index, "starter:" + id);
         }
 
         void ConfirmStarter(JObject s)

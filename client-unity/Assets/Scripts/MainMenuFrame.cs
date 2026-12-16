@@ -140,6 +140,7 @@ namespace Planes
                 t.transform.SetAsLastSibling();
                 navMarks[p] = MetaUI.NewMark(b.transform, 62, 18, 14);
                 navButtons[p] = b;
+                TabSound(b, p);
             }
 
             // utilities: the wildcards (a lotus: hover for the balances), coins, packs, Mastery level, inbox, options
@@ -264,8 +265,10 @@ namespace Planes
 
         void ShowPage(Page p)
         {
+            bool changed = page != p;
             page = p;
             if (pageHolder == null) return;
+            if (changed) PageSound(p);      // once per real change, never for a refresh or an engine answer
             if (tip != null) tip.Hide();
             pageTick = null;
             UIKit.Clear(pageHolder);
@@ -316,6 +319,7 @@ namespace Planes
             var playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, playArt != null ? Color.white : (Color?)null, true);
             if (playArt != null) SetFooterArt(playBtn, playArt);
             playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+            PlayButtonSound(playBtn);
             // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
             // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)
             var label = playBtn.GetComponentInChildren<Text>();
@@ -423,6 +427,7 @@ namespace Planes
         void OpenOptions()
         {
             if (tip != null) tip.Hide();
+            OptionsOpenSound();
             var l = layers.Push("Options");
             var win = LayerWindow(l, "OptionsWindow", 560, 700, "Options");
             string[] names = { "Settings", "Battlefield", "Menu background", "AI Opponent", "About", "Quit" };
@@ -439,6 +444,7 @@ namespace Planes
             {
                 var b = MenuKit.Btn("Option" + names[i].Replace(" ", ""), win, names[i], acts[i], 24, null, i == 0);
                 b.GetComponent<RectTransform>().Place(0, 190 - i * 84, 400, 66);
+                OptionSound(b, i, names[i] == "Quit");
             }
             var free = UIKit.Label("Free", win, "Free forever  ·  Fan-made  ·  No purchases", 16, Theme.TextDim);
             free.rectTransform.Place(0, -320, 500, 26);

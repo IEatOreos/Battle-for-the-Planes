@@ -63,3 +63,18 @@ namespace Planes
         public static void Now(string cue, float jitter = 0.04f, float volume = 0.8f) { Log.Add(cue); Pitch.Add(jitter); }
     }
 }
+
+namespace Planes
+{
+    /// <summary>MenuAudio.cs's player: silent here, but it keeps a log of the clips the menu asked for, so the
+    /// script can check which control plays what.</summary>
+    public static class MenuAudio
+    {
+        public static readonly System.Collections.Generic.List<string> Log = new System.Collections.Generic.List<string>();
+        static int ticket;
+        public static bool Play(string clip, float volume) { Log.Add(clip); return true; }
+        public static bool Lid(string clip, float volume) { Log.Add(clip); return true; }
+        public static int Later(string clip, float delay, float volume) { Log.Add("later:" + clip); return ++ticket; }
+        public static void Cancel(int t) { if (t != 0) Log.Add("cancel"); }
+    }
+}

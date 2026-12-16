@@ -119,6 +119,11 @@ Sounds for the opening go in `Resources/Audio/pack/<cue>.wav` (optionally `<cue>
 `ambient_chamber` loop. All sixteen are in place (48 kHz, 16-bit; `card_land` and `card_flip` have three takes
 each); `Editor/PackAudioImportSettings.cs` imports them as PCM, with the bed as Vorbis.
 
+The menu's own sounds (hovers, tabs, page changes, Options, the Home reward tokens, deck boxes, the pack strip and
+Continue) are the 52 clips in `Resources/Audio/menu/`, named by their row in the menu audio handoff's sound map
+(`23_options_open_from_rewards.wav`...). `MainMenuSounds.cs` says which control plays which, `MenuAudio.cs` plays
+them, and they are imported as PCM too. Replacing a file under the same name changes the sound with no code change.
+
 ### Store
 
 | Key | Size | Notes |

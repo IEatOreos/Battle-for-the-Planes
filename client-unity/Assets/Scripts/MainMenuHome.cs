@@ -39,6 +39,7 @@ namespace Planes
         {
             var holder = UIKit.Rect("Feature", content);
             holder.Place(-249, 128, 1076, 616);
+            FeatureSound(holder);
             var shadow = UIKit.Sliced("Shadow", holder, "shadow", new Color(0, 0, 0, 0.8f));
             shadow.raycastTarget = false;
             shadow.rectTransform.Fill(-30);
@@ -141,6 +142,7 @@ namespace Planes
                 open.rectTransform.Place(0, -282, 150, 20);
                 var pop = tile.Root.gameObject.AddComponent<HoverPop>();
                 pop.Scale = 1.02f;
+                EventTileSound(tile.Root);
             }
         }
 
@@ -158,6 +160,7 @@ namespace Planes
                 var q = i < quests.Count ? quests[i] : null;
                 var def = q != null ? Profile.QuestDef(q) : null;
                 var tok = Token(row, "Quest" + i, "home/token/quest", -360 + i * 130, def != null ? q.Progress + "/" + def.Value<int>("goal") : "-", "quest", Theme.Aether);
+                QuestSound(tok, i);
                 if (def == null)
                 {
                     tip.Attach(tok, () => "Quests", () => "A new quest arrives each day, up to " + slots + " at a time.");
@@ -181,15 +184,18 @@ namespace Planes
             var d = Profile.Data;
             int dailyMax = Catalog.Eco("dailyWinCount", 15), weeklyMax = Catalog.Eco("weeklyWinCount", 15);
             var daily = Token(row, "DailyWins", "home/token/daily", 40, d.DailyWins + "/" + dailyMax, "coin", MetaUI.Gold);
+            RewardSound(daily, Sfx.DailyTick, Sfx.DailyShimmer, 0.29f);
             tip.Attach(daily, () => "Daily wins  " + d.DailyWins + " / " + dailyMax,
                 () => d.DailyWins >= dailyMax ? "All of today's win rewards are earned. They come back tomorrow." : "Your next win today gives:",
                 () => d.DailyWins >= dailyMax ? null : Catalog.EcoRewards(d.DailyWins == 0 ? "dailyWinFirst" : "dailyWinRest"), null, Tooltip.Side.Above);
             var weekly = Token(row, "WeeklyWins", "home/token/weekly", 170, d.WeeklyWins + "/" + weeklyMax, "xp", Theme.Aether);
+            RewardSound(weekly, Sfx.WeeklyTick, Sfx.WeeklySwell, 0.233f);
             tip.Attach(weekly, () => "Weekly wins  " + d.WeeklyWins + " / " + weeklyMax,
                 () => d.WeeklyWins >= weeklyMax ? "All of this week's win rewards are earned." : "Each win this week gives:",
                 () => d.WeeklyWins >= weeklyMax ? null : Catalog.EcoRewards("weeklyWin"), null, Tooltip.Side.Above);
 
             var mastery = Token(row, "MasteryToken", "home/token/mastery", 330, "Lv " + Profile.Level, "pack", new Color32(255, 150, 90, 255));
+            RewardSound(mastery, null, Sfx.Mastery, 0f);
             var bar = MetaUI.Progress(mastery.transform, "Xp", Profile.XpIntoLevel, Profile.XpForLevel, Theme.Aether, false, 8);
             bar.Place(0, -84, 110, 8);
             tip.Attach(mastery, () => Catalog.MasteryName + "  ·  level " + Profile.Level,

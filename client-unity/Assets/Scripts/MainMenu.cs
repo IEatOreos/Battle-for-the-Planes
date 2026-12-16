@@ -366,17 +366,18 @@ namespace Planes
             addText.rectTransform.Place(0, -76, 290, 60);
             MenuKit.OnHover(add, () => { if (add != null) add.color = MenuKit.CardHover; }, () => { if (add != null) add.color = idle; });
             MenuKit.PassScroll(add, scroll);
+            LidSound(add, 0, "deck:new");
 
             int n = 0;
             foreach (var d in FilteredDecks())
             {
                 n++;
-                Tile(d, scroll);
+                Tile(d, scroll, n);
             }
             if (countLabel != null) countLabel.text = n + (n == 1 ? " deck" : " decks");
         }
 
-        void Tile(JObject d, ScrollRect scroll)
+        void Tile(JObject d, ScrollRect scroll, int index)
         {
             string id = d.Value<string>("id");
             bool selected = id == selectedId;
@@ -394,6 +395,7 @@ namespace Planes
             });
             MenuKit.OnHover(tile, () => { if (tile != null) tile.color = selected ? baseColor : MenuKit.CardHover; },
                                   () => { if (tile != null) tile.color = baseColor; });
+            LidSound(tile, index, "deck:" + id);
             MenuKit.PassScroll(tile, scroll);
 
             var frame = UIKit.Rect("ArtFrame", tile.transform);

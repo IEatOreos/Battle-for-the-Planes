@@ -937,8 +937,20 @@ static class Shots
         menu.SetFormats(formats ?? new[] { "Commander" });
         menu.SetDecks(decks ?? new JArray());
         Stage.Advance(0.5f);
+        MenuAudio.Log.Clear();
+        Hover(One("NavPacks"));
+        Hover(One("NavPacks"), false);
+        Hover(One("NavPacks"));
+        Hover(One("NavDecks"));
+        Check("each tab under the pointer brushes once per entry (Decks its own)", MenuAudio.Log.SequenceEqual(new[]
+            { "15_nav_profile_hover_a", "19_nav_profile_hover_b", "30_nav_options_close_decks_hover" }));
+        MenuAudio.Log.Clear();
         Click("NavPacks");
         Check("the strip shows the chosen set in the middle", Exists("PackLCI") && Exists("OpenPack"));
+        Check("Packs plays its arrival once", MenuAudio.Log.SequenceEqual(new[] { "38_nav_packs_select_arrive" }));
+        MenuAudio.Log.Clear();
+        Click("NavPacks");
+        Check("the same page again is no page change", MenuAudio.Log.Count == 0);
         Check("the page says what a pack really gives", TextOf("PackReward").Contains("up to 8 cards"));
         bool prepared = PackFront.For("LCI").Shaped;
         Console.WriteLine("  (prepared local fronts " + (prepared ? "found" : "not found: plain foil") + ")");
@@ -1091,6 +1103,10 @@ static class Shots
         Check("first copies wear the First tab", Enumerable.Range(0, 8).All(i => All(One("Card" + i), "First").Any()));
         Snap("65-pack-revealed");
         var cont = One("Continue").GetComponent<Button>();
+        MenuAudio.Log.Clear();
+        Hover(cont.transform);
+        Check("Continue under the pointer plays its hover", MenuAudio.Log.SequenceEqual(new[] { "49_packs_continue_hover" }));
+        MenuAudio.Log.Clear();
         PackSounds.Log.Clear();
         cont.onClick.Invoke();
         cont.onClick.Invoke();
@@ -1101,6 +1117,8 @@ static class Shots
         Snap("65-pack-leaving");
         Stage.Advance(0.5f);
         Check("Continue (twice) closes only the opening, back on the same set", Clean() && Exists("PackLCI") && Exists("NavPacks"));
+        Check("back at the strip: the return sound once, no page sound and none of the continuous pack takes",
+            MenuAudio.Log.SequenceEqual(new[] { "50_packs_return_carousel" }));
         Check("nothing was counted twice", Profile.Stat("packsOpened") == opened + 1 && Profile.Data.Collection.Values.Sum() == 8);
 
         // ---- 2. skipping in the glint, in the tear and in the deal; repeats are not first copies

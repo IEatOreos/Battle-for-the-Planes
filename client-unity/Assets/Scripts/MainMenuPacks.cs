@@ -118,7 +118,7 @@ namespace Planes
                         dim.raycastTarget = false;
                         dim.rectTransform.Fill();
                     }
-                    pack.Clickable(() => { packSet = set; ShowPage(Page.Packs); });
+                    pack.Clickable(() => { packSet = set; PackRowSound(); ShowPage(Page.Packs); });
                 }
                 else
                 {
@@ -133,12 +133,12 @@ namespace Planes
             }
             if (at > 0)
             {
-                var prev = MenuKit.IconBtn("PackPrev", content, "back", () => { packSet = owned[at - 1]; ShowPage(Page.Packs); }, 56);
+                var prev = MenuKit.IconBtn("PackPrev", content, "back", () => { packSet = owned[at - 1]; PackRowSound(); ShowPage(Page.Packs); }, 56);
                 prev.GetComponent<RectTransform>().Place(-860, 20, 56, 56);
             }
             if (at < owned.Count - 1)
             {
-                var next = MenuKit.IconBtn("PackNext", content, "next", () => { packSet = owned[at + 1]; ShowPage(Page.Packs); }, 56);
+                var next = MenuKit.IconBtn("PackNext", content, "next", () => { packSet = owned[at + 1]; PackRowSound(); ShowPage(Page.Packs); }, 56);
                 next.GetComponent<RectTransform>().Place(860, 20, 56, 56);
             }
 
@@ -966,6 +966,7 @@ namespace Planes
                 if (name == null) return;
                 var b = MenuKit.Btn(name, buttons, text, () => click(), 24, null, primary);
                 b.GetComponent<RectTransform>().Place(790, -440, 280, 70);
+                if (name == "Continue") ContinueSound(b);
             }
 
             /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place and face down (a card
@@ -1125,6 +1126,7 @@ namespace Planes
                 if (step == Step.Leaving && leave >= 1f)
                 {
                     gone = true;
+                    BackToPacksSound();     // Continue's sweep is over: back at the strip
                     if (menu.layers.Top == layer) menu.layers.Pop();
                 }
             }

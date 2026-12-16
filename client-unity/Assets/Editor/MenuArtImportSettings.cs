@@ -11,11 +11,13 @@ namespace Planes.EditorTools
     // pack opening enlarges and tilts them. wildcard/ (the wildcard card faces) and craft/ (the ownership diamonds)
     // are treated like pack/: the faces are tilted in the pack opening and drawn small in the deck editor, the
     // diamonds shrink to 15 units, so mipmaps keep their edges smooth. rank/ (the ranked emblems) too: they are
-    // drawn from 270 units down to 50 in the Play menu's queue rows.
+    // drawn from 270 units down to 50 in the Play menu's queue rows. sleeve/ (the card sleeves, 300 x 420) too: Unity's
+    // default power-of-two scaling made them 256 x 512, so every sleeve showed too narrow, on the library piles and in
+    // the menus; they are drawn from 300 units down to a small library pile, so they get mipmaps as well.
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 6; }
+        public override uint GetVersion() { return 7; }
 
         void OnPreprocessTexture()
         {
@@ -24,7 +26,8 @@ namespace Planes.EditorTools
             string key = assetPath.Substring(root.Length);
             // launch/ is the title screen's art (the big emblem): drawn below its authored size, so like match/
             bool match = key.StartsWith("match/") || key.StartsWith("launch/");
-            bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/") || key.StartsWith("rank/");
+            bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/") || key.StartsWith("rank/")
+                        || key.StartsWith("sleeve/");
             if (!key.StartsWith("home/") && !key.StartsWith("frame/") &&
                 !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 

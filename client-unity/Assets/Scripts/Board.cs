@@ -330,8 +330,10 @@ namespace Planes
                         OppLands = new Spot(270, -500, -80, 1), OppOthers = new Spot(270, 80, 500, -1),
                         OppCommand = new Vector2(-470, 440), CommandWidth = 70,
                         OppPiles = new Vector2(344, 450), OppName = new Vector2(-380, 440),
-                        TheirHand = new Vector2(0, 525), TheirCard = new Vector2(60, 84), TheirStep = 30, TheirSpread = 260,
-                        AvatarOppTable = new Vector2(0, 280),
+                        // the hand of card backs at the seat's scale (the 1v1 hand's size times 0.544 / 0.785), on
+                        // screen; the portrait in front of it at the top, as in a two-player game
+                        TheirHand = new Vector2(0, 498), TheirCard = new Vector2(46, 65), TheirStep = 26, TheirSpread = 210,
+                        AvatarOppTable = new Vector2(0, 436),
                     },
                     SideSeat(-90),
                 },
@@ -339,7 +341,7 @@ namespace Planes
 
             /// <summary>A seat on your left (angle 90) or right (-90). In its own frame its field runs along the
             /// table's side, from a little above your field to near the far corner; its piles, portrait and
-            /// command zone sit in that far corner, its hand off the side edge.</summary>
+            /// command zone sit in that far corner, its hand along the side edge.</summary>
             static Layout SideSeat(float angle)
             {
                 float k = angle > 0 ? 1f : -1f;      // the right seat is the left one mirrored
@@ -353,7 +355,8 @@ namespace Planes
                     OppPiles = new Vector2(420 * k, 75),
                     // the name lies flat beneath the portrait (its left end, in the seat's frame)
                     OppName = new Vector2(330 * k, k > 0 ? 40 : -200),
-                    TheirHand = new Vector2(0, 110), TheirCard = new Vector2(60, 84), TheirStep = 30, TheirSpread = 240,
+                    // the hand of card backs at the seat's scale, inside the side edge of the screen
+                    TheirHand = new Vector2(0, 70), TheirCard = new Vector2(46, 65), TheirStep = 26, TheirSpread = 200,
                     AvatarOppTable = new Vector2(420 * k, -80),
                 };
             }
@@ -2657,7 +2660,12 @@ namespace Planes
         {
             if (dialog != null) return;
             ShowPreview(card, null);
-            if (card != null && previewPanel.gameObject.activeSelf) previewPanel.anchoredPosition = at;
+            if (card == null || !previewPanel.gameObject.activeSelf) return;
+            // kept whole on screen: a pile at the edge (the player on your right) would push it off
+            var area = overlay.rect;
+            var half = previewPanel.sizeDelta / 2f;
+            previewPanel.anchoredPosition = new Vector2(Mathf.Clamp(at.x, area.xMin + half.x + 10, area.xMax - half.x - 10),
+                                                        Mathf.Clamp(at.y, area.yMin + half.y + 10, area.yMax - half.y - 10));
         }
 
         void ShowZone(JObject player, string zone)

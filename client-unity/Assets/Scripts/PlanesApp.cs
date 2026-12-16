@@ -281,10 +281,12 @@ namespace Planes
                     ShowToast("Stopped watching. The game so far is saved in the AI vs AI logs.", Theme.Brass);
                     break;
                 case "game_over" when msg.Value<bool?>("watching") == true:
+                    board?.OnGameOver(msg.Value<string>("winner"));
                     board?.ClearDecisions();
                     ShowWatchOver(msg);
                     break;
                 case "game_over":
+                    board?.OnGameOver(msg.Value<string>("winner"));
                     board?.ClearDecisions();
                     bool won = msg.Value<bool?>("youWon") == true;
                     var rewards = tracker != null ? tracker.End(won) : new GameRewards();

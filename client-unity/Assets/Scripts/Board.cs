@@ -27,7 +27,7 @@
 //                  Cancel / "Submit 1"
 // Combat damage plays out: each creature lunges at what it hits, damage numbers float up, a player who is
 // hit shakes and flashes (and the life on their plate drops as the blow lands), and each landing blow plays
-// the heavy hit sound (BattleSounds).
+// an impact sound (BattleSounds): light or heavy by its damage, or the finishing hit for the blow that wins.
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
 using System;
 using System.Collections.Generic;
@@ -92,6 +92,9 @@ namespace Planes
         Text tipText;
         /// <summary>When the next attacker may start its swing (blows land one after another).</summary>
         float nextStrike;
+        // the game's result, once it has arrived (OnGameOver), for the match-winning blow's sound
+        bool matchOver, finisherPlayed;
+        string matchWinner;
         readonly List<string> log = new List<string>();
 
         Text turnText, stepText, promptText;
@@ -2377,6 +2380,7 @@ namespace Planes
                 {
                     int pid = RefId(data["target"]), src = RefId(data["source"]);
                     int amount = data.Value<int?>("amount") ?? 0;
+                    string victim = RefName(data["target"]);
                     PlayerAvatar av;
                     if (amount <= 0 || !avatars.TryGetValue(pid, out av)) break;
                     CardWidget sw;
@@ -2384,10 +2388,10 @@ namespace Planes
                     // combat damage: the creature lunges at the player's portrait and the blow lands there
                     if (data.Value<bool?>("combat") == true && widgets.TryGetValue(src, out sw) && sw != null
                         && (at = AvatarOnTable(av)) != null)
-                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount); av.Hit(amount); }, av);
+                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim)); av.Hit(amount); }, av);
                     else
                     {
-                        if (data.Value<bool?>("combat") == true) BattleSounds.Hit(amount);
+                        if (data.Value<bool?>("combat") == true) BattleSounds.Hit(amount, FinishingBlow(av, victim));
                         av.Hit(amount);
                     }
                     break;
@@ -2478,6 +2482,26 @@ namespace Planes
         // ------------------------------------------------------------------ requests (questions from the engine)
 
         public void ShowRequest(JObject req) { decisions.Show(req); }
+
+        /// <summary>The game's result has arrived (null winner: a draw). A combat blow still landing on a player who
+        /// lost is the match-winning one, and gets the finishing impact sound.</summary>
+        public void OnGameOver(string winner)
+        {
+            matchOver = true;
+            matchWinner = winner;
+        }
+
+        /// <summary>Whether the blow landing now on <paramref name="av"/> (player <paramref name="victim"/>) is the one
+        /// that won the match: the result has arrived, this player isn't the winner, it is the last blow still to
+        /// land on them, and no finishing sound has played yet. Without a result (it hasn't arrived by the impact,
+        /// or a player was knocked out of a game that goes on) the blow is an ordinary one.</summary>
+        bool FinishingBlow(PlayerAvatar av, string victim)
+        {
+            if (!matchOver || finisherPlayed || string.IsNullOrEmpty(matchWinner) || victim == null || victim == matchWinner) return false;
+            if (av.PendingHits > 1) return false;
+            finisherPlayed = true;
+            return true;
+        }
 
         /// <summary>Drops any open question and the pause menu (the game is over).</summary>
         public void ClearDecisions()

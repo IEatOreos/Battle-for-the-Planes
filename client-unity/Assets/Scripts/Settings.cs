@@ -111,6 +111,15 @@ namespace Planes
             set { Set("recordedPackAudio", value); }
         }
 
+        /// <summary>Combat blows sound by their damage (1 to 4, 5 or more) and the blow that wins the match has its own
+        /// impact (BattleSounds). Off: the earlier single heavy hit for every blow. Under Settings > Debug until it has
+        /// been checked in Unity.</summary>
+        public static bool CombatHitTiers
+        {
+            get { return Get("combatHitTiers", true); }
+            set { Set("combatHitTiers", value); }
+        }
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 

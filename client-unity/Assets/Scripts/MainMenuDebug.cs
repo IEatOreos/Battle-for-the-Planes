@@ -4,7 +4,9 @@
 // the player made, and the menu's remembered picks (deck, queue, record against the AI) are forgotten.
 // Options such as display settings, the battlefield, the AI opponent's setup and saved card pictures stay.
 // Every reset asks first, in a window of its own over the Debug window. "Recorded pack sounds" switches the Packs
-// page and pack openings between the recorded sounds and the earlier ones (Settings.RecordedPackAudio).
+// page and pack openings between the recorded sounds and the earlier ones (Settings.RecordedPackAudio), and
+// "Damage-based combat hits" switches combat blows between the three impacts and the earlier single heavy hit
+// (Settings.CombatHitTiers).
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +24,7 @@ namespace Planes
         void OpenDebug()
         {
             var l = layers.Push("DebugLayer", 0.75f);
-            const float W = 1100, H = 640, RowW = 960;
+            const float W = 1100, H = 780, RowW = 960;
             var win = LayerWindow(l, "Debug", W, H, "Debug");
             var note = UIKit.Label("Note", win, "Tools for testing the game. A reset can't be undone.", 20, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
             note.rectTransform.Place(0, H / 2 - 110, RowW, 30);
@@ -48,6 +50,13 @@ namespace Planes
                 "recorded openings. Off: the earlier pack sounds and timing.</color></size>", Settings.RecordedPackAudio,
                 v => Settings.RecordedPackAudio = v, RowW);
             rec.Place(0, y, rec.sizeDelta.x, rec.sizeDelta.y);
+
+            // the damage-based combat impacts, switchable the same way: off brings back the single heavy hit
+            y -= 90;
+            var hits = MenuKit.Toggle("CombatHitTiers", win, "Damage-based combat hits\n<size=16><color=#A0A2C0>Light and heavy impacts by damage, " +
+                "and a finishing hit for the blow that wins. Off: the earlier single heavy hit.</color></size>", Settings.CombatHitTiers,
+                v => Settings.CombatHitTiers = v, RowW);
+            hits.Place(0, y, hits.sizeDelta.x, hits.sizeDelta.y);
 
             var stays = UIKit.Label("Stays", win, "Kept either way: your settings, battlefield, menu background, AI opponent setup and saved card pictures.",
                 17, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);

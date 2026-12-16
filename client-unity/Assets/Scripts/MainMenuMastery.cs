@@ -119,11 +119,13 @@ namespace Planes
             for (int i = 0; i < rewards.Count && i < 3; i++)
             {
                 var r = rewards[i];
-                float ix = (i - (Mathf.Min(rewards.Count, 3) - 1) / 2f) * 40;
+                bool several = rewards.Count > 1;
+                float ix = (i - (Mathf.Min(rewards.Count, 3) - 1) / 2f) * 46;
                 if (r.Value<string>("kind") == "sleeve")
                 {
+                    // a card's shape (300 x 420), side by side with the other rewards rather than over them
                     var sl = ArtSlots.Sleeve("Sleeve", cell.ArtLayer, r.Value<string>("id"));
-                    sl.rectTransform.Place(ix, 12, 64, 90);
+                    sl.rectTransform.Place(ix, 12, several ? 44 : 64, several ? 62 : 90);
                 }
                 else if (r.Value<string>("kind") == "border" && Borders.Art(r.Value<string>("id")) != null)
                 {

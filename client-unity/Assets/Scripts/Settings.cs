@@ -102,6 +102,15 @@ namespace Planes
             set { Set("quickPacks", value); }
         }
 
+        /// <summary>Pack sounds from the three recorded openings (the Packs page's browsing sounds, one continuous
+        /// deal and one final reveal, with the opening retimed to them). Off: the earlier per-cue pack sounds and
+        /// timing. Under Settings > Debug until it has been checked in Unity.</summary>
+        public static bool RecordedPackAudio
+        {
+            get { return Get("recordedPackAudio", true); }
+            set { Set("recordedPackAudio", value); }
+        }
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 

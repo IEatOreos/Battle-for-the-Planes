@@ -216,6 +216,8 @@ namespace Planes
     public sealed class PackIdle : MonoBehaviour
     {
         public bool Hoverable;
+        /// <summary>No pack_hover of its own (the Packs page plays the recorded hover instead).</summary>
+        public bool Silent;
         public float Phase;
         public RectTransform Sheen;          // inside the pack picture, which masks it to the pack's shape
         public float SheenWidth = 300f;
@@ -232,7 +234,7 @@ namespace Planes
         {
             if (!Hoverable) return;
             hoverTarget = 1f;
-            PackSounds.Now("pack_hover");
+            if (!Silent) PackSounds.Now("pack_hover");
         }
 
         public void Exit() { hoverTarget = 0f; }

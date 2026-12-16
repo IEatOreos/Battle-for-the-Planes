@@ -107,6 +107,7 @@ namespace Planes
                 pack.Root.anchoredPosition = new Vector2(x, off == 0 ? 0 : -40);
                 var idle = pack.Root.gameObject.AddComponent<PackIdle>();     // floating, swaying, catching the light
                 idle.Hoverable = off == 0;
+                idle.Silent = Settings.RecordedPackAudio;                    // the recorded centre hover replaces pack_hover
                 idle.Phase = i * 1.37f;
                 if (off == 0) idle.Sheen = PackSheen(pack, 300 * scale, 520 * scale);
                 if (off != 0)
@@ -118,12 +119,14 @@ namespace Planes
                         dim.raycastTarget = false;
                         dim.rectTransform.Fill();
                     }
-                    pack.Clickable(() => { packSet = set; PackRowSound(); ShowPage(Page.Packs); });
+                    var side = pack.Clickable(() => { packSet = set; PackRowSound(); ShowPage(Page.Packs); });
+                    PackHoverSound(side, false, set);
                 }
                 else
                 {
                     var hit = pack.Clickable(() => OpenPack(set));
                     MenuKit.OnHover(hit, idle.Enter, idle.Exit);
+                    PackHoverSound(hit, true, set);
                 }
                 var count = UIKit.Title("Count", pack.TextLayer, "x" + Profile.PackCount(set), off == 0 ? 30 : 22, Theme.Brass);
                 count.rectTransform.anchorMin = count.rectTransform.anchorMax = new Vector2(0.5f, 0);
@@ -198,6 +201,7 @@ namespace Planes
             var hit = UIKit.Panel("Hit", root, new Color(0, 0, 0, 0.001f));
             hit.rectTransform.Fill();
             bool rare = r != "U";
+            WheelSound(hit, r);
             tip.Attach(hit.gameObject.AddComponent<Button>(), () => "Wildcard Track",
                 () => "Every pack you open moves this wheel on by one. A full wheel gives " + (rare ? "a rare wildcard (every fifth one a mythic)." : "an uncommon wildcard."),
                 null, null, Tooltip.Side.Right, 300);
@@ -368,12 +372,37 @@ namespace Planes
         class PackOpening
         {
             // ---- the timeline, in seconds after the click (Quick openings run it at double speed)
-            const float LiftEnd = 0.35f, NominalTear = 0.75f, Prep = 0.37f, GlintLead = 0.45f;
+            const float LiftEnd = 0.35f;
             // ---- and after the tear (u = seconds since the wrapper split)
             const float TearLen = 0.40f, RecoilEnd = 0.30f, RaysPeak = 0.10f, RaysFade = 0.55f, RingLen = 0.65f,
-                EjectFrom = 0.03f, EjectTo = 0.22f, SpreadFrom = 0.20f, Stagger = 0.035f, Travel = 0.50f, Settle = 0.15f,
-                WrapFallFrom = 0.20f, WrapFadeFrom = 0.26f, WrapGone = 0.45f, RevealStagger = 0.08f,
-                TrackFrom = 1.30f, OrbTravel = 0.45f, WheelFill = 0.40f, WheelPop = 0.35f;
+                RevealStagger = 0.08f, OrbTravel = 0.45f, WheelFill = 0.40f, WheelPop = 0.35f;
+            // ---- the beats a recorded opening moves (UseTake); these are the earlier timing, kept for the classic
+            // sounds, Quick openings and reduced motion
+            float NominalTear = 0.75f, Prep = 0.37f, GlintLead = 0.45f, EjectFrom = 0.03f, EjectTo = 0.22f, SpreadFrom = 0.20f,
+                Stagger = 0.035f, Travel = 0.50f, Settle = 0.15f, WrapFallFrom = 0.20f, WrapFadeFrom = 0.26f, WrapGone = 0.45f,
+                TrackFrom = 1.30f;
+
+            /// <summary>One of the three recorded openings (Marshall's capture, ClaudeMenuAndPacks.md): when each of its
+            /// sounds happens, in seconds after the press, and the final reveal it ends with.</summary>
+            sealed class Take
+            {
+                public string Folder, Code;
+                public float Charge, Seam, Release, Fan, FlipA, FlipB, FlipC, SettleAt, Flash;
+                public int Inspects;
+                public string Path(string clip) { return "pack_obs/" + Folder + "/" + Code + "_" + clip; }
+            }
+
+            // 0: a mythic wildcard last (Star Trek), 1: a mythic (The Hobbit), 2: a rare (Spider-Man)
+            static readonly Take[] Takes =
+            {
+                new Take { Folder = "StarTrek", Code = "P01", Charge = 0.775f, Seam = 1.340f, Release = 1.875f, Fan = 2.580f,
+                           FlipA = 3.015f, FlipB = 3.265f, FlipC = 3.555f, SettleAt = 3.895f, Flash = 0.430f, Inspects = 5 },
+                new Take { Folder = "Hobbit", Code = "P02", Charge = 0.770f, Seam = 1.255f, Release = 1.810f, Fan = 2.475f,
+                           FlipA = 2.940f, FlipB = 3.250f, FlipC = 3.500f, SettleAt = 3.900f, Flash = 0.440f, Inspects = 3 },
+                new Take { Folder = "SpiderMan", Code = "P03", Charge = 0.800f, Seam = 1.355f, Release = 1.890f, Fan = 2.585f,
+                           FlipA = 2.980f, FlipB = 3.260f, FlipC = 3.610f, SettleAt = 3.930f, Flash = 0.430f, Inspects = 0 },
+            };
+            static readonly string[] FinalClip = { "MythicWildcard", "MythicCreature", "Rare" };
             // ---- the last card, inspection and leaving (seconds after their own start)
             const float Lift = 0.10f, Turn = 0.34f, SettleLast = 0.15f, HoverIn = 0.15f, HoverOut = 0.18f, PreviewAfter = 0.45f,
                 PreviewGrow = 0.15f, SpinnerAfter = 0.25f, Calm = 0.30f, CalmTurn = 0.22f, LeaveStagger = 0.025f, LeaveLen = 0.35f;
@@ -402,12 +431,18 @@ namespace Planes
             readonly PackSounds sounds;
             readonly bool calm = Settings.ReducedMotion;
             readonly float speed = Settings.QuickPacks ? 2f : 1f;
+            // the recorded sounds need the real speed and the full motion; otherwise the earlier sounds play
+            readonly bool recorded = Settings.RecordedPackAudio && !Settings.QuickPacks && !Settings.ReducedMotion;
+            Take take;                  // the recording this opening follows (recorded only)
+            int finalTake = -1;         // the take whose final reveal fits the rarest card; -1: not recorded, the earlier cues
+            readonly HashSet<Card> inspected = new HashSet<Card>();
+            int inspectTick;
             readonly CanvasGroup cardsFade, chamberFade;
             Image rays, core, ring, warmth, flare, pouchShadow, vignette;
             RawImage fogA, fogB;
             readonly List<Image> dust = new List<Image>(), embers = new List<Image>();
             IPackWrap wrap;
-            float timeline, real, replyT = -1f, tearAt = NominalTear, revealAt = -1f, leaveAt;
+            float timeline, real, replyT = -1f, tearAt = 0.75f, revealAt = -1f, leaveAt;
             // Opening: tearing and dealing; Awaiting: the cards lie face down, each turns when clicked (or all with
             // Reveal all); Finished: every card is face up and Continue is offered
             enum Step { Waiting, Opening, Awaiting, Finished, Leaving }
@@ -464,7 +499,8 @@ namespace Planes
                 public readonly List<Image> Bits = new List<Image>(), Motes = new List<Image>();
                 public readonly List<Vector2> BitSpeed = new List<Vector2>();
                 public bool Special { get { return Tier >= 2; } }
-                public float LandAt { get { return LaunchAt + TravelLen + Settle; } }
+                public float SettleLen = 0.15f;
+                public float LandAt { get { return LaunchAt + TravelLen + SettleLen; } }
             }
 
             class Spark
@@ -507,6 +543,8 @@ namespace Planes
                 if (calm) spinner.rectTransform.Place(HeroAt.x, HeroAt.y, 96, 96);
                 else spinner.rectTransform.Place(HeroAt.x, HeroAt.y - 420f, 64, 64);
                 sounds = new PackSounds(root.gameObject);
+                if (recorded) UseTake(Takes[1], 0f);      // until the cards say which recording fits
+                tearAt = NominalTear;
                 var driver = root.gameObject.AddComponent<PackDriver>();
                 driver.Tick = Update;
                 driver.Gone = Close;
@@ -522,7 +560,7 @@ namespace Planes
                     wrap = PackPouch3D.TryCreate(backLayer, foilLayer, front) ?? new FlatPackWrap(foilLayer, front);
                     wrap.Show(PouchAt(0f));
                     if (hero != null) hero.gameObject.SetActive(false);
-                    sounds.Play("pack_select", 0f);
+                    if (!recorded) sounds.Play("pack_select", 0f);     // recorded: the deal's own press starts with the reply
                     sounds.Ambience("ambient_chamber", true);
                 }
                 Apply();
@@ -572,16 +610,33 @@ namespace Planes
             {
                 if (closed || step != Step.Waiting) return;
                 replyT = timeline;
+                var got = list.OfType<JObject>().Take(CardsPerPack).ToList();
+                if (recorded && got.Count > 0)
+                {
+                    // the recording whose final reveal fits the rarest card (any of them when none does) sets the
+                    // whole opening's clock, from the reply: its press, seam, release, fan and three flip groups
+                    finalTake = FinalTakeFor(got[0]);
+                    UseTake(Takes[finalTake >= 0 ? finalTake : (Tag & 0x7fffffff) % Takes.Length], replyT);
+                    tearAt = replyT + take.Seam;
+                }
                 // early enough: the tear keeps its place; late: the anticipation runs in full after the reply
-                tearAt = replyT <= LiftEnd ? NominalTear : replyT + Prep + 0.03f;
+                else tearAt = replyT <= LiftEnd ? NominalTear : replyT + Prep + 0.03f;
                 step = Step.Opening;
                 spinner.gameObject.SetActive(false);
                 track = step0;
                 hasTrack = menu.content != null && menu.content.Find("Track") != null;
-                var got = list.OfType<JObject>().Take(CardsPerPack).ToList();
                 Layout(got, first);
                 if (hasTrack) BuildOrbs();
-                if (!calm)
+                if (!calm && take != null)
+                {
+                    // one continuous deal: press, lift, charge, seam, release, tilt, fan, the three flip groups and the
+                    // settle are all in it, so none of the separate cues play. The other cards turn with its flips.
+                    sounds.Play(take.Path("Deal"), replyT);
+                    AutoFlips();
+                    if (hasTrack) sounds.Play("wildcard_progress", tearAt + TrackFrom + OrbTravel, 0.03f);
+                    SetAction("SkipToEnd", "Skip to end", SkipToEnd, false);
+                }
+                else if (!calm)
                 {
                     sounds.Play("foil_crinkle", tearAt - Prep);
                     sounds.Play("energy_charge", tearAt - 0.2f);
@@ -599,6 +654,61 @@ namespace Planes
             static string RevealCue(Card c)
             {
                 return c.Tier == 3 ? "mythic_reveal" : c.Tier == 2 ? "rare_reveal" : c.Tier == 1 ? "uncommon_reveal" : null;
+            }
+
+            /// <summary>Which recorded final reveal fits a card: a mythic wildcard, any other mythic, or a rare that
+            /// isn't a wildcard. Anything else (a rare wildcard, an uncommon or common last) wasn't recorded: -1.</summary>
+            static int FinalTakeFor(JObject d)
+            {
+                string wild = WildcardArt.Of(d);
+                string r = wild ?? Profile.RarityLetter(d.Value<string>("rarity"));
+                if (r == "M") return wild != null ? 0 : 1;
+                if (r == "R" && wild == null) return 2;
+                return -1;
+            }
+
+            /// <summary>Moves the opening's beats onto a recording, its press at start: the anticipation from its
+            /// charge, the tear at its seam, the cards out of the pouch at its release, flying at its fan and landing
+            /// before its first flip group; the track orbs after its settle.</summary>
+            void UseTake(Take k, float start)
+            {
+                take = k;
+                NominalTear = start + k.Seam;
+                Prep = k.Seam - k.Charge;
+                GlintLead = Prep;
+                EjectFrom = k.Release - k.Seam;
+                EjectTo = EjectFrom + 0.22f;
+                WrapFallFrom = EjectTo - 0.02f;
+                WrapFadeFrom = WrapFallFrom + 0.06f;
+                WrapGone = WrapFallFrom + 0.25f;
+                SpreadFrom = k.Fan - k.Seam;
+                Stagger = 0.025f;
+                Travel = 0.30f;
+                Settle = 0.08f;
+                TrackFrom = k.SettleAt - k.Seam;
+            }
+
+            /// <summary>The recording turns the other cards in three audible groups: the first three to land, the next
+            /// two, the last two (never before a card has landed). The rarest card waits for its click. A rare or mythic
+            /// among them wasn't recorded, so it keeps its own reveal sound.</summary>
+            void AutoFlips()
+            {
+                var groups = new[] { take.FlipA - take.Seam, take.FlipB - take.Seam, take.FlipC - take.Seam };
+                var order = cards.Where(c => !c.Hidden).OrderBy(c => c.Order).ToList();
+                for (int j = 0; j < order.Count; j++)
+                {
+                    var c = order[j];
+                    c.FlipAt = c.HoldFrom = Mathf.Max(groups[Mathf.Min(2, j * 3 / order.Count)], c.LandAt + 0.02f);
+                    if (c.Tier >= 2) sounds.Play(RevealCue(c), tearAt + c.FlipAt + c.FlipLen / 2f);
+                }
+            }
+
+            /// <summary>One inspection tick for a card shown large for the first time (recorded sounds only).</summary>
+            void InspectTick(Card c)
+            {
+                if (take == null || calm || !inspected.Add(c)) return;
+                var k = take.Inspects > 0 ? take : Takes[0];
+                sounds.Play(k.Path("Inspect_0" + (1 + inspectTick++ % k.Inspects)), timeline);
             }
 
             void Layout(List<JObject> got, List<bool> first)
@@ -622,6 +732,7 @@ namespace Planes
                     // each card its own small differences: start, speed, bend of the path, lean, how far it overshoots
                     c.LaunchAt = SpreadFrom + c.Order * Stagger + (r() - 0.5f) * 0.016f;
                     c.TravelLen = Travel * (0.92f + 0.16f * r());
+                    c.SettleLen = Settle;
                     var from = StackRest(c);
                     var dir = target - from;
                     float dist = dir.magnitude;
@@ -966,7 +1077,7 @@ namespace Planes
                 if (name == null) return;
                 var b = MenuKit.Btn(name, buttons, text, () => click(), 24, null, primary);
                 b.GetComponent<RectTransform>().Place(790, -440, 280, 70);
-                if (name == "Continue") ContinueSound(b);
+                if (name == "Continue") ContinueSound(b, take != null);
             }
 
             /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place and face down (a card
@@ -1018,6 +1129,13 @@ namespace Planes
                 if (LastStarted || last == null || !last.Landed || (step != Step.Opening && step != Step.Awaiting)) return;
                 revealAt = timeline + delay;
                 float lift = LastLiftOf(last);
+                if (finalTake >= 0 && !calm)
+                {
+                    // one continuous reveal: the turn, the flash (at the middle of the turn) and the trail
+                    sounds.Play(Takes[finalTake].Path(FinalClip[finalTake]), revealAt);
+                    Apply();
+                    return;
+                }
                 if (last != null)
                 {
                     string cue = RevealCue(last);
@@ -1037,7 +1155,8 @@ namespace Planes
                 HidePreview();
                 menu.tip.Hide();
                 SetAction(null, null, null, false);
-                sounds.Play("card_collect", timeline);
+                if (take != null) ReturnSound();        // the recorded return to the strip carries the sweep
+                else sounds.Play("card_collect", timeline);
                 sounds.Ambience("ambient_chamber", false);
                 Apply();
             }
@@ -1126,7 +1245,7 @@ namespace Planes
                 if (step == Step.Leaving && leave >= 1f)
                 {
                     gone = true;
-                    BackToPacksSound();     // Continue's sweep is over: back at the strip
+                    if (take == null) BackToPacksSound();     // Continue's sweep is over: back at the strip
                     if (menu.layers.Top == layer) menu.layers.Pop();
                 }
             }
@@ -1212,11 +1331,12 @@ namespace Planes
                 float sh = t / 0.9f;
                 p.SheenAt = Mathf.Lerp(-0.6f, 1.6f, sh);
                 p.Sheen = sh > 0f && sh < 1f ? Mathf.Sin(sh * Mathf.PI) : 0.25f * Bump(prep, 0.2f, 0.7f, 1.0f);
-                if (u > 0f)
+                float ru = take != null ? u - EjectFrom + 0.03f : u;     // recorded: the recoil comes with the release
+                if (ru > 0f)
                 {
                     // the release: it recoils downward as the cards burst upward, then settles
-                    p.Center.y -= 30f * Bump(u, 0f, 0.06f, RecoilEnd);
-                    p.Roll += 2.5f * Mathf.Sin(u * 30f) * Mathf.Clamp01(1f - u / RecoilEnd);
+                    p.Center.y -= 30f * Bump(ru, 0f, 0.06f, RecoilEnd);
+                    p.Roll += 2.5f * Mathf.Sin(ru * 30f) * Mathf.Clamp01(1f - ru / RecoilEnd);
                 }
                 if (u > WrapFallFrom)
                 {
@@ -1508,7 +1628,14 @@ namespace Planes
                 return c.FlipAt >= 0f ? u - c.FlipAt - c.FlipLen / 2f : float.NegativeInfinity;
             }
 
-            float LastLiftOf(Card c) { return calm ? Lift : LastLift[c.Tier]; }
+            /// <summary>The last card's lift before its turn. Recorded: so the middle of the turn (the flare) lands on
+            /// the recording's flash.</summary>
+            float LastLiftOf(Card c)
+            {
+                if (calm) return Lift;
+                if (finalTake >= 0) return Mathf.Max(0.05f, Takes[finalTake].Flash - Turn / 2f);
+                return LastLift[c.Tier];
+            }
 
             /// <summary>How much the table dims for a mythic's last turn: in with its lift, out after the flash.</summary>
             float Spotlight()
@@ -1737,6 +1864,7 @@ namespace Planes
             {
                 HidePreview();
                 shown = c;
+                InspectTick(c);
                 const float bigW = 360f, bigH = 504f, infoW = 340f, gap = 16f;
                 var at = (Vector2)inspectLayer.InverseTransformPoint(c.Holder.position);
                 var area = inspectLayer.rect.size;

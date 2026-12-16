@@ -96,6 +96,7 @@ namespace Planes
         void ConfirmStarter(JObject s)
         {
             if (pendingStarters.Count > 0) return;
+            StarterChosenSound();
             layers.Clear();     // the question shows over the picker
             var std = StarterStandard;
             Dialog("Start with " + s.Value<string>("name") + "?\n<size=18><color=#A0A2C0>Its 100 cards" +
@@ -152,6 +153,7 @@ namespace Planes
         void OpenStarterContents(JObject s, bool standard)
         {
             if (tip != null) tip.Hide();
+            StarterOpenSound(!standard);        // a Commander starter's list comes from the engine
             var l = layers.Push("DeckContents", 0.75f);
             var win = LayerWindow(l, "ContentsWindow", 1400, 900, s.Value<string>("name"));
             var left = UIKit.Rect("Left", win);
@@ -196,6 +198,7 @@ namespace Planes
         {
             if (pendingContentsDeck == null || deck.Value<string>("id") != pendingContentsDeck) return;
             pendingContentsDeck = null;
+            StarterListArrivedSound();
             var top = layers.Top;
             var list = top != null ? FindDeep(top, "ContentsList") : null;
             var inner = list != null ? FindDeep(list, "Content") : null;
@@ -212,7 +215,9 @@ namespace Planes
                 string shown = head ? line.TrimStart('/', ' ') : line;
                 var t = UIKit.Label(head ? "Section" : "Card", list, shown, head ? 18 : 19, head ? Theme.Brass : Theme.Text, TextAnchor.MiddleLeft, head ? FontStyle.Bold : FontStyle.Normal);
                 UIKit.Height(t, head ? 34 : 28);
+                if (!head) CardFocusSound(t);
             }
+            if (lines.Count > 0) ContentsDealSound();      // the list appears
         }
     }
 }

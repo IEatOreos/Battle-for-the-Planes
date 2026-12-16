@@ -92,7 +92,13 @@ namespace Planes
             for (int i = 0; i < Ranked.Ladders.Length; i++)
             {
                 string id = Ranked.Ladders[i];
-                var t = MetaUI.TextTab("Ladder" + id, win, Ranked.LadderName(id), () => { rankLadder = id; RefreshRankWindow(); }, id == ladder, 24);
+                var t = MetaUI.TextTab("Ladder" + id, win, Ranked.LadderName(id), () =>
+                {
+                    if (rankLadder != id) LadderSwitchSound(id);
+                    rankLadder = id;
+                    RefreshRankWindow();
+                }, id == ladder, 24);
+                LadderTabSound(t, id);
                 t.GetComponent<RectTransform>().Place(-620 + i * 220, 340, 210, 52);
             }
             BuildRankSummary(win, ladder);

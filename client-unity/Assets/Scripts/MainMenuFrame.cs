@@ -150,6 +150,7 @@ namespace Planes
             var li = ArtSlots.Icon("Icon", lotus.transform, "lotus", MetaUI.Gold, 32);
             li.anchoredPosition = Vector2.zero;
             tip.Attach(lotus, () => "Wildcards", WildcardTip, null, VaultTip, Tooltip.Side.Below, 230);
+            HeaderGlintSound(lotus);
             coinText = Utility(row, "Coins", "coin", MetaUI.Gold, 404, 180, () => ShowPage(Page.Store),
                 () => "Coins", () => "Earned from wins, quests, Mastery levels and achievements. Spend them in the Store on packs, sleeves, avatars and titles. Nothing costs real money.");
             packText = Utility(row, "PackCount", "pack", new Color32(255, 150, 90, 255), 572, 128, () => ShowPage(Page.Packs),

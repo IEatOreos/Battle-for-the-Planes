@@ -24,6 +24,24 @@
 //               Continue 50. The opening itself keeps its own timed cues (PackSounds), and the hover on the
 //               centre pack keeps pack_hover, so 40 and the two continuous takes (41-45, 47-48) are not used.
 //
+// Round two (ClaudeMenuAndPacks.md, from the second recording; these keep its dynamics, so they all play at one level):
+//   Start-up    while the engine starts: 56 with the busy ring, 57 if it is still turning 1.3 s later (PlanesApp.cs).
+//   Play menu   opening it 58. Its tabs under the pointer: Find Match 59 the first time, then 62 and 64 in turn;
+//               Events 65; Recently Played 63. Changing tab: to Events 61, to the others 60. An open event picked
+//               66. The close arrow: under the pointer 67, pressed 68. Its deck boxes and recent rows lift their lids.
+//   Season Rank the ladder tabs: Constructed under the pointer 69, Commander 70; switching to Commander 71, back to
+//               Constructed 72 (one sound a gesture: the hover is quiet right after a switch).
+//   Starters    Choose 73; See the cards 74, then 75 if the list is still loading 0.8 s later; the list appearing 76;
+//               a card line under the pointer 77 (takes 01, 07 and 14 in turn, at most one every 80 ms).
+//   Elsewhere   the deck editor's statistics 78; the wildcards window 80; the top bar's wildcards (lotus) held under
+//               the pointer 0.3 s 79; the quit question 81.
+//   Packs page  with recorded pack sounds on (Settings > Debug), arriving B01 instead of 38; moving the strip one
+//               step B06, B08 or B10 in turn, quick steps B16, B17, B18 on one voice instead of 39; a pack held under
+//               the pointer 0.12 s: the centre one B03 instead of pack_hover (B07, B11 or B19 just after a move), a
+//               side one B02 or B04; the track wheels B12 (rare) and B14 (uncommon), B13 when crossing from one to
+//               the other; Continue P02 or P03 instead of 49; leaving with Continue P01 or P03 instead of 50.
+//               The opening's own recorded deal and reveals are in MainMenuPacks.cs (PackOpening).
+//
 // Not bound on purpose: 01, 25A, 25B and 51 (the same Options tick as 23, which is used for every opening),
 // 36A (36B is the lid accent), 40, 41-45 and 47-48 (see Packs). The Phase and Check clips of the handoff
 // were never copied into Resources.
@@ -66,7 +84,36 @@ namespace Planes
             };
         }
 
+        const float VolRec = 0.85f;     // round two's clips keep the recording's own levels
+
+        static class Rec
+        {
+            public const string LoadA = "56_LoadWaitA", LoadB = "57_LoadWaitB", BladeOpen = "58_PlayBladeOpen",
+                FindFirst = "59_PlayTabFocus", FindMatch = "60_FindMatch", Events = "61_Events", FindAgain = "62_PlayTabFocusB",
+                RecentFocus = "63_RecentFocus", FindFocus = "64_FindFocus", EventsFocus = "65_EventsFocus", EventDetail = "66_EventDetail",
+                BackFocus = "67_BackFocus", BackGo = "68_EventReturn", ConstructedFocus = "69_ConstructedFocus", RankCross = "70_RankCross",
+                OtherSwitch = "71_LimitedSwitch", ConstructedBack = "72_ConstructedReturn", StarterChosen = "73_StarterSelected",
+                StarterOpen = "74_StarterActivate", StarterWait = "75_StarterTransition", ContentsDeal = "76_ContentsDeal",
+                DeckDetails = "78_DeckDetails", HeaderGlint = "79_HeaderGlint", WildcardsOpen = "80_WildcardsOpen", ExitDialog = "81_ExitDialog";
+            public static readonly string[] CardFocus = { "77_CardFocus_01", "77_CardFocus_07", "77_CardFocus_14" };
+
+            const string B = "pack_obs/Browser/";
+            public const string PacksEnter = B + "B01_PacksEnter", CentreHover = B + "B03_CenterHover", RareWheel = B + "B12_RareWheel",
+                WheelCross = B + "B13_WheelTick", UncommonWheel = B + "B14_UncommonWheel";
+            public static readonly string[] SideHover = { B + "B02_SideHover", B + "B04_SidePass" };
+            public static readonly string[] Step = { B + "B06_RealityMove", B + "B08_HobbitMove", B + "B10_SpiderMove" };
+            public static readonly string[] Scroll = { B + "B16_ScrollA", B + "B17_ScrollB", B + "B18_ScrollC" };
+            public static readonly string[] Rest = { B + "B07_RealityRest", B + "B11_SpiderRest", B + "B19_TrekRest" };
+            public static readonly string[] ContinueHover = { "pack_obs/Hobbit/P02_ContinueHover", "pack_obs/SpiderMan/P03_ContinueHover" };
+            public static readonly string[] Return = { "pack_obs/StarTrek/P01_Return", "pack_obs/SpiderMan/P03_Return" };
+        }
+
         int tabHovers, playHovers, eventHovers, quitHovers, rewardTicket;
+        int bladeFindHovers, packStepTurn, packScrollStep, packRestTurn, packSideTurn, packHoverTicket, starterWaitTicket;
+        float packStepAt = -10f, wheelLeftAt = -1f, rankSwitchAt = -1f;
+        string wheelLeft;
+        static int cardFocusTurn, continueTurn, returnTurn;
+        static float cardFocusAt = -1f;
         bool playHeard;
         float playEnteredAt = -1f, featureLeftAt = -1f, eventPassUntil = -1f;
         float rewardEnteredAt = -1f, rewardLeftAt = -1f, fastPassAt = -1f;
@@ -103,7 +150,10 @@ namespace Planes
             switch (p)
             {
                 case Page.Decks: MenuAudio.Play(Sfx.DecksPage, VolPage); break;
-                case Page.Packs: MenuAudio.Play(Sfx.PacksPage, VolPage); break;
+                case Page.Packs:
+                    if (Settings.RecordedPackAudio) MenuAudio.Play(Rec.PacksEnter, VolRec);
+                    else MenuAudio.Play(Sfx.PacksPage, VolPage);
+                    break;
                 case Page.Store: MenuAudio.Play(Sfx.StorePage, VolPage); break;
                 case Page.Profile: case Page.Mastery: case Page.Achievements: case Page.Opponent:
                     MenuAudio.Play(Sfx.ProfilePage, VolPage); break;
@@ -210,11 +260,170 @@ namespace Planes
 
         // ------------------------------------------------------------------ Packs
 
-        static void PackRowSound() { MenuAudio.Play(Sfx.PackRow, VolReward); }
+        /// <summary>The strip moved one set (an arrow or a side pack). Recorded: one movement sound a step, the
+        /// quick-run takes on a single voice when steps come fast, and any hover still waiting is dropped.</summary>
+        void PackRowSound()
+        {
+            if (!Settings.RecordedPackAudio) { MenuAudio.Play(Sfx.PackRow, VolReward); return; }
+            MenuAudio.Cancel(packHoverTicket);
+            packHoverTicket = 0;
+            float now = Now;
+            bool quick = now - packStepAt < 0.6f;
+            packStepAt = now;
+            if (quick) MenuAudio.Channel("packstrip", Rec.Scroll[Mathf.Min(packScrollStep++, Rec.Scroll.Length - 1)], VolRec);
+            else
+            {
+                packScrollStep = 0;
+                MenuAudio.Channel("packstrip", Rec.Step[packStepTurn++ % Rec.Step.Length], VolRec);
+            }
+        }
 
-        static void ContinueSound(Component button) { HoverSound(button, () => MenuAudio.Play(Sfx.Continue, VolHover), null, "pack-continue"); }
+        /// <summary>A pack in the strip held under the pointer (recorded sounds only; the classic centre hover is
+        /// PackIdle's pack_hover). It waits 0.12 s so a pointer passing over plays nothing.</summary>
+        void PackHoverSound(Component pack, bool centre, string set)
+        {
+            if (!Settings.RecordedPackAudio) return;
+            HoverSound(pack, () =>
+            {
+                MenuAudio.Cancel(packHoverTicket);
+                string clip = !centre ? Rec.SideHover[packSideTurn++ % Rec.SideHover.Length]
+                    : Now - packStepAt < 1.5f ? Rec.Rest[packRestTurn++ % Rec.Rest.Length] : Rec.CentreHover;
+                packHoverTicket = MenuAudio.Later(clip, 0.12f, VolRec);
+            }, real => { MenuAudio.Cancel(packHoverTicket); packHoverTicket = 0; }, "pack:" + set);
+        }
+
+        /// <summary>A Wildcard Track wheel's tooltip: its own sound, or the short crossing tick when the pointer comes
+        /// straight from the other wheel.</summary>
+        void WheelSound(Component wheel, string r)
+        {
+            if (!Settings.RecordedPackAudio) return;
+            HoverSound(wheel, () =>
+            {
+                bool cross = wheelLeft != null && wheelLeft != r && Now - wheelLeftAt < 0.2f;
+                MenuAudio.Play(cross ? Rec.WheelCross : r == "U" ? Rec.UncommonWheel : Rec.RareWheel, VolRec);
+            }, real => { if (real) { wheelLeft = r; wheelLeftAt = Now; } }, "wheel:" + r);
+        }
+
+        static void ContinueSound(Component button, bool recorded)
+        {
+            HoverSound(button, () =>
+            {
+                if (recorded) MenuAudio.Play(Rec.ContinueHover[continueTurn++ % Rec.ContinueHover.Length], VolRec);
+                else MenuAudio.Play(Sfx.Continue, VolHover);
+            }, null, "pack-continue");
+        }
 
         static void BackToPacksSound() { MenuAudio.Play(Sfx.BackToPacks, VolPack); }
+
+        /// <summary>Continue pressed after a recorded opening: the recorded return to the strip, sweep and all.</summary>
+        static void ReturnSound() { MenuAudio.Play(Rec.Return[returnTurn++ % Rec.Return.Length], VolRec); }
+
+        // ------------------------------------------------------------------ the Play menu
+
+        void BladeOpenSound()
+        {
+            bladeFindHovers = 0;
+            MenuAudio.Play(Rec.BladeOpen, VolRec);
+        }
+
+        void BladeTabSound(Component tab, string id)
+        {
+            HoverSound(tab, () =>
+            {
+                if (id == "events") MenuAudio.Play(Rec.EventsFocus, VolRec);
+                else if (id == "recent") MenuAudio.Play(Rec.RecentFocus, VolRec);
+                else MenuAudio.Play(bladeFindHovers++ == 0 ? Rec.FindFirst : bladeFindHovers % 2 == 0 ? Rec.FindAgain : Rec.FindFocus, VolRec);
+            }, null, "bladetab:" + id);
+        }
+
+        static void BladeTabChangeSound(string id) { MenuAudio.Play(id == "events" ? Rec.Events : Rec.FindMatch, VolRec); }
+
+        static void EventDetailSound() { MenuAudio.Play(Rec.EventDetail, VolRec); }
+
+        static void BladeBackSound(Component back)
+        {
+            HoverSound(back, () => MenuAudio.Play(Rec.BackFocus, VolRec), null, "blade-back");
+        }
+
+        static void BladeBackGoSound() { MenuAudio.Play(Rec.BackGo, VolRec); }
+
+        /// <summary>A deck box in the Play menu, its lid by its name (the same box keeps the same lid).</summary>
+        static void BoxLidSound(Component box, string name)
+        {
+            int h = 0;
+            foreach (char ch in name ?? "") h = h * 31 + ch;
+            LidSound(box, h & 0x7fffffff, "box:" + name);
+        }
+
+        // ------------------------------------------------------------------ Season Rank
+
+        void LadderTabSound(Component tab, string ladder)
+        {
+            HoverSound(tab, () =>
+            {
+                if (Now - rankSwitchAt < 0.3f) return;      // one sound a gesture
+                MenuAudio.Play(ladder == Ranked.Constructed ? Rec.ConstructedFocus : Rec.RankCross, VolRec);
+            }, null, "ladder:" + ladder);
+        }
+
+        void LadderSwitchSound(string ladder)
+        {
+            rankSwitchAt = Now;
+            MenuAudio.Play(ladder == Ranked.Constructed ? Rec.ConstructedBack : Rec.OtherSwitch, VolRec);
+        }
+
+        // ------------------------------------------------------------------ starters, deck details, wildcards, quit
+
+        static void StarterChosenSound() { MenuAudio.Play(Rec.StarterChosen, VolRec); }
+
+        void StarterOpenSound(bool waiting)
+        {
+            MenuAudio.Play(Rec.StarterOpen, VolRec);
+            MenuAudio.Cancel(starterWaitTicket);
+            starterWaitTicket = waiting ? MenuAudio.Later(Rec.StarterWait, 0.8f, VolRec) : 0;
+        }
+
+        void StarterListArrivedSound()
+        {
+            MenuAudio.Cancel(starterWaitTicket);
+            starterWaitTicket = 0;
+        }
+
+        static void ContentsDealSound() { MenuAudio.Play(Rec.ContentsDeal, VolRec); }
+
+        /// <summary>A card line in a starter's list under the pointer: one of three takes in turn, 80 ms apart at least.</summary>
+        static void CardFocusSound(Component line)
+        {
+            HoverSound(line, () =>
+            {
+                float now = Now;
+                if (cardFocusAt >= 0f && now - cardFocusAt < 0.08f) return;
+                cardFocusAt = now;
+                MenuAudio.Play(Rec.CardFocus[cardFocusTurn++ % Rec.CardFocus.Length], VolRec);
+            });
+        }
+
+        /// <summary>The top bar's wildcards held under the pointer: a glint after 0.3 s, dropped if it moves off.</summary>
+        static void HeaderGlintSound(Component lotus)
+        {
+            int ticket = 0;
+            HoverSound(lotus, () => { MenuAudio.Cancel(ticket); ticket = MenuAudio.Later(Rec.HeaderGlint, 0.3f, VolRec); },
+                real => { MenuAudio.Cancel(ticket); ticket = 0; }, "lotus");
+        }
+
+        public static void DeckDetailsSound() { MenuAudio.Play(Rec.DeckDetails, VolRec); }
+
+        public static void WildcardsOpenSound() { MenuAudio.Play(Rec.WildcardsOpen, VolRec); }
+
+        static void ExitDialogSound() { MenuAudio.Play(Rec.ExitDialog, VolRec); }
+
+        /// <summary>The engine is starting (PlanesApp's busy ring, first start only): a pulse, and a second one if
+        /// it is still starting 1.3 s later.</summary>
+        public static void LoadWaitSound(float waited, ref int pulses)
+        {
+            if (pulses == 0) { pulses = 1; MenuAudio.Play(Rec.LoadA, VolRec); }
+            else if (pulses == 1 && waited >= 1.3f) { pulses = 2; MenuAudio.Play(Rec.LoadB, VolRec); }
+        }
     }
 
     /// <summary>Pointer entry or keyboard focus, once each: a second entry within 75 ms, a pointer and a focus

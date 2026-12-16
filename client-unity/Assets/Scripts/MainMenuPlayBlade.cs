@@ -93,6 +93,7 @@ namespace Planes
             bladeTab = "find";
             bladeDeck = null;
             bladeScrollPos = 1f;
+            if (!bladeOpen) BladeOpenSound();
             bladeOpen = true;
             if (page != Page.Home) ShowPage(Page.Home);    // ShowPage builds the menu again over Home
             else BuildPlayBlade();
@@ -141,7 +142,8 @@ namespace Planes
             var area = UIKit.Rect("DeckArea", root);
             area.Place(-200, 0, 1520, PageH);
 
-            var close = MenuKit.IconBtn("CloseBlade", area, "close", CloseOverlay, 64);
+            var close = MenuKit.IconBtn("CloseBlade", area, "close", () => { BladeBackGoSound(); CloseOverlay(); }, 64);
+            BladeBackSound(close);
             close.GetComponent<RectTransform>().Place(700, 440, 64, 64);
 
             // a scrolling column: the sections are placed from the top by hand (no layout groups)
@@ -287,6 +289,7 @@ namespace Planes
             b.transition = Selectable.Transition.None;
             cell.name = name;
             MenuKit.PassScroll(cell, bladeScroll);
+            BoxLidSound(b, name);
             var pop = cell.gameObject.AddComponent<HoverPop>();
             pop.Scale = 1.03f;
             return b;
@@ -351,7 +354,13 @@ namespace Planes
             {
                 string id = tabs[i][0];
                 bool on = id == bladeTab;
-                var tab = MenuKit.Btn("Tab" + id, side.transform, "", () => { bladeTab = id; BuildPlayBlade(); }, 16, on ? new Color32(30, 34, 64, 255) : new Color(0, 0, 0, 0));
+                var tab = MenuKit.Btn("Tab" + id, side.transform, "", () =>
+                {
+                    if (bladeTab != id) BladeTabChangeSound(id);
+                    bladeTab = id;
+                    BuildPlayBlade();
+                }, 16, on ? new Color32(30, 34, 64, 255) : new Color(0, 0, 0, 0));
+                BladeTabSound(tab, id);
                 MenuKit.Flat(tab);
                 tab.GetComponent<RectTransform>().Place(-130 + i * 130, 420, 124, 128);
                 ArtSlots.Icon("Icon", tab.transform, id == "find" ? "findmatch" : id, on ? Color.white : Theme.TextDim, 58).anchoredPosition = new Vector2(0, 20);
@@ -498,6 +507,7 @@ namespace Planes
             bladeQueue = id == "sixty" ? "bot-match" : "commander-bot";
             bladeMode = QueueById(bladeQueue).Mode;
             bladeTab = "find";
+            EventDetailSound();
             PlayerPrefs.SetString(PrefQueue, bladeQueue);
             PlayerPrefs.Save();
             BuildPlayBlade();
@@ -543,6 +553,7 @@ namespace Planes
                 }, 16, new Color32(14, 16, 32, 255));
                 MenuKit.Flat(row);
                 row.GetComponent<RectTransform>().Place(0, 280 - i * 100, 396, 92);
+                BoxLidSound(row, "Recent" + i);
                 var art = UIKit.Rect("ArtFrame", row.transform);
                 art.Place(-146, 0, 84, 72);
                 art.gameObject.AddComponent<RectMask2D>();

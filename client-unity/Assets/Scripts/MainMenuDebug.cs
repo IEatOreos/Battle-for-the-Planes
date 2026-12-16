@@ -3,7 +3,8 @@
 // Vault, ranks, Mastery, achievements, quests, cosmetics, mail) starts again, the engine deletes every deck
 // the player made, and the menu's remembered picks (deck, queue, record against the AI) are forgotten.
 // Options such as display settings, the battlefield, the AI opponent's setup and saved card pictures stay.
-// Every reset asks first, in a window of its own over the Debug window.
+// Every reset asks first, in a window of its own over the Debug window. "Recorded pack sounds" switches the Packs
+// page and pack openings between the recorded sounds and the earlier ones (Settings.RecordedPackAudio).
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,7 +22,7 @@ namespace Planes
         void OpenDebug()
         {
             var l = layers.Push("DebugLayer", 0.75f);
-            const float W = 1100, H = 520, RowW = 960;
+            const float W = 1100, H = 640, RowW = 960;
             var win = LayerWindow(l, "Debug", W, H, "Debug");
             var note = UIKit.Label("Note", win, "Tools for testing the game. A reset can't be undone.", 20, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
             note.rectTransform.Place(0, H / 2 - 110, RowW, 30);
@@ -39,6 +40,14 @@ namespace Planes
                 "The same, except the decks you made stay. Cards they need that you no longer own show as missing.", -RowW / 2, y, 700);
             var keep = MenuKit.Btn("ResetProgress", win, "Reset progress", () => ConfirmReset(false), 20);
             keep.GetComponent<RectTransform>().Place(RowW / 2 - 110, y, 220, 52);
+
+            // the recorded pack sounds, switchable until they have been checked in Unity: off brings back the
+            // earlier pack sounds and the earlier opening timing
+            y -= 110;
+            var rec = MenuKit.Toggle("RecordedPackAudio", win, "Recorded pack sounds\n<size=16><color=#A0A2C0>The Packs page and pack openings use the three " +
+                "recorded openings. Off: the earlier pack sounds and timing.</color></size>", Settings.RecordedPackAudio,
+                v => Settings.RecordedPackAudio = v, RowW);
+            rec.Place(0, y, rec.sizeDelta.x, rec.sizeDelta.y);
 
             var stays = UIKit.Label("Stays", win, "Kept either way: your settings, battlefield, menu background, AI opponent setup and saved card pictures.",
                 17, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);

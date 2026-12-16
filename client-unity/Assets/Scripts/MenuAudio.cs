@@ -1,5 +1,5 @@
 // Battle for the Planes - the menu's sound player. Plays the menu's one-shot clips (Resources/Audio/menu/<name>.wav)
-// in 2D, never looped, through a few shared voices so overlapping sounds don't cut each other off. Which clip goes
+// (and Resources/Audio/pack_obs/Browser/<name>.wav, the Packs page) in 2D, never looped, through a few shared voices so overlapping sounds don't cut each other off. Which clip goes
 // with which control, and how loud, is decided in MainMenuSounds.cs; this file only plays them.
 //
 // - The same clip asked for twice within 75 ms plays once (a pointer entry and a keyboard focus arriving together).
@@ -20,6 +20,7 @@ namespace Planes
 
         static GameObject host;
         static AudioSource[] voices, lids;
+        static readonly Dictionary<string, AudioSource> channels = new Dictionary<string, AudioSource>();
         static int nextVoice, nextLid, nextTicket;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
@@ -46,6 +47,30 @@ namespace Planes
         public static void Cancel(int ticket)
         {
             if (ticket != 0) pending.RemoveAll(p => p.Ticket == ticket);
+        }
+
+        /// <summary>Plays a clip on a voice of its own name: whatever that voice was playing stops, so a run of quick
+        /// steps (the pack strip scrolling) never has more than one sound going.</summary>
+        public static bool Channel(string channel, string clip, float volume)
+        {
+            var c = Clip(clip);
+            if (c == null) return false;
+            Host();
+            AudioSource v;
+            if (!channels.TryGetValue(channel, out v) || v == null) channels[channel] = v = Voice();
+            v.Stop();
+            v.clip = c;
+            v.volume = Mathf.Clamp01(volume);
+            v.Play();
+            lastPlayed[clip] = Time.unscaledTime;
+            return true;
+        }
+
+        /// <summary>True while the named voice is still sounding.</summary>
+        public static bool Busy(string channel)
+        {
+            AudioSource v;
+            return channels.TryGetValue(channel, out v) && v != null && v.isPlaying;
         }
 
         static bool Start(string clip, float volume, bool lid)
@@ -85,7 +110,9 @@ namespace Planes
             AudioClip c;
             if (!clips.TryGetValue(name, out c))
             {
-                c = Resources.Load<AudioClip>("Audio/menu/" + name);
+                // "56_LoadWaitA" is Audio/menu/56_LoadWaitA; a name with a folder ("pack_obs/Browser/B01_PacksEnter")
+                // is under Audio/ itself
+                c = Resources.Load<AudioClip>(name.IndexOf('/') >= 0 ? "Audio/" + name : "Audio/menu/" + name);
                 clips[name] = c;
             }
             return c;

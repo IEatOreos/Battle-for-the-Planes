@@ -194,7 +194,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "ranked";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "ranked";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -244,6 +244,7 @@ static class Shots
             if (only == null || only == "play") PlayMenu();
             if (only == null || only == "watch") WatchWalk();
             if (only == null || only == "packs") PacksWalk();
+            if (only == null || only == "packs" || only == "packsrec") RecordedPacksWalk();
             if (only == null || only == "craft") CraftWalk();
             if (only == null || only == "ranked") RankedWalk();
             if (only == null || only == "reset") ResetWalk();
@@ -755,6 +756,138 @@ static class Shots
         return a;
     }
 
+    /// <summary>The recorded pack sounds (Settings > Debug, on by default): the Packs page's browsing sounds, one
+    /// continuous deal and one final reveal per opening with the other cards turning in its three flip groups, the
+    /// earlier cues where nothing was recorded, and the earlier sounds for Quick openings.</summary>
+    static void RecordedPacksWalk()
+    {
+        Console.WriteLine("== Recorded pack sounds (this walk answers for the engine)");
+        UIKit.Clear(layer);
+        builder = null;
+        fakePacks = new List<JObject>();
+        Application.dataPath = Path.GetFullPath("client-unity/Assets");
+        Profile.Reset();
+        Profile.SetKnownSets(new[] { "LCI", "MOM", "WOE" });
+        Profile.Data.Packs["LCI"] = 3;
+        Profile.Data.Packs["MOM"] = 1;
+        Profile.Data.Packs["WOE"] = 1;
+        Settings.ReducedMotion = false;
+        Settings.QuickPacks = false;
+        Settings.RecordedPackAudio = true;
+        menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
+        menu.SetFormats(formats ?? new[] { "Commander" });
+        menu.SetDecks(decks ?? new JArray());
+        Stage.Advance(0.5f);
+        int Count(string cue) => PackSounds.Log.Count(l => l == cue);
+        const string Br = "pack_obs/Browser/";
+
+        MenuAudio.Log.Clear();
+        Click("NavPacks");
+        Check("arriving at Packs plays the recorded arrival instead of 38", MenuAudio.Log.Contains(Br + "B01_PacksEnter") && !MenuAudio.Log.Contains("38_nav_packs_select_arrive"));
+        MenuAudio.Log.Clear();
+        PackSounds.Log.Clear();
+        Hover(One("PackLCI"));
+        Check("the centre pack held under the pointer: B03 after a moment, and no pack_hover", MenuAudio.Log.Contains("later:" + Br + "B03_CenterHover") && Count("pack_hover") == 0);
+        Hover(One("PackLCI"), false);
+        MenuAudio.Log.Clear();
+        Press("PackNext");
+        Stage.Advance(0.2f);
+        Press("PackNext");
+        Stage.Advance(0.2f);
+        Check("one step: one movement sound; a quick next step: the first scroll take", MenuAudio.Log.SequenceEqual(new[] { Br + "B06_RealityMove", Br + "B16_ScrollA" }));
+        Stage.Advance(1f);
+        MenuAudio.Log.Clear();
+        Press("PackPrev");
+        Stage.Advance(1f);
+        Press("PackPrev");
+        Stage.Advance(1f);
+        Check("slow steps each get their own movement sound", MenuAudio.Log.SequenceEqual(new[] { Br + "B08_HobbitMove", Br + "B10_SpiderMove" }) && Exists("PackLCI") && Exists("OpenPack"));
+        MenuAudio.Log.Clear();
+        Hover(All(One("TrackR"), "Hit").First());
+        Hover(All(One("TrackR"), "Hit").First(), false);
+        Check("the rare track wheel's tooltip has its sound", MenuAudio.Log.SequenceEqual(new[] { Br + "B12_RareWheel" }));
+
+        // ---- an opening whose rarest card is a mythic: the Hobbit take
+        PackSounds.Log.Clear();
+        MenuAudio.Log.Clear();
+        Press("OpenPack");
+        Check("no click sound of its own: the recorded deal starts with the engine's answer", Count("pack_select") == 0 && PackSounds.Log.Contains("ambient_chamber:on"));
+        Stage.Advance(0.05f, 1f / 60f);
+        Answer(FakePack(8));
+        Check("one continuous deal, the take that ends in a mythic, and none of the separate deal cues",
+            Count("pack_obs/Hobbit/P02_Deal") == 1 && PackSounds.Log.Count(l => l.EndsWith("_Deal")) == 1
+            && new[] { "foil_crinkle", "energy_charge", "foil_tear", "pack_release", "card_whoosh", "card_land", "card_flip", "pack_select" }.All(c => Count(c) == 0));
+        Check("the rare among the other cards wasn't recorded, so it keeps its own reveal; no other reveal sounds",
+            Count("rare_reveal") == 1 && Count("mythic_reveal") == 0 && Count("uncommon_reveal") == 0);
+        var faceAt = new float[8];
+        for (int i = 0; i < 8; i++) faceAt[i] = -1f;
+        bool wrapperAtSeam = false;
+        float now = 0.05f;
+        while (now < 4.4f)
+        {
+            Stage.Advance(1f / 60f, 1f / 60f);
+            now += 1f / 60f;
+            if (now > 1.15f && now < 1.25f && Exists("FoilPrint")) wrapperAtSeam = true;
+            for (int i = 0; i < 8; i++) if (faceAt[i] < 0f && Exists("Card" + i) && FaceUp(i)) faceAt[i] = now;
+        }
+        Console.WriteLine("  (faces " + string.Join(" ", faceAt.Select(f => f.ToString("0.00"))) + ")");
+        Check("the pouch is still whole just before the recording's seam (1.26 s after the answer)", wrapperAtSeam);
+        Check("the rarest card waits face down for its click", faceAt[0] < 0f && FaceDown(0));
+        var up = faceAt.Skip(1).ToList();
+        Check("the other seven turn by themselves in the recording's three flip groups (3, 2 and 2)",
+            up.All(f => f > 2.9f && f < 3.95f) && up.Count(f => f < 3.3f) == 3 && up.Count(f => f < 3.6f) == 5);
+        Check("Reveal all is offered, not Continue", Exists("RevealAll") && !Exists("Continue"));
+        PackSounds.Log.Clear();
+        Hover(One("Card3"));
+        Hover(One("Card3"), false);
+        Hover(One("Card3"));
+        Hover(One("Card3"), false);
+        Check("a card shown large for the first time ticks once", PackSounds.Log.SequenceEqual(new[] { "pack_obs/Hobbit/P02_Inspect_01" }));
+        PackSounds.Log.Clear();
+        Press("Card0");
+        Check("its click plays the recorded mythic reveal and nothing else", PackSounds.Log.SequenceEqual(new[] { "pack_obs/Hobbit/P02_MythicCreature" }));
+        Stage.Advance(1.2f);
+        Check("it turned, and Continue follows", FaceUp(0) && Exists("Continue"));
+        MenuAudio.Log.Clear();
+        Hover(One("Continue"));
+        Check("Continue under the pointer: a recorded hover", MenuAudio.Log.Count == 1 && MenuAudio.Log[0].EndsWith("_ContinueHover"));
+        MenuAudio.Log.Clear();
+        PackSounds.Log.Clear();
+        Press("Continue");
+        Stage.Advance(0.8f);
+        Check("Continue: the recorded return once; no card_collect and no 50", MenuAudio.Log.Count(l => l.EndsWith("_Return")) == 1
+            && !MenuAudio.Log.Contains("50_packs_return_carousel") && Count("card_collect") == 0 && Clean());
+
+        // ---- a pack whose best card is an uncommon: recorded deal, the earlier reveal for the last card; and skipping
+        PackSounds.Log.Clear();
+        Press("OpenPack");
+        Stage.Advance(0.05f, 1f / 60f);
+        Answer(FakePack(8, 2));
+        Check("an uncommon last wasn't recorded: a deal take still plays", PackSounds.Log.Count(l => l.EndsWith("_Deal")) == 1);
+        Stage.Advance(0.8f);
+        Press("SkipToEnd");
+        Check("Skip to end drops what was still to come", PackSounds.Waiting == 0 && Faces() == 7 && FaceDown(0));
+        PackSounds.Log.Clear();
+        Press("RevealAll");
+        Stage.Advance(1.2f);
+        Check("its last card keeps the earlier flip and uncommon reveal", Count("card_flip") == 1 && Count("uncommon_reveal") == 1 && PackSounds.Log.All(l => !l.Contains("/")));
+        Collect();
+        Check("and leaves nothing behind", Clean());
+
+        // ---- Quick openings keep the earlier sounds and timing
+        Settings.QuickPacks = true;
+        PackSounds.Log.Clear();
+        Press("OpenPack");
+        Stage.Advance(0.05f, 1f / 60f);
+        Answer(FakePack(8));
+        Check("Quick openings: the earlier cues, no recorded take", Count("foil_tear") == 1 && Count("card_land") == 8 && PackSounds.Log.All(l => !l.Contains("/")));
+        ClosePackLayer();
+        Check("Esc mid-deal leaves nothing behind", Clean());
+        Settings.QuickPacks = false;
+        fakePacks = null;
+        menu = null;
+    }
+
     /// <summary>The engine's answer to the newest open_pack request.</summary>
     static JObject Answer(JArray cards, string error = null, JObject request = null)
     {
@@ -933,6 +1066,7 @@ static class Shots
         Profile.Data.Packs["WOE"] = 1;
         Profile.Data.Packs["ONE"] = 1;
         Settings.ReducedMotion = false;
+        Settings.RecordedPackAudio = false;     // this walk checks the earlier pack sounds and timing (the fallback)
         menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
         menu.SetFormats(formats ?? new[] { "Commander" });
         menu.SetDecks(decks ?? new JArray());

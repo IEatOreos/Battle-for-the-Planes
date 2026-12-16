@@ -681,6 +681,7 @@ namespace Planes
 
         void ConfirmQuit()
         {
+            ExitDialogSound();
             Dialog("Quit Battle for the Planes?", "Quit", () =>
             {
 #if UNITY_EDITOR

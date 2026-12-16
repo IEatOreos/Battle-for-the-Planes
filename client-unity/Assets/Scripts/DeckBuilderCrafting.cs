@@ -103,6 +103,7 @@ namespace Planes
         /// <summary>The wildcards in full: how many of each, the two Wildcard Tracks and the Vault.</summary>
         void WalletPopup()
         {
+            MainMenu.WildcardsOpenSound();
             var win = Popup("Wildcards", 0, 0, 820, 560);
             Lintel(win, "Wildcards", 820, 560, true);
             for (int i = 0; i < 4; i++)

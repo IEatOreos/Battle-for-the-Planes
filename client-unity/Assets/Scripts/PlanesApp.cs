@@ -34,6 +34,8 @@ namespace Planes
         float nextConnectTry;
         bool launchedEngine;
         bool reconnecting;      // the title screen says "Reconnecting..." instead of the game's name
+        float waitSince = -1f;  // the first start's busy ring: when it began, and the wait sounds played (56, 57)
+        int waitPulses;
 
         Canvas canvas;
         RectTransform root, menuLayer, gameLayer, overlayLayer, loadingLayer, toastLayer;
@@ -120,6 +122,11 @@ namespace Planes
 
         void UpdateConnecting()
         {
+            if (!reconnecting && waitPulses < 2)
+            {
+                if (waitSince < 0f) waitSince = Time.unscaledTime;
+                MainMenu.LoadWaitSound(Time.unscaledTime - waitSince, ref waitPulses);
+            }
             if (Time.time < nextConnectTry) return;
             nextConnectTry = Time.time + 1f;
             if (engine.TryConnect())

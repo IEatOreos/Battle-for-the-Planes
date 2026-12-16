@@ -449,6 +449,7 @@ namespace Planes
             if (deck == null) return;
             var stats = deck["stats"] as JObject;
             if (stats == null) return;
+            MainMenu.DeckDetailsSound();
             var win = Popup("Statistics", 0, 0, 1180, 700);
             Lintel(win, "Deck statistics", 1180, 700, true);
 

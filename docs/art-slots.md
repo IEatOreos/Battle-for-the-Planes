@@ -124,6 +124,16 @@ Continue) are the 52 clips in `Resources/Audio/menu/`, named by their row in the
 (`23_options_open_from_rewards.wav`...). `MainMenuSounds.cs` says which control plays which, `MenuAudio.cs` plays
 them, and they are imported as PCM too. Replacing a file under the same name changes the sound with no code change.
 
+The second round (Marshall's `ClaudeMenuAndPacks.md` and `CueSheet.csv`) adds menu clips 56 to 81 to the same folder
+and the recorded pack takes to `Resources/Audio/pack_obs/` (`Browser/B01`...`B19` for the Packs page; `StarTrek/P01_*`,
+`Hobbit/P02_*` and `SpiderMan/P03_*` for the openings: a continuous `Deal`, a final reveal, inspection ticks, Continue
+and the return to the strip). With "Recorded pack sounds" on (Settings > Debug, on by default) an opening follows one
+take's clock from the engine's answer: its seam, release, fan and three flip groups, the other cards turning with
+those flips and the rarest card waiting for its click, which plays the take's final reveal (a mythic wildcard, a
+mythic, or a rare). Outcomes that weren't recorded, Quick openings and reduced motion keep the `Audio/pack` cues and
+the earlier timing, and switching the setting off brings all of the earlier sounds back. The cue sheet's Slices,
+Reference and Context files are not in the project.
+
 ### Store
 
 | Key | Size | Notes |

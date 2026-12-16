@@ -212,7 +212,7 @@ namespace Planes
     }
 
     /// <summary>The opening's sound cues (Resources/Audio/pack/<cue>.wav, or takes <cue>_01, _02, _03 picked at
-    /// random), played at their time on the opening's own clock through a few voices, so overlapping sounds and
+    /// random; a cue with a folder, "pack_obs/Hobbit/P02_Deal", is one recorded take under Resources/Audio), played at their time on the opening's own clock through a few voices, so overlapping sounds and
     /// their small pitch changes never cut each other off. A cue with no file is silent.</summary>
     public sealed class PackSounds
     {
@@ -249,6 +249,13 @@ namespace Planes
             AudioClip[] c;
             if (clips.TryGetValue(cue, out c)) return c;
             var found = new List<AudioClip>();
+            // a cue with a folder is a recorded take under Audio/ ("pack_obs/StarTrek/P01_Deal"), always one file
+            if (cue.IndexOf('/') >= 0)
+            {
+                var rec = Resources.Load<AudioClip>("Audio/" + cue);
+                clips[cue] = c = rec != null ? new[] { rec } : new AudioClip[0];
+                return c;
+            }
             var one = Resources.Load<AudioClip>("Audio/pack/" + cue);
             if (one != null) found.Add(one);
             for (int i = 1; i <= 3; i++)
@@ -329,11 +336,62 @@ namespace Planes
             return pick;
         }
 
-        /// <summary>Drops every queued cue and stops the short sounds (the ambience fades on its own).</summary>
+        /// <summary>Drops every queued cue; what is still sounding (a long recorded deal or reveal) fades out over a
+        /// moment instead of stopping dead (the ambience fades on its own). Nothing skipped is played later.</summary>
         public void Cancel()
         {
             queue.Clear();
-            foreach (var v in voices) if (v != null) v.Stop();
+            foreach (var v in voices)
+            {
+                if (v == null) continue;
+                if (v.isPlaying && v.clip != null) Tails.Fade(v, 0.18f);
+                v.Stop();
+            }
+        }
+
+        /// <summary>Carries a sound on, from where it is, on a voice that outlives the opening, fading to silence:
+        /// so skipping, closing or leaving the page mid-sound never ends in a click.</summary>
+        sealed class Tails : MonoBehaviour
+        {
+            static Tails host;
+            readonly List<AudioSource> fading = new List<AudioSource>();
+            readonly List<float> rate = new List<float>();
+
+            public static void Fade(AudioSource from, float seconds)
+            {
+                if (host == null)
+                {
+                    var go = new GameObject("PackSoundTails");
+                    UnityEngine.Object.DontDestroyOnLoad(go);
+                    host = go.AddComponent<Tails>();
+                }
+                AudioSource v = null;
+                foreach (var a in host.GetComponents<AudioSource>()) if (!a.isPlaying) { v = a; break; }
+                if (v == null) v = Voice(host.gameObject);
+                v.clip = from.clip;
+                v.pitch = from.pitch;
+                v.volume = from.volume;
+                v.time = Mathf.Min(from.time, Mathf.Max(0f, from.clip.length - 0.01f));
+                v.Play();
+                int i = host.fading.IndexOf(v);
+                if (i < 0) { host.fading.Add(v); host.rate.Add(0f); i = host.fading.Count - 1; }
+                host.rate[i] = from.volume / Mathf.Max(0.02f, seconds);
+            }
+
+            void Update()
+            {
+                float dt = Time.unscaledDeltaTime;
+                for (int i = fading.Count - 1; i >= 0; i--)
+                {
+                    var v = fading[i];
+                    if (v == null) { fading.RemoveAt(i); rate.RemoveAt(i); continue; }
+                    v.volume = Mathf.MoveTowards(v.volume, 0f, rate[i] * dt);
+                    if (v.volume > 0f && v.isPlaying) continue;
+                    v.Stop();
+                    fading.RemoveAt(i);
+                    rate.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>A cue played straight away outside an opening (the pack under the cursor on the Packs page).</summary>

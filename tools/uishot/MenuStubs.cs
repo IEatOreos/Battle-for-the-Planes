@@ -76,5 +76,7 @@ namespace Planes
         public static bool Lid(string clip, float volume) { Log.Add(clip); return true; }
         public static int Later(string clip, float delay, float volume) { Log.Add("later:" + clip); return ++ticket; }
         public static void Cancel(int t) { if (t != 0) Log.Add("cancel"); }
+        public static bool Channel(string channel, string clip, float volume) { Log.Add(clip); return true; }
+        public static bool Busy(string channel) { return false; }
     }
 }

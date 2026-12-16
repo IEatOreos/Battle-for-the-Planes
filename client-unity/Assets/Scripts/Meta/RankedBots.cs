@@ -627,7 +627,7 @@ namespace Planes
                         int d = delta[before + 1, place - 1];
                         if (seats > 2 && place == 2)
                         {
-                            int dealt = (int)Math.Max(0, SecondDamage + SecondDamageSpread * rnd.Gauss()), kills = rnd.Poisson(SecondKills);
+                            int dealt = (int)Math.Max(0, SecondDamage + SecondDamageSpread * rnd.Gauss()), kills = Math.Min(seats - 2, rnd.Poisson(SecondKills));   // 2nd can only have knocked out the ones below it
                             d = Math.Max(d, Math.Min(upTo[before + 1], d + dealt / perDamage + kills * perKill));
                         }
                         if (d >= 0) b += d;

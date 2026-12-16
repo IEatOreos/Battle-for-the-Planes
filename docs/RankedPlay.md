@@ -37,3 +37,24 @@ Extend `client-unity/Assets/Scripts/MainMenuPlayBlade.cs`. Keep the current deck
 - `BladePlay` currently leads to `OpenBattleSetup()`. Route enabled ranked queues through a dedicated ranked start flow. Do not send players to a bot match or award rank for ordinary Play, Watch or bot games. Decide the opponent model and ranking rules before enabling it.
 - For Profile, add a Season Rewards view in `MainMenuProfile.cs`. Show the season countdown, Constructed and Limited tabs, six rows from Bronze through Mythic on the left and separate current-rank emblems on the right. Use the project's reward catalog. The recording shows example balances and ranks, not progression rules.
 - Test switching Play → Ranked → Play, all six row selections, no eligible deck, an invalid saved deck, a locked queue and reopening the drawer. Confirm normal Bot Match still works. Test the eventual ranked result path for exactly one update per completed match.
+
+## Ranked bots and the Four-Player ladder (built)
+
+Ranked games are played against ranked bots (`client-unity/Assets/Scripts/Meta/RankedBots.cs`): 400 players with
+names, portraits, borders and titles, each with a hidden skill level (Novice to Master), a play style, a deck tier
+that suits the skill (the engine picks the same deck from it every game) and a record of its own. They climb by the
+same rules as you (`Ranked.Apply`), start every season Unranked, and play each other while the game is closed (hour
+by hour, more in the evening, paired near their rank), so the ladder fills from Bronze up with the strongest and
+busiest bots at the top. Matchmaking pairs you with bots within a few tiers of your rank.
+
+BP depends on the rank you're at, like Arena (catalog `ranked.ranks[].bpWin` / `bpLoss`): Bronze +20 / −0, Silver
++20 / −5, Gold and Platinum +15 / −10, Diamond and Mythic +10 / −10.
+
+Four-Player Commander is its own ladder. A game scores by place (`ranked.placeShares`): 1st twice a win, 2nd half a
+win, 3rd minus half a loss, 4th minus a loss. 1st counts as a win in the record, the rest as losses, and the places
+are kept too. When you are knocked out, the bots still playing take the places above yours, most likely in order of
+life and skill.
+
+For leaderboards (not built yet): `RankedBots.Standings(ladder)` lists this season's board (bots and you, by BP),
+`RankedBots.PastStandings(ladder, "2026-12")` a past season's, from each bot's `Seasons` and your
+`ProfileData.RankHistory`.

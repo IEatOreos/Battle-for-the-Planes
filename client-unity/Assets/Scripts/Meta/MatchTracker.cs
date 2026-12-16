@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace Planes
 {
@@ -16,6 +17,9 @@ namespace Planes
         readonly HashSet<string> attackSeen = new HashSet<string>();
         readonly Dictionary<int, int> life = new Dictionary<int, int>();
         readonly HashSet<char> colorsCast = new HashSet<char>();
+        // four-player ranked: who lost and in what order, and everyone's last life total (RankedBots.RecordMatch)
+        readonly List<string> knockedOut = new List<string>();
+        readonly Dictionary<string, int> lifeByName = new Dictionary<string, int>();
         int turn = -1, landsCounted;
         bool commander, recorded;
 
@@ -70,6 +74,18 @@ namespace Planes
                 changed = true;
             }
 
+            // who is out, in order (several in one snapshot: the lowest life first), and the life totals
+            foreach (var p in players.Where(p => p.Value<bool?>("hasLost") == true).OrderBy(p => p.Value<int?>("life") ?? 0))
+            {
+                string n = p.Value<string>("name");
+                if (!string.IsNullOrEmpty(n) && !knockedOut.Contains(n)) knockedOut.Add(n);
+            }
+            foreach (var p in players)
+            {
+                string n = p.Value<string>("name");
+                if (!string.IsNullOrEmpty(n)) lifeByName[n] = p.Value<int?>("life") ?? 0;
+            }
+
             // damage: what your opponents lose
             foreach (var p in players)
             {
@@ -81,13 +97,20 @@ namespace Planes
             if (changed) Profile.Flush();
         }
 
-        /// <summary>The game ended: counts it once and gives its rewards.</summary>
-        public GameRewards End(bool won)
+        /// <summary>The game ended: counts it once and gives its rewards. <paramref name="place"/> and
+        /// <paramref name="seats"/> are for a game of more than two (1: last one standing); 0 for a duel.</summary>
+        public GameRewards End(bool won, int place = 0, int seats = 2)
         {
             if (recorded) return new GameRewards();
             recorded = true;
             var g = Profile.RecordGame(Token, won, commander, Colors);
-            if (g.Counted && !string.IsNullOrEmpty(Ladder)) g.Rank = Profile.RecordRanked(Ladder, won);
+            if (g.Counted && !string.IsNullOrEmpty(Ladder))
+            {
+                if (seats <= 2 || place <= 0) place = won ? 1 : 2;
+                g.Rank = Profile.RecordRanked(Ladder, place, Mathf.Max(2, seats));
+                // the bots at the table: their ladders move by the same game
+                if (RankedBots.Match != null && RankedBots.Match.Ladder == Ladder) RankedBots.RecordMatch(place, knockedOut, lifeByName);
+            }
             return g;
         }
     }

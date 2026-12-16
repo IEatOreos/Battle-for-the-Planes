@@ -1,12 +1,12 @@
 // Battle for the Planes - the screens of ranked play (the rules are in Meta/Ranked.cs, the pictures in
 // Meta/RankArt.cs):
 //
-//   Profile    "<season> - Season Rank" with two rank tiles, Constructed Rank and Commander Rank: the emblem in
+//   Profile    "<season> - Season Rank" with three rank tiles, Constructed, Commander and Four-Player: the emblem in
 //              its square, the rank in orange under it and the ladder in white (Mythic shows its BP under the
 //              emblem, where Arena shows a percentage). Clicking a tile opens the Season Rank window.
 //   Season Rank window   the ladder's emblem, rank, BP bar and record on the left, and on the right either the
 //              season rewards (six chevron rows, Bronze to Mythic: packs, coins and card styles) or every rank
-//              and tier (Bronze to Diamond, Tier 4 to Tier 1, then Mythic). Constructed / Commander switch above.
+//              and tier (Bronze to Diamond, Tier 4 to Tier 1, then Mythic). Constructed / Commander / Four-Player above.
 //   Play menu  under the Ranked queues, your rank for the chosen queue; it opens the same window.
 using System;
 using System.Linq;
@@ -39,11 +39,12 @@ namespace Planes
                 pct.rectTransform.Place(0, -size * 0.36f, size, size * 0.16f);
                 MenuKit.Shadowed(pct, 1f);
             }
-            var rank = UIKit.Label("RankName", parent, Ranked.Title(ladder), 22, RankTitleColor(step), TextAnchor.MiddleCenter, FontStyle.Bold);
+            int big = size >= 200 ? 22 : 19, small = size >= 200 ? 19 : 16;
+            var rank = UIKit.Label("RankName", parent, Ranked.Title(ladder), big, RankTitleColor(step), TextAnchor.MiddleCenter, FontStyle.Bold);
             rank.rectTransform.Place(x, y - size / 2 - 22, size + 60, 30);
             MenuKit.Shadowed(rank, 0.9f);
-            var label = UIKit.Label("RankLadder", parent, Ranked.LadderLabel(ladder), 19, Theme.TextDim, TextAnchor.MiddleCenter);
-            label.rectTransform.Place(x, y - size / 2 - 48, size + 60, 26);
+            var label = UIKit.Label("RankLadder", parent, Ranked.LadderLabel(ladder), small, Theme.TextDim, TextAnchor.MiddleCenter);
+            label.rectTransform.Place(x, y - size / 2 - 46, size + 60, 26);
             MenuKit.Shadowed(label, 0.9f);
             var b = tile.Clickable(() => OpenRankDetails(ladder));
             var pop = tile.Root.gameObject.AddComponent<HoverPop>();
@@ -65,7 +66,15 @@ namespace Planes
             int step = Ranked.Step(ladder);
             string where = step >= Ranked.Steps ? Ranked.MythicLine(ladder) + " past the Mythic line"
                 : Ranked.BpIntoTier(ladder) + " / " + Ranked.BpPerTier + " BP toward " + Ranked.StepTitle(step + 1);
-            return Ranked.Title(ladder) + "  ·  " + where + "\nThis season: " + s.Wins + (s.Wins == 1 ? " win, " : " wins, ") + s.Losses + (s.Losses == 1 ? " loss" : " losses");
+            int pos = RankedBots.YourPosition(ladder);
+            return Ranked.Title(ladder) + "  ·  " + where + "\nThis season: " + RecordLine(s) + (pos > 0 ? "\n#" + pos.ToString("N0") + " on the ladder" : "");
+        }
+
+        /// <summary>"5 wins, 3 losses"; Four-Player adds its places.</summary>
+        static string RecordLine(RankState s)
+        {
+            string line = s.Wins + (s.Wins == 1 ? " win, " : " wins, ") + s.Losses + (s.Losses == 1 ? " loss" : " losses");
+            return s.Places != null ? line + " (" + Ranked.PlacesLine(s.Places) + ")" : line;
         }
 
         // ------------------------------------------------------------------ the Season Rank window
@@ -146,7 +155,7 @@ namespace Planes
             }
             else if (step >= Ranked.Steps)
             {
-                barLine = "The top rank. Every win still adds " + Ranked.BpWin + " BP.";
+                barLine = "The top rank. Every win still adds " + Ranked.BpFor(step, 1, Ranked.SeatsOf(ladder)) + " BP.";
             }
             else
             {
@@ -157,15 +166,21 @@ namespace Planes
             var next = UIKit.Label("BpLine", p, barLine, 18, Theme.TextDim);
             next.rectTransform.Place(0, -110, 520, 28);
 
-            var rec = UIKit.Label("SeasonRecord", p, "This season:  " + s.Wins + (s.Wins == 1 ? " win" : " wins") + "  ·  " + s.Losses + (s.Losses == 1 ? " loss" : " losses"),
+            var rec = UIKit.Label("SeasonRecord", p, "This season:  " + s.Wins + (s.Wins == 1 ? " win" : " wins") + "  ·  " + s.Losses + (s.Losses == 1 ? " loss" : " losses") +
+                (s.Places != null ? "\n<size=16>" + Ranked.PlacesLine(s.Places) + "</size>" : ""),
                 22, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            rec.rectTransform.Place(0, -160, 520, 32);
+            rec.supportRichText = true;
+            if (s.Places != null) rec.rectTransform.Place(0, -152, 520, 50);
+            else rec.rectTransform.Place(0, -160, 520, 32);
 
+            string at = s.Placed ? "At " + Ranked.RankName(Ranked.RankOf(step)) : "At Bronze";
             var rules = UIKit.Label("RankRules", p,
-                "Win  +" + Ranked.BpWin + " BP     ·     Loss  −" + Ranked.BpLoss + " BP\n" +
+                at + ":  " + Ranked.RulesLine(ladder) + "\n" +
                 Ranked.BpPerTier + " BP climbs a tier: Tier 4 up to Tier 1, then the next rank.\n" +
                 "Once you reach a rank, a loss can't drop you out of it this season.\n" +
-                "Ranked " + (ladder == Ranked.Commander ? "Commander games use Commander decks" : "Constructed games use 60-card decks") + " against the AI.",
+                (ladder == Ranked.FourPlayer ? "Commander free-for-alls against three players near your rank."
+                    : ladder == Ranked.Commander ? "Commander decks, one on one, against players near your rank."
+                    : "60-card decks, against players near your rank."),
                 17, Theme.TextDim, TextAnchor.UpperCenter);
             rules.rectTransform.Place(0, -246, 520, 110);
 
@@ -332,7 +347,9 @@ namespace Planes
                 var bar = MetaUI.Progress(strip.transform, "BpBar", Ranked.BpIntoTier(ladder), Ranked.BpPerTier, Ranked.RankColor(Ranked.RankOf(step)), true, 16);
                 bar.Place(70, -24, 236, 16);
             }
-            string hint = step < 0 ? "Your first game places you" : step >= Ranked.Steps ? Ranked.MythicLine(ladder) : "Win +" + Ranked.BpWin + " BP  ·  Loss −" + Ranked.BpLoss + " BP";
+            string hint = step < 0 ? "Your first game places you" : step >= Ranked.Steps ? Ranked.MythicLine(ladder)
+                : ladder == Ranked.FourPlayer ? "1st " + Ranked.Signed(Ranked.BpFor(step, 1, 4)) + " BP  ·  4th " + Ranked.Signed(Ranked.BpFor(step, 4, 4)) + " BP"
+                : "Win +" + Ranked.BpFor(step, 1, 2) + " BP  ·  Loss −" + (-Ranked.BpFor(step, 2, 2)) + " BP";
             var h = UIKit.Label("RankHint", strip.transform, hint, 15, Theme.TextDim, TextAnchor.MiddleLeft);
             h.rectTransform.Place(70, -52, 236, 22);
         }

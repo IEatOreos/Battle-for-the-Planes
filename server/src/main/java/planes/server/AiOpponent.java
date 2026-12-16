@@ -117,7 +117,7 @@ final class AiOpponent {
 
     /**
      * The opponent for one game, from the "opponent" object of "start_game" (missing parts get defaults):
-     * { name, avatar, skill, style }. "skill" is a level (1-6, or its id: "novice" ... "master", or "random");
+     * { name, avatar, skill, style, deckTier, seed }. A ranked bot sends deckTier and seed for a deck of its own. "skill" is a level (1-6, or its id: "novice" ... "master", or "random");
      * "style" is "auto", "aggressive", "balanced" or "defensive". An older client's "profile" (one of Forge's AI
      * profiles: Default, Hard, Reckless...) still works and means the same as before (see AiSkill.fromForgeProfile).
      */
@@ -131,6 +131,10 @@ final class AiOpponent {
         String profile;
         /** The avatar's index in "avatars" (-1: none chosen). */
         final int avatar;
+        /** A ranked bot's deck tier (1-5), or 0: the AI brings a deck its level suits (DeckPower.pick). */
+        int deckTier;
+        /** A ranked bot's seed: with deckTier it picks the same deck every game (DeckPower.pickFor). Null: none. */
+        Long seed;
 
         private Choice(String name, AiSkill.Level level, String style, int avatar) {
             this.name = name;
@@ -138,6 +142,11 @@ final class AiOpponent {
             this.style = style;
             this.avatar = avatar;
             this.profile = AiSkill.profileName(level, style);
+        }
+
+        /** A ranked bot: it has a deck of its own (a tier and a seed). */
+        boolean hasOwnDeck() {
+            return deckTier >= 1 && seed != null;
         }
 
         static Choice from(JsonObject o) {
@@ -187,7 +196,23 @@ final class AiOpponent {
             if (avatar >= count) {
                 avatar = -1;
             }
-            return new Choice(name, level, st, avatar);
+            Choice c = new Choice(name, level, st, avatar);
+            // a ranked bot's own deck: its tier and seed (see DeckPower.pickFor)
+            if (o != null && o.has("deckTier") && !o.get("deckTier").isJsonNull()) {
+                try {
+                    c.deckTier = Math.max(0, Math.min(DeckPower.TIERS, o.get("deckTier").getAsInt()));
+                } catch (RuntimeException ignored) {
+                    c.deckTier = 0;
+                }
+            }
+            if (o != null && o.has("seed") && !o.get("seed").isJsonNull()) {
+                try {
+                    c.seed = o.get("seed").getAsLong();
+                } catch (RuntimeException ignored) {
+                    c.seed = null;
+                }
+            }
+            return c;
         }
 
         private static String str(JsonObject o, String key) {

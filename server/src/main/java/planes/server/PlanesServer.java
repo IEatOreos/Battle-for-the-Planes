@@ -543,6 +543,21 @@ public final class PlanesServer {
          * The AI's Commander deck: the one asked for (a deck id), else one that suits an AI of this skill level
          * (DeckPower.pick), different from the decks in <code>avoid</code> when it can be.
          */
+        private Deck matchedCommander(String id, AiOpponent.Choice who, java.util.Set<String> avoid, Random rnd) {
+            if (DeckLibrary.find(id) == null && who.hasOwnDeck()) {
+                // a ranked bot: the deck of its own, the same each game
+                try {
+                    Deck own = DeckPower.pickFor(true, who.deckTier, who.seed, null, avoid);
+                    if (own != null) {
+                        return own;
+                    }
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            return matchedCommander(id, who.level.level, avoid, rnd);
+        }
+
         private Deck matchedCommander(String id, int level, java.util.Set<String> avoid, Random rnd) {
             Deck d = DeckLibrary.find(id);
             if (d != null) {
@@ -564,6 +579,24 @@ public final class PlanesServer {
          * skill level and is legal in your deck's format. When the format leaves none (Standard, say), Forge builds
          * a few decks in the format and the one whose power suits the level best is kept.
          */
+        private Deck matchedConstructed(Deck yours, AiOpponent.Choice who, Random rnd) {
+            if (who.hasOwnDeck()) {
+                // a ranked bot: the deck of its own for your deck's format, the same each game
+                try {
+                    forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+                    Deck own = DeckPower.pickFor(false, who.deckTier, who.seed, gf,
+                            yours == null ? java.util.Set.of() : java.util.Set.of(yours.getName()));
+                    if (own != null) {
+                        return own;
+                    }
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                }
+                // no quest deck at all is legal in the format (Standard, say): Forge builds one, as for any AI
+            }
+            return matchedConstructed(yours, who.level.level, rnd);
+        }
+
         private Deck matchedConstructed(Deck yours, int level, Random rnd) {
             forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
             Deck d = null;
@@ -609,13 +642,13 @@ public final class PlanesServer {
                 yours = DeckLibrary.find(yourDeckName);
                 Deck picked = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? DeckLibrary.find(aiDeckName) : null;
                 // no deck picked for the AI: one that suits its skill (see DeckPower)
-                theirs = picked != null ? picked : matchedConstructed(yours, opp.level.level, rnd);
+                theirs = picked != null ? picked : matchedConstructed(yours, opp, rnd);
                 human = new RegisteredPlayer(yours);
                 ai = new RegisteredPlayer(theirs);
             } else {
                 yours = pickDeck(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(yourDeckName)) ? null : yourDeckName, rnd);
                 theirs = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? null : aiDeckName,
-                        opp.level.level, java.util.Set.of(yours.getName()), rnd);
+                        opp, java.util.Set.of(yours.getName()), rnd);
                 human = RegisteredPlayer.forCommander(yours);
                 ai = RegisteredPlayer.forCommander(theirs);
             }
@@ -688,7 +721,7 @@ public final class PlanesServer {
                 AiOpponent.Choice c = AiOpponent.Choice.from(want);
                 // each seat left open gets a deck that suits its AI's skill, a different one from every other deck at the table
                 Deck d = matchedCommander(DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(deckId)) ? null : deckId,
-                        c.level.level, decksUsed, rnd);
+                        c, decksUsed, rnd);
                 decksUsed.add(d.getName());
                 // Forge tells the players apart by name
                 String name = c.name;

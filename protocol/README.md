@@ -51,7 +51,7 @@ the current game.
 | `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
 | `ai_options` | — | Answers `ai_options`: what the AI opponent can be set up with (AI Opponent page). |
 | `deck_power` | — | Answers `deck_power`: every deck in the library rated by power. See [AI skill and deck power](#ai-skill-and-deck-power). |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = a deck that suits the AI's skill), `opponent` (optional: `{ name, skill, style, avatar }`, see `ai_options` and [AI skill and deck power](#ai-skill-and-deck-power); missing parts get "Forge AI", `veteran`, `auto` and no avatar; an older `profile` such as `Default` or `Hard` still works) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, else one of Forge's quest opponent decks that suits the AI's skill and is legal in your deck's format (when none is, Forge builds a few for the format and the one whose power suits the skill best is kept). Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, skill, style, avatar, deck }` (deck id, or null for a precon that suits that AI's skill, never the same one twice), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = a deck that suits the AI's skill), `opponent` (optional: `{ name, skill, style, avatar, deckTier?, seed? }`, see `ai_options` and [AI skill and deck power](#ai-skill-and-deck-power); missing parts get "Forge AI", `veteran`, `auto` and no avatar; an older `profile` such as `Default` or `Hard` still works; a ranked bot also sends `deckTier` and `seed`, see [Ranked bots](#ranked-bots)) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, else one of Forge's quest opponent decks that suits the AI's skill and is legal in your deck's format (when none is, Forge builds a few for the format and the one whose power suits the skill best is kept). Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, skill, style, avatar, deck, deckTier?, seed? }` (deck id, or null for a precon that suits that AI's skill, never the same one twice; a ranked bot's `deckTier` and `seed` pick its own deck), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a deck that suits that seat's skill), `player` and `opponent` (`{ name, skill, style, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
@@ -424,3 +424,20 @@ veteran 3-4, expert 3-5, master 4-5. `duel:Name` is the deck id of a quest oppon
 `deck_power` answers with `tiers` (the five names), `levels` (as in `ai_options`) and `decks`: `{ id: { score,
 tier, tierName, bracket?, gameChangers?, style, quality, avgManaValue, removal, draw, ramp, tutors, aiUnfit,
 authorDifficulty? } }` for every deck in the library.
+
+## Ranked bots
+
+The ranked ladders are played against bots that look like players (the client's `Meta/RankedBots.cs` keeps them,
+their records and ranks; the engine knows nothing of ranks). A bot has a hidden skill level and a deck of its own,
+which it brings every game. The client sends it as an ordinary opponent with two more fields:
+
+- `deckTier` (1-5): the bot's deck tier, one its skill level brings (novice and apprentice 1-2, adept 2-3, veteran
+  3-4, expert 3-5, master 4-5).
+- `seed` (a whole number): picks one deck of that tier from the pool, the same one every time (`DeckPower.pickFor`).
+  Commander decks come from Forge's precons. 60-card decks come from the quest decks legal in your deck's format, so
+  the bot has one deck per format. When the deck is already at the table, the next one of the tier stands in. When
+  the tier has nothing legal, the nearest tiers are tried; when no quest deck at all is legal, Forge builds one as
+  for any AI.
+
+`game_starting` answers as usual (`opponentDeck`, `opponentDeckTier`, `opponents[].deck` and `.deckTier`). An
+opponent without `deckTier` and `seed` gets a deck that suits its skill, different each game, as before.

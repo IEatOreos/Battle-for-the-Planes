@@ -65,10 +65,10 @@ namespace Planes
 
             // ---- the heading: Battle Setup, the game's rules, Close
             SetupText(text, "Title", "Battle Setup", 52, SetupCream, CinzelMedium, 960, 66, 1100, 72, 1f);
-            string ladder = fourPlayer ? null : RankedLadderFor(yours);
-            SetupText(text, "Facts", fourPlayer ? "Commander Free-for-All  ·  4 players  ·  40 life  ·  last one standing wins"
-                    : ladder != null
-                    ? Ranked.LadderName(ladder) + " Ranked  ·  " + Ranked.Title(ladder) + "  ·  win +" + Ranked.BpWin + " BP, loss −" + Ranked.BpLoss + " BP"
+            string ladder = RankedLadderFor(yours);
+            SetupText(text, "Facts", ladder != null
+                    ? Ranked.LadderName(ladder) + " Ranked  ·  " + Ranked.Title(ladder) + "  ·  " + Ranked.RulesLine(ladder)
+                    : fourPlayer ? "Commander Free-for-All  ·  4 players  ·  40 life  ·  last one standing wins"
                     : sixty ? "60-card Duel  ·  60-card decks  ·  20 life" : "Commander Duel  ·  100-card decks  ·  40 life",
                 25, ladder != null ? (Color)RankArt.UnrankedOrange : SetupGold, Theme.Font, 960, 119, 1100, 36, 0.9f);
             var close = SetupControl(controls, "Close", null, 1844 - 28, 64 - 28, 56, 56, CloseOverlay);
@@ -78,7 +78,8 @@ namespace Planes
 
             // ---- the two banners
             DeckBanner(art, text, controls, yours);
-            if (fourPlayer) FourSeatPanel(art, text, controls);
+            if (ladder != null) RankedOpponents(art, text, controls, ladder);
+            else if (fourPlayer) FourSeatPanel(art, text, controls);
             else OpponentBanner(art, text, controls, yours, sixty);
 
             // ---- the battlefield: its picture, name and the strip of choices
@@ -102,6 +103,7 @@ namespace Planes
         {
             string l = Ranked.Pending;
             if (l == null || deck == null) return null;
+            if ((l == Ranked.FourPlayer) != fourPlayer) return null;      // the Four-Player ladder is four-player games only
             return IsConstructed(deck) == (l == Ranked.Constructed) ? l : null;
         }
 
@@ -174,9 +176,60 @@ namespace Planes
             var level = SetupText(text, "Difficulty", AiSetup.Label(AiSetup.Profile) + " difficulty", 23, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
             FitLine(level, level.text, 23, 15, 312, controls);
             var deck = SetupText(text, "OpponentDeck", "", 21, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
-            FitLine(deck, RankedLadderFor(yours) != null ? "A deck that suits its difficulty  ·  Ranked" : OppDeckLine(yours, sixty), 21, 14, 312, controls);
+            FitLine(deck, OppDeckLine(yours, sixty), 21, 14, 312, controls);
             SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Opponent); },
                 "Edit Opponent", 22, MenuKit.Teal);
+        }
+
+        /// <summary>A ranked game: the opponents are found when Start is pressed, among the ranked players near your
+        /// rank (RankedBots). One banner for a duel, three seats for Four-Player; nothing to set up.</summary>
+        void RankedOpponents(RectTransform art, RectTransform text, RectTransform controls, string ladder)
+        {
+            int seats = Ranked.SeatsOf(ladder) - 1;
+            string near = Ranked.IsUnranked(ladder) ? "Matched with players starting the season" : "Matched near " + Ranked.Title(ladder);
+            if (seats <= 1)
+            {
+                var pic = Banner(art, "Opponent", 1490, "match/opponent", SetupTeal);
+                MenuKit.Cover(pic, ArtSlots.Texture("match/mage"), 1f, 0.7f);
+                var window = pic.transform.parent;
+                var glow = UIKit.Panel("Glow", window, new Color(SetupTeal.r, SetupTeal.g, SetupTeal.b, 0.22f), Skin.Sprite("glow"));
+                glow.raycastTarget = false;
+                glow.rectTransform.Place(0, 20, 440, 440);
+                var medallion = new AiPortrait(window, 240, "Medallion");
+                medallion.Root.anchoredPosition = new Vector2(0, 20);
+                medallion.Show(AiSetup.RandomAvatar, null);
+                SetupText(text, "OpponentLabel", "Opponent", 24, SetupTeal, CinzelMedium, 1670, 222, 312, 34, 0f);
+                var name = SetupText(text, "OpponentName", "", 30, SetupCream, CinzelMedium, 1670, 693, 312, 42, 0.9f);
+                FitLine(name, "Ranked Opponent", 30, 16, 312, controls);
+                var line = SetupText(text, "RankedMatch", "", 21, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
+                FitLine(line, near, 21, 14, 312, controls);
+                var when = SetupText(text, "RankedWhen", "", 19, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
+                FitLine(when, "Found when you press Start", 19, 13, 312, controls);
+                return;
+            }
+            const float left = 1490, width = 360, height = 220, gap = 22;
+            for (int i = 0; i < seats && i < AiSetup.FourSeats; i++)
+            {
+                float top = 184 + i * (height + gap);
+                var back = UIKit.Panel("Seat" + i, art, new Color(SetupInk.r, SetupInk.g, SetupInk.b, 0.92f));
+                back.raycastTarget = true;     // keeps clicks inside the window
+                At(back.rectTransform, left, top, width, height);
+                var rim = UIKit.Sliced("Seat" + i + "Rim", art, "frame", SetupTeal);
+                rim.fillCenter = false;
+                rim.raycastTarget = false;
+                At(rim.rectTransform, left, top, width, height);
+                var portrait = new AiPortrait(art, 118, "Seat" + i + "Portrait");
+                portrait.Root.anchoredPosition = new Vector2(left + 82 - 960, 540 - (top + 80));
+                portrait.Show(AiSetup.RandomAvatar, null);
+                const float cx = left + 254, w = 190;
+                SetupText(text, "Seat" + i + "Place", AiSetup.SeatPlaces[i], 17, SetupTeal, Theme.Font, cx, top + 30, w, 26, 0.9f);
+                var name = SetupText(text, "Seat" + i + "Name", "", 26, SetupCream, CinzelMedium, cx, top + 62, w, 36, 0.9f);
+                FitLine(name, "Opponent", 26, 15, w, controls);
+                var line = SetupText(text, "Seat" + i + "Rank", "", 17, SetupTeal, Theme.Font, cx, top + 96, w, 26, 0.9f);
+                FitLine(line, Ranked.IsUnranked(ladder) ? "Starting the season" : "Near " + Ranked.Title(ladder), 17, 12, w, controls);
+                var when = SetupText(text, "Seat" + i + "When", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
+                FitLine(when, "Found at Start", 16, 12, w, controls);
+            }
         }
 
         /// <summary>Four-player Commander: the three AI seats, stacked where the opponent's banner stands. Each shows

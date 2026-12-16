@@ -120,16 +120,26 @@
   }
  },
  "ranked": {
-  "note": "Ranked play (Ranked.cs): two ladders, Constructed and Commander. Everyone starts Unranked; the first ranked game places you in Bronze Tier 4. bpWin / bpLoss: Battle Points a win adds and a loss takes. bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked. 'style' rewards are card styles, kept until card styles arrive.",
+  "note": "Ranked play (Ranked.cs): three ladders, Constructed, Commander and Four-Player (a Commander free-for-all). Everyone, you and the ranked bots (RankedBots.cs) alike, starts Unranked; the first ranked game places you in Bronze Tier 4. Each rank's bpWin / bpLoss: Battle Points a win adds and a loss takes at that rank (Unranked plays as Bronze); the top-level bpWin / bpLoss stand in for a rank without its own. placeShares: what each place of a four-player (or three-player) game is worth, as a share of a win (positive) or of a loss (negative). bpPerTier: BP to climb one tier (4 tiers a rank, Mythic after Diamond Tier 1). A loss never drops you below the Tier 4 of the rank you reached. A season is a calendar month; at its end each ladder you played sends its rank's rewards to the inbox and goes back to Unranked.  'style' rewards are card styles, kept until card styles arrive. bots: the ranked bot players (RankedBots.cs): how many there are and how many ranked games a day a typical one plays.",
   "seasonPrefix": "Planes",
   "bpWin": 10,
   "bpLoss": 10,
   "bpPerTier": 50,
+  "placeShares": {
+   "3": [1.5, 0, -1],
+   "4": [2, 0.5, -0.5, -1]
+  },
+  "bots": {
+   "count": 400,
+   "gamesPerDay": 4
+  },
   "ranks": [
    {
     "id": "bronze",
     "name": "Bronze",
     "color": "#D08A55",
+    "bpWin": 20,
+    "bpLoss": 0,
     "rewards": [
      {
       "kind": "pack",
@@ -141,6 +151,8 @@
     "id": "silver",
     "name": "Silver",
     "color": "#B9C6D8",
+    "bpWin": 20,
+    "bpLoss": 5,
     "rewards": [
      {
       "kind": "pack",
@@ -156,6 +168,8 @@
     "id": "gold",
     "name": "Gold",
     "color": "#F2C14E",
+    "bpWin": 15,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -175,6 +189,8 @@
     "id": "platinum",
     "name": "Platinum",
     "color": "#58C7A4",
+    "bpWin": 15,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -194,6 +210,8 @@
     "id": "diamond",
     "name": "Diamond",
     "color": "#A893FF",
+    "bpWin": 10,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",
@@ -213,6 +231,8 @@
     "id": "mythic",
     "name": "Mythic",
     "color": "#FF5A2A",
+    "bpWin": 10,
+    "bpLoss": 10,
     "rewards": [
      {
       "kind": "pack",

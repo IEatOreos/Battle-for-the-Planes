@@ -1527,7 +1527,8 @@ namespace Planes
                 avatar.Root.localScale = Vector3.one * L.AvatarScale;
                 if (!isYou) avatar.UseForgeAvatar(AiSetup.GameAvatarOf(p.Value<string>("name")));   // the portrait picked for this AI
                 else if (watching) avatar.UseForgeAvatar(Watch.SeatAvatar);  // AI vs AI: the bottom AI's own portrait
-                avatar.SetBorder(isYou && !watching ? Profile.EquippedBorder : AiSetup.Border);   // each player's own border
+                avatar.SetBorder(isYou && !watching ? Profile.EquippedBorder
+                    : RankedBots.BorderOf(p.Value<string>("name")) ?? AiSetup.Border);   // each player's own border (a ranked bot's is its own)
                 avatars[id] = avatar;
             }
             // more than one opponent: while you choose attackers, every opponent still in can be picked to attack

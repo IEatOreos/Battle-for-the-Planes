@@ -285,6 +285,7 @@ namespace Planes
                     break;
                 case "event":
                     board?.OnEvent(msg);
+                    tracker?.OnEvent(msg);
                     break;
                 case "request":
                     board?.ShowRequest(msg);

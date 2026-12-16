@@ -7,9 +7,10 @@
 //
 //   Bronze 4, 3, 2, 1  ->  Silver 4..1  ->  Gold 4..1  ->  Platinum 4..1  ->  Diamond 4..1  ->  Mythic
 //
-// A four-player game scores by place: 1st gets one and a half wins, 2nd half a win, 3rd loses half a loss and 4th
-// one and a half losses (the catalog's placeShares): on average a four-player game moves you as far as a
-// one-on-one game. 1st place counts as a win in the record, the others as losses.
+// A four-player game scores by place (the catalog's fourPlayer): 1st +10, 3rd and 4th -10, and 2nd starts at -10
+// and earns BP back for the game it played: +1 for every 5 damage it dealt to the others and +3 for each player it
+// knocked out, up to 0 at most. From Platinum up, 1st is +15 and 2nd can earn back up to +5. 1st place counts as
+// a win in the record, the others as losses.
 //
 // Like Arena, once you reach a rank you keep it for the season: a loss never drops you below its Tier 4.
 // A season is one calendar month. When a new one starts, each ladder you played sends its season reward to the
@@ -58,6 +59,9 @@ namespace Planes
         public bool Won, WasUnranked;
         /// <summary>Four-Player: your place (1 to 4) and the number of seats; 0 in a one-on-one game.</summary>
         public int Place, Seats;
+        /// <summary>Four-Player: the damage you dealt the others and the players you knocked out (2nd place earns
+        /// BP back for them).</summary>
+        public int Damage, Kills;
         public bool Promoted { get { return StepAfter > StepBefore; } }
         public bool Demoted { get { return StepAfter < StepBefore; } }
         public string Line;         // "+10 BP  ·  Constructed Rank: Bronze Tier 3  (10 / 50 BP)"
@@ -99,41 +103,82 @@ namespace Planes
         /// <summary>The rank a step plays at for BP: Unranked (-1) plays as Bronze.</summary>
         static int RankForBp(int step) { return step < 0 ? 0 : RankOf(step); }
 
-        /// <summary>A place's share of a win (positive) or of a loss (negative), for a table of
-        /// <paramref name="seats"/>: from the catalog's placeShares ("4": [1.5, 0.5, -0.5, -1.5]).</summary>
-        public static double PlaceShare(int place, int seats)
+        static JObject FourCfg { get { return Cfg["fourPlayer"] as JObject ?? new JObject(); } }
+
+        /// <summary>Four-Player's numbers at a step: the catalog's fourPlayer, with the last of its "fromRank"
+        /// entries that the step's rank has reached laid over it (Platinum and up: 1st +15, 2nd up to +5).</summary>
+        static JObject FourRule(int step)
         {
-            if (seats <= 2) return place <= 1 ? 1.0 : -1.0;
-            var all = Cfg["placeShares"] as JObject;
-            var list = all != null ? all[seats.ToString()] as JArray : null;
-            if (list != null && place >= 1 && place <= list.Count) return (double)list[place - 1];
-            double[] four = { 2.0, 0.5, -0.5, -1.0 }, three = { 1.5, 0.0, -1.0 };
-            var d = seats == 3 ? three : four;
-            return d[Mathf.Clamp(place, 1, d.Length) - 1];
+            var rule = FourCfg;
+            var from = rule["fromRank"] as JArray;
+            if (from == null) return rule;
+            int rank = RankForBp(step);
+            JObject best = null;
+            int bestRank = -1;
+            foreach (var e in from.OfType<JObject>())
+            {
+                int r = Array.FindIndex(Enumerable.Range(0, MythicRank + 1).ToArray(), k => RankId(k) == (e.Value<string>("rank") ?? "").ToLowerInvariant());
+                if (r >= 0 && r <= rank && r >= bestRank) { best = e; bestRank = r; }
+            }
+            if (best == null) return rule;
+            var merged = (JObject)rule.DeepClone();
+            foreach (var kv in best) if (kv.Key != "rank") merged[kv.Key] = kv.Value;
+            return merged;
         }
 
-        /// <summary>The BP a result moves at a step (before the floor): a win or loss, or a four-player place.</summary>
-        public static int BpFor(int step, int place, int seats)
+        /// <summary>Four-Player: the BP of each place at a step, before 2nd's comeback (catalog fourPlayer.places:
+        /// [10, -10, -10, -10]); a three-player table uses 1st, 2nd and the last.</summary>
+        public static int PlaceBp(int place, int seats, int step = -1)
         {
-            int rank = RankForBp(step);
-            double share = PlaceShare(place, seats);
-            return share >= 0 ? (int)Math.Round(share * BpWinAt(rank), MidpointRounding.AwayFromZero)
-                              : -(int)Math.Round(-share * BpLossAt(rank), MidpointRounding.AwayFromZero);
+            var list = FourRule(step)["places"] as JArray;
+            int[] d = list != null && list.Count >= 2 ? list.Select(x => (int)x).ToArray() : new[] { 10, -10, -10, -10 };
+            place = Mathf.Clamp(place, 1, Math.Max(2, seats));
+            return place <= 2 ? d[place - 1] : d[Math.Min(d.Length - 1, Math.Max(2, d.Length - 1 - (seats - place)))];
+        }
+
+        /// <summary>Four-Player: the most 2nd place can end on at a step (catalog fourPlayer.secondUpTo: 0; +5 from Platinum).</summary>
+        public static int SecondUpTo(int step = -1) { return FourRule(step).Value<int?>("secondUpTo") ?? 0; }
+        /// <summary>Four-Player: damage dealt for each BP 2nd place earns back (5), and BP per player knocked out (3).</summary>
+        public static int DamagePerBp { get { return Math.Max(1, FourCfg.Value<int?>("damagePerBp") ?? 5); } }
+        public static int BpPerKill { get { return Math.Max(0, FourCfg.Value<int?>("bpPerKill") ?? 3); } }
+
+        /// <summary>What 2nd place earns back for its game: +1 per 5 damage dealt, +3 per player knocked out.</summary>
+        public static int Comeback(int damage, int kills) { return Math.Max(0, damage) / DamagePerBp + Math.Max(0, kills) * BpPerKill; }
+
+        /// <summary>The BP a result moves at a step (before the floor). One-on-one: the rank's win or loss.
+        /// Four-Player: the place's BP (FourRule); 2nd earns back <see cref="Comeback"/> for the
+        /// <paramref name="damage"/> it dealt and the <paramref name="kills"/> it made, up to SecondUpTo.</summary>
+        public static int BpFor(int step, int place, int seats, int damage = 0, int kills = 0)
+        {
+            if (seats <= 2)
+            {
+                int rank = RankForBp(step);
+                return place <= 1 ? BpWinAt(rank) : -BpLossAt(rank);
+            }
+            int bp = PlaceBp(place, seats, step);
+            if (place == 2) bp = Math.Max(bp, Math.Min(SecondUpTo(step), bp + Comeback(damage, kills)));
+            return bp;
         }
 
         /// <summary>What a win and a loss do at a ladder's current rank: "win +20 BP, a loss costs nothing".
-        /// Four-Player: "1st +30, 2nd +10, 3rd ±0, 4th ±0 BP".</summary>
+        /// Four-Player: "1st +10, 2nd −10 to 0, 3rd and 4th −10 BP".</summary>
         public static string RulesLine(string ladder)
         {
             int step = Step(ladder);
             if (ladder == FourPlayer)
             {
-                var parts = new List<string>();
-                for (int p = 1; p <= 4; p++) parts.Add(Ordinal(p) + " " + Signed(BpFor(step, p, 4)));
-                return string.Join(", ", parts.ToArray()) + " BP";
+                int third = PlaceBp(3, 4, step), fourth = PlaceBp(4, 4, step);
+                return "1st " + Signed(PlaceBp(1, 4, step)) + ", 2nd " + Signed(PlaceBp(2, 4, step)) + " to " + (SecondUpTo(step) == 0 ? "0" : Signed(SecondUpTo(step))) + ", "
+                       + (third == fourth ? "3rd and 4th " + Signed(third) : "3rd " + Signed(third) + ", 4th " + Signed(fourth)) + " BP";
             }
             int win = BpFor(step, 1, 2), loss = -BpFor(step, 2, 2);
             return "win +" + win + " BP, " + (loss == 0 ? "a loss costs nothing" : "loss −" + loss + " BP");
+        }
+
+        /// <summary>"12 damage, 1 knockout": what 2nd place earns BP back for.</summary>
+        public static string GameLine(int damage, int kills)
+        {
+            return Math.Max(0, damage) + " damage, " + Math.Max(0, kills) + (kills == 1 ? " knockout" : " knockouts");
         }
 
         public static string Signed(int bp) { return bp > 0 ? "+" + bp : bp < 0 ? "−" + (-bp) : "±0"; }
@@ -220,13 +265,13 @@ namespace Planes
         /// <summary>Moves a ladder by one game's result: <paramref name="place"/> 1 is a win (in four-player, 1st);
         /// anything else a loss. BP moves by the rank's numbers and never drops below the floor of the rank
         /// reached. The first game places an Unranked ladder at Bronze Tier 4. Returns the change.</summary>
-        public static RankChange Apply(RankState s, string ladder, int place, int seats, DateTime when)
+        public static RankChange Apply(RankState s, string ladder, int place, int seats, DateTime when, int damage = 0, int kills = 0)
         {
             var c = new RankChange { Ladder = ladder, Won = place == 1, WasUnranked = !s.Placed, BpBefore = s.Bp };
-            if (seats > 2) { c.Place = place; c.Seats = seats; }
+            if (seats > 2) { c.Place = place; c.Seats = seats; c.Damage = damage; c.Kills = kills; }
             c.StepBefore = s.Placed ? StepOf(s.Bp) : -1;
             s.Placed = true;
-            int delta = BpFor(c.StepBefore, place, seats);
+            int delta = BpFor(c.StepBefore, place, seats, damage, kills);
             if (delta >= 0) s.Bp += delta;
             else
             {
@@ -364,17 +409,17 @@ namespace Planes
         /// <summary>A ranked game ended in <paramref name="place"/> (1: a win) of <paramref name="seats"/>: moves the
         /// ladder's BP by the rank's numbers (never below the floor of the rank reached; Ranked.Apply) and says so
         /// when a tier changes. Returns what changed for the result screen.</summary>
-        public static RankChange RecordRanked(string ladder, int place, int seats)
+        public static RankChange RecordRanked(string ladder, int place, int seats, int damage = 0, int kills = 0)
         {
             Tick();
             var s = Ranked.State(ladder);
-            var c = Ranked.Apply(s, ladder, place, seats, Now());
+            var c = Ranked.Apply(s, ladder, place, seats, Now(), damage, kills);
             if (c.Won) Bump("rankedWins", 1);
             else Bump("rankedLosses", 1);
             Bump("rankedGames", 1);
             int delta = c.BpAfter - c.BpBefore;
             string bp = (delta > 0 ? "+" : delta < 0 ? "−" : "±") + Math.Abs(delta) + " BP";
-            if (seats > 2) bp = Ranked.Ordinal(place) + " of " + seats + "   ·   " + bp;
+            if (seats > 2) bp = Ranked.Ordinal(place) + " of " + seats + (place == 2 ? " (" + Ranked.GameLine(damage, kills) + ")" : "") + "   ·   " + bp;
             string where = Ranked.StepTitle(c.StepAfter) + (c.StepAfter >= Ranked.Steps
                 ? "  (" + Ranked.MythicLine(ladder) + ")"
                 : "  (" + Ranked.BpIntoTier(ladder) + " / " + Ranked.BpPerTier + " BP)");

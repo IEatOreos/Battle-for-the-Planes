@@ -1223,14 +1223,20 @@ static class Shots
         for (int i = 0; i < 3; i++) Profile.RecordRanked(Ranked.Commander, true);
         Check("three Commander wins: Bronze Tier 3 with 10 BP", Ranked.Title(Ranked.Commander) == "Bronze Tier 3" && Ranked.BpIntoTier(Ranked.Commander) == 10);
 
-        // four-player places: 1st one and a half wins, 2nd half a win, 3rd half a loss, 4th one and a half losses
-        Check("Four-Player in Bronze: 1st +30, 2nd +10, 3rd and 4th ±0", Ranked.BpFor(0, 1, 4) == 30 && Ranked.BpFor(0, 2, 4) == 10
-            && Ranked.BpFor(0, 3, 4) == 0 && Ranked.BpFor(0, 4, 4) == 0 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +30, 2nd +10, 3rd ±0, 4th ±0 BP");
-        Check("Four-Player in Gold: 1st +23, 2nd +8, 3rd −5, 4th −15", Ranked.BpFor(8, 1, 4) == 23 && Ranked.BpFor(8, 2, 4) == 8
-            && Ranked.BpFor(8, 3, 4) == -5 && Ranked.BpFor(8, 4, 4) == -15);
-        c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4);
-        Check("2nd of 4 places you, counts as a loss, adds +10 and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 10
-            && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4"));
+        // four-player places: 1st +10, 3rd and 4th −10; 2nd −10, +1 per 5 damage dealt and +3 per knockout, up to 0
+        Check("Four-Player in Gold: 1st +10, 2nd −10, 3rd and 4th −10", Ranked.BpFor(8, 1, 4) == 10 && Ranked.BpFor(8, 2, 4) == -10
+            && Ranked.BpFor(8, 3, 4) == -10 && Ranked.BpFor(8, 4, 4) == -10 && Ranked.RulesLine(Ranked.FourPlayer) == "1st +10, 2nd −10 to 0, 3rd and 4th −10 BP");
+        Check("2nd earns BP back: 10 damage and a knockout is −5; 60 damage and 2 knockouts stops at 0", Ranked.BpFor(8, 2, 4, 10, 1) == -5
+            && Ranked.BpFor(8, 2, 4, 14, 0) == -8 && Ranked.BpFor(8, 2, 4, 60, 2) == 0);
+        Check("from Platinum: 1st +15, and 2nd can earn back up to +5", Ranked.BpFor(Ranked.StepFor(3, 4), 1, 4) == 15
+            && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 10, 1) == -5 && Ranked.BpFor(Ranked.StepFor(3, 4), 2, 4, 60, 2) == 5
+            && Ranked.BpFor(Ranked.StepFor(5, 0), 1, 4) == 15 && Ranked.BpFor(Ranked.StepFor(3, 4), 4, 4) == -10 && Ranked.BpFor(Ranked.StepFor(2, 1), 1, 4) == 10);
+        c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4, 10, 1);
+        Check("2nd of 4 places you, counts as a loss, says what it earned back and is kept by place", c.WasUnranked && Ranked.State(Ranked.FourPlayer).Bp == 0
+            && Ranked.State(Ranked.FourPlayer).Losses == 1 && Ranked.State(Ranked.FourPlayer).Places[1] == 1 && c.Line.StartsWith("2nd of 4 (10 damage, 1 knockout)"));
+        Ranked.State(Ranked.FourPlayer).Bp = Ranked.StepFor(2, 3) * Ranked.BpPerTier + 30;     // Gold Tier 3, 30 in
+        c = Profile.RecordRanked(Ranked.FourPlayer, 2, 4, 22, 0);
+        Check("2nd with 22 damage in Gold: −10 + 4 = −6 BP", c.BpAfter - c.BpBefore == -6 && c.Line.StartsWith("2nd of 4 (22 damage, 0 knockouts)   ·   −6 BP"));
         Profile.Data.Ranked.Remove(Ranked.FourPlayer);
 
         // a game through the tracker counts toward the ladder it was started for
@@ -1373,7 +1379,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +30, 2nd +10, 3rd ±0, 4th ±0 BP"
+            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +10, 2nd −10 to 0, 3rd and 4th −10 BP"
             && TextOf("Seat0Name") == "Opponent" && TextOf("Seat2Rank") == "Starting the season" && !Exists("Seat0Level"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");
@@ -1391,19 +1397,36 @@ static class Shots
             {
                 ["youId"] = 1, ["turn"] = 9, ["gameType"] = "Commander",
                 ["players"] = new JArray(
-                    new JObject { ["id"] = 1, ["name"] = "Planeswalker", ["isYou"] = true, ["life"] = outYou ? 0 : 12, ["hasLost"] = outYou },
+                    new JObject { ["id"] = 1, ["name"] = "Planeswalker", ["isYou"] = true, ["life"] = outYou ? 0 : 12, ["hasLost"] = outYou,
+                        ["zones"] = new JObject { ["Battlefield"] = new JArray(new JObject { ["id"] = 101, ["controllerId"] = 1 }) } },
                     new JObject { ["id"] = 2, ["name"] = table[0].Name, ["life"] = outA ? 0 : 31, ["hasLost"] = outA },
                     new JObject { ["id"] = 3, ["name"] = table[1].Name, ["life"] = outB ? 0 : 7, ["hasLost"] = outB },
                     new JObject { ["id"] = 4, ["name"] = table[2].Name, ["life"] = outC ? 0 : 4, ["hasLost"] = outC }),
             },
         };
+        Func<int, int, int, int?, JObject> hit = (target, source, amount, controller) => new JObject
+        {
+            ["type"] = "event", ["kind"] = "PlayerDamaged",
+            ["data"] = new JObject
+            {
+                ["target"] = new JObject { ["kind"] = "player", ["id"] = target }, ["amount"] = amount, ["combat"] = true,
+                ["source"] = controller == null ? new JObject { ["kind"] = "card", ["id"] = source } : new JObject { ["kind"] = "card", ["id"] = source, ["controllerId"] = controller.Value },
+            },
+        };
         ft.OnState(state(false, false, false, false));
+        ft.OnEvent(hit(4, 101, 7, null));       // your creature (known from the battlefield): 7 to the third bot
+        ft.OnEvent(hit(3, 101, 6, null));       // and 6 to the second
+        ft.OnEvent(hit(4, 202, 9, 2));          // the first bot's creature finishes the third bot
+        ft.OnEvent(hit(2, 202, 3, 2));          // damage to yourself doesn't count
         ft.OnState(state(false, false, true, false));
+        ft.OnEvent(hit(1, 303, 12, 3));         // the second bot knocks you out
         ft.OnState(state(false, false, true, true));
+        Check("the tracker counts damage dealt by whoever controls the source, and knockouts for the last to deal damage", ft.DamageBy() == 13 && ft.KillsBy() == 0
+            && ft.DamageBy(table[0].Name) == 9 && ft.KillsBy(table[0].Name) == 1 && ft.DamageBy(table[1].Name) == 12 && ft.KillsBy(table[1].Name) == 1);
         var placesBefore = table.Select(b => RankedBots.State(b, Ranked.FourPlayer).Places == null ? new int[4] : (int[])RankedBots.State(b, Ranked.FourPlayer).Places.Clone()).ToList();
         var fg = ft.End(false, 3, 4);
         Func<int, int, bool> gotPlace = (i, place) => RankedBots.State(table[i], Ranked.FourPlayer).Places[place - 1] == placesBefore[i][place - 1] + 1;
-        Check("3rd of 4: your Four-Player ladder is placed with ±0 BP and the place kept", fg.Rank != null && fg.Rank.Place == 3 && Ranked.State(Ranked.FourPlayer).Placed
+        Check("3rd of 4: your Four-Player ladder is placed (a loss in Bronze Tier 4 stays at 0 BP) and the place kept", fg.Rank != null && fg.Rank.Place == 3 && Ranked.State(Ranked.FourPlayer).Placed
             && Ranked.State(Ranked.FourPlayer).Places[2] == 1 && fg.Rank.Line.StartsWith("3rd of 4"));
         Check("the bots: the first one out is 4th, the two still playing take 1st and 2nd", gotPlace(2, 4) && (gotPlace(0, 1) || gotPlace(0, 2)) && (gotPlace(1, 1) || gotPlace(1, 2))
             && gotPlace(0, 1) != gotPlace(1, 1));
@@ -1451,9 +1474,10 @@ static class Shots
             Console.WriteLine("        December's " + ladder + " finish, " + placed.ToString("N0") + " players: " + string.Join(", ", Enumerable.Range(0, 6).Select(r => Ranked.RankName(r) + " "
                 + (100.0 * spread[r] / placed).ToString("0.0") + "%")) + "; its top " + mythics.Count + " Mythic: " + mythics.Count(b => b.Skill == "master") + " masters, "
                 + mythics.Count(b => b.Skill == "expert") + " experts, " + mythics.Count(b => b.SkillLevel < 4) + " others");
-            fewMythic &= mythic >= 4 && mythic <= 8 && spread[0] < placed / 2 && mythics.Count(b => b.SkillLevel >= 4) * 2 > mythics.Count;
+            if (ladder != Ranked.FourPlayer)    // Four-Player's own scoring is Marshall's call; its spread is only shown
+                fewMythic &= mythic >= 4 && mythic <= 8 && spread[0] < placed / 2 && mythics.Count(b => b.SkillLevel >= 4) * 2 > mythics.Count;
         }
-        Check("December ended with Mythic the top 4 to 8% of each ladder (tuned for about 6%), its top mostly experts and masters", fewMythic);
+        Check("December ended with Mythic the top 4 to 8% of each one-on-one ladder (tuned for about 6%), its top mostly experts and masters", fewMythic);
         Profile.Now = () => DateTime.Now;
         Ranked.Pending = Ranked.Current = null;
     }

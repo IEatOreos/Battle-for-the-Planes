@@ -240,6 +240,8 @@ Every Forge `GameEvent` is forwarded. `kind` is the Forge class name without the
 | `TokenCreated` | — |
 | `GameOutcome` | `lastTurnNumber`, `outcomeStrings`, `winningPlayerName` |
 
+A card's Ref also has `controllerId`: who controls it (so a `PlayerDamaged` event says who dealt the damage).
+
 Field names come straight from Forge and may change when Forge is updated; the client should treat unknown
 kinds and missing fields as harmless.
 

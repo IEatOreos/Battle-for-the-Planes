@@ -181,6 +181,9 @@ namespace Planes
         const int DeckTierRating = 40;
         /// <summary>Away longer than this, the bots' missed season is not played out game by game.</summary>
         const double MaxCatchUpDays = 40;
+        /// <summary>The crowd's own four-player games: what 2nd place dealt (damage: about 30, give or take 12) and
+        /// how many players it knocked out (0.7 on average), for the BP it earns back.</summary>
+        const double SecondDamage = 30, SecondDamageSpread = 12, SecondKills = 0.7;
         /// <summary>How many of a board's best are kept by name (Arena numbers its top 1,500 Mythic players).</summary>
         public const int TopCount = 1500;
         /// <summary>Past seasons kept (per ladder).</summary>
@@ -578,6 +581,10 @@ namespace Planes
                 int seats = Ranked.SeatsOf(ladder);
                 var delta = new int[steps + 2, seats];
                 for (int s = -1; s <= steps; s++) for (int p = 1; p <= seats; p++) delta[s + 1, p - 1] = Ranked.BpFor(s, p, seats);
+                // four-player: 2nd earns BP back for the damage it dealt and the players it knocked out
+                int perDamage = Ranked.DamagePerBp, perKill = Ranked.BpPerKill;
+                var upTo = new int[steps + 2];
+                for (int s = -1; s <= steps; s++) upTo[s + 1] = Ranked.SecondUpTo(s);
                 var bp = w.Bp[l]; var wins = w.Wins[l]; var losses = w.Losses[l]; var peak = w.Peak[l]; var last = w.LastGame[l];
                 var sh = w.Share[l];
                 // the typical opponent at each step: the busy players there and a step either side, by strength
@@ -618,6 +625,11 @@ namespace Planes
                         }
                         if (b < 0) b = 0;
                         int d = delta[before + 1, place - 1];
+                        if (seats > 2 && place == 2)
+                        {
+                            int dealt = (int)Math.Max(0, SecondDamage + SecondDamageSpread * rnd.Gauss()), kills = rnd.Poisson(SecondKills);
+                            d = Math.Max(d, Math.Min(upTo[before + 1], d + dealt / perDamage + kills * perKill));
+                        }
                         if (d >= 0) b += d;
                         else b = Math.Max(Math.Min(b, floor[before + 1]), b + d);
                         if (place == 1) { wins[i]++; won++; }
@@ -635,13 +647,13 @@ namespace Planes
         }
 
         /// <summary>One real game's result for a bot (against you): exactly Ranked.Apply, as for you.</summary>
-        static void Record(RankedBot b, string ladder, int place, int seats, DateTime when)
+        static void Record(RankedBot b, string ladder, int place, int seats, DateTime when, int damage, int kills)
         {
             var w = World;
             int l = LadderIndex(ladder), i = b.Index;
             if (l < 0) return;
             var s = State(b, ladder);
-            Ranked.Apply(s, ladder, place, seats, when);
+            Ranked.Apply(s, ladder, place, seats, when, damage, kills);
             w.Bp[l][i] = s.Bp;
             w.Wins[l][i] = s.Wins;
             w.Losses[l][i] = s.Losses;
@@ -766,8 +778,10 @@ namespace Planes
         /// <paramref name="knockedOut"/> lists the players in the order they lost (first out first, as the table
         /// saw it) and <paramref name="life"/> their last life totals: bots knocked out take the lowest places in
         /// that order, and when you were knocked out the bots still playing take the places above yours, most
-        /// likely in order of life and skill. Each bot's ladder moves by the same rules as yours.</summary>
-        public static void RecordMatch(int yourPlace, IList<string> knockedOut = null, IDictionary<string, int> life = null)
+        /// likely in order of life and skill. <paramref name="damage"/> and <paramref name="kills"/> (by name) are
+        /// what each dealt and knocked out, for 2nd place's BP. Each bot's ladder moves by the same rules as yours.</summary>
+        public static void RecordMatch(int yourPlace, IList<string> knockedOut = null, IDictionary<string, int> life = null,
+                                       IDictionary<string, int> damage = null, IDictionary<string, int> kills = null)
         {
             var m = Match;
             if (m == null || m.Recorded) return;
@@ -776,7 +790,13 @@ namespace Planes
             int seats = m.Bots.Count + 1;
             var places = PlacesFor(m, yourPlace, seats, knockedOut, life, new System.Random());
             var now = Profile.Now();
-            foreach (var b in m.Bots) Record(b, m.Ladder, places[b], seats, now);
+            foreach (var b in m.Bots)
+            {
+                int dealt = 0, out_ = 0;
+                if (damage != null) damage.TryGetValue(b.Name, out dealt);
+                if (kills != null) kills.TryGetValue(b.Name, out out_);
+                Record(b, m.Ladder, places[b], seats, now, dealt, out_);
+            }
             Save();
         }
 

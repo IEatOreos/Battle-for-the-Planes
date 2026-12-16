@@ -180,7 +180,7 @@ namespace Planes
         {
             switch (skill)
             {
-                case "apprentice": return "Knows the basics. Doesn't think ahead, now and then forgets to cast a spell, and brings a casual deck.";
+                case "apprentice": return "Knows the basics. Doesn't think ahead, sometimes forgets a spell or holds back its attackers, and brings a casual deck.";
                 case "veteran": return "Forge's standard AI. Plays out its options before it acts and brings a solid deck. A fair, all-round opponent.";
                 case "master": return "Forge's strongest settings: it thinks furthest ahead, plays carefully and brings one of the strongest decks. Expect long turns.";
                 case RandomProfile: return "A different difficulty each game. The loading screen tells you which.";

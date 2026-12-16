@@ -210,7 +210,7 @@ namespace Planes
                 var deckLine = SetupText(text, "Seat" + i + "Deck", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
                 Action refresh = () => level.text = AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty";
                 refresh();
-                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A deck that suits its difficulty", 16, 12, w, controls);
+                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A matched deck", 16, 12, w, controls);
 
                 Button diff = null;
                 diff = SetupControl(controls, "Seat" + i + "Level", "match/change", left + 16, top + 152, 160, 52, () =>

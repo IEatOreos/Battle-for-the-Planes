@@ -34,8 +34,8 @@ import java.util.Random;
  *       Forge's own Default, Hard and Hardest settings.</li>
  *   <li><b>Planning</b>: land drops planned against the hand and commander, mulligans by the deck's plan.
  *       Off for Novice.</li>
- *   <li><b>Slips</b>: in its own main phase, a Novice, Apprentice or Adept sometimes holds a spell it should
- *       have cast (it passes instead). Land drops are never skipped, and answers and blocks are untouched.</li>
+ *   <li><b>Slips</b>: a Novice, Apprentice or Adept sometimes forgets a spell it meant to cast that turn, keeps
+ *       an attacker home, or misses a block (never when its life is low). Land drops and answers are untouched.</li>
  *   <li><b>Danger sense</b>: how early the AI starts playing safe when its life is low.</li>
  *   <li><b>Deck</b>: harder AIs bring stronger decks (see {@link DeckPower}).</li>
  * </ul>
@@ -48,11 +48,11 @@ import java.util.Random;
 final class AiSkill {
     /** The skill levels, weakest first. Index + 1 is the level. */
     static final Level[] LEVELS = {
-        new Level(1, "novice", "Novice", 1000, 25, "Default",
-                "Learning the game. Doesn't look ahead, plans its lands loosely and often holds a spell it should have cast."),
-        new Level(2, "apprentice", "Apprentice", 1150, 12, "Default",
-                "Knows the basics. Doesn't look ahead yet and now and then misses a play."),
-        new Level(3, "adept", "Adept", 1300, 5, "Default",
+        new Level(1, "novice", "Novice", 1000, 30, "Default",
+                "Learning the game. Doesn't look ahead, plans its lands loosely, often forgets a spell and attacks timidly."),
+        new Level(2, "apprentice", "Apprentice", 1150, 20, "Default",
+                "Knows the basics. Doesn't look ahead yet, now and then forgets a spell, holds back attackers or misses a block."),
+        new Level(3, "adept", "Adept", 1300, 8, "Default",
                 "A solid player. Thinks a move or two ahead and rarely slips."),
         new Level(4, "veteran", "Veteran", 1450, 0, "Default",
                 "Forge's standard AI: plays out its options before it acts. A fair, all-round opponent."),
@@ -75,7 +75,7 @@ final class AiSkill {
         final String id, label, blurb;
         /** Matchmaking rating (for ranked bots, later). */
         final int rating;
-        /** Percent chance, per spell in its own main phase, that the AI holds it instead of casting it. */
+        /** Percent chance, per spell and turn in its own main phase, that the AI holds it that turn instead of casting it. */
         final int slipPercent;
         /** The Forge profile file whose lookahead and danger settings this level uses (levels 4-6). */
         final String skillSource;
@@ -300,14 +300,21 @@ final class AiSkill {
     }
 
     /**
-     * Forge's AI controller, except that in its own main phase, with nothing on the stack, it sometimes passes
-     * instead of casting the spell it picked: the beginner who forgets to cast the second spell. One roll per
-     * spell. Land drops, responses, combat and every other decision are Forge's own. The copies of the game the
+     * Forge's AI controller with a beginner's slips. Combat: some attackers stay home, some blocks are missed
+     * (see below). Spells: in its own main phase, with nothing on the stack, it sometimes forgets a spell it meant
+     * to cast: the beginner who never gets round to casting the second spell. One roll per spell
+     * and turn; a spell it slipped on stays in its hand for the rest of that turn (each time the AI picks it
+     * again, it passes instead), so the slip costs a whole turn of that spell, not just a move to the second main
+     * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
     static final class SlippingController extends PlayerControllerAi {
         private final int slipPercent;
         private final Random rnd = new Random();
+        /** The turn the rolls below belong to. */
+        private int turn = -1;
+        /** Cards rolled for this turn (by card id), and whether the AI slipped on them. */
+        private final Map<Integer, Boolean> rolled = new java.util.HashMap<>();
 
         SlippingController(Game game, Player p, forge.LobbyPlayer lp, int slipPercent) {
             super(game, p, lp);
@@ -320,19 +327,83 @@ final class AiSkill {
             if (plays == null || plays.isEmpty() || !slips(getGame(), getPlayer(), plays.get(0))) {
                 return plays;
             }
-            PlanesServer.log(getPlayer().getName() + " slips: holds " + plays.get(0).getHostCard().getName() + " instead of casting it");
             return null;
         }
 
+        /**
+         * Combat slips: a beginner is too timid with its attacks. Each attacker the AI picked stays home with the
+         * slip chance, unless that would make the attack illegal (a creature that must attack).
+         */
+        @Override
+        public void declareAttackers(Player attacker, forge.game.combat.Combat combat) {
+            super.declareAttackers(attacker, combat);
+            List<forge.game.card.Card> held = new java.util.ArrayList<>();
+            Map<forge.game.card.Card, forge.game.GameEntity> where = new java.util.HashMap<>();
+            for (forge.game.card.Card c : combat.getAttackers()) {
+                if (c.getController() == attacker && rnd.nextInt(100) < slipPercent) {
+                    where.put(c, combat.getDefenderByAttacker(c));
+                    held.add(c);
+                }
+            }
+            for (forge.game.card.Card c : held) {
+                combat.removeFromCombat(c);
+            }
+            if (!held.isEmpty() && !forge.game.combat.CombatUtil.validateAttackers(combat)) {
+                for (forge.game.card.Card c : held) {
+                    combat.addAttacker(c, where.get(c));
+                }
+                held.clear();
+            }
+            if (!held.isEmpty()) {
+                PlanesServer.log(attacker.getName() + " slips: keeps " + held.size() + " attacker(s) home");
+            }
+        }
+
+        /**
+         * And it misses blocks: each block the AI picked is left out with half the slip chance, but never when
+         * the AI is in danger of dying (at 10 life or less it blocks as well as Forge can).
+         */
+        @Override
+        public void declareBlockers(Player defender, forge.game.combat.Combat combat) {
+            super.declareBlockers(defender, combat);
+            if (defender.getLife() <= 10) {
+                return;
+            }
+            int missed = 0;
+            for (forge.game.card.Card b : new java.util.ArrayList<>(combat.getAllBlockers())) {
+                if (b.getController() == defender && rnd.nextInt(200) < slipPercent) {
+                    combat.undoBlockingAssignment(b);
+                    missed++;
+                }
+            }
+            if (missed > 0) {
+                PlanesServer.log(defender.getName() + " slips: misses " + missed + " block(s)");
+            }
+        }
+
         private boolean slips(Game game, Player me, SpellAbility first) {
-            if (first == null || first.isLandAbility() || !first.isSpell() || !game.getStack().isEmpty()) {
+            if (first == null || first.isLandAbility() || !first.isSpell() || first.getHostCard() == null
+                    || !game.getStack().isEmpty()) {
                 return false;
             }
             PhaseHandler ph = game.getPhaseHandler();
             if (ph == null || !ph.isPlayerTurn(me) || ph.getPhase() == null || !ph.getPhase().isMain()) {
                 return false;
             }
-            return rnd.nextInt(100) < slipPercent;
+            if (ph.getTurn() != turn) {
+                turn = ph.getTurn();
+                rolled.clear();
+            }
+            int card = first.getHostCard().getId();
+            Boolean slip = rolled.get(card);
+            if (slip == null) {
+                slip = rnd.nextInt(100) < slipPercent;
+                rolled.put(card, slip);
+                if (slip) {
+                    PlanesServer.log(me.getName() + " slips: holds " + first.getHostCard().getName() + " this turn");
+                }
+            }
+            return slip;
         }
     }
 

@@ -403,8 +403,9 @@ How well an AI plays and the deck it brings (engine: `AiSkill.java`, `DeckPower.
 AI's own and never comes from a rank: in ranked play everyone, human or AI, starts each season Unranked. The
 levers are Forge's lookahead (Flat Monte Carlo: off for novice and apprentice, light for adept, then Forge's
 Default, Hard and Hardest settings), land and mulligan planning (off for novice), how early it plays safe at low
-life, and slips: in its own main phase a novice holds a spell it should have cast about 1 time in 4, an
-apprentice 1 in 8, an adept 1 in 20 (never a land drop, a response or a block). No level cheats. Each level has a
+life, and slips: a novice forgets a spell it meant to cast (for the rest of that turn) or keeps an attacker
+home about 1 time in 3, an apprentice 1 in 5, an adept 1 in 12, and misses a block half as often (never at 10
+life or less). Land drops and responses are never slips. No level cheats. Each level has a
 `rating` (Elo-like, 1000 to 1750) for matching ranked AIs later. The menus offer three of them: Easy
 (`apprentice`), Normal (`veteran`) and Hard (`master`).
 
@@ -417,7 +418,7 @@ worked out from the cards: how many of Forge's cube lists hold each card (the bi
 bracket check and Game Changers, removal and counterspells, card draw, ramp, tutors, the average mana value, and
 cards Forge's AI can't play well (these take points off). Tiers are fifths of a pool: Commander decks against
 Forge's Commander precons, 60-card decks against Forge's quest opponent decks (whose authors' difficulty counts
-for half). An AI with no deck picked brings one from its level's tiers: novice 1-2, apprentice 1-3, adept 2-3,
+for half). An AI with no deck picked brings one from its level's tiers: novice 1-2, apprentice 1-2, adept 2-3,
 veteran 3-4, expert 3-5, master 4-5. `duel:Name` is the deck id of a quest opponent deck.
 
 `deck_power` answers with `tiers` (the five names), `levels` (as in `ai_options`) and `decks`: `{ id: { score,

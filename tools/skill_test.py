@@ -1,8 +1,9 @@
 """Test for AI skill levels and deck power: checks what the engine offers, then has AIs of two skill levels play
 each other (AI vs AI watch mode at 4x) and reports who won.
 
-Usage:  python tools/skill_test.py [games] [low skill] [high skill] [commander|constructed] [max_seconds_per_game]
+Usage:  python tools/skill_test.py [games] [low skill] [high skill] [commander|constructed] [max_seconds_per_game] [same|matched] [port]
         python tools/skill_test.py 4 novice master commander 900
+        python tools/skill_test.py 10 apprentice master commander 900 same     (both AIs play the same deck: skill only)
 Start the server first (run-server.bat, or java -jar server/target/planes-server.jar).
 
 What it checks:
@@ -19,8 +20,11 @@ LOW = args[1] if len(args) > 1 else "novice"
 HIGH = args[2] if len(args) > 2 else "master"
 KIND = args[3] if len(args) > 3 else "commander"
 MAX_SECONDS = float(args[4]) if len(args) > 4 else 900
+# "same": both AIs play the same deck each game (a random precon), so only their skill differs
+SAME = len(args) > 5 and args[5] == "same"
+PORT = int(args[6]) if len(args) > 6 else 7777
 
-sock = socket.create_connection(("127.0.0.1", 7777))
+sock = socket.create_connection(("127.0.0.1", PORT))
 buf = b""
 failures = []
 
@@ -83,7 +87,11 @@ wins = {LOW: 0, HIGH: 0}
 for game in range(GAMES):
     # swap the seats every other game
     a, b = (LOW, HIGH) if game % 2 == 0 else (HIGH, LOW)
-    send({"type": "watch_game", "kind": KIND, "deck": None, "opponentDeck": None,
+    deck = None
+    if SAME:
+        import random
+        deck = random.choice([i for i in decks if i.startswith("precon:")]) if KIND == "commander" else None
+    send({"type": "watch_game", "kind": KIND, "deck": deck, "opponentDeck": deck,
           "player": {"name": a.title() + " AI", "skill": a, "style": "auto"},
           "opponent": {"name": b.title() + " AI", "skill": b, "style": "auto"}, "speed": 4})
     gs = wait_for("game_starting", 120)
@@ -92,7 +100,7 @@ for game in range(GAMES):
         break
     print(f"       {gs['yourDeck']} ({gs.get('playerDeckTierName')}, {gs.get('playerStyle')}) vs "
           f"{gs['opponentDeck']} ({gs.get('opponentDeckTierName')}, {gs.get('opponentStyle')})")
-    check(gs.get("playerDeckTier") in tiers_for[a] and gs.get("opponentDeckTier") in tiers_for[b],
+    check(SAME or (gs.get("playerDeckTier") in tiers_for[a] and gs.get("opponentDeckTier") in tiers_for[b]),
           f"game {game + 1}: deck tiers suit the skills ({gs.get('playerDeckTier')} in {tiers_for[a]}, {gs.get('opponentDeckTier')} in {tiers_for[b]})")
     over, turn, t0 = None, 0, time.time()
     while time.time() - t0 < MAX_SECONDS and over is None:

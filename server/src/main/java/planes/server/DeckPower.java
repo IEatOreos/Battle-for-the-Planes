@@ -60,7 +60,7 @@ final class DeckPower {
     static int[] tiersFor(int level) {
         return switch (Math.max(1, Math.min(6, level))) {
             case 1 -> new int[] {1, 2};
-            case 2 -> new int[] {1, 2, 3};
+            case 2 -> new int[] {1, 2};
             case 3 -> new int[] {2, 3};
             case 4 -> new int[] {3, 4};
             case 5 -> new int[] {3, 4, 5};

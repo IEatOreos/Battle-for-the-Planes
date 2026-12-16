@@ -198,7 +198,7 @@ static class Shots
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
-            var tcp = new TcpClient("127.0.0.1", 7777);
+            var tcp = new TcpClient("127.0.0.1", int.TryParse(Environment.GetEnvironmentVariable("UISHOT_PORT"), out var port) ? port : 7777);
             writer = new StreamWriter(tcp.GetStream(), new UTF8Encoding(false));
             var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8);
             var thread = new Thread(() =>
@@ -1694,8 +1694,8 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(1f);
         Check("Play opens the AI vs AI window with both seats", Exists("WatchSetup") && Exists("SeatBottom AI") && Exists("SeatTop AI") && Exists("StartWatch"));
-        Check("both seats start on a random Commander deck",
-            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Random Commander deck")));
+        Check("both seats start on a Commander deck matched to their difficulty",
+            All(One("SeatBottom AI"), "Label").Any(t => t.GetComponent<Text>().text.StartsWith("Matched Commander deck")));
         Shot("61-watch-setup");
         Click(One("SeatBottom AI").Find("Deck"));
         Stage.Advance(1f);
@@ -1795,10 +1795,10 @@ static class Shots
         Click("Seat1Level");
         Check("Difficulty moves a seat on to the next one", TextOf("Seat1Difficulty") != level);
         Click("Seat2DeckButton");
-        Check("Deck lists the Commander decks with a random one first", Exists("OpponentList") && Exists("Random"));
+        Check("Deck lists the Commander decks with a matched one first", Exists("OpponentList") && Exists("Random"));
         Shot("49-four-player-deck");
         Click("Random");
-        Check("picking one goes back to the setup", Exists("BattleSetup") && TextOf("Seat2Deck") == "A random ready-made deck");
+        Check("picking one goes back to the setup (" + (Exists("Seat2Deck") ? TextOf("Seat2Deck") : "-") + ")", Exists("BattleSetup") && TextOf("Seat2Deck") == "A matched deck");
         Click("Close");
         Click("Play");
 

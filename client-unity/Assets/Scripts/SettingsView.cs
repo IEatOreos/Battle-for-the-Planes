@@ -14,22 +14,23 @@ namespace Planes
         /// rebuild is called when the whole view should be drawn again; chooseBattlefield opens the gallery.</summary>
         public static void Build(RectTransform parent, Action<string, Color> toast, Action rebuild, Action chooseBattlefield, bool inGame)
         {
-            // ---------------------------------------------------------------- display
-            var display = Section(parent, "Display", -420, 204, 392);
-            float y = 102;
+            // ---------------------------------------------------------------- display and sound
+            var display = Section(parent, "Display and sound", -420, 204, 392);
+            const float Step = 62;
+            float y = 120;
             PutRow(MenuKit.Toggle("VSync", display, Hint("Smooth frames (V-Sync)", "Matches your monitor so the picture never tears."),
                 Settings.VSync, v => { Settings.VSync = v; rebuild(); }, RowW), y);
-            y -= 76;
+            y -= Step;
             MenuKit.RowLabel(display, "Frame rate limit", Settings.VSync ? "Used when V-Sync is off." : "Lower it to keep a laptop cool and quiet.", -RowW / 2, y, 300);
             var fps = MenuKit.Segmented("FrameRate", display, Settings.FrameRateNames, Settings.FrameRate, i => Settings.FrameRate = i, 400, 46, 18);
             fps.anchoredPosition = new Vector2(RowW / 2 - 200, y);
-            y -= 76;
+            y -= Step;
             if (Application.isEditor)
             {
                 var note = UIKit.Label("EditorNote", display,
                     "Full screen is available in the finished game. Inside the Unity editor the game fills the Game window: " +
                     "pick \"Play Maximized\" above it for the full view.", 17, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
-                note.rectTransform.Place(0, y - 6, RowW, 70);
+                note.rectTransform.Place(0, y - 4, RowW, 54);
             }
             else
             {
@@ -37,9 +38,15 @@ namespace Planes
                     Settings.Fullscreen, v => Settings.Fullscreen = v, RowW), y);
             }
 
-            y -= 76;
+            y -= Step;
             PutRow(MenuKit.Toggle("ArtPieces", display, Hint("Board pieces", "Cards on the battlefield show the top of the card. Off shows whole cards."),
                 Settings.ArtPieces, v => Settings.ArtPieces = v, RowW), y);
+
+            // every sound of the game: menus, packs and battles (Off mutes them all)
+            y -= Step;
+            MenuKit.RowLabel(display, "Sound effects", "Menus, packs and battles. Off mutes them.", -RowW / 2, y, 300);
+            var sound = MenuKit.Segmented("SoundVolume", display, Settings.SoundNames, Settings.SoundVolume, i => Settings.SoundVolume = i, 400, 46, 18);
+            sound.anchoredPosition = new Vector2(RowW / 2 - 200, y);
 
             // ---------------------------------------------------------------- battlefield
             var field = Section(parent, "Battlefield", 420, 204, 392);

@@ -13,6 +13,7 @@ ${CSC:-csc} -nologo -langversion:9 -nowarn:0649,0414,0169,0618,0067,0108,0660,06
   $SCRIPTS/MainMenu.cs $SCRIPTS/MainMenuMatchSetup.cs $SCRIPTS/MainMenuOpponent.cs $SCRIPTS/AiSetup.cs $SCRIPTS/Backdrop.cs $SCRIPTS/SettingsView.cs $SCRIPTS/Settings.cs \
   $SCRIPTS/MenuWallpapers.cs $SCRIPTS/WallpaperPicker.cs \
   $SCRIPTS/MainMenuFrame.cs $SCRIPTS/MainMenuSounds.cs $SCRIPTS/MainMenuDebug.cs $SCRIPTS/MainMenuHome.cs $SCRIPTS/MainMenuProfile.cs $SCRIPTS/MainMenuPacks.cs \
-  $SCRIPTS/PackWrap.cs $SCRIPTS/PackFx.cs $SCRIPTS/MainMenuStore.cs $SCRIPTS/MainMenuStarters.cs $SCRIPTS/MainMenuPlayBlade.cs $SCRIPTS/MainMenuRanked.cs $SCRIPTS/MainMenuWatch.cs $SCRIPTS/WatchControls.cs $SCRIPTS/MainMenuMastery.cs $SCRIPTS/MainMenuAchievements.cs $SCRIPTS/Meta/*.cs
+  $SCRIPTS/PackWrap.cs $SCRIPTS/PackFx.cs $SCRIPTS/MainMenuStore.cs $SCRIPTS/MainMenuStarters.cs $SCRIPTS/MainMenuPlayBlade.cs $SCRIPTS/MainMenuRanked.cs $SCRIPTS/MainMenuWatch.cs $SCRIPTS/WatchControls.cs $SCRIPTS/MainMenuMastery.cs $SCRIPTS/MainMenuAchievements.cs $SCRIPTS/Meta/*.cs \
+  $SCRIPTS/BattleCues.cs
 cp "$NEWTONSOFT" "$OUT/"
 echo "built $OUT/uishot.exe"

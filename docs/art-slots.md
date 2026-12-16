@@ -134,6 +134,14 @@ mythic, or a rare). Outcomes that weren't recorded, Quick openings and reduced m
 the earlier timing, and switching the setting off brings all of the earlier sounds back. The cue sheet's Slices,
 Reference and Context files are not in the project.
 
+Combat blows play `Resources/Audio/Combat/` impacts by damage (`DirectHit_446` for 1 to 4, `HeavyBlock6` for 5 or
+more, `WinningHit7` for the blow that wins the match; `HeavyHit` is the fallback, and all of it with "Damage-based combat
+hits" off in Settings > Debug). The battle's other sounds are the 46 clips of `BattleAudioForClaude.md` in
+`Resources/Audio/Battle/<Group>/<ID>.wav` (Entry, Hand, Land, Turns, Casting, Attack, Result). `BattleCues.cs` says
+which moment plays which, `BattleAudio.cs` plays them on voices of their own, and they are imported as PCM. The
+handoff's Option and Review files are not in the project. Settings > Display and sound > Sound effects turns every
+sound of the game down or off.
+
 ### Store
 
 | Key | Size | Notes |

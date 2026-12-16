@@ -237,10 +237,12 @@ namespace Planes
                         // the loading screen shows the match; the table is set up behind it
                         preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
                             msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"), who);
+                        if (!Watch.Active) BattleAudio.Play("Entry/Versus", BattleAudio.Banner);   // the match, side by side
                         if (preload.Done) preload = null;
                     }
                     break;
                 case "game_started":
+                    BattleAudio.StopAll();
                     screen = AppScreen.Game;
                     menuLayer.gameObject.SetActive(false);
                     MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
@@ -281,18 +283,31 @@ namespace Planes
                     ShowToast("Stopped watching. The game so far is saved in the AI vs AI logs.", Theme.Brass);
                     break;
                 case "game_over" when msg.Value<bool?>("watching") == true:
-                    board?.OnGameOver(msg.Value<string>("winner"));
+                {
+                    float wait;
+                    if (board != null && !board.OnGameOver(msg.Value<string>("winner"), false, out wait)) break;   // a second copy
                     board?.ClearDecisions();
                     ShowWatchOver(msg);
                     break;
+                }
                 case "game_over":
-                    board?.OnGameOver(msg.Value<string>("winner"));
-                    board?.ClearDecisions();
+                {
                     bool won = msg.Value<bool?>("youWon") == true;
+                    string winner = msg.Value<string>("winner");
+                    float wait = 0f;
+                    if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
+                    board?.ClearDecisions();
                     var rewards = tracker != null ? tracker.End(won) : new GameRewards();
                     tracker = null;
-                    ShowGameOver(won, msg.Value<string>("winner"), rewards);
+                    // on a win the last blow lands and the opponent's portrait bursts before the title comes up
+                    if (wait > 0f)
+                    {
+                        var shownFor = board;
+                        Later.Do(gameObject, wait, () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards); });
+                    }
+                    else ShowGameOver(won, winner, rewards);
                     break;
+                }
             }
         }
 
@@ -346,6 +361,7 @@ namespace Planes
             glow.raycastTarget = false;
             glow.rectTransform.Place(0, 120, 1500, 620);
             var t = UIKit.Title("Result", screenRoot, won ? "VICTORY" : "DEFEAT", 132, accent);
+            if (won) BattleAudio.Play("Result/Victory", BattleAudio.Banner);   // the title flares (a defeat has no sound yet)
             t.rectTransform.Place(0, 120, 1500, 170);
             var outline = t.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0, 0, 0, 0.8f);
@@ -360,12 +376,22 @@ namespace Planes
             rec.rectTransform.Place(0, -84, 1400, 34);
             MenuKit.Shadowed(rec);
 
-            // what the game earned: coins, Mastery XP, a new level
-            if (rewards != null && rewards.Lines.Count > 0)
+            // what the game earned: coins, Mastery XP, a new level. It comes up a moment after the title, with the
+            // coins' sound, and leaving the screen claims it.
+            bool earnedAny = rewards != null && rewards.Lines.Count > 0;
+            if (earnedAny)
             {
                 var earned = UIKit.Label("Earned", screenRoot, string.Join("     ", rewards.Lines), 26, Theme.Brass);
                 earned.rectTransform.Place(0, -128, 1400, 40);
                 MenuKit.Shadowed(earned);
+                earned.gameObject.SetActive(false);
+                Later.Do(screenRoot.gameObject, RewardsAfterTitle, () =>
+                {
+                    if (earned == null) return;
+                    earned.gameObject.SetActive(true);
+                    MenuKit.FadeIn(earned, 0.3f, 10f);
+                    BattleAudio.Play("Result/Coins", BattleAudio.Ui);
+                });
             }
 
             // a ranked game: the BP it moved and where the ladder stands now (Meta/Ranked.cs)
@@ -382,11 +408,22 @@ namespace Planes
                 buttonsY = -330;
             }
 
-            var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
+            var again = MenuKit.Btn("Again", screenRoot, "Play again", () => { LeaveGame(true); ResultLeft(earnedAny); }, 28, null, true);
             again.GetComponent<RectTransform>().Place(-190, buttonsY, 340, 78);
-            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 26);
+            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => { LeaveGame(false); ResultLeft(earnedAny); }, 26);
             back.GetComponent<RectTransform>().Place(190, buttonsY, 340, 78);
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
+        }
+
+        /// <summary>How long after the result's title what the game earned comes up (with Result/Coins).</summary>
+        const float RewardsAfterTitle = 1.2f;
+
+        /// <summary>The result screen was left: what it earned is claimed (Result/Claim), and the way back to the
+        /// menu sounds (Result/LeaveResult), after the claim when there was one.</summary>
+        static void ResultLeft(bool claimed)
+        {
+            if (claimed) BattleAudio.Play("Result/Claim", BattleAudio.Ui);
+            BattleAudio.Later("Result/LeaveResult", claimed ? 0.5f : 0f, BattleAudio.Ui);
         }
 
         /// <summary>The end of an AI vs AI game: who won, its log, and the next game (by itself with "keep going").</summary>
@@ -458,6 +495,7 @@ namespace Planes
 
         void LeaveGame(bool playAgain)
         {
+            BattleAudio.StopAll();      // the battle's sounds end with it (a result left early stops waiting too)
             Watch.Active = false;
             UIKit.Clear(overlayLayer);
             UIKit.Clear(gameLayer);

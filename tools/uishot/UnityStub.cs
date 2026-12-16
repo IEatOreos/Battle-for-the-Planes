@@ -639,6 +639,8 @@ namespace UnityEngine
         public static void Save() { }
     }
 
+    public static class AudioListener { public static float volume = 1f; }
+
     public static class Time
     {
         public static float unscaledTime, time, unscaledDeltaTime = 1f / 60f, deltaTime = 1f / 60f;

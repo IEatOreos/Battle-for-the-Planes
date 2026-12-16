@@ -79,4 +79,18 @@ namespace Planes
         public static bool Channel(string channel, string clip, float volume) { Log.Add(clip); return true; }
         public static bool Busy(string channel) { return false; }
     }
+
+    /// <summary>BattleAudio.cs's player: silent here, with a log of the battle sounds asked for (BattleCues.cs, the
+    /// menu's QueueStart), so the battle walk can check which moment plays what.</summary>
+    public static class BattleAudio
+    {
+        public const float Ui = 0.65f, Cast = 0.55f, Banner = 0.70f;
+        public static readonly System.Collections.Generic.List<string> Log = new System.Collections.Generic.List<string>();
+        public static float Now { get { return UnityEngine.Time.unscaledTime; } }
+        public static object Play(string id, float gain) { Log.Add(id); return null; }
+        public static int Later(string id, float delay, float gain) { Log.Add("later:" + id); return 1; }
+        public static int After(float delay, System.Action what) { return 1; }
+        public static void Cancel(int ticket) { }
+        public static void StopAll() { Log.Add("stop"); }
+    }
 }

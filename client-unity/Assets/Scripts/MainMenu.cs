@@ -665,6 +665,7 @@ namespace Planes
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
+            BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);    // the start is committed: on to the match
             Profile.NotePlayed(deck);
             send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }

@@ -85,6 +85,8 @@ namespace Planes
         bool lungeLanded;
         System.Action lungeImpact;
         const float LungeWind = 0.16f, LungeHit = 0.30f, LungeEnd = 0.64f;
+        /// <summary>How long after a lunge starts its blow lands.</summary>
+        public const float LungeContact = LungeHit;
         Image frame;
         RawImage art;
         Image back;

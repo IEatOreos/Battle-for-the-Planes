@@ -28,6 +28,8 @@
 // Combat damage plays out: each creature lunges at what it hits, damage numbers float up, a player who is
 // hit shakes and flashes (and the life on their plate drops as the blow lands), and each landing blow plays
 // an impact sound (BattleSounds): light or heavy by its damage, or the finishing hit for the blow that wins.
+// The table's other sounds (the opening hand, the hand, lands, turns, casting, combat choices, each swing and the
+// opponent's defeat) are chosen by BattleCues.cs from what happens here, and played by BattleAudio.cs.
 // The menu button (or Esc) opens the pause menu: resume, battlefield, settings, concede.
 using System;
 using System.Collections.Generic;
@@ -133,6 +135,11 @@ namespace Planes
         static readonly Vector2 PreviewSize = new Vector2(360, 505), PreviewHome = new Vector2(-640, 60);
         GameObject dialog, pause;
         readonly Decisions decisions;
+        /// <summary>Which battle sound plays when (BattleCues.cs), and what the turn buttons say now, for their sounds.</summary>
+        readonly BattleCues cues;
+        string okLabelNow = "", cancelLabelNow = "";
+        bool priorityNow, yourTurnNow, openerNow;
+        int stackCountNow;
         JObject state;
         int youId = -1;
         // AI vs AI (WatchControls.cs): both seats are the AI's; the bottom one stands where "you" would
@@ -304,6 +311,7 @@ namespace Planes
             this.overlay = overlay;
             this.engine = engine;
             this.toast = toast ?? ((text, color) => { });
+            cues = new BattleCues(id => { CardWidget cw; return widgets.TryGetValue(id, out cw) && cw != null ? cw.Data : null; });
             BuildStatic();
             arrows = ArrowLayer.Create(layer);
             fxLayer = UIKit.Rect("Effects", layer).Fill();
@@ -378,11 +386,22 @@ namespace Planes
 
             // ---- the turn buttons
             // the big plate names the move, and a small orange plate under it where it takes the game ("To Combat")
-            okButton = MenuKit.GlowPill("OK", layer, "Next", () => engine.Send(new { type = "action", action = "ok" }), PillNext, 26);
+            okButton = MenuKit.GlowPill("OK", layer, "Next", () =>
+            {
+                cues.OkPressed(okLabelNow, priorityNow, stackCountNow, yourTurnNow);
+                engine.Send(new { type = "action", action = "ok" });
+            }, PillNext, 26);
+            okButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
+            {
+                if (on && okButton.interactable) cues.ButtonHover(okLabelNow, nextSubtitle == "To Combat");
+            };
             okButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -268, 220, 64);
             okSubtitle = MenuKit.PillSub(okButton);
             passButton = MenuKit.GlowPill("PassTurn", layer, "", () =>
-                engine.Send(new { type = "action", action = "pass_until_end_of_turn" }), PillNext, 12);
+            {
+                cues.PassPressed(yourTurnNow);
+                engine.Send(new { type = "action", action = "pass_until_end_of_turn" });
+            }, PillNext, 12);
             passButton.GetComponent<RectTransform>().Place(ColumnCentre + 116, -268, 52, 42);
             var skip = UIKit.Icon("Icon", passButton.transform, "skip", MenuKit.PlateText, 22);
             skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -391,6 +410,7 @@ namespace Planes
             passButton.gameObject.AddComponent<HoverRelay>().OnHover = on =>
                 okSubtitle.text = on ? "Pass until my turn" : nextSubtitle;
             cancelButton = MenuKit.GlowPill("Cancel", layer, "Cancel", () => engine.Send(new { type = "action", action = "cancel" }), PillQuiet, 16);
+            cancelButton.gameObject.AddComponent<HoverRelay>().OnHover = on => { if (on) cues.ButtonHover(cancelLabelNow, false); };
             cancelButton.GetComponent<RectTransform>().Place(ColumnCentre - 24, -370, 170, 36);   // under Next's step plate
             MenuKit.SetPillGlow(cancelButton, false);
 
@@ -428,6 +448,8 @@ namespace Planes
             topPill.gameObject.SetActive(false);
             bottomPill.gameObject.SetActive(false);
             modeSubtitle.gameObject.SetActive(false);
+            foreach (var pill in new[] { topPill, bottomPill })
+                pill.gameObject.AddComponent<HoverRelay>().OnHover = on => { if (on && mode == Mode.Attack) cues.ButtonHover("", true); };
 
             // ---- the banner across the middle of the table: what the game wants ("Choose attackers")
             banner = UIKit.Rect("Banner", layer);
@@ -922,6 +944,16 @@ namespace Planes
             ShowCast(mode == Mode.Target ? promptCard : null);
             RefreshHighlights();
             BuildArrows(game);
+
+            // what the buttons say now (their sounds go by it), then the sounds this state brings
+            okLabelNow = okOn ? mainLabel : "";
+            cancelLabelNow = showSecond ? cancelLabel : "";
+            priorityNow = okOn && priority;
+            yourTurnNow = yourTurn;
+            openerNow = !watching && okOn && okLabel.StartsWith("Keep", StringComparison.OrdinalIgnoreCase);   // Forge's Keep / Mulligan
+            var stackNowArr = game["stack"] as JArray;
+            stackCountNow = stackNowArr != null ? stackNowArr.Count : 0;
+            cues.OnState(game, mode.ToString(), openerNow);
         }
 
         /// <summary>A holder that keeps its children at the same distance from one corner of the screen (corner:
@@ -1557,6 +1589,7 @@ namespace Planes
             if (IsYourHandCard(w))
             {
                 HideZoom();
+                cues.Lift(d.Value<bool?>("isLand") == true);
                 handDrag = w;
                 dragOverBoard = false;
                 w.PassThrough = true;
@@ -1635,7 +1668,11 @@ namespace Planes
                 engine.Send(new { type = "action", action = "select_card", cardId = w.Id });
             }
             else if (play && w.Data != null)
+            {
                 toast("You can't play " + w.Data.Value<string>("name") + " right now.", Theme.TextDim);
+                cues.Returned();
+            }
+            else cues.Returned();
             RefreshHighlights();
             PlaceHand(null);
             SortCards();
@@ -2019,6 +2056,8 @@ namespace Planes
         {
             if (on) hoverCard = w.Id;
             else if (hoverCard == w.Id) hoverCard = -1;
+            if (!on) cues.HandUnfocus(w.Id);
+            else if (handDrag == null && !blockDragging && IsYourHandCard(w)) cues.HandFocus(w.Id, openerNow, Input.mousePosition);
             if (handDrag == null && !blockDragging)
             {
                 if (on && IsYourHandCard(w)) ShowZoom(w);
@@ -2326,6 +2365,14 @@ namespace Planes
                 victim.PendingHits++;
                 victim.HoldLife(delay + 0.7f);
             }
+            // the swing's whoosh starts with the lunge and fades as it lands, where the hit takes over (a blow
+            // added to a swing already under way has its whoosh already)
+            if (!attacker.Lunging)
+                BattleAudio.After(delay, () =>
+                {
+                    var whoosh = BattleAudio.Play("Attack/SwingA", BattleAudio.Cast);
+                    BattleAudio.FadeAt(whoosh, BattleAudio.Now + CardWidget.LungeContact);
+                });
             attacker.Lunge(at, delay, impact);
         }
 
@@ -2346,6 +2393,7 @@ namespace Planes
             string kind = ev.Value<string>("kind");
             var data = ev["data"] as JObject;
             if (data == null) return;
+            cues.OnEvent(kind, data);
             string line = null;
             switch (kind)
             {
@@ -2484,11 +2532,41 @@ namespace Planes
         public void ShowRequest(JObject req) { decisions.Show(req); }
 
         /// <summary>The game's result has arrived (null winner: a draw). A combat blow still landing on a player who
-        /// lost is the match-winning one, and gets the finishing impact sound.</summary>
-        public void OnGameOver(string winner)
+        /// lost is the match-winning one, and gets the finishing impact sound. Returns false for a second copy of the
+        /// result, which changes nothing. <paramref name="showIn"/>: how long the result screen should wait. On your
+        /// win the opponent's portrait bursts (Result/DefeatBurst) just after the finishing blow lands, or at once
+        /// when no blow is still on its way, and the Victory title follows the burst.</summary>
+        public bool OnGameOver(string winner, bool localWin, out float showIn)
         {
+            showIn = 0f;
+            if (matchOver) return false;
             matchOver = true;
             matchWinner = winner;
+            if (!localWin || watching) return true;
+            burstWanted = true;
+            bool pending = avatars.Any(kv => kv.Key != youId && kv.Value.PendingHits > 0);
+            if (!pending)
+            {
+                Burst();
+                showIn = BurstLead + VictoryAfterBurst;
+                return true;
+            }
+            // the last blow started one strike gap before the next free swing, and lands a lunge later
+            float contactIn = Mathf.Clamp(nextStrike - 0.17f + CardWidget.LungeContact - Time.time, 0f, 1.5f);
+            BattleAudio.After(contactIn + 0.25f, Burst);   // in case that blow never lands
+            showIn = contactIn + BurstLead + VictoryAfterBurst;
+            return true;
+        }
+
+        const float BurstLead = 0.12f, VictoryAfterBurst = 1.5f;
+        bool burstWanted, burstDone;
+
+        /// <summary>The opponent's portrait bursts (once), a moment after the finishing impact starts.</summary>
+        void Burst()
+        {
+            if (!burstWanted || burstDone) return;
+            burstDone = true;
+            BattleAudio.Later("Result/DefeatBurst", BurstLead, BattleAudio.Banner);
         }
 
         /// <summary>Whether the blow landing now on <paramref name="av"/> (player <paramref name="victim"/>) is the one
@@ -2500,6 +2578,7 @@ namespace Planes
             if (!matchOver || finisherPlayed || string.IsNullOrEmpty(matchWinner) || victim == null || victim == matchWinner) return false;
             if (av.PendingHits > 1) return false;
             finisherPlayed = true;
+            Burst();
             return true;
         }
 

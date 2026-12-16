@@ -120,6 +120,17 @@ namespace Planes
             set { Set("combatHitTiers", value); }
         }
 
+        /// <summary>Sound effects: index into SoundNames (0 = off). Every sound of the game goes through the listener,
+        /// so this one setting mutes them all or turns them all down.</summary>
+        public static int SoundVolume
+        {
+            get { return Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "soundVolume", SoundLevels.Length - 1), 0, SoundLevels.Length - 1); }
+            set { PlayerPrefs.SetInt(Prefix + "soundVolume", value); PlayerPrefs.Save(); Apply(); }
+        }
+
+        public static readonly string[] SoundNames = { "Off", "Low", "Medium", "Full" };
+        static readonly float[] SoundLevels = { 0f, 0.35f, 0.65f, 1f };
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 
@@ -130,6 +141,7 @@ namespace Planes
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             int cap = FrameRates[FrameRate];
             Application.targetFrameRate = vsync ? -1 : (cap <= 0 ? -1 : cap);
+            AudioListener.volume = SoundLevels[SoundVolume];
             if (!Application.isEditor)
             {
                 bool full = Fullscreen;
@@ -143,7 +155,7 @@ namespace Planes
 
         public static void ResetToDefaults()
         {
-            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion", "quickPacks" })
+            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion", "quickPacks", "soundVolume" })
                 PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
             Apply();

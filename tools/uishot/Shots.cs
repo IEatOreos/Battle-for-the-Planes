@@ -194,7 +194,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "packsrec" || only == "ranked";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -248,6 +248,7 @@ static class Shots
             if (only == null || only == "craft") CraftWalk();
             if (only == null || only == "ranked") RankedWalk();
             if (only == null || only == "reset") ResetWalk();
+            if (only == null || only == "battle") BattleSoundsWalk();
         }
         catch (Exception e)
         {
@@ -257,6 +258,239 @@ static class Shots
         }
         Console.WriteLine(failures == 0 ? "ALL STEPS PASSED" : failures + " STEP(S) FAILED");
         return failures == 0 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------ battle sounds (BattleCues.cs)
+    // A whole match told to BattleCues the way Board tells it: the states and events the engine sends and the
+    // player's own moves, from the opening hand to the last attack. Checks that each moment asks for its sound
+    // once, that repeated states stay silent, and that what isn't confirmed (a countered spell) makes none.
+    static void BattleSoundsWalk()
+    {
+        Console.WriteLine("== Battle sounds: a match from the opening hand to the last attack (no engine needed)");
+        const int You = 1, Opp = 2;
+        var known = new Dictionary<int, JObject>();
+        JObject Card(int id, string name, string type, string colors, string zone, int controller, bool creature = false, bool land = false)
+        {
+            var c = new JObject { ["id"] = id, ["name"] = name, ["typeLine"] = type, ["colors"] = colors, ["manaCost"] = "", ["zone"] = zone,
+                ["controllerId"] = controller, ["isCreature"] = creature, ["isLand"] = land, ["hidden"] = false };
+            known[id] = c;
+            return c;
+        }
+        var cues = new BattleCues(id => known.TryGetValue(id, out var c) ? c : null);
+        var yourField = new JArray();
+        var oppField = new JArray();
+        var stack = new JArray();
+        JObject Game() => new JObject
+        {
+            ["youId"] = You,
+            ["players"] = new JArray
+            {
+                new JObject { ["id"] = You, ["zones"] = new JObject { ["Battlefield"] = yourField } },
+                new JObject { ["id"] = Opp, ["zones"] = new JObject { ["Battlefield"] = oppField } },
+            },
+            ["stack"] = stack,
+        };
+        var log = BattleAudio.Log;
+        int Count(string id) => log.Count(l => l == id);
+        void State(string mode = "None", bool opener = false) { cues.OnState(Game(), mode, opener); }
+        void Ev(string kind, JObject data) { cues.OnEvent(kind, data); }
+        JObject Ref(int id) => new JObject { ["kind"] = "card", ["id"] = id, ["name"] = "?" };
+        JObject PRef(int id) => new JObject { ["kind"] = "player", ["id"] = id, ["name"] = id == You ? "You" : "Sparky" };
+        void Wait(float s) { Time.unscaledTime += s; Time.time += s; }
+        var mouse = new Vector3(100, 100, 0);
+        Vector3 Move() { mouse += new Vector3(40, 0, 0); return mouse; }
+
+        // ---- entry
+        log.Clear();
+        State(opener: true);
+        State(opener: true);
+        Check("the opening hand: HandIn once, not again for the same offer", Count("Entry/HandIn") == 1);
+        cues.HandFocus(11, true, Move());
+        Check("a card of the opening hand: OpenerInspectA (not a hand focus)", Count("Entry/OpenerInspectA") == 1 && Count("Hand/FocusA") == 0);
+        cues.HandFocus(11, true, Move());
+        Check("the same card again: nothing more", Count("Entry/OpenerInspectA") == 1);
+        cues.HandUnfocus(11);
+        Wait(0.2f);
+        cues.HandFocus(12, true, mouse);
+        Check("a card that slides under a still pointer: nothing", Count("Entry/OpenerInspectA") == 1);
+        cues.HandUnfocus(12);
+        cues.ButtonHover("Mulligan", false);
+        Check("the pointer on Mulligan: MulliganFocus only (no redraw sound)", Count("Entry/MulliganFocus") == 1 && log.Count(l => l.Contains("Mulligan")) == 1);
+        cues.ButtonHover("Keep", false);
+        Check("the pointer on Keep: KeepFocus", Count("Entry/KeepFocus") == 1);
+        cues.OkPressed("Keep", false, 0, false);
+        Check("Keep pressed: KeepHand", Count("Entry/KeepHand") == 1);
+        Ev("TurnBegan", new JObject { ["turnOwner"] = PRef(You), ["turnNumber"] = 1 });
+        State();
+        Check("the first turn right after Keep: no turn banner on top of KeepHand", Count("Turns/LocalA") == 0);
+
+        // ---- the hand
+        Wait(4f);
+        log.Clear();
+        cues.HandFocus(11, false, Move());
+        Wait(0.2f);
+        cues.HandUnfocus(11);
+        cues.HandFocus(12, false, Move());
+        Wait(0.2f);
+        cues.HandUnfocus(12);
+        cues.HandFocus(13, false, Move());
+        Check("onto the hand, then across it: FocusA, FocusB, FocusC", log.SequenceEqual(new[] { "Hand/FocusA", "Hand/FocusB", "Hand/FocusC" }));
+        Wait(0.02f);
+        cues.HandUnfocus(13);
+        cues.HandFocus(14, false, Move());
+        Check("a change within 80 ms: no sound", log.Count == 3);
+        cues.HandUnfocus(14);
+        Wait(1f);
+        cues.HandFocus(15, false, Move());
+        Check("back onto the hand after leaving it: FocusA again", log.Last() == "Hand/FocusA");
+        log.Clear();
+        cues.Lift(false);
+        cues.Returned();
+        cues.Lift(true);
+        Check("picking up a spell, putting it back, picking up a land: Lift, Return, DragA", log.SequenceEqual(new[] { "Hand/Lift", "Hand/Return", "Land/DragA" }));
+
+        // ---- lands
+        log.Clear();
+        Ev("LandPlayed", new JObject { ["player"] = PRef(You), ["land"] = Ref(50) });
+        Check("a land played: nothing until it is on the table", log.Count == 0);
+        yourField.Add(Card(50, "Mountain", "Basic Land - Mountain", "", "Battlefield", You, land: true));
+        State();
+        State();
+        Check("the Mountain lands: MountainA, once", Count("Land/MountainA") == 1 && log.Count == 1);
+        Ev("LandPlayed", new JObject { ["player"] = PRef(Opp), ["land"] = Ref(51) });
+        oppField.Add(Card(51, "Forest", "Basic Land - Forest", "", "Battlefield", Opp, land: true));
+        State();
+        Check("a Forest: nothing (other basic lands are not bound yet)", log.Count == 1);
+        Ev("LandPlayed", new JObject { ["player"] = PRef(You), ["land"] = Ref(52) });
+        yourField.Add(Card(52, "Hellion Crucible", "Land", "", "Battlefield", You, land: true));
+        State();
+        Check("a nonbasic land: Nonbasic", Count("Land/Nonbasic") == 1);
+
+        // ---- casting
+        log.Clear();
+        JObject Item(int sid, JObject src, string text = null) => new JObject { ["id"] = sid, ["text"] = text ?? src.Value<string>("name"),
+            ["sourceCardId"] = src.Value<int>("id"), ["sourceCard"] = src, ["controllerId"] = src.Value<int>("controllerId") };
+        var goblin = Card(60, "Goblin", "Creature - Goblin", "R", "Stack", You, creature: true);
+        stack.Add(Item(900, goblin));
+        State();
+        State();
+        Check("a red creature spell on the stack: RedPay, once", Count("Casting/RedPay") == 1 && log.Count == 1);
+        Ev("SpellResolved", new JObject { ["spell"] = "Goblin", ["hasFizzled"] = false });
+        stack.Clear();
+        goblin = Card(60, "Goblin", "Creature - Goblin", "R", "Battlefield", You, creature: true);
+        yourField.Add(goblin);
+        State();
+        Check("it resolves onto the battlefield: FirstCreature", Count("Casting/FirstCreature") == 1);
+        var ogre = Card(61, "Ogre", "Creature - Ogre", "R", "Stack", You, creature: true);
+        stack.Add(Item(901, ogre));
+        State();
+        stack.Clear();
+        yourField.Add(Card(61, "Ogre", "Creature - Ogre", "R", "Battlefield", You, creature: true));
+        State();                                                    // the state can come before the engine's word
+        Ev("SpellResolved", new JObject { ["spell"] = "Ogre", ["hasFizzled"] = false });
+        Check("the next red creature: RedPair, then CreatureIn (in either order of state and event)",
+            Count("Casting/RedPair") == 1 && Count("Casting/CreatureIn") == 1);
+        log.Clear();
+        var growth = Card(62, "Giant Growth", "Instant", "G", "Stack", Opp);
+        stack.Add(Item(902, growth));
+        State();
+        stack.Clear();
+        State();
+        Wait(2f);
+        State();
+        Check("a green instant that is countered: GreenPay, and no GreenResolve", Count("Casting/GreenPay") == 1 && Count("Casting/GreenResolve") == 0);
+        var bear = Card(63, "Bear", "Creature - Bear", "G", "Stack", Opp, creature: true);
+        stack.Add(Item(903, bear));
+        State();
+        Ev("SpellResolved", new JObject { ["spell"] = "Bear", ["hasFizzled"] = false });
+        stack.Clear();
+        oppField.Add(Card(63, "Bear", "Creature - Bear", "G", "Battlefield", Opp, creature: true));
+        State();
+        Check("a green creature: GreenPay, then GreenSettle (not GreenResolve)", Count("Casting/GreenPay") == 2 && Count("Casting/GreenSettle") == 1 && Count("Casting/GreenResolve") == 0);
+        var shock = Card(64, "Shock", "Instant", "G", "Stack", You);
+        stack.Add(Item(904, shock));
+        State();
+        Ev("SpellResolved", new JObject { ["spell"] = "Shock", ["hasFizzled"] = false });
+        stack.Clear();
+        State();
+        Check("a green instant that resolves: GreenResolve", Count("Casting/GreenResolve") == 1);
+        log.Clear();
+        stack.Add(Item(905, goblin, "Goblin - {T}: Goblin deals 1 damage to any target."));
+        State();
+        Ev("SpellResolved", new JObject { ["spell"] = "ability", ["hasFizzled"] = false });
+        stack.Clear();
+        State();
+        Check("an activated ability: Activate, then AbilityResolve", log.SequenceEqual(new[] { "Casting/Activate", "Casting/AbilityResolve" }));
+        log.Clear();
+        stack.Add(Item(906, goblin, "Goblin - Whenever Goblin attacks, it deals 1 damage to each opponent."));
+        State();
+        Check("a red damage trigger: TriggerIn", log.SequenceEqual(new[] { "Casting/TriggerIn" }));
+        Ev("PlayerDamaged", new JObject { ["target"] = PRef(Opp), ["source"] = Ref(60), ["amount"] = 1, ["combat"] = false });
+        Check("its damage on the opponent: RedBurst", Count("Casting/RedBurst") == 1);
+        Ev("PlayerDamaged", new JObject { ["target"] = PRef(Opp), ["source"] = Ref(60), ["amount"] = 2, ["combat"] = true });
+        Check("combat damage: nothing here (the hit is BattleSounds')", Count("Casting/RedBurst") == 1);
+        Ev("SpellResolved", new JObject { ["spell"] = "trigger", ["hasFizzled"] = false });
+        stack.Clear();
+        State();
+        log.Clear();
+        cues.OkPressed("Pass", true, 1, false);
+        cues.OkPressed("Pass", true, 0, false);
+        cues.OkPressed("Next", true, 0, true);
+        Check("passing with a spell on the stack: ResolvePress; on their turn: PriorityPass; Next on yours: nothing",
+            log.SequenceEqual(new[] { "Casting/ResolvePress", "Attack/PriorityPass" }));
+
+        // ---- combat
+        log.Clear();
+        Ev("TurnBegan", new JObject { ["turnOwner"] = PRef(Opp), ["turnNumber"] = 2 });
+        Ev("TurnBegan", new JObject { ["turnOwner"] = PRef(Opp), ["turnNumber"] = 2 });
+        Ev("TurnBegan", new JObject { ["turnOwner"] = PRef(You), ["turnNumber"] = 3 });
+        Check("the opponent's turn, then yours: OpponentB once, then LocalA", log.SequenceEqual(new[] { "Turns/OpponentB", "Turns/LocalA" }));
+        log.Clear();
+        yourField.Add(Card(65, "Imp", "Creature - Imp", "R", "Battlefield", You, creature: true));
+        State("Attack");
+        State("Attack");
+        Check("the game asks for attackers: ChooseGroup, once", log.SequenceEqual(new[] { "Attack/ChooseGroup" }));
+        cues.ButtonHover("", true);
+        Check("the pointer on the attack buttons: AttackEdge", log.Last() == "Attack/AttackEdge");
+        yourField[1]["attacking"] = true;        // the Goblin
+        State("Attack");
+        Check("one attacker chosen: AttackSelect", log.Last() == "Attack/AttackSelect");
+        yourField[2]["attacking"] = true;
+        yourField[3]["attacking"] = true;
+        State("Attack");
+        Check("All Attack: AllAttack", log.Last() == "Attack/AllAttack");
+        State();
+        Ev("AttackersDeclared", new JObject { ["player"] = PRef(You), ["attackersMap"] = "{Sparky=[Goblin, Ogre, Imp]}" });
+        Check("three attackers declared: GroupCommit once", Count("Attack/GroupCommit") == 1 && Count("Attack/AttackConfirm") == 0);
+        foreach (var c in yourField) c["attacking"] = false;
+        State();
+        log.Clear();
+        State("Attack");
+        yourField[1]["attacking"] = true;
+        State("Attack");
+        Ev("AttackersDeclared", new JObject { ["player"] = PRef(You), ["attackersMap"] = "{Sparky=[Goblin]}" });
+        Check("next turn, one attacker declared: AttackConfirm", Count("Attack/AttackConfirm") == 1);
+        yourField[1]["attacking"] = false;
+        State();
+        log.Clear();
+        Ev("AttackersDeclared", new JObject { ["player"] = PRef(Opp), ["attackersMap"] = "{}" });
+        Check("the opponent declares no attack: nothing", log.Count == 0);
+        Ev("AttackersDeclared", new JObject { ["player"] = PRef(Opp), ["attackersMap"] = "{You=[Bear]}" });
+        Check("the opponent attacks: Incoming", log.SequenceEqual(new[] { "Attack/Incoming" }));
+        State("Block");
+        State("Block");
+        Check("the game asks for blockers: BlockPrompt, once", Count("Attack/BlockPrompt") == 1);
+        yourField[1]["blocking"] = true;
+        State("Block");
+        State("Block");
+        Check("a block made: BlockAssign, once", Count("Attack/BlockAssign") == 1);
+
+        // ---- a game joined part way: what is already on the stack is silent
+        var late = new BattleCues(id => null);
+        log.Clear();
+        stack.Add(Item(907, goblin, "Goblin - {T}: Goblin deals 1 damage to any target."));
+        late.OnState(Game(), "None", false);
+        Check("joining with an item already on the stack: no sound", log.Count == 0);
     }
 
     // ------------------------------------------------------------------ Settings > Debug: Reset account

@@ -24,6 +24,15 @@ namespace Planes
         /// <summary>The battle setup is for four-player Commander: you and three AIs (the Play menu's Four-Player
         /// Commander queue). Kept for "Play again"; the other ways into battle setup clear it.</summary>
         static bool fourPlayer;
+        /// <summary>The battle setup window is open (with the pick-a-seat's-deck list it opens).</summary>
+        bool setupOpen;
+
+        /// <summary>Forgets what the battle setup was opened for: not ranked, two players.</summary>
+        static void ForgetSetup()
+        {
+            Ranked.Pending = null;
+            fourPlayer = false;
+        }
 
         static readonly Color SetupCream = new Color32(246, 234, 212, 255);
         static readonly Color SetupGold = new Color32(236, 206, 140, 255);
@@ -44,6 +53,7 @@ namespace Planes
         {
             if (decks == null || StartingGame) return;
             ClearOverlay();
+            setupOpen = true;
             if (tip != null) tip.Hide();
             if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuUnderSetup(false);   // only the wallpaper shows behind the window (CloseOverlay brings the page back)
@@ -95,6 +105,12 @@ namespace Planes
                 startStatus.text = blocker;
                 startStatus.color = new Color32(255, 150, 140, 255);
             }
+            else if (Problem(yours) != null)
+            {
+                // not ranked: a deck that breaks its format's rules may still play, with a word about it
+                startStatus.text = "This deck breaks its format's rules: " + Problem(yours);
+                startStatus.color = Theme.Ember;
+            }
         }
 
         /// <summary>The ladder the game will count toward: the Play menu's ranked queue, while the deck still fits it
@@ -120,6 +136,7 @@ namespace Planes
         {
             if (yours == null) return "Pick your starter deck on the Decks page first.";
             if (Missing(yours) > 0) return "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
+            if (RankedLadderFor(yours) != null && Problem(yours) != null) return "Ranked needs a deck that follows its format's rules: " + Problem(yours);
             if (fourPlayer) return sixty ? "Four-Player Commander needs a Commander deck. Pick one on the Decks page." : null;
             if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null) return "Pick a deck for the AI to start.";
             return null;
@@ -632,7 +649,10 @@ namespace Planes
                 }
             }
             float target = Squash && live && down && over ? 0.97f : 1f;
-            float s = Mathf.Lerp(transform.localScale.x, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 28f));
+            float now = transform.localScale.x;
+            if (now == target) return;      // at rest: setting the same scale would still have the canvas rebuild it
+            float s = Mathf.Lerp(now, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 28f));
+            if (Mathf.Abs(s - target) < 0.0005f) s = target;
             transform.localScale = new Vector3(s, s, 1f);
         }
     }

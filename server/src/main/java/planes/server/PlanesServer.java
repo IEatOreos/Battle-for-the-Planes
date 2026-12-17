@@ -621,8 +621,40 @@ public final class PlanesServer {
             return r == null ? "unrated" : DeckPower.tierName(r.tier) + " (tier " + r.tier + ", score " + Math.round(r.score) + ")";
         }
 
+        /**
+         * Why your deck can't start this game, or null when it can. No deck named (the test clients) still means a
+         * random ready-made deck, but a deck that is named must exist, suit the game, and be made only of cards you
+         * have earned: a deck deleted meanwhile or a stale id never quietly turns into somebody else's deck.
+         */
+        static String yourDeckProblem(String id, boolean commanderOnly) {
+            if (id == null || id.isEmpty()) {
+                return null;
+            }
+            Deck d = DeckLibrary.find(id);
+            if (d == null) {
+                return "Your deck couldn't be found. It may have been deleted. Pick another deck.";
+            }
+            if (commanderOnly && DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(id))) {
+                return "Four-player Commander needs a Commander deck.";
+            }
+            if (DeckLibrary.isMine(id)) {
+                int missing = PlayerCollection.missing(d);
+                if (missing > 0) {
+                    return "Your deck has " + missing + " card" + (missing == 1 ? "" : "s") + " you haven't earned yet.";
+                }
+            }
+            return null;
+        }
+
         private void startGame(JsonObject msg) {
-            if (msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2) {
+            boolean multiplayer = msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2;
+            String problem = yourDeckProblem(str(msg, "deck"), multiplayer);
+            if (problem != null) {
+                log("Not starting: " + problem);
+                conn.send(Messages.error(problem));
+                return;
+            }
+            if (multiplayer) {
                 startMultiplayer(msg);
                 return;
             }

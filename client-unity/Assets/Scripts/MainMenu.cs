@@ -91,6 +91,7 @@ namespace Planes
         public void Show()
         {
             StartingGame = false;
+            setupOpen = false;          // the menu is built again: no battle setup window is open
             layer.gameObject.SetActive(true);
             UIKit.Clear(layer);
             navButtons.Clear();
@@ -190,6 +191,15 @@ namespace Planes
 
         /// <summary>Cards in one of the player's decks that they haven't earned yet (0: ready to play).</summary>
         static int Missing(JObject d) { return d != null ? d.Value<int?>("missing") ?? 0 : 0; }
+
+        /// <summary>What breaks the deck's format rules, as the engine says (wrong size, too many copies, cards outside
+        /// its commander's colors or its format), or null for a legal deck. Ranked games need a legal deck; the other
+        /// games warn and let it play.</summary>
+        static string Problem(JObject d)
+        {
+            string p = d != null ? d.Value<string>("problem") : null;
+            return string.IsNullOrWhiteSpace(p) ? null : p.Trim();
+        }
 
         /// <summary>"Abzan Armor [TDC] [2025]" becomes "Abzan Armor".</summary>
         public static string DisplayName(string name)
@@ -660,6 +670,10 @@ namespace Planes
             builder = null;
             startBtn = null;
             startStatus = null;
+            // battle setup closed without starting: what it was set up for (a ranked ladder, a four-player table) is
+            // dropped, so a later game from Home or the AI Opponent page is never ranked or four-player by mistake
+            if (setupOpen && !StartingGame) ForgetSetup();
+            setupOpen = false;
             MenuUnderSetup(true);
             if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
         }
@@ -668,10 +682,15 @@ namespace Planes
         {
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
+            var yours = Find(deck);
+            // the same checks that turn Start off, again at the press (the decks may have changed since the window opened)
+            string blocker = StartBlocker(yours, IsConstructed(yours));
+            if (blocker != null) { SetStartStatus(blocker); if (startBtn != null) startBtn.interactable = false; return; }
             // ranked: the opponents are ranked bots near your rank (Meta/RankedBots.cs), and the result moves that
             // ladder for you and for them (PlanesApp, MatchTracker)
-            Ranked.Current = RankedLadderFor(Find(deck));
+            Ranked.Current = RankedLadderFor(yours);
             RankedBots.Match = null;
+            startingPlay = null;
             List<RankedBot> bots = null;
             if (Ranked.Current != null)
             {
@@ -679,6 +698,9 @@ namespace Planes
                 if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
                 RankedBots.Begin(Ranked.Current, bots);
             }
+            // Recently Played and the deck's place among your recent decks follow the game once the engine has really
+            // started it (OnGameStarted): a start that fails, or a window closed before Start, leaves no history
+            startingPlay = new[] { PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
             if (fourPlayer)
             {
                 // four-player Commander: three AIs, each with its own difficulty and deck (ranked: three bots)
@@ -686,12 +708,11 @@ namespace Planes
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus(bots != null ? "Found " + string.Join(", ", bots.Select(b => b.Name).ToArray()) + ". Shuffling up..." : "Shuffling up...");
                 BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
-                Profile.NotePlayed(deck);
                 var seats = bots != null ? bots.Select(b => RankedBots.ForStart(b, Ranked.Current, true)).ToArray() : AiSetup.ForFourPlayer();
                 send(new { type = "start_game", deck, opponents = seats });
                 return;
             }
-            var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
+            var mode = OppMode;
             if (bots != null)
             {
                 // a ranked bot: it brings its own deck (the engine picks it from the bot's deck tier and seed)
@@ -699,7 +720,6 @@ namespace Planes
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus("Found " + bots[0].Name + ". Shuffling up...");
                 BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
-                Profile.NotePlayed(deck);
                 AiSetup.GameAvatar = RankedBots.AvatarOf(bots[0]);
                 send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(bots[0], Ranked.Current) });
                 return;
@@ -708,19 +728,46 @@ namespace Planes
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;
             var oppDeck = Find(opp);
-            if (mode == Opponent.Chosen && oppDeck != null && IsConstructed(oppDeck) != IsConstructed(Find(deck))) opp = null;
+            if (mode == Opponent.Chosen && oppDeck != null && IsConstructed(oppDeck) != IsConstructed(yours)) opp = null;
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
             BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);    // the start is committed: on to the match
-            Profile.NotePlayed(deck);
             send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
-        /// <summary>The engine couldn't start the game: let the player try again.</summary>
+        /// <summary>The Play menu queue a game counts as in Recently Played: its ranked ladder's queue, Four-Player
+        /// Commander, or the Bot Match of the deck's kind (Home's duels and the AI Opponent page's Play included).</summary>
+        static string PlayedQueue(string ladder, bool sixty)
+        {
+            if (ladder == Ranked.Constructed) return "constructed-ranked";
+            if (ladder == Ranked.Commander) return "commander-ranked";
+            if (ladder == Ranked.FourPlayer) return "fourplayer-ranked";
+            return fourPlayer ? "commander-four" : sixty ? "bot-match" : "commander-bot";
+        }
+
+        /// <summary>The queue and deck of the game being started (StartGame), until the engine starts it.</summary>
+        string[] startingPlay;
+
+        /// <summary>The engine started the game asked for: it goes into Recently Played, and its deck to the front of
+        /// your recent decks. (PlanesApp, on "game_started"; an AI vs AI game has nothing to note.)</summary>
+        public void OnGameStarted()
+        {
+            var p = startingPlay;
+            startingPlay = null;
+            if (p == null) return;
+            Profile.NotePlayed(p[1]);
+            NoteRecentPlay(p[0], p[1]);
+        }
+
+        /// <summary>The engine couldn't start the game: let the player try again. Nothing of it stays behind: no
+        /// ranked game in waiting, no history.</summary>
         public void StartFailed()
         {
             StartingGame = false;
+            startingPlay = null;
+            Ranked.Current = null;
+            if (RankedBots.Match != null && !RankedBots.Match.Recorded) RankedBots.Match = null;
             if (startBtn != null) startBtn.interactable = true;
             SetStartStatus("");
         }

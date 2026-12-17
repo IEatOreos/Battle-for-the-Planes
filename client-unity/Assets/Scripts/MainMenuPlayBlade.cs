@@ -90,6 +90,8 @@ namespace Planes
         Button bladePlay, homePlay;
         Text bladeStatus;
         bool bladeClosing;
+        /// <summary>The shell is drawn fully open with nothing moving (BladeTick has nothing to do until that changes).</summary>
+        bool bladeAtRest;
         // the phases of Specs/1.6-Play/Motion.csv, 0 = closed, 1 = open (unscaled time; a reversal starts where they are)
         float bladeShadeP, bladeTravelP, bladeDeckP, bladeContentT = 1f;
         const float BladeContentIn = 0.115f;
@@ -147,6 +149,7 @@ namespace Planes
             BuildBladeDecks(bladeDecks);
             BuildBladeSide(bladeSide);
             UpdateBladePlay();
+            bladeAtRest = false;        // drawn again in full: Home under it may be new (its Play hidden again)
             BladeTick(0f);
         }
 
@@ -211,6 +214,7 @@ namespace Planes
             bladePlay.gameObject.AddComponent<CanvasGroup>();
 
             bladeShadeP = bladeTravelP = bladeDeckP = Settings.ReducedMotion ? 1f : 0f;
+            bladeAtRest = false;
         }
 
         /// <summary>The status over Play and its faded face while the queue or deck can't start a game. Pressing it
@@ -219,10 +223,12 @@ namespace Planes
         {
             var q = QueueById(bladeQueue);
             var d = Find(bladeDeck);
-            bool ready = q != null && q.Works && (q.Watch || (d != null && Missing(d) == 0));
+            bool illegal = q != null && q.Ladder != null && Problem(d) != null;     // ranked needs a legal deck
+            bool ready = q != null && q.Works && (q.Watch || (d != null && Missing(d) == 0 && !illegal));
             bladeStatus.text = q == null ? "" : !q.Works ? q.Name + " isn't open yet"
                 : q.Watch ? q.Name + "  ·  pick both decks next"
-                : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned" : q.Name + "  ·  " + DisplayName(d.Value<string>("name"));
+                : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned"
+                : illegal ? "Ranked needs a deck that follows its format's rules" : q.Name + "  ·  " + DisplayName(d.Value<string>("name"));
             bladeStatus.color = ready ? (Color)new Color32(0xAA, 0xB7, 0xCE, 255) : Theme.Ember;
             bladePlay.GetComponent<CanvasGroup>().alpha = ready ? 1f : 0.55f;
         }
@@ -236,6 +242,10 @@ namespace Planes
                 return;
             }
             bool open = !bladeClosing;
+            // open and settled, and already drawn that way: nothing moves, so nothing is set again (each set of the
+            // panel's position would have the canvas rebuild the whole menu every frame)
+            bool settled = open && bladeShadeP >= 1f && bladeTravelP >= 1f && bladeDeckP >= 1f && bladeContentT >= BladeContentIn;
+            if (settled && bladeAtRest) return;
             if (Settings.ReducedMotion) bladeShadeP = bladeTravelP = bladeDeckP = open ? 1f : 0f;     // snaps, no in-between frame
             else
             {
@@ -249,14 +259,15 @@ namespace Planes
             bladeDeckGroup.alpha = MenuEase.QuadOut((bladeDeckP * 255f - 85f) / 170f);
             // Home's Play is gone in the first 80 ms of the slide, so two PLAY labels never show together
             if (homePlayGroup != null) homePlayGroup.alpha = 1f - Mathf.Clamp01(bladeTravelP * 340f / 80f);
-            bool settled = open && bladeTravelP >= 1f;
-            bladeTravelGroup.interactable = bladeTravelGroup.blocksRaycasts = settled;   // the shade still blocks under it
+            bool arrived = open && bladeTravelP >= 1f;
+            bladeTravelGroup.interactable = bladeTravelGroup.blocksRaycasts = arrived;   // the shade still blocks under it
             bladeDeckGroup.interactable = bladeDeckGroup.blocksRaycasts = open;
             if (bladeContentT < BladeContentIn)
             {
                 bladeContentT = Settings.ReducedMotion ? BladeContentIn : Mathf.Min(BladeContentIn, bladeContentT + dt);
                 bladeSideGroup.alpha = 0.68f + 0.32f * MenuEase.QuadOut(bladeContentT / BladeContentIn);
             }
+            bladeAtRest = open && bladeShadeP >= 1f && bladeTravelP >= 1f && bladeDeckP >= 1f && bladeContentT >= BladeContentIn;
             if (!open && bladeShadeP <= 0f && bladeTravelP <= 0f && bladeDeckP <= 0f) DisposeBlade();
         }
 
@@ -276,6 +287,7 @@ namespace Planes
         {
             bladeRoot = null;
             bladeClosing = false;
+            bladeAtRest = false;
             bladeScroll = null;
             if (homePlayGroup != null) homePlayGroup.alpha = 1f;
         }
@@ -711,12 +723,12 @@ namespace Planes
             if (q.Watch) { OpenWatchSetup(!q.Commander); return; }
             if (d == null) { toast(q.Commander ? "Pick a Commander deck first." : "Pick a 60-card deck first.", Theme.Ember); return; }
             if (Missing(d) > 0) { toast("This deck has " + Missing(d) + " cards you haven't earned yet. Edit it or open packs.", Theme.Ember); return; }
+            if (q.Ladder != null && Problem(d) != null) { toast("Ranked needs a deck that follows its format's rules. " + Problem(d), Theme.Ember); return; }
             Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
             fourPlayer = q.Id == "commander-four" || q.Ladder == Ranked.FourPlayer;
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();
-            NoteRecentPlay(q.Id, bladeDeck);
-            bladeOpen = false;
+            bladeOpen = false;          // Recently Played notes the game once it has started (MainMenu.OnGameStarted)
             OpenBattleSetup();
         }
     }

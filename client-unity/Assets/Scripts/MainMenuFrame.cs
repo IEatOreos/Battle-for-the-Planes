@@ -74,7 +74,8 @@ namespace Planes
         {
             if (pageHolder == null || !layer.gameObject.activeInHierarchy) return;
             if (Input.GetKeyDown(KeyCode.Escape) && !BuilderOpen) Back();
-            if (pageTick != null) pageTick();
+            // the page's own motion (Home's carousel) rests while battle setup hides the page: no pictures built unseen
+            if (pageTick != null && pageHolder.gameObject.activeSelf) pageTick();
             BladeTick(Time.unscaledDeltaTime);
         }
 
@@ -516,8 +517,7 @@ namespace Planes
         void PlayMode(string mode)
         {
             if (decks == null) return;
-            Ranked.Pending = null;      // Home's duels are never ranked
-            fourPlayer = false;         // ... and always two players
+            ForgetSetup();              // Home's duels are never ranked, and always two players
             if (mode == "random")
             {
                 var ready = decks.OfType<JObject>().Where(d => IsMine(d) && Missing(d) == 0).ToList();

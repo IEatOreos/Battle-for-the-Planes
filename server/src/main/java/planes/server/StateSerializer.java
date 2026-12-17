@@ -40,6 +40,11 @@ final class StateSerializer {
     private final Predicate<CardView> mayView;
     /** The player the client plays as (set with each state), who may peek at their own face-down cards. */
     private volatile PlayerView viewer;
+    /**
+     * Printed (base) power and toughness of the creatures on the battlefield by card id, refreshed with each
+     * state, so the client can show a boosted number in blue and a lowered one in red. Empty when unknown.
+     */
+    volatile Map<Integer, int[]> baseStats = Map.of();
 
     StateSerializer(Predicate<CardView> mayView) {
         this.mayView = mayView;
@@ -61,8 +66,11 @@ final class StateSerializer {
         viewer = me;
 
         JsonArray players = new JsonArray();
-        for (PlayerView p : gv.getPlayers()) {
-            players.add(player(p, me, sel));
+        Iterable<PlayerView> seated = seated(gv);
+        for (PlayerView p : seated) {
+            JsonObject po = player(p, me, sel);
+            po.add("commanderDamage", commanderDamage(p, seated));
+            players.add(po);
         }
         g.add("players", players);
 
@@ -131,6 +139,48 @@ final class StateSerializer {
         return o;
     }
 
+    /**
+     * Everyone who sat down at the table, in seating order (turns go round in this order), including players
+     * already out of the game ("hasLost"): Forge's own list drops them, but the table keeps their seats.
+     */
+    static Iterable<PlayerView> seated(GameView gv) {
+        forge.game.Game game = gv.getGame();
+        if (game == null) {
+            return gv.getPlayers();
+        }
+        java.util.List<PlayerView> list = new java.util.ArrayList<>();
+        for (forge.game.player.Player p : game.getRegisteredPlayers()) {
+            list.add(PlayerView.get(p));
+        }
+        return list;
+    }
+
+    /**
+     * Combat damage this player has taken from each commander (Commander: 21 from one commander and they lose),
+     * as [{ commanderId, name, fromPlayerId, amount }], only for commanders that have dealt some.
+     */
+    private static JsonArray commanderDamage(PlayerView p, Iterable<PlayerView> everyone) {
+        JsonArray arr = new JsonArray();
+        for (PlayerView from : everyone) {
+            if (from.getCommanders() == null) {
+                continue;
+            }
+            for (CardView c : from.getCommanders()) {
+                int amount = p.getCommanderDamage(c);
+                if (amount <= 0) {
+                    continue;
+                }
+                JsonObject o = new JsonObject();
+                o.addProperty("commanderId", c.getId());
+                o.addProperty("name", c.getCurrentState() == null ? "" : c.getCurrentState().getName());
+                o.addProperty("fromPlayerId", from.getId());
+                o.addProperty("amount", amount);
+                arr.add(o);
+            }
+        }
+        return arr;
+    }
+
     JsonObject card(CardView c, Selection sel) {
         knownCards.put(c.getId(), c);
         JsonObject o = new JsonObject();
@@ -162,11 +212,17 @@ final class StateSerializer {
         if (s.isCreature()) {
             o.addProperty("power", s.getPower());
             o.addProperty("toughness", s.getToughness());
+            int[] base = baseStats.get(c.getId());
+            if (base != null) {
+                o.addProperty("basePower", base[0]);
+                o.addProperty("baseToughness", base[1]);
+            }
         }
         if (s.isPlaneswalker()) {
             o.addProperty("loyalty", s.getLoyalty());
         }
         o.addProperty("setCode", s.getSetCode());
+        printing(o, s);
         o.addProperty("colors", s.getColors() == null ? "" : s.getColors().toString());
         o.addProperty("tapped", c.isTapped());
         o.addProperty("summoningSick", c.isSick());
@@ -232,6 +288,36 @@ final class StateSerializer {
             o.add("real", r);
         }
         return o;
+    }
+
+    /** "printing" answers per image key: the exact printing's "img", "num" and "style", or empty for none. */
+    private static final Map<String, JsonObject> PRINTINGS = new ConcurrentHashMap<>();
+
+    /**
+     * Adds which exact printing a card in the game is (see CardCatalog.addPrinting), from Forge's image key
+     * ("c:Name|SET|art index"), so a full-art Plains on the table shows the full-art picture and not the
+     * set's regular one. Only for a card's front face as printed; tokens and other faces keep name and set.
+     */
+    private static void printing(JsonObject o, CardStateView s) {
+        String key = s.getTrackableImageKey();
+        if (key == null || !key.startsWith(forge.ImageKeys.CARD_PREFIX) || key.contains("$")) return;
+        JsonObject p = PRINTINGS.computeIfAbsent(key, k -> {
+            JsonObject r = new JsonObject();
+            try {
+                forge.item.PaperCard pc = forge.util.ImageUtil.getPaperCardFromImageKey(k);
+                if (pc != null) {
+                    r.addProperty("name", pc.getName());
+                    CardCatalog.addPrinting(r, pc);
+                }
+            } catch (RuntimeException ignored) {
+                // an unusual key: name and set will do
+            }
+            return r;
+        });
+        if (!p.has("num") || !p.get("name").getAsString().equals(s.getName())) return;
+        o.add("img", p.get("img"));
+        o.add("num", p.get("num"));
+        if (p.has("style")) o.add("style", p.get("style"));
     }
 
     private static JsonObject counters(Multiset<CounterType> counters) {
@@ -301,6 +387,10 @@ final class StateSerializer {
             o.addProperty("kind", "card");
             o.addProperty("id", c.getId());
             o.addProperty("name", mayView.test(c) ? c.getCurrentState().getName() : "Hidden card");
+            PlayerView controller = c.getController();
+            if (controller != null) {
+                o.addProperty("controllerId", controller.getId());   // who dealt it (four-player ranked counts damage and knockouts)
+            }
         } else if (obj instanceof PlayerView p) {
             knownPlayers.put(p.getId(), p);
             o.addProperty("kind", "player");

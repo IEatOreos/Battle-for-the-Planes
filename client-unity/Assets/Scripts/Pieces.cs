@@ -3,7 +3,7 @@
 // (power/toughness, counters, tapped). The whole card is still one hover away, and cards in hand stay whole.
 // The older framed-art pieces (below, FramedShapes) put the art crop in a brass frame:
 // Each kind of permanent has its own outline so the table reads at a glance:
-//   creature  wide, soft corners, the name in a strip on top     token  the same with an arched top
+//   creature  wide, soft corners, the name in a strip on top     token  the same with an arched top (tiles too)
 //   walker    upright with a pointed arch  land      a low tile
 //   artifact  a low tile with cut corners  enchant   a tile with round ends, deep enough for the whole art (and anything else)
 // The frames are drawn by tools/ui/make_pieces.py; the sizes here must match the ones there.
@@ -33,6 +33,10 @@ namespace Planes
             /// <summary>A card tile: the top of the real card (its own frame, name bar and art, down to just above
             /// the type line) in a thin dark bezel, so every border looks exactly as on the card.</summary>
             public bool Tile;
+            /// <summary>A card tile with an arched top (creature tokens): how far the arch rises above its
+            /// shoulders, in layout units. The card picture starts under the shoulders and the arch above them
+            /// is filled with the card's own frame color (CardWidget.TileCrop).</summary>
+            public float Arch;
         }
 
         /// <summary>Padding around the outline in the _soft picture (shadow and glow), in layout units.</summary>
@@ -43,12 +47,15 @@ namespace Planes
         // (CardWidget.TileCrop, as thick as the card's border at its top and sides), 488 wide to about 293 tall
         static readonly Shape CreatureTile = new Shape { Art = "tile", Size = new Vector2(136, 114), Tile = true };
         static readonly Shape OtherTile = new Shape { Art = "tile_low", Size = new Vector2(124, 104), Tile = true };
+        // a creature token: the creature tile with an arched top (make_pieces.py TOKEN_ARCH), so a token reads as
+        // one at a glance; its bottom edge and stat plaque line up with the creatures beside it
+        static readonly Shape TokenTile = new Shape { Art = "tile_token", Size = new Vector2(136, 114), Tile = true, Arch = 14f };
 
         static readonly Shape[] Shapes =
         {
             CreatureTile,   // Card (not used as a piece)
             CreatureTile,   // Creature
-            CreatureTile,   // Token
+            TokenTile,      // Token
             OtherTile,      // Walker
             OtherTile,      // Land
             OtherTile,      // Artifact

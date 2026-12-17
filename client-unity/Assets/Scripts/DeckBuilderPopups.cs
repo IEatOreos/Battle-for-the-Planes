@@ -35,7 +35,7 @@ namespace Planes
             var slab = Stone.Slab("Lintel", win, 0, y, w - 28, 60, 0.17f);
             var dentils = Stone.Band("Dentils", win, "ed_dentils", 0, y - 36, w - 28, 12, 8.4f);
             dentils.color = new Color(1, 1, 1, 0.92f);
-            var t = UIKit.Title("Heading", slab, title, 25, Stone.Ink, TextAnchor.MiddleLeft);
+            var t = UIKit.Title("Heading", slab, title, 25, Stone.GoldText, TextAnchor.MiddleLeft);
             t.rectTransform.Fill();
             t.rectTransform.offsetMin = new Vector2(26, 0);
             t.rectTransform.offsetMax = new Vector2(close ? -70 : -26, 0);
@@ -250,6 +250,7 @@ namespace Planes
                 }
                 if (IsCommander && e.Value<bool?>("canCommand") == true) items.Add(Item("Make this the commander", () => Op("commander", e)));
             }
+            CraftMenuItem(items, e);
             items.Add(Item("Choose another printing", () =>
             {
                 printingFor = e;
@@ -448,6 +449,7 @@ namespace Planes
             if (deck == null) return;
             var stats = deck["stats"] as JObject;
             if (stats == null) return;
+            MainMenu.DeckDetailsSound();
             var win = Popup("Statistics", 0, 0, 1180, 700);
             Lintel(win, "Deck statistics", 1180, 700, true);
 
@@ -572,16 +574,17 @@ namespace Planes
             var content = Scroller("Grid", win, 0, -40, 1240, 730, out unused);
             const int perRow = 6;
             float pitchX = 1240f / perRow, w = 172, h = w * 1.4f, pitchY = h + 64;
-            string section = e.Value<string>("section") ?? "main", current = e.Value<string>("set");
+            string section = e.Value<string>("section") ?? "main", current = CardImages.SetOf(e);
             var faces = new List<KeyValuePair<CardFace, JObject>>();
             for (int i = 0; i < list.Count; i++)
             {
                 var p = (JObject)list[i];
-                string set = p.Value<string>("set");
                 var card = (JObject)e.DeepClone();
-                card["set"] = set;
+                card["set"] = p.Value<string>("set");
                 card["rarity"] = p.Value<string>("rarity");
-                if (p["img"] != null) card["img"] = p["img"]; else card.Remove("img");
+                foreach (string f in new[] { "img", "num", "style" })     // which exact version: its own picture
+                    if (p[f] != null) card[f] = p[f]; else card.Remove(f);
+                string set = CardImages.SetOf(card), style = p.Value<string>("style");
                 card.Remove("issue");
                 float x = -620 + pitchX * (i % perRow + 0.5f), top = 12 + (i / perRow) * pitchY;
                 var slot = UIKit.Rect("Printing", content);
@@ -597,7 +600,8 @@ namespace Planes
                 var face = new CardFace("Face", slot, w);
                 face.Root.Place(0, 26, w, h);
                 faces.Add(new KeyValuePair<CardFace, JObject>(face, card));
-                var label = UIKit.Label("Set", slot, (p.Value<string>("setName") ?? set) + "\n<color=#A0A2C0>" + set + (p["year"] != null ? "  ·  " + p.Value<int>("year") : "") + "</color>",
+                string code = p.Value<string>("set") + (string.IsNullOrEmpty(style) ? "" : "  ·  " + Styled(style));
+                var label = UIKit.Label("Set", slot, (p.Value<string>("setName") ?? set) + "\n<color=#A0A2C0>" + code + (p["year"] != null ? "  ·  " + p.Value<int>("year") : "") + "</color>",
                     14, set == current ? Theme.Brass : Theme.Text);
                 label.supportRichText = true;
                 label.rectTransform.Place(0, -h / 2 - 4, w + 24, 44);
@@ -613,6 +617,9 @@ namespace Planes
             FetchFaces(faces);
         }
 
+        /// <summary>"full art" as a label: "Full art".</summary>
+        static string Styled(string style) => char.ToUpperInvariant(style[0]) + style.Substring(1);
+
         /// <summary>Shows many cards: the ones whose pictures are on this PC at once, the rest as their
         /// pictures arrive, in order, a few at a time.</summary>
         void FetchFaces(List<KeyValuePair<CardFace, JObject>> faces)
@@ -623,19 +630,28 @@ namespace Planes
 
         // ================================================================== the table view: piles by mana value
 
+        /// <summary>Switches between the collection grid and the split layout: one row of the collection along
+        /// the top and the deck laid out by cost under it. Both draw the same deck from the engine and keep the
+        /// search, its filters and the section being edited; switching saves nothing.</summary>
         void SetTableView(bool on)
         {
             ClosePopups();
+            if (tableView == on) return;
+            int first = offset;
             tableView = on;
-            grid.gameObject.SetActive(!on);
             tableHolder.gameObject.SetActive(on);
-            prevBtn.gameObject.SetActive(!on);
-            nextBtn.gameObject.SetActive(!on);
-            pageLabel.gameObject.SetActive(!on);
-            countLabel.gameObject.SetActive(!on);
+            float arrowsY = (GridTop + SplitY) / 2f;
+            prevBtn.GetComponent<RectTransform>().anchoredPosition = on ? new Vector2(-922, arrowsY) : new Vector2(LeftX - 148, -493);
+            nextBtn.GetComponent<RectTransform>().anchoredPosition = on ? new Vector2(422, arrowsY) : new Vector2(LeftX + 148, -493);
+            pageLabel.transform.parent.gameObject.SetActive(!on);
+            hintLabel.rectTransform.anchoredPosition = on ? new Vector2(-678, -520) : new Vector2(-678, -493);
             UpdateFilterMarks();
             if (on) BuildTable();
-            if (results != null) ShowResults();
+            else UIKit.Clear(tableHolder);
+            // the page size changes: start on the page that holds the first card shown before
+            offset = first - first % PageSize;
+            cells.Clear();
+            if (results != null) Search();
         }
 
         void BuildTable()
@@ -644,7 +660,11 @@ namespace Planes
             HidePreview();
             if (deck == null) return;
             var entries = Section(tab).ToList();
-            const float areaW = 1392, top = 428, bottom = -504;
+            const float areaW = 1392, top = SplitY - 24, bottom = -504;
+            // the seam between the collection row and the deck
+            var seam = UIKit.Panel("Divider", tableHolder, new Color(0.62f, 0.72f, 1f, 0.35f));
+            seam.raycastTarget = false;
+            seam.rectTransform.Place(LeftX, SplitY - 10, areaW, 2);
             if (entries.Count == 0)
             {
                 var none = UIKit.Label("None", tableHolder, tab == "sideboard" ? "The sideboard is empty." : "No cards in the deck yet.", 26, Theme.Text);

@@ -85,6 +85,8 @@ namespace Planes
         bool lungeLanded;
         System.Action lungeImpact;
         const float LungeWind = 0.16f, LungeHit = 0.30f, LungeEnd = 0.64f;
+        /// <summary>How long after a lunge starts its blow lands.</summary>
+        public const float LungeContact = LungeHit;
         Image frame;
         RawImage art;
         Image back;
@@ -110,7 +112,7 @@ namespace Planes
         Image pGlow, pBase, pMask, pPlate, pRim, pBadge, pTap, pCounter, pStack, pAttack, pBlock;
         bool selectable, chosen, actionable, attacking, blocking;
         Color? targeted;
-        RawImage pArt, pArtCap, pCostPatch;
+        RawImage pArt, pArtCap, pArtCrown, pCostPatch;
         /// <summary>How many mana symbols the card's cost has (a tile covers them over).</summary>
         int tileCostSymbols, tileCostWide;
         Text pName, pSub, pNoArt, pBadgeText, pCounterText, pStackText;
@@ -479,7 +481,7 @@ namespace Planes
             CostCover.Count(card.Value<string>("manaCost"), out symbols, out wide);
             tileCostSymbols = token ? 0 : symbols;
             tileCostWide = wide;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != artKey && CardImages.Instance != null)
             {
                 artKey = key;
@@ -497,7 +499,7 @@ namespace Planes
                     nameText.enabled = costText.enabled = typeText.enabled = false;
                 }
                 else if (!faceDown)
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || artKey != key) return;
                         art.texture = tex;
@@ -592,6 +594,10 @@ namespace Planes
             pArtCap = UIKit.Rect("ArtCap", pMask.transform).gameObject.AddComponent<RawImage>();
             pArtCap.raycastTarget = false;
             pArtCap.enabled = false;
+            // an arched (token) tile's crown: the card's own frame color, stretched up into the arch (see TileCrop)
+            pArtCrown = UIKit.Rect("ArtCrown", pMask.transform).gameObject.AddComponent<RawImage>();
+            pArtCrown.raycastTarget = false;
+            pArtCrown.enabled = false;
             // a card tile shows no mana cost: its own name bar painted over the symbols (see CostCover)
             pCostPatch = UIKit.Rect("CostPatch", pMask.transform).gameObject.AddComponent<RawImage>();
             pCostPatch.raycastTarget = false;
@@ -679,7 +685,7 @@ namespace Planes
                 pBadge.sprite = Skin.Sprite(Skin.Has("piece_badge_plaque") ? "piece_badge_plaque" : "piece_badge_light");
                 hasPieceArt = false;
                 pieceArtKey = null;
-                pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
+                pArt.enabled = pArtCap.enabled = pArtCrown.enabled = pCostPatch.enabled = false;
                 return;
             }
             pBase.color = new Color32(14, 15, 26, 255);
@@ -740,7 +746,7 @@ namespace Planes
             pBadge.sprite = Skin.Sprite(s.PlateTop && Skin.Has("piece_badge_light") ? "piece_badge_light" : "piece_badge");
             hasPieceArt = false;      // the art window changed shape: fit the picture again
             pieceArtKey = null;
-            pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
+            pArt.enabled = pArtCap.enabled = pArtCrown.enabled = pCostPatch.enabled = false;
         }
 
         void ApplyPiece(JObject card, int stack)
@@ -761,12 +767,13 @@ namespace Planes
             // gems on the seam: one per color (up to three), a single gold one beyond that
             float seam = shape.PlateTop ? shape.Size.y - shape.Plate - 1f : shape.Plate + 1f, mid = shape.Size.x / 2;
             int n = shape.Tile ? 0 : gems.Length > 3 ? 1 : gems.Length;
-            float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 0.86f;
+            float size = n == 1 ? (shape.Tall ? 12f : 10.5f) : n == 2 ? 10.5f : 9.5f, step = size * 1.04f;
             for (int i = 0; i < pGems.Length; i++)
             {
                 pGems[i].gameObject.SetActive(i < n);
                 if (i >= n) continue;
-                pGems[i].color = gems.Length > 3 ? Theme.Brass : MenuKit.GemColor(gems[i]);
+                pGems[i].sprite = gems.Length > 3 ? MenuKit.Gem : MenuKit.Mana(gems[i], glossy: false);
+                pGems[i].color = gems.Length > 3 ? Theme.Brass : Color.white;
                 At(pGems[i].rectTransform, mid + (i - (n - 1) / 2f) * step, seam, size, size);
             }
 
@@ -777,16 +784,19 @@ namespace Planes
             if (creature)
             {
                 int dmg = card.Value<int?>("damage") ?? 0;
-                pBadgeText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
                 bool pale = shape.PlateTop || shape.Tile;
-                pBadgeText.color = dmg > 0 ? (pale ? (Color)new Color32(176, 22, 18, 255) : (Color)new Color32(255, 128, 122, 255))
-                                 : pale ? (shape.Tile ? (Color)new Color32(30, 26, 20, 255) : (Color)new Color32(22, 20, 30, 255)) : Color.white;
+                int power = card.Value<int>("power"), tough = card.Value<int>("toughness");
+                pBadgeText.color = pale ? (shape.Tile ? (Color)new Color32(30, 26, 20, 255) : (Color)new Color32(22, 20, 30, 255)) : Color.white;
+                pBadgeText.supportRichText = true;
+                pBadgeText.text = StatText(power, card.Value<int?>("basePower"), false, pale) + "/"
+                                + StatText(tough - dmg, card.Value<int?>("baseToughness"), dmg > 0, pale);
                 var outline = pBadgeText.GetComponent<Outline>();
                 if (outline != null) outline.enabled = !pale;
                 // two-digit numbers ("12/12"): the badge grows inward, staying on the frame's edge
                 if (pale)
                 {
-                    float bw = 50f + Mathf.Max(0, pBadgeText.text.Length - 3) * 8f;
+                    int chars = (power + "/" + (tough - dmg)).Length;
+                    float bw = 50f + Mathf.Max(0, chars - 3) * 8f;
                     if (shape.Tile) At(pBadge.rectTransform, shape.Size.x - TileBezel - 3 - bw / 2f, TileBezel + 1.5f + 12, bw, 24);
                     else At(pBadge.rectTransform, shape.Size.x - 4 - bw / 2f, 17, bw, 28);
                 }
@@ -822,12 +832,12 @@ namespace Planes
             At(pBlock.rectTransform, w / 2, up ? h - 1 : 1, 40, 44);
 
             bool token = card.Value<bool?>("token") == true;
-            string key = name + "|" + card.Value<string>("setCode");
+            string key = name + "|" + CardImages.SetOf(card, "setCode");
             if (key != pieceArtKey && CardImages.Instance != null)
             {
                 pieceArtKey = key;
                 hasPieceArt = false;
-                pArt.enabled = pArtCap.enabled = pCostPatch.enabled = false;
+                pArt.enabled = pArtCap.enabled = pArtCrown.enabled = pCostPatch.enabled = false;
                 var back = card.Value<bool?>("faceDown") == true ? Skin.Texture("UI/cardback") : null;
                 if (back != null)
                 {
@@ -843,7 +853,7 @@ namespace Planes
                 else if (card.Value<bool?>("faceDown") != true)
                 {
                     bool tile = shape.Tile;
-                    CardImages.Instance.Request(name, card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(name, CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (this == null || pieceArtKey != key) return;
                         if (tile) TileCrop(tex);
@@ -858,6 +868,17 @@ namespace Planes
             pNoArt.enabled = !hasPieceArt;
         }
 
+        /// <summary>One number of a power/toughness badge: blue while raised above the card's own (a pump, an
+        /// anthem, +1/+1 counters), red while lowered or damaged, plain otherwise. Without a base number from the
+        /// engine only damage colors it.</summary>
+        public static string StatText(int value, int? baseValue, bool damaged, bool pale)
+        {
+            string color = null;
+            if (damaged || (baseValue != null && value < baseValue.Value)) color = pale ? "#B01612" : "#FF807A";
+            else if (baseValue != null && value > baseValue.Value) color = pale ? "#1A56D0" : "#7FB8FF";
+            return color == null ? value.ToString() : "<color=" + color + ">" + value + "</color>";
+        }
+
         /// <summary>The dark edge around a card tile's picture, in layout units (make_pieces.py TILE_BEZEL).</summary>
         const float TileBezel = 1.0f;
 
@@ -865,6 +886,10 @@ namespace Planes
         /// to stand on, the card's own top border turned over (a share of the card's height: its black edge and
         /// colored frame), then the top of the card - its border, name bar and as much art as fits.</summary>
         const float TileBaseShare = 0.06f, TileCapShare = 0.046f;
+
+        /// <summary>The black edge at the top of a card picture, as a share of its height: an arched tile leaves it
+        /// out and draws the border along the arch itself (make_pieces.py TOKEN_EDGE).</summary>
+        const float TileTopEdgeShare = 0.03f;
 
         /// <summary>Each card picture's mana cost cover (CostCover), made once per picture; null: none, the card
         /// keeps its symbols.</summary>
@@ -923,8 +948,9 @@ namespace Planes
         /// its mana cost covered over by the plain end of its name bar.</summary>
         void TileCrop(Texture tex)
         {
-            pArt.texture = pArtCap.texture = tex;
+            pArt.texture = pArtCap.texture = pArtCrown.texture = tex;
             float b = TileBezel, w = shape.Size.x - 2 * b, h = shape.Size.y - 2 * b;
+            pArtCrown.enabled = false;
             if (tex == null || tex.width > tex.height)
             {
                 // a sideways card (a battle, a split card's picture): its middle, filling the window
@@ -936,10 +962,19 @@ namespace Planes
             float cardH = w * tex.height / tex.width;            // the whole card's height at the tile's width
             float bottom = TileBaseShare * w;
             float cap = Mathf.Min(TileCapShare * cardH, h * 0.2f);
-            float art = h - cap - bottom;
+            // an arched tile (a token): the card starts under the arch's shoulders, without its black top edge,
+            // and the arch above is its frame color, stretched up from the band between that edge and the name bar
+            float arch = shape.Arch, skip = arch > 0 ? TileTopEdgeShare : 0f;
+            float art = h - cap - bottom - arch;
             float share = Mathf.Clamp01(art / cardH);
             At(pArt.rectTransform, shape.Size.x / 2, b + bottom + cap + art / 2, w, art);
-            pArt.uvRect = new Rect(0, 1f - share, 1, share);
+            pArt.uvRect = new Rect(0, 1f - skip - share, 1, share);
+            if (arch > 0)
+            {
+                At(pArtCrown.rectTransform, shape.Size.x / 2, shape.Size.y - b - arch / 2f + 0.5f, w, arch + 1f);
+                pArtCrown.uvRect = new Rect(0, 1f - TileCapShare, 1, TileCapShare - TileTopEdgeShare);
+                pArtCrown.enabled = true;
+            }
             At(pArtCap.rectTransform, shape.Size.x / 2, b + bottom + cap / 2, w, cap);
             float capShare = cap / cardH;
             pArtCap.uvRect = new Rect(0, 1f, 1, -capShare);      // upside down: the black edge comes out at the bottom
@@ -951,7 +986,8 @@ namespace Planes
             if (patch != null)
             {
                 var box = patch.Box;
-                float top = shape.Size.y - b - box.y * cardH, low = shape.Size.y - b - (box.y + box.height) * cardH;
+                float cardTop = shape.Size.y - b - arch + skip * cardH;     // where the card's top would be
+                float top = cardTop - box.y * cardH, low = cardTop - (box.y + box.height) * cardH;
                 At(pCostPatch.rectTransform, b + (box.x + box.width / 2) * w, (top + low) / 2, box.width * w, top - low);
                 pCostPatch.texture = patch.Pixels;
                 pCostPatch.uvRect = new Rect(0, 0, 1, 1);
@@ -965,6 +1001,7 @@ namespace Planes
             var light = new Color(tint.r * shade, tint.g * shade, tint.b * shade, 1f);
             pArt.color = light;
             pArtCap.color = light;
+            pArtCrown.color = light;
             pCostPatch.color = light;
             pRim.color = light;
             pPlate.color = new Color(plateTint.r * light.r, plateTint.g * light.g, plateTint.b * light.b, 1f);

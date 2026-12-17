@@ -31,8 +31,13 @@ SHAPES = {
 SHAPES.update({
     'tile':     (136, 114, 0),
     'tile_low': (124, 104, 0),
+    # a creature token: the creature tile with an arched top, its shoulders curving up TOKEN_ARCH units to the
+    # middle; the bottom edge and the stat plaque line up with an ordinary creature's (CardWidget.TileCrop)
+    'tile_token': (136, 114, 0),
 })
-TILES = {'tile', 'tile_low'}
+TILES = {'tile', 'tile_low', 'tile_token'}
+TOKEN_ARCH = 14.0   # units the arch rises above the shoulders (Pieces.TokenTile.Arch)
+TOKEN_EDGE = 5.0    # units of black border along the arch: a card's own border at a tile's width
 TILE_BEZEL = 1.0   # units of dark edge around the picture (CardWidget.TileBezel)
 # shapes whose name plate is a narrow strip along the top (the art fills everything under it)
 PLATE_TOP = {'creature', 'token'}
@@ -68,6 +73,14 @@ def silhouette(shape, x, y, w, h, grow=0.0):
     elif shape == 'walker': d = sd_ogive(x, y, cx, 1.0 * S, hw, h - 1.0 * S, 22 * S, 10 * S)
     elif shape == 'land':   d = sd_rrect(x, y, cx, cy, hw, hh, 9 * S)
     elif shape == 'artifact': d = sd_chamfer(x, y, cx, cy, hw, hh, 15 * S)
+    elif shape == 'tile_token':
+        # a circle through both shoulders and the top of the arch, cutting the top off a round-cornered tile
+        top = cy - hh; rise = TOKEN_ARCH * S
+        R = (hw * hw + rise * rise) / (2 * rise)
+        a, c = sd_rrect(x, y, cx, cy, hw, hh, 6 * S), np.hypot(x - cx, y - (top + R)) - R
+        k = 6 * S                                          # a smooth union of the two cuts: round shoulders
+        m = np.maximum(k - np.abs(a - c), 0) / k
+        d = np.maximum(a, c) + m * m * k / 4
     elif shape in TILES:    d = sd_rrect(x, y, cx, cy, hw, hh, 6 * S)
     else:                   d = sd_rrect(x, y, cx, cy, hw, hh, 17 * S)
     return d - grow
@@ -149,7 +162,13 @@ def tile(shape, x, y, w, h, d):
     save(blank(w, h), 'piece_%s_plate.png' % shape, (1, 1, 1))
     dark = np.array([0.075, 0.068, 0.055], f32)           # the black of a card's border
     im = blank(w, h, dark)
-    inner = sd_rrect(x, y, w / 2, h / 2, w / 2 - (1.0 + TILE_BEZEL) * S, h / 2 - (1.0 + TILE_BEZEL) * S, 5.0 * S)
+    edge = TILE_BEZEL * S
+    if shape == 'tile_token':
+        # along the arch the card's picture is replaced by its frame color (CardWidget.TileCrop), so the rim
+        # draws the card's black border there itself, as thick as the border down the card's sides
+        shoulder = (1.0 + TOKEN_ARCH) * S
+        edge = np.where(y < shoulder, TOKEN_EDGE * S, edge)
+    inner = d + edge
     im = over(im, dark, aa(d) * aa(-inner))
     save(im, 'piece_%s_rim.png' % shape, dark)
     W2, H2 = w + 2 * PAD * S, h + 2 * PAD * S
@@ -254,5 +273,8 @@ def block_shield():
 
 if __name__ == '__main__':
     make_ui.OUT = sys.argv[1] if len(sys.argv) > 1 else './'
-    for s in SHAPES: piece(s)
+    only = sys.argv[2:]          # optional: just these shapes (e.g. tile_token), and none of the badges
+    for s in SHAPES:
+        if not only or s in only: piece(s)
+    if only: sys.exit(0)
     badge(); badge_light(); badge_plaque(); tap_icon(); attack_crest(); block_shield()

@@ -245,7 +245,7 @@ namespace Planes
                 art.raycastTarget = false;
                 art.enabled = false;
                 if (CardImages.Instance != null)
-                    CardImages.Instance.Request(card.Value<string>("name"), card.Value<string>("setCode"), tex =>
+                    CardImages.Instance.Request(card.Value<string>("name"), CardImages.SetOf(card, "setCode"), tex =>
                     {
                         if (art == null) return;
                         art.texture = tex;
@@ -426,7 +426,7 @@ namespace Planes
                 var opt = options[i];
                 int index = opt.Value<int>("index");
                 string sym = opt.Value<string>("symbol") ?? "C";
-                var g = UIKit.Panel("Gem", f.Body, MenuKit.GemColor(sym[0]), MenuKit.Gem);
+                var g = UIKit.Panel("Gem", f.Body, Color.white, MenuKit.Mana(string.IsNullOrEmpty(sym) ? 'C' : sym[0]));
                 g.rectTransform.Place(-total / 2 + size / 2 + i * (size + gap), 30, size, size);
                 gems.Add(g);
                 var lbl = UIKit.Label("Name", f.Body, opt.Value<string>("name"), 20, Theme.Text);
@@ -642,6 +642,7 @@ namespace Planes
             var targets = ((JArray)req["targets"]).Cast<JObject>().ToList();
             int amount = req.Value<int>("amount");
             bool combat = req.Value<bool?>("combat") == true;
+            if (combat && req["sourceCard"] is JObject && targets.Count > 0) { CombatDamage(req, targets, amount); return; }
             bool atLeastOne = req.Value<bool?>("atLeastOne") == true;
             bool lethalFirst = req.Value<bool?>("lethalFirst") != false;
             string label = req.Value<string>("label") ?? "";
@@ -707,7 +708,7 @@ namespace Planes
                 }
                 else if (!string.IsNullOrEmpty(t.Value<string>("symbol")))
                 {
-                    var gem = UIKit.Panel("Gem", row.transform, MenuKit.GemColor(t.Value<string>("symbol")[0]), MenuKit.Gem);
+                    var gem = UIKit.Panel("Gem", row.transform, Color.white, MenuKit.Mana(t.Value<string>("symbol")[0]));
                     gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = new Vector2(0, 0.5f);
                     gem.rectTransform.anchoredPosition = new Vector2(40, 0);
                     gem.rectTransform.sizeDelta = new Vector2(46, 46);
@@ -744,6 +745,142 @@ namespace Planes
                     values[k] = Mathf.Clamp(Math.Min(want, values[k] + remaining()), 0, cap(k));
                     refresh();
                 });
+            }
+            refresh();
+        }
+
+        /// <summary>The usual split of combat damage: lethal damage to each blocker in the engine's order, the
+        /// rest to the last blocker, or with trample to the player or planeswalker (BridgeGuiGame.autoCombatDamage
+        /// does the same). Returns one amount per target, in the request's order.</summary>
+        public static int[] AutoCombatSplit(IList<JObject> targets, int amount)
+        {
+            var values = new int[targets.Count];
+            int left = amount;
+            int defender = -1, lastBlocker = -1;
+            for (int i = 0; i < targets.Count; i++)
+                if (targets[i].Value<bool?>("defender") == true) defender = i; else lastBlocker = i;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (i == defender) continue;
+                int lethal = Math.Max(0, targets[i].Value<int?>("lethal").GetValueOrDefault());
+                int give = i == lastBlocker && defender < 0 ? left : Math.Min(left, lethal);
+                values[i] = give;
+                left -= give;
+            }
+            if (left > 0) values[defender >= 0 ? defender : Math.Max(0, lastBlocker)] += left;
+            return values;
+        }
+
+        /// <summary>Assigning an attacker's combat damage among its blockers, laid out like the table: the attacker
+        /// large on the left, its blockers side by side in the order the damage goes (First ... Last), each with
+        /// its amount under it, and the player behind them when it tramples. It opens with the usual split already
+        /// in (lethal damage to each blocker in turn), so Done alone is the common answer; any change turns the
+        /// automatic split off, and switching it back on restores it. Amounts go back in the request's own order.</summary>
+        void CombatDamage(JObject req, List<JObject> targets, int amount)
+        {
+            bool atLeastOne = req.Value<bool?>("atLeastOne") == true;
+            bool lethalFirst = req.Value<bool?>("lethalFirst") != false;
+            var attacker = (JObject)req["sourceCard"];
+            var values = AutoCombatSplit(targets, amount);
+            bool auto = true;
+            int blockers = targets.Count(t => t.Value<bool?>("defender") != true);
+
+            float width = Mathf.Clamp(560 + targets.Count * 210, 1000, 1500);
+            var f = MakeFrame(req, "", width, 760);
+            f.Title.text = "Assign Damage";
+            Button confirm = FooterButton(f, "Done", () => Send(new JObject { ["amounts"] = new JArray(values) }), 0, 240, true);
+            if (req.Value<bool?>("maySkip") == true)
+            {
+                confirm.GetComponent<RectTransform>().anchoredPosition = new Vector2(-140, 0);
+                FooterButton(f, "Decide later", () => Send(new JObject { ["skip"] = true }), 140);
+            }
+
+            // the attacker, large on the left, with the damage it deals
+            float bodyW = width - 50, left = -bodyW / 2;
+            var big = CardTile(f.Body, attacker, new Vector2(230, 322), null);
+            big.rectTransform.Place(left + 135, 10, 230, 322);
+            var deals = UIKit.Label("Deals", f.Body, amount + " damage", 24, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+            deals.rectTransform.Place(left + 135, -186, 230, 36);
+            var arrow = UIKit.Label("Arrow", f.Body, "›", 64, Theme.TextDim, TextAnchor.MiddleCenter);
+            arrow.rectTransform.Place(left + 282, 10, 40, 80);
+
+            var valueTexts = new Text[targets.Count];
+            Button autoBtn = null;
+            Action refresh = () =>
+            {
+                for (int i = 0; i < values.Length; i++) valueTexts[i].text = values[i].ToString();
+                int leftOver = amount - values.Sum();
+                bool valid = leftOver == 0;
+                string why = leftOver > 0 ? leftOver + " damage left to assign" : leftOver < 0 ? "Too much damage assigned" : "All damage assigned";
+                int d = targets.FindIndex(t => t.Value<bool?>("defender") == true);
+                if (lethalFirst && d >= 0 && values[d] > 0)
+                    for (int i = 0; i < targets.Count; i++)
+                        if (i != d && values[i] < targets[i].Value<int?>("lethal").GetValueOrDefault())
+                        {
+                            valid = false;
+                            why = "Each blocker needs lethal damage before the rest can trample over";
+                        }
+                if (atLeastOne && values.Any(v => v < 1)) { valid = false; why = "Each one needs at least 1"; }
+                f.Status.text = (valid ? "<color=#5CE6D6>" : "<color=#FF9646>") + why + "</color>";
+                confirm.interactable = valid;
+                UIKit.SetButtonText(autoBtn, "Auto-assign damage: " + (auto ? "On" : "Off"));
+            };
+            autoBtn = MenuKit.Btn("AutoAssign", f.Body, "", () =>
+            {
+                auto = !auto;
+                if (auto) values = AutoCombatSplit(targets, amount);
+                refresh();
+            }, 18, new Color32(34, 38, 74, 255));
+            autoBtn.GetComponent<RectTransform>().Place(left + 135, -238, 260, 40);
+
+            // the blockers (and the player, with trample) in the order the damage goes
+            float slot = 200, x0 = left + 330 + slot / 2;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                int k = i;
+                var t = targets[i];
+                bool defender = t.Value<bool?>("defender") == true;
+                float x = x0 + i * slot;
+                string order = defender ? "Trample" : blockers == 1 ? "" : i == 0 ? "First" : k == blockers - 1 ? "Last" : (i + 1).ToString();
+                var tag = UIKit.Label("Order", f.Body, order, 18, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                tag.rectTransform.Place(x, 196, slot - 10, 28);
+                var card = t["card"] as JObject ?? CardOf(t);
+                if (card != null && !defender)
+                {
+                    var tile = CardTile(f.Body, card, new Vector2(160, 224), null);
+                    tile.rectTransform.Place(x, 60, 160, 224);
+                }
+                else
+                {
+                    var plate = MenuKit.RoundPanel("Player", f.Body, Row);
+                    plate.rectTransform.Place(x, 60, 160, 224);
+                    var pn = UIKit.Label("Name", plate.transform, t.Value<string>("name") ?? "Defender", 20, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    pn.rectTransform.Fill(10);
+                }
+                int lethal = t.Value<int?>("lethal").GetValueOrDefault();
+                if (!defender && t["lethal"] != null)
+                {
+                    var lt = UIKit.Label("Lethal", f.Body, "lethal " + lethal, 15, Theme.TextDim, TextAnchor.MiddleCenter);
+                    lt.rectTransform.Place(x, -66, slot - 10, 22);
+                }
+                var vt = UIKit.Label("Value", f.Body, "0", 40, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+                vt.rectTransform.Place(x, -116, 70, 56);
+                valueTexts[i] = vt;
+                Func<int> cap = () => Math.Min(t.Value<int?>("max") ?? amount, amount);
+                var minus = MenuKit.Btn("Less", f.Body, "−", () =>
+                {
+                    values[k] = Math.Max(atLeastOne ? 1 : 0, values[k] - 1);
+                    auto = false;
+                    refresh();
+                }, 24);
+                minus.GetComponent<RectTransform>().Place(x - 64, -116, 48, 48);
+                var plus = MenuKit.Btn("More", f.Body, "+", () =>
+                {
+                    if (values.Sum() < amount && values[k] < cap()) values[k]++;
+                    auto = false;
+                    refresh();
+                }, 24);
+                plus.GetComponent<RectTransform>().Place(x + 64, -116, 48, 48);
             }
             refresh();
         }

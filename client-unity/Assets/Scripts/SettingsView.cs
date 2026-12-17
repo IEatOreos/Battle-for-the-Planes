@@ -14,22 +14,23 @@ namespace Planes
         /// rebuild is called when the whole view should be drawn again; chooseBattlefield opens the gallery.</summary>
         public static void Build(RectTransform parent, Action<string, Color> toast, Action rebuild, Action chooseBattlefield, bool inGame)
         {
-            // ---------------------------------------------------------------- display
-            var display = Section(parent, "Display", -420, 204, 392);
-            float y = 102;
+            // ---------------------------------------------------------------- display and sound
+            var display = Section(parent, "Display and sound", -420, 204, 392);
+            const float Step = 62;
+            float y = 120;
             PutRow(MenuKit.Toggle("VSync", display, Hint("Smooth frames (V-Sync)", "Matches your monitor so the picture never tears."),
                 Settings.VSync, v => { Settings.VSync = v; rebuild(); }, RowW), y);
-            y -= 76;
+            y -= Step;
             MenuKit.RowLabel(display, "Frame rate limit", Settings.VSync ? "Used when V-Sync is off." : "Lower it to keep a laptop cool and quiet.", -RowW / 2, y, 300);
             var fps = MenuKit.Segmented("FrameRate", display, Settings.FrameRateNames, Settings.FrameRate, i => Settings.FrameRate = i, 400, 46, 18);
             fps.anchoredPosition = new Vector2(RowW / 2 - 200, y);
-            y -= 76;
+            y -= Step;
             if (Application.isEditor)
             {
                 var note = UIKit.Label("EditorNote", display,
                     "Full screen is available in the finished game. Inside the Unity editor the game fills the Game window: " +
                     "pick \"Play Maximized\" above it for the full view.", 17, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
-                note.rectTransform.Place(0, y - 6, RowW, 70);
+                note.rectTransform.Place(0, y - 4, RowW, 54);
             }
             else
             {
@@ -37,9 +38,15 @@ namespace Planes
                     Settings.Fullscreen, v => Settings.Fullscreen = v, RowW), y);
             }
 
-            y -= 76;
+            y -= Step;
             PutRow(MenuKit.Toggle("ArtPieces", display, Hint("Board pieces", "Cards on the battlefield show the top of the card. Off shows whole cards."),
                 Settings.ArtPieces, v => Settings.ArtPieces = v, RowW), y);
+
+            // every sound of the game: menus, packs and battles (Off mutes them all)
+            y -= Step;
+            MenuKit.RowLabel(display, "Sound effects", "Menus, packs and battles. Off mutes them.", -RowW / 2, y, 300);
+            var sound = MenuKit.Segmented("SoundVolume", display, Settings.SoundNames, Settings.SoundVolume, i => Settings.SoundVolume = i, 400, 46, 18);
+            sound.anchoredPosition = new Vector2(RowW / 2 - 200, y);
 
             // ---------------------------------------------------------------- battlefield
             var field = Section(parent, "Battlefield", 420, 204, 392);
@@ -56,7 +63,7 @@ namespace Planes
             choose.GetComponent<RectTransform>().Place(20, 18, 240, 48);
             PutRow(MenuKit.Toggle("Shadows", field, Hint("Shadows on 3D battlefields", "Ruins, plants and props cast shadows across the board."),
                 Settings.BoardShadows, v => Settings.BoardShadows = v, RowW), -52);
-            PutRow(MenuKit.Toggle("Ambience", field, Hint("Drifting motes", "Pollen, snow, embers and sparks float above the board."),
+            PutRow(MenuKit.Toggle("Ambience", field, Hint("Battlefield ambience", "Animate mana currents, particles, orrery rings and changing light."),
                 Settings.Ambience, v => Settings.Ambience = v, RowW), -128);
 
             // ---------------------------------------------------------------- gameplay
@@ -65,15 +72,21 @@ namespace Planes
             MenuKit.RowLabel(play, "Card movement", "How quickly cards glide across the table.", -RowW / 2, y, 330);
             var speed = MenuKit.Segmented("CardSpeed", play, Settings.SpeedNames, Settings.CardSpeed, i => Settings.CardSpeed = i, 360, 46, 18);
             speed.anchoredPosition = new Vector2(RowW / 2 - 180, y);
-            y -= 76;
+            y -= 52;
             PutRow(MenuKit.Toggle("ConfirmConcede", play, Hint("Ask before conceding", "Shows an \"are you sure?\" before you give up a game."),
                 Settings.ConfirmConcede, v => Settings.ConfirmConcede = v, RowW), y);
-            y -= 76;
+            y -= 52;
             PutRow(MenuKit.Toggle("WaitForArt", play, Hint("Load card art before each game", "A short loading screen, so cards never appear blank."),
                 Settings.WaitForArt, v => Settings.WaitForArt = v, RowW), y);
-            y -= 76;
+            y -= 52;
             PutRow(MenuKit.Toggle("ShowLog", play, Hint("Show the game log", "The running list of what happened, beside the table."),
                 Settings.ShowLog, v => Settings.ShowLog = v, RowW), y);
+            y -= 52;
+            PutRow(MenuKit.Toggle("ReducedMotion", play, Hint("Reduced motion", "Pack openings fade straight to the dealt cards. Menu lights and the Play menu snap instead of easing."),
+                Settings.ReducedMotion, v => Settings.ReducedMotion = v, RowW), y);
+            y -= 52;
+            PutRow(MenuKit.Toggle("QuickPacks", play, Hint("Quick pack openings", "Pack openings play at double speed. Skip still jumps straight to the cards."),
+                Settings.QuickPacks, v => Settings.QuickPacks = v, RowW), y);
 
             // ---------------------------------------------------------------- data
             var data = Section(parent, "Saved data", 420, -200, 388);
@@ -195,6 +208,13 @@ namespace Planes
         public static RectTransform Gallery(Transform parent, int columns, float cellW, Action onPick)
         {
             var all = Playmats.All;
+            // Both picker windows reserve two rows above the description.
+            if (all.Length > columns * 2)
+            {
+                int wider = (all.Length + 1) / 2;
+                cellW = (cellW + 22f) * columns / wider - 22f;
+                columns = wider;
+            }
             int rows = (all.Length + columns - 1) / columns;
             float picH = Mathf.Round(cellW * 9f / 16f), cellH = picH + 40, gap = 22;
             var root = UIKit.Rect("Battlefields", parent);
@@ -233,7 +253,10 @@ namespace Planes
                 MenuKit.Cover(art, Playmats.Thumbnail(opt));
                 MenuKit.Frame(pic.transform);
                 if (opt.Kind == Playmats.Kind.Board3D) MenuKit.Badge(pic.transform, "3D", new Color32(12, 16, 36, 230), Theme.Aether, cellW / 2 - 30, picH / 2 - 20, 44);
-                names[i] = UIKit.Label("Name", cell, opt.Name, cellW > 300 ? 20 : 17, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                names[i] = UIKit.Label("Name", cell, opt.Name, cellW > 220 ? 20 : cellW < 150 ? 13 : 17, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                names[i].resizeTextMaxSize = names[i].fontSize;
+                names[i].resizeTextMinSize = 10;
+                names[i].resizeTextForBestFit = true;
                 names[i].rectTransform.Place(0, -cellH / 2 + 14, cellW + 16, 28);
 
                 btn.onClick.AddListener(() =>

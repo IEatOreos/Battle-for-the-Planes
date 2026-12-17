@@ -19,9 +19,9 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 
 | Part | State |
 |------|-------|
-| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. |
-| Protocol (`protocol/README.md`) | v0.3 documented: game state, events, every player decision, card search and the deck editor. |
-| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), eight battlefields (six lit 3D boards, two painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
+| Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI, or a four-player Commander free-for-all against three AIs. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. Plays AI vs AI games for you to watch (pause, 1x, 2x, 4x) and writes a log of every one, to find the cards the AI plays badly. |
+| Protocol (`protocol/README.md`) | v0.4 documented: game state, events, every player decision, card search and the deck editor. |
+| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), twelve battlefields (seven 3D boards, five painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. Four-player Commander from the Play menu: you and three AIs, one on each side of the table, each with its own difficulty and deck; click a portrait to choose who to attack; commander damage on each portrait. Ranked play on three ladders, Constructed, Commander and Four-Player (a Commander free-for-all scored by place: 1st gains, 3rd and 4th lose, 2nd earns BP back for its damage and knockouts), on a ladder of 75,000 ranked bots that look like players: each has a hidden skill, a deck of its own that suits it and a record of its own, climbs by the same rules, and plays while you're away, so the ladder moves and about 6% end a month in Mythic. The top 1,500 of Mythic are numbered, like Arena. Everyone, bots included, starts each season Unranked; wins add and losses take Battle Points (more for a win and less for a loss in the low ranks, like Arena) from Bronze Tier 4 up to Mythic, and each monthly season ends with rewards by rank. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. AI difficulty Easy, Normal or Hard (hidden skill levels Novice to Master underneath, used by the ranked bots) and a play style (aggressive, balanced, defensive, or the way its deck wants); every deck is rated for power from Casual to Elite, and an AI with no deck picked brings one that suits its difficulty. Compile-checked against Unity's real libraries. |
 
 ---
 
@@ -165,11 +165,16 @@ The deck editor is built like a small temple: a white marble frieze over the col
 standing between two fluted columns under a cornice, with its commander in an arched niche
 (`tools/ui/make_editor.py`). Mana costs are shown with our own lettered discs, not Wizards' symbols.
 
-There are eight battlefields to play on, picked from a gallery in the menu or the pause menu:
-six 3D boards lit in-engine behind the cards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
-Frostbound Keep, Emberforge Caldera, Moonlit Crypt), with glowing floor inlays, small coloured lights and
-drifting motes, and two painted boards (Sandstone Medallion, River Valley). Each menu page sits on a
-full-screen render of one of those scenes. All of it is original and CC0; how it was made is in
+The battlefield gallery offers seven 3D boards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
+Frostbound Keep, Emberforge Caldera, Moonlit Crypt and Drowned Orrery 3D) and five painted boards
+(Sandstone Medallion, River Valley, Orrery Painting, The Blind Eternities and Canopy Vista).
+
+Choose **Drowned Orrery 3D** from **Battlefield > Change** on the home screen or **Change battlefield**
+in the pause menu. The choice carries over to the next match. Click the pearl to speed up the rings
+or the stone steps on the right to switch between day and night. Turning off **Battlefield ambience**
+stops the moving rings, particles and automatic lighting cycle. The steps still work.
+
+The project documents its original battlefield art in
 `client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.
@@ -209,6 +214,7 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
   what happens; add `--debug` to print the hand each turn).
 - Test the deck editor's engine side: `python tools/deck_editor_test.py` (search, filters, every edit,
   saving) and `python tools/constructed_game_test.py` (builds a 60-card deck and plays a few turns with it).
+- Play a four-player Commander game with the test bot: `python tools/smoke_test_client.py 900 --four` (add `--passive` to be knocked out first, `--watch-rest` to keep watching).
 - See the deck editor without Unity: [tools/uishot](tools/uishot/README.md).
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule

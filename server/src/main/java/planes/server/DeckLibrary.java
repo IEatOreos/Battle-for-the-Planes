@@ -69,7 +69,7 @@ final class DeckLibrary {
 
     /** "commander" or "constructed", from a deck id. */
     static String kindOf(String id) {
-        return id != null && id.startsWith(CON) ? CONSTRUCTED : COMMANDER;
+        return id != null && (id.startsWith(CON) || id.startsWith(DeckPower.DUEL)) ? CONSTRUCTED : COMMANDER;
     }
 
     static boolean isMine(String id) {
@@ -133,6 +133,10 @@ final class DeckLibrary {
         if (id.startsWith(MINE)) {
             String n = id.substring(MINE.length());
             return mine().contains(n) ? mine().get(n) : null;
+        }
+        if (id.startsWith(DeckPower.DUEL)) {
+            // one of Forge's quest opponent decks (60-card), as the AI's deck (see DeckPower)
+            return DeckPower.duel(id.substring(DeckPower.DUEL.length()));
         }
         if (id.startsWith(CON)) {
             String n = id.substring(CON.length());
@@ -211,6 +215,9 @@ final class DeckLibrary {
         String problem = problem(d, kind);
         if (problem != null) {
             e.addProperty("problem", problem);
+        }
+        if ("custom".equals(source) && PlayerCollection.active()) {
+            e.addProperty("missing", PlayerCollection.missing(d));
         }
         return e;
     }
@@ -556,9 +563,23 @@ final class DeckLibrary {
         return null;
     }
 
+    /** A printing as the client names it: "SET" or "SET#number" (one version within a set). [set, number or null]. */
+    static String[] printing(String set) {
+        if (set == null) return new String[] {null, null};
+        int hash = set.indexOf('#');
+        if (hash < 0) return new String[] {set, null};
+        String num = set.substring(hash + 1).trim();
+        return new String[] {set.substring(0, hash), num.isEmpty() ? null : num};
+    }
+
     private static PaperCard safeGet(CardDb db, String name, String set) {
         try {
-            return set == null ? db.getCard(name) : db.getCard(name, set);
+            String[] p = printing(set);
+            if (p[1] != null) {
+                PaperCard exact = db.getCard(name, p[0], p[1]);
+                if (exact != null) return exact;
+            }
+            return p[0] == null ? db.getCard(name) : db.getCard(name, p[0]);
         } catch (RuntimeException ex) {
             return null;
         }
@@ -649,6 +670,23 @@ final class DeckLibrary {
         if (mine().contains(name)) {
             mine().delete(name);
         }
+    }
+
+    /**
+     * Deletes every one of the player's own decks, Commander and constructed (the Settings page's debug
+     * "Reset account"). The ready-made precons are not touched. Returns how many decks were deleted.
+     */
+    static int deleteAllMine() {
+        int n = 0;
+        for (IStorage<Deck> store : List.of(mine(), constructed())) {
+            for (String name : new ArrayList<>(store.getItemNames())) {
+                if (store.contains(name)) {
+                    store.delete(name);
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     /** Deletes one of my decks by id ("my:Name" or "con:Name"). */

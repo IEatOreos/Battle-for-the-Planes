@@ -3,7 +3,7 @@
 #
 # RULE FOR EVERY BOARD: each player has a dedicated library spot - flat floor at table height, with nothing
 # under or around it. Plan the board's props around these spots, and keep this list in step with the game:
-# the wide view (kept for 4-player Commander) and the closer 1v1 view put the piles in different places.
+# the wide view (4-player Commander) and the closer 1v1 view put the piles in different places.
 # Table metres, x right, y toward the far side; the table is 16 x 9 m centred on 0. Then a margin, and the height
 # a piece may reach there: the piles stand straight on the floor, so nothing at all may rise under them.
 import bmesh
@@ -17,6 +17,15 @@ ZONES = [
     ('opponent piles 1v1',         2.61,  4.51,  2.575, 3.39, 0.15, 0.005),
     ('your command zone 1v1',     -5.40, -4.76, -1.36, -0.46, 0.15, 0.005),
     ('opponent command zone 1v1', -5.63, -4.99,  0.48,  1.38, 0.15, 0.005),
+    # four-player Commander (the wide view): you at the bottom and the AI across use the wide view's piles above;
+    # the AIs on your left and right sit at the table's short ends, turned to face the middle, with their piles
+    # in a column toward the far corner and their command zone just below it (Board.cs, Layout.Four)
+    ('left seat piles 4p',       -7.70, -6.88,  2.62,  4.38, 0.15, 0.005),
+    ('right seat piles 4p',       6.88,  7.70,  2.62,  4.38, 0.15, 0.005),
+    ('your command zone 4p',     -5.20, -4.30, -3.90, -2.76, 0.15, 0.005),
+    ('across command zone 4p',   -4.37, -3.47,  3.10,  4.24, 0.15, 0.005),
+    ('left seat command zone 4p',  -7.67, -6.67,  1.80,  2.70, 0.15, 0.005),
+    ('right seat command zone 4p',  6.67,  7.67,  1.80,  2.70, 0.15, 0.005),
     ('opponent name',    4.10,  6.80,  3.50,  4.00, 0.10, 0.04),
     ('opponent hand',   -2.50,  1.50,  4.20,  5.50, 0.10, 0.04),
 ]

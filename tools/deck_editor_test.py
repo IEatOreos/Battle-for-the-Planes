@@ -252,6 +252,25 @@ send({"type": "get_deck", "id": con_id})
 g = recv("deck")["deck"]
 check("get_deck works for constructed decks", g["kind"] == "constructed" and "Sideboard" in g["text"])
 
+print("\nThe 29-card example (handoff: Deck Builder 02:24-02:57)")
+# five one-of nonlands and 24 Plains, added by hand: 29/60, 3 creatures, 2 other spells, average mana value
+# (3 x 1 + 2 x 2) / 5 = 1.40 with the lands left out of the curve. Nothing is saved.
+send({"type": "editor_open", "kind": "constructed", "name": "Editor test 29"})
+e = recv("editor")
+for card in ("Leonin Vanguard", "Savannah Lions", "Moment of Triumph", "Pacifism", "Helpful Hunter"):
+    e = op("add", card=card)
+e = op("add", card="Plains", count=24)
+d = e["deck"]
+st = d["stats"]
+check("29 of 60 cards", d["counts"]["main"] == 29 and d["counts"]["target"] == 60, d["counts"])
+check("3 creatures, 2 other spells, 24 lands", (st["creatures"], st["otherSpells"], st["lands"]) == (3, 2, 24),
+      (st["creatures"], st["otherSpells"], st["lands"]))
+check("curve: three 1-drops and two 2-drops, lands left out", st["curve"][:3] == [0, 3, 2] and sum(st["curve"]) == 5, st["curve"])
+check("average mana value 1.40", abs(st["avgMv"] - 1.4) < 1e-9, st["avgMv"])
+check("an empty sideboard is a plain empty list", d["counts"]["sideboard"] == 0 and not d["sections"].get("sideboard"), d["counts"])
+check("still unsaved", d["id"] is None and d["dirty"], (d["id"], d["dirty"]))
+send({"type": "editor_close"})
+
 if not KEEP:
     print("\nCleaning up")
     for i in (cmd_id, copy_id, con_id):

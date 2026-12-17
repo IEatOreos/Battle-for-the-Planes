@@ -88,6 +88,49 @@ namespace Planes
             set { Set("showLog", value); if (Changed != null) Changed(); }
         }
 
+        /// <summary>Calmer menus: a pack opening fades straight to its dealt cards instead of tearing and dealing.</summary>
+        public static bool ReducedMotion
+        {
+            get { return Get("reducedMotion", false); }
+            set { Set("reducedMotion", value); }
+        }
+
+        /// <summary>Pack openings run at twice the speed (every beat still plays, just quicker).</summary>
+        public static bool QuickPacks
+        {
+            get { return Get("quickPacks", false); }
+            set { Set("quickPacks", value); }
+        }
+
+        /// <summary>Pack sounds from the three recorded openings (the Packs page's browsing sounds, one continuous
+        /// deal and one final reveal, with the opening retimed to them). Off: the earlier per-cue pack sounds and
+        /// timing. Under Settings > Debug until it has been checked in Unity.</summary>
+        public static bool RecordedPackAudio
+        {
+            get { return Get("recordedPackAudio", true); }
+            set { Set("recordedPackAudio", value); }
+        }
+
+        /// <summary>Combat blows sound by their damage (1 to 4, 5 or more) and the blow that wins the match has its own
+        /// impact (BattleSounds). Off: the earlier single heavy hit for every blow. Under Settings > Debug until it has
+        /// been checked in Unity.</summary>
+        public static bool CombatHitTiers
+        {
+            get { return Get("combatHitTiers", true); }
+            set { Set("combatHitTiers", value); }
+        }
+
+        /// <summary>Sound effects: index into SoundNames (0 = off). Every sound of the game goes through the listener,
+        /// so this one setting mutes them all or turns them all down.</summary>
+        public static int SoundVolume
+        {
+            get { return Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "soundVolume", SoundLevels.Length - 1), 0, SoundLevels.Length - 1); }
+            set { PlayerPrefs.SetInt(Prefix + "soundVolume", value); PlayerPrefs.Save(); Apply(); }
+        }
+
+        public static readonly string[] SoundNames = { "Off", "Low", "Medium", "Full" };
+        static readonly float[] SoundLevels = { 0f, 0.35f, 0.65f, 1f };
+
         /// <summary>Raised when a setting that an open screen shows has changed.</summary>
         public static event System.Action Changed;
 
@@ -98,6 +141,7 @@ namespace Planes
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             int cap = FrameRates[FrameRate];
             Application.targetFrameRate = vsync ? -1 : (cap <= 0 ? -1 : cap);
+            AudioListener.volume = SoundLevels[SoundVolume];
             if (!Application.isEditor)
             {
                 bool full = Fullscreen;
@@ -111,7 +155,7 @@ namespace Planes
 
         public static void ResetToDefaults()
         {
-            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog" })
+            foreach (var key in new[] { "fps", "vsync", "fullscreen", "boardShadows", "ambience", "cardSpeed", "artPieces", "waitForArt", "confirmConcede", "showLog", "reducedMotion", "quickPacks", "soundVolume" })
                 PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
             Apply();

@@ -13,11 +13,12 @@ namespace Planes
 {
     public static class Stone
     {
+        public static readonly Color GoldText = new Color32(255, 231, 182, 255);
         public static readonly Color Ink = new Color32(24, 26, 48, 255);          // text cut into marble
-        public static readonly Color InkDim = new Color32(92, 94, 120, 255);
-        public static readonly Color Deep = new Color32(11, 13, 30, 255);         // the dark between the stones
-        public static readonly Color Socket = new Color32(17, 20, 44, 255);       // dark settings for gems and icons
-        public static readonly Color ChipOff = new Color32(38, 43, 84, 255);
+        public static readonly Color InkDim = new Color32(184, 201, 221, 255);
+        public static readonly Color Deep = new Color32(6, 11, 19, 255);         // the dark between the stones
+        public static readonly Color Socket = new Color32(12, 18, 26, 255);       // dark settings for gems and icons
+        public static readonly Color ChipOff = new Color32(33, 44, 62, 255);
         public static readonly Color Marble = new Color32(255, 255, 255, 255);    // tint of the marble itself
 
         static Texture2D marbleTex;
@@ -116,6 +117,16 @@ namespace Planes
             return UIKit.Sliced(name, parent, "ed_plate", color);
         }
 
+        public static Sprite Mana(char c) => MenuKit.Mana(c, glossy: false);
+
+        public static Image Trim(Transform parent, string sprite = "ed_trim")
+        {
+            var border = UIKit.Sliced("Trim", parent, sprite, Color.white);
+            border.rectTransform.Fill();
+            border.raycastTarget = false;
+            return border;
+        }
+
         static void Feel(Button b)
         {
             var c = b.colors;
@@ -135,6 +146,7 @@ namespace Planes
             img.rectTransform.Place(x, y, size, size);
             var b = img.gameObject.AddComponent<Button>();
             Feel(b);
+            if (size >= 40) Trim(img.transform);
             var ic = UIKit.Icon("Icon", img.transform, icon, Theme.Brass, size * 0.56f);
             ic.rectTransform.anchoredPosition = Vector2.zero;
             if (onClick != null) b.onClick.AddListener(() => onClick());
@@ -144,12 +156,32 @@ namespace Planes
         }
 
         /// <summary>A text button in the same dark stone.</summary>
+        /// <summary>A tool on the deck's plinth: a dark plate with the icon over its name.</summary>
+        public static Button ToolButton(string name, Transform parent, string icon, string label, float x, float y, float w, float h, Action onClick, string tip = null)
+        {
+            var img = Plate(name, parent, Socket);
+            img.rectTransform.Place(x, y, w, h);
+            var b = img.gameObject.AddComponent<Button>();
+            Feel(b);
+            Trim(img.transform);
+            var ic = UIKit.Icon("Icon", img.transform, icon, GoldText, 24);
+            ic.rectTransform.anchoredPosition = new Vector2(0, 8);
+            var t = UIKit.Label("Label", img.transform, label, 13, GoldText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.raycastTarget = false;
+            t.rectTransform.Place(0, -h / 2 + 11, w - 4, 16);
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            img.gameObject.AddComponent<HoverPop>().Scale = 1.06f;
+            if (tip != null) Tips.Attach(img, tip);
+            return b;
+        }
+
         public static Button TextButton(string name, Transform parent, string text, float x, float y, float w, float h, Action onClick, string icon = null, int fontSize = 18)
         {
             var img = Plate(name, parent, Socket);
             img.rectTransform.Place(x, y, w, h);
             var b = img.gameObject.AddComponent<Button>();
             Feel(b);
+            Trim(img.transform);
             var label = UIKit.Label("Label", img.transform, text, fontSize, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
             label.rectTransform.Fill(4);
             if (icon != null)
@@ -214,6 +246,12 @@ namespace Planes
             var d = UIKit.Panel("Mana" + symbol, parent, DiscColor(symbol), Theme.Round);
             d.raycastTarget = false;
             d.rectTransform.Place(x, y, size, size);
+            if (symbol.Length == 1 && "WUBRGC".IndexOf(symbol[0]) >= 0)
+            {
+                d.sprite = Mana(symbol[0]);
+                d.color = Color.white;
+                return;
+            }
             string text = symbol.Replace("/P", "p").Replace("/", "");
             var t = UIKit.Label("T", d.transform, text, Mathf.RoundToInt(size * (text.Length > 1 ? 0.54f : 0.72f)), new Color32(20, 20, 32, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Fill(-4);
@@ -372,7 +410,7 @@ namespace Planes
             if (Root == null) return true;
             if (card != null) Take(card);
             if (current == null || hasPicture || CardImages.Instance == null) return true;
-            if (!CardImages.Instance.Has(current.Value<string>("name"), current.Value<string>("set"))) return false;
+            if (!CardImages.Instance.Has(current.Value<string>("name"), CardImages.SetOf(current))) return false;
             Request(true);
             return true;
         }
@@ -383,7 +421,7 @@ namespace Planes
             if (Root == null || current == null || hasPicture || asked || CardImages.Instance == null) return;
             asked = true;
             string key = shown;
-            CardImages.Instance.Request(current.Value<string>("name"), current.Value<string>("set"), tex =>
+            CardImages.Instance.Request(current.Value<string>("name"), CardImages.SetOf(current), tex =>
             {
                 if (art == null || shown != key) return;
                 hasPicture = true;
@@ -397,7 +435,7 @@ namespace Planes
         /// <summary>Makes card the one shown. Returns false if it already was.</summary>
         bool Take(JObject card)
         {
-            string key = card.Value<string>("name") + "|" + card.Value<string>("set");
+            string key = card.Value<string>("name") + "|" + CardImages.SetOf(card);
             if (key == shown) return false;
             CardImages.Learn(card);
             shown = key;

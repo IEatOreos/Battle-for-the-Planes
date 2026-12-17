@@ -41,6 +41,64 @@ namespace Planes
             }
         }
 
+        // Uploaded sprite sheets, in WUBRG order. Only the first five glossy
+        // badges are mana. Colorless uses the existing diamond in both styles.
+        const string ManaColors = "WUBRG";
+        static readonly Sprite[] flatMana = new Sprite[5], glossMana = new Sprite[5];
+
+        public static Sprite Mana(char symbol, bool glossy = true)
+        {
+            char c = char.ToUpperInvariant(symbol);
+            int i = ManaColors.IndexOf(c);
+            if (i < 0) return Skin.Sprite("ed_pip_c");
+            var sprites = glossy ? glossMana : flatMana;
+            if (sprites[i] == null) LoadManaSheet(sprites, glossy);
+            return sprites[i];
+        }
+
+        static void LoadManaSheet(Sprite[] sprites, bool glossy)
+        {
+            string key = glossy ? "mana_gloss" : "mana_flat";
+            var sheet = Resources.Load<Texture2D>("UI/" + key);
+            int size = glossy ? 216 : 252;
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                if (sheet == null || !sheet.isReadable)
+                {
+                    sprites[i] = Skin.Sprite("ed_pip_" + char.ToLowerInvariant(ManaColors[i]));
+                    continue;
+                }
+
+                // Centers measured from top left. Inset the circle slightly to
+                // keep the white paper and cast shadows outside the UI sprite.
+                int cx = glossy ? 233 + 294 * (i % 2) : Mathf.RoundToInt(409.6f + i * 307.2f);
+                int cy = glossy ? 114 + 267 * (i / 2) : 563;
+                int half = size / 2;
+                var pixels = sheet.GetPixels(cx - half, sheet.height - cy - half, size, size);
+                Color rim = pixels[half * size + 3];
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - half, dy = y + 0.5f - half;
+                    float alpha = Mathf.Clamp01(half - Mathf.Sqrt(dx * dx + dy * dy));
+                    int p = y * size + x;
+                    if (alpha == 0) pixels[p] = rim;
+                    pixels[p].a = alpha;
+                }
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
+                {
+                    name = key + "_" + ManaColors[i],
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Trilinear
+                };
+                tex.SetPixels(pixels);
+                tex.Apply(true, true);
+                sprites[i] = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f),
+                    100, 0, SpriteMeshType.FullRect);
+            }
+            if (sheet != null) Resources.UnloadAsset(sheet);
+        }
+
         public static Color GemColor(char c)
         {
             switch (char.ToUpperInvariant(c))
@@ -445,7 +503,7 @@ namespace Planes
             row.Place(x, y, w, size);
             for (int i = 0; i < colors.Length; i++)
             {
-                var g = UIKit.Panel("Gem" + colors[i], row, GemColor(colors[i]), Gem);
+                var g = UIKit.Panel("Gem" + colors[i], row, Color.white, Mana(colors[i]));
                 g.raycastTarget = false;
                 g.rectTransform.Place(-w / 2 + size / 2 + i * (size + 4), 0, size, size);
                 var sh = g.gameObject.AddComponent<Shadow>();
@@ -675,10 +733,18 @@ namespace Planes
         float t;
         bool addedGroup;
 
-        void Start()
+        // invisible from the frame it is added: Start can come a frame later, and until then the new screen would
+        // show at full strength for that frame before the fade begins from nothing
+        void Awake()
         {
             group = GetComponent<CanvasGroup>();
             if (group == null) { group = gameObject.AddComponent<CanvasGroup>(); addedGroup = true; }
+            group.alpha = 0f;
+        }
+
+        void Start()
+        {
+            if (group == null) Awake();
             rt = transform as RectTransform;
             if (rt != null) home = rt.anchoredPosition;
             Apply(0);

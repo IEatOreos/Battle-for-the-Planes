@@ -53,7 +53,7 @@ namespace Planes
             foreach (var t in a)
             {
                 var o = t as JObject;
-                if (o != null) yield return ((string)o["name"], (string)o["set"]);
+                if (o != null) yield return ((string)o["name"], CardImages.SetOf(o));
             }
         }
 

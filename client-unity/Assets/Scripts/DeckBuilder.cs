@@ -7,6 +7,7 @@
 //
 // This file: opening and closing, the frame, the collection and the deck panel.
 // DeckBuilderPopups.cs: the filter drawer, menus, dialogs, statistics, printings and the table view.
+// DeckBuilderCrafting.cs: the Craft button, the wildcards, craft mode and the craft windows.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,8 +23,13 @@ namespace Planes
         // ----- the plan of the screen, in the 1920 x 1080 layout (0, 0 = middle)
         const float PanelX = 710, PanelW = 500, PanelLeft = 460;          // the deck, on the right
         const float LeftX = -250, LeftW = 1420;                           // the collection, on the left
-        const float BarY = 488, GridTop = 424, GridBottom = -496, GridW = 1264;
-        const float ListX = 710, ListW = 404, ListBottom = -394;
+        const float BarY = 504, GridTop = 427, GridBottom = -456, GridW = 1392;     // the Craft strip sits over GridTop
+        const float ListX = 710, ListW = 458, ListBottom = -340;
+        /// <summary>The deck laid out by cost (the table view) keeps one row of the collection above it, so cards
+        /// can still be added while the deck is studied: SplitCols cards between GridTop and SplitY, the cost
+        /// columns under it.</summary>
+        const float SplitY = 120;
+        const int SplitCols = 7;
 
         const string PrefSize = "planes.deckEditor.cardSize";
 
@@ -57,6 +63,11 @@ namespace Planes
         string sort = "name";
         bool descending, legalOnly = true, commandersOnly, inName = true, inType = true, inText = true;
         int offset, total, cols = 6, rows = 3, searchTag;
+        /// <summary>The collection as it is shown now: the chosen card size, or one row over the deck's table.</summary>
+        int Cols { get { return tableView ? SplitCols : cols; } }
+        int Rows { get { return tableView ? 1 : rows; } }
+        int PageSize { get { return Cols * Rows; } }
+        float GridLow { get { return tableView ? SplitY : GridBottom; } }
         float searchAt = -1f, noticeUntil = -1f;
         JArray results;
         readonly List<Cell> cells = new List<Cell>();
@@ -139,6 +150,7 @@ namespace Planes
             sort = "name";
             descending = false; legalOnly = true; commandersOnly = false; inName = inType = inText = true;
             offset = 0; total = 0; results = null;
+            craftMode = false;
             SetSize(PlayerPrefs.GetInt(PrefSize, 1));
             BuildFrame();
         }
@@ -178,7 +190,7 @@ namespace Planes
                     if (msg.Value<int?>("tag") == -searchTag)                   // the page after this one: fetch its pictures ahead
                     {
                         CardImages.Instance?.Prefetch(((msg["cards"] as JArray) ?? new JArray()).OfType<JObject>()
-                            .Select(c => (c.Value<string>("name"), c.Value<string>("set"))));
+                            .Select(c => (c.Value<string>("name"), CardImages.SetOf(c))));
                         return true;
                     }
                     if (msg.Value<int?>("tag") != searchTag) return true;       // an answer to an older search
@@ -247,6 +259,7 @@ namespace Planes
             }
 
             RefreshPanel();
+            RefreshWallet();
             UpdateFilterMarks();
             if (tableView) BuildTable();
             Search();                // the collection marks what is in the deck: ask again
@@ -282,7 +295,7 @@ namespace Planes
             if (card != null)
             {
                 m["card"] = card.Value<string>("name");
-                m["set"] = card.Value<string>("set");
+                m["set"] = CardImages.SetOf(card);   // "SET#number": this exact version of the card
             }
             if (section != null) m["section"] = section;
             if (more != null) more(m);
@@ -336,15 +349,22 @@ namespace Planes
             tableHolder = UIKit.Rect("Table", root).Fill();
             tableHolder.gameObject.SetActive(false);
 
-            // page arrows: marble bosses left and right of the cards
-            prevBtn = PageArrow("Previous", -922, "back", () => Page(-1));
-            nextBtn = PageArrow("Next", 422, "next", () => Page(1));
-            pageLabel = UIKit.Label("Page", root, "", 16, Theme.TextDim);
-            pageLabel.rectTransform.Place(LeftX, -520, 500, 24);
+            prevBtn = PageArrow("Previous", LeftX - 148, "back", () => Page(-1));
+            nextBtn = PageArrow("Next", LeftX + 148, "next", () => Page(1));
+            var pager = UIKit.Sliced("Pager", root, "ed_page", Color.white);
+            pager.rectTransform.Place(LeftX, -493, 215, 46);
+            pager.raycastTarget = false;
+            pageLabel = UIKit.Title("Page", pager.transform, "", 19, Stone.GoldText, TextAnchor.MiddleCenter);
+            pageLabel.rectTransform.Fill(4);
+            Stone.Moulding("Rule", pager.transform, "ed_fillet", 420, 0, 436, 2);
             hintLabel = UIKit.Label("Hint", root, "", 15, new Color(0.65f, 0.66f, 0.78f, 0.75f), TextAnchor.MiddleLeft, FontStyle.Italic);
-            hintLabel.rectTransform.Place(-560, -520, 720, 24);
+            hintLabel.rectTransform.Place(-678, -493, 435, 34);
+            hintLabel.resizeTextForBestFit = true;
+            hintLabel.resizeTextMinSize = 11;
+            hintLabel.resizeTextMaxSize = 14;
 
             BuildBar();
+            BuildWallet();
 
             // the deck's wall, and the entablature over the whole screen
             var wall = UIKit.Panel("Wall", root, Stone.Deep);
@@ -353,14 +373,23 @@ namespace Planes
             seam.raycastTarget = false;
             seam.rectTransform.Place(PanelLeft - 12, -40, 992, 24);
             seam.rectTransform.localEulerAngles = new Vector3(0, 0, 90);        // a shadow the wall casts to its left
-            Stone.Slab("Header", root, PanelX, 445, PanelW, 150, 0.31f);
-            Stone.Moulding("HeaderFillet", root, "ed_fillet", PanelX, 368, PanelW, 4);
-            Stone.Band("Meander", root, "ed_meander", PanelX, 360, PanelW, 12, 20);
-            Stone.Slab("Plinth", root, PanelX, -470, PanelW, 140, 0.62f);
-            Stone.Moulding("PlinthFillet", root, "ed_fillet", PanelX, -400, PanelW, 4);
-            Stone.Column(root, PanelLeft + 26, 352, -398);
-            Stone.Column(root, PanelLeft + PanelW - 26, 352, -398);
-            Stone.Moulding("Cornice", root, "ed_cornice", 0, 527, 1920, 26);
+            Stone.Slab("Header", root, PanelX, 476, PanelW, 128, 0.31f);
+            Stone.Moulding("HeaderFillet", root, "ed_fillet", PanelX, 474, PanelW, 4);
+            Stone.Slab("Plinth", root, PanelX, -448, PanelW, 184, 0.62f);
+            Stone.Moulding("PlinthFillet", root, "ed_fillet", PanelX, -356, PanelW, 4);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var line = UIKit.Panel("Rail", root, new Color32(182, 144, 83, 170));
+                line.raycastTarget = false;
+                line.rectTransform.Place(PanelX + side * 241, 0, 1, 1070);
+                foreach (int end in new[] { -1, 1 })
+                {
+                    var corner = UIKit.Panel("Corner", root, Color.white, Skin.Sprite("ed_corner"));
+                    corner.raycastTarget = false;
+                    corner.rectTransform.Place(PanelX + side * 198, end * 489, 96, 96);
+                    corner.rectTransform.localScale = new Vector3(-side, end, 1);
+                }
+            }
 
             panel = UIKit.Rect("Deck", root).Fill();
             notices = UIKit.Rect("Notices", root).Fill();
@@ -404,8 +433,8 @@ namespace Planes
 
         Button PageArrow(string name, float x, string icon, Action onClick)
         {
-            var img = UIKit.Panel(name, root, Color.white, Skin.Sprite("ed_medallion"));
-            img.rectTransform.Place(x, -36, 64, 64);
+            var img = UIKit.Sliced(name, root, "ed_page", Color.white);
+            img.rectTransform.Place(x, -493, 62, 46);
             var b = img.gameObject.AddComponent<Button>();
             var c = b.colors;
             c.normalColor = new Color(0.92f, 0.92f, 0.92f, 1);
@@ -413,7 +442,7 @@ namespace Planes
             c.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1);
             c.disabledColor = new Color(0.5f, 0.5f, 0.55f, 0.35f);
             b.colors = c;
-            var ic = UIKit.Icon("Icon", img.transform, icon, Stone.Ink, 26);
+            var ic = UIKit.Icon("Icon", img.transform, icon, Stone.GoldText, 26);
             ic.rectTransform.anchoredPosition = new Vector2(icon == "back" ? -2 : 2, 0);
             b.onClick.AddListener(() => onClick());
             img.gameObject.AddComponent<HoverPop>().Scale = 1.08f;
@@ -427,23 +456,31 @@ namespace Planes
         void BuildBar()
         {
             Stone.Slab("Frieze", root, LeftX, BarY, LeftW, 64);
-            Stone.Band("Dentils", root, "ed_dentils", LeftX, 446, LeftW, 20, 14);
+            Stone.Moulding("ToolbarRule", root, "ed_fillet", LeftX, 470, LeftW, 3);
 
             Stone.IconButton("Back", root, "back", -926, BarY, 46, AskLeave, "Back to your decks");
 
             var well = Stone.Inset("SearchWell", root, -716, BarY, 348, 46);
-            searchBox = MenuKit.Input("Search", well.transform, "Search cards   (try  t:dragon  or  o:flying)", 18);
+            searchBox = MenuKit.Input("Search", well.transform, "Search cards", 20);
             searchBox.GetComponent<Image>().color = new Color(0, 0, 0, 0.001f);
             var srt = searchBox.GetComponent<RectTransform>();
             srt.Fill(2);
-            srt.offsetMax = new Vector2(-40, -2);
+            srt.offsetMin = new Vector2(32, 2);
+            srt.offsetMax = new Vector2(-4, -2);
+            // the text and its hint get the box's whole height (the box is thinner than MenuKit's usual inputs)
+            foreach (var g in new[] { searchBox.textComponent, (Text)searchBox.placeholder })
+            {
+                g.rectTransform.offsetMin = new Vector2(14, 2);
+                g.rectTransform.offsetMax = new Vector2(-6, -2);
+            }
             searchBox.onValueChanged.AddListener(v =>
             {
                 query = v ?? "";
                 searchAt = Time.unscaledTime + 0.22f;        // wait for a pause in the typing
             });
             var glass = UIKit.Icon("Glass", well.transform, "search", Theme.TextDim, 22);
-            glass.rectTransform.Place(150, 0, 22, 22);
+            glass.raycastTarget = false;
+            glass.rectTransform.Place(-148, 0, 22, 22);
 
             string cs = "WUBRGCM";
             colorMarks.Clear();
@@ -456,9 +493,9 @@ namespace Planes
                 if (c == 'M') mark = UIKit.Icon("Mark", socket.transform, "t_multi", Theme.Brass, 26);
                 else
                 {
-                    mark = UIKit.Panel("Mark", socket.transform, MenuKit.GemColor(c), MenuKit.Gem);
+                    mark = UIKit.Panel("Mark", socket.transform, Color.white, MenuKit.Mana(c));
                     mark.raycastTarget = false;
-                    mark.rectTransform.Place(0, 0, 30, 30);
+                    mark.rectTransform.Place(0, 0, 35, 35);
                 }
                 mark.rectTransform.anchoredPosition = Vector2.zero;
                 colorMarks[c] = mark;
@@ -478,7 +515,7 @@ namespace Planes
             {
                 string t = TypeNames[i];
                 var plate = Stone.Plate("Type" + t, root, Stone.Socket);
-                plate.rectTransform.Place(-196 + i * 46, BarY, 42, 42);
+                plate.rectTransform.Place(-187 + i * 44, BarY, 42, 42);
                 var ic = UIKit.Icon("Icon", plate.transform, TypeIcons[i], Theme.Brass, 26);
                 ic.rectTransform.anchoredPosition = Vector2.zero;
                 typeMarks[t] = plate;
@@ -496,8 +533,15 @@ namespace Planes
             filterBtn = Stone.TextButton("Filters", root, "Filters", 178, BarY, 128, 44, ToggleDrawer, "filter");
             gridViewBtn = Stone.IconButton("ViewCollection", root, "grid", 276, BarY, 44, () => SetTableView(false), "The card collection");
             tableViewBtn = Stone.IconButton("ViewTable", root, "table", 324, BarY, 44, () => SetTableView(true), "Your deck laid out by cost");
-            countLabel = UIKit.Label("Found", root, "", 15, Stone.InkDim, TextAnchor.MiddleRight, FontStyle.Bold);
-            countLabel.rectTransform.Place(400, BarY, 100, 40);
+            var found = Stone.Plate("Results", root, Stone.Socket);
+            found.rectTransform.Place(400, BarY, 86, 44);
+            Stone.Trim(found.transform);
+            countLabel = UIKit.Label("Found", found.transform, "", 18, Stone.GoldText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            countLabel.rectTransform.Fill(5);
+            countLabel.resizeTextForBestFit = true;
+            countLabel.resizeTextMinSize = 11;
+            countLabel.resizeTextMaxSize = 18;
+            Tips.Attach(found, "Cards matching the current filters");
             UpdateFilterMarks();
         }
 
@@ -520,7 +564,7 @@ namespace Planes
                 bool on = colors.Contains(kv.Key);
                 var socket = kv.Value.transform.parent.GetComponent<Image>();
                 socket.color = on ? MenuKit.TealBright : Stone.Socket;
-                var col = kv.Key == 'M' ? Theme.Brass : MenuKit.GemColor(kv.Key);
+                var col = kv.Key == 'M' ? Theme.Brass : Color.white;
                 kv.Value.color = colors.Count == 0 || on ? col : new Color(col.r, col.g, col.b, 0.38f);
                 kv.Value.transform.localScale = on ? Vector3.one * 1.12f : Vector3.one;
             }
@@ -541,6 +585,8 @@ namespace Planes
             }
             if (gridViewBtn != null)
             {
+                gridViewBtn.transform.Find("Trim").GetComponent<Image>().sprite = Skin.Sprite(tableView ? "ed_trim" : "ed_active");
+                tableViewBtn.transform.Find("Trim").GetComponent<Image>().sprite = Skin.Sprite(tableView ? "ed_active" : "ed_trim");
                 gridViewBtn.GetComponent<Image>().color = tableView ? Stone.Socket : MenuKit.Teal;
                 tableViewBtn.GetComponent<Image>().color = tableView ? MenuKit.Teal : Stone.Socket;
             }
@@ -567,9 +613,10 @@ namespace Planes
                 ["rarities"] = new JArray(rarities.ToArray()),
                 ["sort"] = sort, ["desc"] = descending, ["legalOnly"] = legalOnly, ["commandersOnly"] = commandersOnly,
                 ["inName"] = inName, ["inType"] = inType, ["inText"] = inText,
-                ["offset"] = offset, ["limit"] = cols * rows,
+                ["offset"] = offset, ["limit"] = PageSize,
             };
             if (setCode != null) m["set"] = setCode;
+            if (craftMode) m["unowned"] = true;          // craft mode shows the cards you don't have too
             send(m);
             lastSearch = m;
         }
@@ -579,17 +626,17 @@ namespace Planes
         /// <summary>Asks for the page after the one shown, only to fetch its pictures while this page is looked at.</summary>
         void SearchAhead()
         {
-            if (lastSearch == null || tableView || offset + cols * rows >= total) return;
+            if (lastSearch == null || offset + PageSize >= total) return;
             var m = (JObject)lastSearch.DeepClone();
             m["tag"] = -searchTag;
-            m["offset"] = offset + cols * rows;
+            m["offset"] = offset + PageSize;
             send(m);
         }
 
         void Page(int delta)
         {
-            if (tableView || total == 0) return;
-            int size = cols * rows;
+            if (total == 0) return;
+            int size = PageSize;
             int next = Mathf.Clamp(offset + delta * size, 0, Mathf.Max(0, ((total - 1) / size) * size));
             if (next == offset) return;
             offset = next;
@@ -599,14 +646,15 @@ namespace Planes
 
         void ShowResults()
         {
-            int size = cols * rows;
-            countLabel.text = total.ToString("N0") + (total == 1 ? " card" : " cards");
+            int size = PageSize;
+            countLabel.text = total.ToString("N0");
             int pages = Mathf.Max(1, (total + size - 1) / size);
             pageLabel.text = total == 0 ? "" : "Page " + (offset / size + 1).ToString("N0") + " of " + pages.ToString("N0");
             prevBtn.interactable = offset > 0;
             nextBtn.interactable = offset + size < total;
             bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
-            hintLabel.text = tableView ? "Click a card to take it out  ·  Right-click for more"
+            hintLabel.text = craftMode ? "Click a card to craft it  ·  Greyed cards are not in your collection"
+                : tableView ? "Click a card above to add it  ·  Click one below to take it out"
                 : pickLeader ? "Click a card to make it your commander"
                 : "Click a card to add it  ·  Right-click to take a copy out";
 
@@ -636,13 +684,15 @@ namespace Planes
                 return;
             }
 
-            float pitchX = GridW / cols, pitchY = (GridTop - GridBottom) / rows;
-            float w = Mathf.Min(pitchX - 20, (pitchY - 40) * 200f / 280f), h = w * 280f / 200f;
+            int cols = Cols;
+            float gridWidth = tableView ? 1264 : GridW;
+            float pitchX = gridWidth / cols, pitchY = (GridTop - GridLow) / Rows;
+            float w = Mathf.Min(pitchX - 10, (pitchY - 16) * 200f / 280f), h = w * 280f / 200f;
             var faces = new List<KeyValuePair<CardFace, JObject>>();
             for (int i = 0; i < results.Count; i++)
             {
                 var card = (JObject)results[i];
-                float x = LeftX - GridW / 2 + pitchX * (i % cols + 0.5f);
+                float x = LeftX - gridWidth / 2 + pitchX * (i % cols + 0.5f);
                 float y = GridTop - pitchY * (i / cols + 0.5f);
                 var cell = BuildCell(card, x, y, w, h);
                 cells.Add(cell);
@@ -655,17 +705,19 @@ namespace Planes
         Cell BuildCell(JObject card, float x, float y, float w, float h)
         {
             var cell = new Cell { Card = card, Width = w, Height = h };
-            cell.Root = UIKit.Rect("Card", grid).Place(x, y, w, h + 26);
+            cell.Root = UIKit.Rect("Card", grid).Place(x, y, w, h + 12);
             var hit = UIKit.Panel("Hit", cell.Root, new Color(0, 0, 0, 0.001f));
             hit.rectTransform.Fill();
-            cell.Glow = MenuKit.Halo(cell.Root, Theme.Aether, 20f);
-            cell.Glow.rectTransform.offsetMin = new Vector2(-20, 6);          // around the card, not the studs under it
+            cell.Glow = UIKit.Sliced("Focus", cell.Root, "ed_focus", Color.white);
+            cell.Glow.raycastTarget = false;
+            cell.Glow.rectTransform.Place(0, -13, w + 13, h + 13);         // around the card, not the diamonds over it
             cell.Face = new CardFace("Face", cell.Root, w);
-            cell.Face.Root.Place(0, 13, w, h);
-            cell.Studs = UIKit.Rect("Studs", cell.Root).Place(0, -h / 2 - 2, w, 18);
+            cell.Face.Root.Place(0, -13, w, h);
+            // the four diamonds over the card: the copies you own (craft mode) or have in the deck
+            cell.Studs = UIKit.Rect("Studs", cell.Root).Place(0, h / 2 + 2, w, 18);
 
             // what appears under the mouse: take one out, the count, add one; and the crown
-            cell.Controls = UIKit.Rect("Controls", cell.Root).Place(0, 13 - h / 2 + 24, w - 14, 36);
+            cell.Controls = UIKit.Rect("Controls", cell.Root).Place(0, -13 - h / 2 + 24, w - 14, 36);
             var bar = Stone.Plate("Bar", cell.Controls, new Color32(8, 10, 24, 236));
             bar.raycastTarget = false;
             bar.rectTransform.Fill();
@@ -674,12 +726,13 @@ namespace Planes
             cell.CountText = UIKit.Label("InDeck", cell.Controls, "", 15, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             cell.CountText.rectTransform.Place(0, 0, w - 90, 30);
             cell.Controls.gameObject.SetActive(false);
-            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, 13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
+            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
             cell.Crown.gameObject.SetActive(false);
 
             var hot = Hot.On(cell.Root);
             hot.Left = () =>
             {
+                if (craftMode && cell.Card["owned"] != null) { CraftPopup(cell.Card); return; }
                 bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
                 if (pickLeader && cell.Card.Value<bool?>("canCommand") == true) Op("commander", cell.Card);
                 else Add(cell.Card);
@@ -691,6 +744,8 @@ namespace Planes
                 if (cell.Root == null) return;
                 cell.Root.SetAsLastSibling();
                 cell.Controls.gameObject.SetActive(true);
+                cell.Glow.color = Color.white;
+                cell.Glow.gameObject.SetActive(true);
                 cell.Crown.gameObject.SetActive(CanCrown(cell.Card));
                 QueuePreview(cell.Card, cell.Face.Root, 0.28f);
             };
@@ -699,6 +754,7 @@ namespace Planes
                 if (cell.Root == null) return;
                 cell.Controls.gameObject.SetActive(false);
                 cell.Crown.gameObject.SetActive(false);
+                UpdateFocus(cell);
                 HidePreview();
             };
             cell.Root.gameObject.AddComponent<HoverPop>().Scale = 1.045f;
@@ -711,6 +767,14 @@ namespace Planes
             return IsCommander && card.Value<bool?>("canCommand") == true && card.Value<bool?>("isCommander") != true;
         }
 
+        static void UpdateFocus(Cell cell)
+        {
+            bool bright = cell.Controls.gameObject.activeSelf || cell.Card.Value<bool?>("isCommander") == true;
+            bool included = (cell.Card.Value<int?>("inMain") ?? 0) + (cell.Card.Value<int?>("inSide") ?? 0) > 0;
+            cell.Glow.gameObject.SetActive(bright || included);
+            cell.Glow.color = bright ? Color.white : new Color(1, 1, 1, 0.42f);
+        }
+
         /// <summary>Draws what the deck holds of a collection card: the studs under it, its glow, its count.</summary>
         void Mark(Cell cell)
         {
@@ -720,31 +784,32 @@ namespace Planes
             int have = inMain + inSide + (leads ? 1 : 0);
             int max = card.Value<int?>("max") ?? 4;
             string issue = card.Value<string>("issue");
-            cell.Glow.gameObject.SetActive(have > 0);
-            cell.Glow.color = leads ? Theme.Brass : Theme.Aether;
+            UpdateFocus(cell);
             cell.Face.Dim(issue != null);
             cell.CountText.text = leads ? "Commander" : have == 0 ? (issue ?? "Not in the deck") : inSide > 0 && inMain > 0 ? inMain + " + " + inSide + " side"
                 : inSide > 0 ? inSide + " in sideboard" : inMain + " in the deck";
             cell.CountText.color = issue != null && have == 0 ? Theme.Ember : Theme.Text;
 
             UIKit.Clear(cell.Studs);
+            if (max == 1 && have <= 1) return;
             if (max <= 4)
             {
-                float size = 15, step = 19, x0 = -(max - 1) * step / 2;
+                float size = 10, step = 14, x0 = -(max - 1) * step / 2;
                 for (int i = 0; i < max; i++)
                 {
                     Color c = i < (leads ? 1 : inMain) ? Theme.Brass : i < have ? Theme.Aether : (Color)new Color32(44, 49, 92, 255);
                     if (have > max) c = Theme.Danger;
-                    var stud = UIKit.Panel("Stud", cell.Studs, c, MenuKit.Gem);
+                    var stud = UIKit.Panel("Stud", cell.Studs, c, Theme.Round);
                     stud.raycastTarget = false;
                     stud.rectTransform.Place(x0 + i * step, 0, size, size);
                 }
             }
             else if (have > 0)
             {
-                var t = UIKit.Label("Many", cell.Studs, "×" + have, 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var t = UIKit.Label("Many", cell.Studs, "×" + have, 12, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
                 t.rectTransform.Fill();
             }
+            MarkCraft(cell);
         }
 
         void ResetFilters()
@@ -764,7 +829,7 @@ namespace Planes
 
         // ================================================================== the deck panel
 
-        static readonly Color GoodInk = new Color32(14, 106, 92, 255), BadInk = new Color32(156, 40, 50, 255), WarnInk = new Color32(150, 84, 14, 255);
+        static readonly Color GoodInk = new Color32(110, 231, 203, 255), BadInk = new Color32(255, 136, 136, 255), WarnInk = new Color32(255, 194, 101, 255);
 
         void RefreshPanel()
         {
@@ -774,97 +839,92 @@ namespace Planes
             UIKit.Clear(panel);
             Tips.Hide();
 
-            // ---- header: art, name, format, colors, curve, count
-            var artBox = UIKit.Panel("ArtBox", panel, new Color32(10, 12, 26, 255));
-            artBox.rectTransform.Place(528, 474, 104, 76);
-            artBox.gameObject.AddComponent<RectMask2D>();
-            string artCard = deck.Value<string>("artCard");
-            string deckColors = IsCommander ? (deck.Value<string>("identity") ?? "") : PipColors();
-            Stone.Mist(artBox.transform, deckColors, deck.Value<string>("name"));
-            var em = UIKit.Panel("Emblem", artBox.transform, new Color(1, 1, 1, 0.55f), Skin.Sprite("emblem"));
-            em.raycastTarget = false;
-            em.preserveAspect = true;
-            em.rectTransform.Place(0, 0, 52, 52);
-            var art = MenuKit.Art("Art", artBox.transform);
-            art.rectTransform.Fill();
-            if (!string.IsNullOrEmpty(artCard)) MenuKit.LoadArt(art, artCard, deck.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);
-            MenuKit.Frame(artBox.transform, 2f);
+            // ---- header: the name (click to rename), the format and the count, the colors
+            bool cmd = IsCommander;
+            var leaders = cmd ? Section("commander").ToList() : new List<JObject>();
+            bool partners = leaders.Count > 1;
 
-            var name = UIKit.Title("DeckName", panel, deck.Value<string>("name"), 22, Stone.Ink, TextAnchor.MiddleLeft);
-            name.rectTransform.Place(769, 498, 350, 32);
+            var name = UIKit.Title("DeckName", panel, deck.Value<string>("name"), 34, Stone.GoldText, TextAnchor.MiddleCenter);
+            name.rectTransform.Place(PanelX - 12, 506, 346, 46);
             name.raycastTarget = true;
             name.resizeTextForBestFit = true;
-            name.resizeTextMinSize = 13;
-            name.resizeTextMaxSize = 22;
+            name.resizeTextMinSize = 14;
+            name.resizeTextMaxSize = 34;
             Hot.On(name).Left = RenamePopup;
             Tips.Attach(name, "Click to rename");
+            var pencil = UIKit.Icon("Rename", panel, "pencil", Stone.GoldText, 20);
+            pencil.rectTransform.anchoredPosition = new Vector2(PanelX - 12 + Mathf.Min(name.preferredWidth, 346) / 2 + 18, 506);
+            pencil.raycastTarget = true;
+            Hot.On(pencil).Left = RenamePopup;
+            Tips.Attach(pencil, "Rename the deck");
 
-            bool cmd = IsCommander;
             int main = CountOf("main"), target = CountOf("mainTarget"), whole = CountOf("target");
             bool exact = deck["counts"] != null && deck["counts"].Value<bool?>("exact") == true;
             string format = deck.Value<string>("format") ?? "";
-            string kindLine = cmd ? "Commander  ·  100 cards" : format + "  ·  " + whole + " cards or more";
-            var fl = UIKit.Label("Format", panel, kindLine, 16, Stone.InkDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-            fl.rectTransform.Place(719, 471, 250, 24);
+            string kindLine = cmd ? "Commander" : format;
+            var fl = UIKit.Label("Format", panel, kindLine, 19, Stone.GoldText, TextAnchor.MiddleLeft, FontStyle.Bold);
+            fl.rectTransform.Place(ListLeft + 74, 452, 148, 26);
+            fl.resizeTextForBestFit = true;
+            fl.resizeTextMinSize = 11;
+            fl.resizeTextMaxSize = 19;
             if (!cmd)
             {
                 fl.raycastTarget = true;
                 Hot.On(fl).Left = FormatPopup;
                 Tips.Attach(fl, "Click to change the format");
             }
-            if (Unsaved)
-                MenuKit.Badge(panel, "NOT SAVED", new Color32(150, 84, 14, 255), Color.white, 898, 471, 92);
+
+            Color countInk = exact ? (main == target ? GoodInk : main > target ? BadInk : Stone.GoldText) : (main >= target ? GoodInk : Stone.GoldText);
+            int shown = cmd ? CountOf("total") : main;
+            var count = UIKit.Title("DeckCount", panel, shown + "<size=16><color=#B8C9DD>  / " + whole + "</color></size>", 26, countInk, TextAnchor.MiddleRight);
+            count.supportRichText = true;
+            count.rectTransform.Place(ListRight - 72, partners ? 456 : 445, 144, 36);
 
             string gems = cmd ? (deck.Value<string>("identity") ?? "") : PipColors();
-            if (gems.Length > 0 || cmd)
+            if (cmd && gems.Length == 0) gems = "C";
+            int index = 0;
+            foreach (char c in gems)
             {
-                var g = MenuKit.Gems(panel, gems, 0, 445, 20);
-                g.anchoredPosition = new Vector2(594 + g.sizeDelta.x / 2, 445);
+                if ("WUBRGC".IndexOf(c) < 0) continue;
+                var pip = UIKit.Panel("Identity" + c, panel, Color.white, Stone.Mana(c));
+                pip.raycastTarget = false;
+                pip.rectTransform.Place(ListLeft + 11 + 23 * index++, 427, 21, 21);
+            }
+            if (!partners)
+            {
+                var star = UIKit.Panel("Compass", panel, Color.white, Skin.Sprite("ed_compass"));
+                star.raycastTarget = false;
+                star.rectTransform.Place(PanelX, 444, 148, 48);
             }
 
-            // the mana curve, as a small colonnade
-            var stats = deck["stats"] as JObject;
-            var curve = stats != null ? stats["curve"] as JArray : null;
-            int tallest = 1;
-            if (curve != null) foreach (var n in curve) tallest = Mathf.Max(tallest, (int)n);
-            var curveHit = Stone.Inset("Curve", panel, 574, 400, 196, 52);
-            Hot.On(curveHit).Left = StatsPopup;
-            Tips.Attach(curveHit, "Mana curve  ·  click for the deck's statistics");
-            for (int i = 0; i < 8; i++)
+            // ---- the picture and the mana curve, side by side: the commander's arch (or the deck's own art) on
+            // the left, the curve on the right. Two partners share the whole width, and the curve moves up beside
+            // the colors.
+            if (partners)
             {
-                int n = curve != null && i < curve.Count ? (int)curve[i] : 0;
-                float hgt = 10 + 30f * n / tallest;
-                var col = UIKit.Sliced("Col" + i, panel, "ed_curvecol", n > 0 ? Color.white : new Color(1, 1, 1, 0.30f));
-                col.raycastTarget = false;
-                col.rectTransform.Place(493.5f + i * 23, 379 + hgt / 2, 13, hgt);
+                BuildNiche(leaders);
+                Curve(ListRight - 80, 424, 160, 28, false);
             }
-
-            Color countInk = exact ? (main == target ? GoodInk : main > target ? BadInk : Stone.Ink) : (main >= target ? GoodInk : Stone.Ink);
-            int shown = cmd ? CountOf("total") : main;
-            var count = UIKit.Title("DeckCount", panel, shown + "<size=17><color=#5C5E78>  / " + whole + "</color></size>", 30, countInk, TextAnchor.MiddleRight);
-            count.supportRichText = true;
-            count.rectTransform.Place(842, 398, 204, 44);
+            else
+            {
+                if (cmd) BuildNiche(leaders);
+                else DeckArt();
+                Curve(ListRight - CurveW / 2, MidY, CurveW, MidH, true);
+            }
 
             // ---- tabs
-            Tab("DECK", "main", main, 592);
+            Tab("DECK", "main", main, ListLeft + 77);
             int sideMax = CountOf("sideMax");
-            if (sideMax > 0) Tab("SIDEBOARD", "sideboard", CountOf("sideboard"), 750);
-            Stone.IconButton("Stats", panel, "stats", 886, 331, 32, StatsPopup, "Deck statistics");
-
-            // ---- the commander's niche
-            float listTop = 310;
-            if (cmd && tab == "main")
-            {
-                BuildNiche();
-                listTop = 182;
-            }
+            if (sideMax > 0) Tab("SIDEBOARD", "sideboard", CountOf("sideboard"), ListLeft + 239);
+            Stone.IconButton("Stats", panel, "stats", ListRight - 16, TabY, 32, StatsPopup, "Deck statistics");
 
             // ---- the list
-            BuildList(listTop);
+            BuildList(ListTop);
 
-            // ---- the plinth: is the deck ready, and the buttons
+            // ---- the plinth: is the deck ready, the tools, and Done
             var problems = deck["problems"] as JArray;
-            bool legal = deck.Value<bool?>("legal") == true;
+            // cards you don't own yet are a problem too, though the rules alone would allow the deck
+            bool legal = deck.Value<bool?>("legal") == true && (problems == null || problems.Count == 0);
             string status; Color ink;
             if (legal) { status = "Ready to play"; ink = GoodInk; }
             else if (problems != null && problems.Count > 0)
@@ -874,9 +934,11 @@ namespace Planes
             }
             else { status = "Not ready to play yet"; ink = WarnInk; }
             var mark = UIKit.Icon("StatusIcon", panel, legal ? "seal" : "warn", ink, 20);
-            mark.rectTransform.Place(486, -426, 20, 20);
+            mark.rectTransform.Place(ListLeft + 10, StatusY, 20, 20);
+            int missing = MissingCount();
+            float stW = (Unsaved ? ListW - 128 : ListW - 36) - (missing > 0 ? 106 : 0);
             var st = UIKit.Label("Status", panel, status, 16, ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            st.rectTransform.Place(724, -426, 440, 26);
+            st.rectTransform.Place(ListLeft + 28 + stW / 2, StatusY, stW, 26);
             st.resizeTextForBestFit = true;
             st.resizeTextMinSize = 12;
             st.resizeTextMaxSize = 16;
@@ -886,18 +948,96 @@ namespace Planes
                 Hot.On(st).Left = () => ShowNotes("What the deck still needs", problems.Select(p => (string)p).ToList());
                 Tips.Attach(st, "Click to see everything");
             }
+            if (Unsaved)
+                MenuKit.Badge(panel, "NOT SAVED", new Color32(150, 84, 14, 255), Color.white, ListRight - 46, StatusY, 92);
+            if (missing > 0) CraftMissingButton(ListRight - 50 - (Unsaved ? 98 : 0), StatusY, missing);
 
-            var undo = Stone.IconButton("Undo", panel, "undo", 487, -488, 46, () => Op("undo"), "Undo  (Ctrl+Z)");
+            // six tools in a row, each with its name under the icon
+            float toolW = (ListW - 5 * 6) / 6f;
+            Func<int, float> toolX = i => ListLeft + toolW / 2 + i * (toolW + 6);
+            var undo = Stone.ToolButton("Undo", panel, "undo", "Undo", toolX(0), ToolsY, toolW, 54, () => Op("undo"), "Undo  (Ctrl+Z)");
             undo.interactable = deck.Value<bool?>("canUndo") == true;
-            var redo = Stone.IconButton("Redo", panel, "redo", 539, -488, 46, () => Op("redo"), "Redo  (Ctrl+Y)");
+            var redo = Stone.ToolButton("Redo", panel, "redo", "Redo", toolX(1), ToolsY, toolW, 54, () => Op("redo"), "Redo  (Ctrl+Y)");
             redo.interactable = deck.Value<bool?>("canRedo") == true;
-            Stone.IconButton("Lands", panel, "land", 591, -488, 46, () => Op("lands"), "Add basic lands in your spells' colors");
-            Stone.IconButton("Import", panel, "import", 643, -488, 46, ImportPopup, "Paste a decklist");
-            Stone.IconButton("Export", panel, "export", 695, -488, 46, () => send(new JObject { ["type"] = "editor_text" }), "Copy the decklist");
-            Stone.IconButton("More", panel, "more", 747, -488, 46, MoreMenu, "More");
-            var done = MenuKit.Btn("Done", panel, "DONE", Done, 24, null, true);
-            done.GetComponent<RectTransform>().Place(866, -488, 164, 58);
-            done.GetComponentInChildren<Text>().font = Theme.FontTitle;
+            foreach (var tool in new[] { undo, redo })
+                if (!tool.interactable)
+                    foreach (var g in tool.GetComponentsInChildren<Graphic>())
+                        if (g.gameObject != tool.gameObject) g.color = new Color(g.color.r, g.color.g, g.color.b, 0.4f);
+            Stone.ToolButton("Lands", panel, "land", "Lands", toolX(2), ToolsY, toolW, 54, () => Op("lands"), "Add basic lands in your spells' colors");
+            Stone.ToolButton("Import", panel, "import", "Import", toolX(3), ToolsY, toolW, 54, ImportPopup, "Paste a decklist");
+            Stone.ToolButton("Export", panel, "export", "Export", toolX(4), ToolsY, toolW, 54, () => send(new JObject { ["type"] = "editor_text" }), "Copy the decklist");
+            Stone.ToolButton("More", panel, "more", "More", toolX(5), ToolsY, toolW, 54, MoreMenu, "More");
+
+            // Done: the designer's starlit plate, as wide as the list (art, then the label on its own layer)
+            var done = MenuKit.Btn("Done", panel, "DONE", Done, 30, Color.white, true);
+            var doneImage = done.GetComponent<Image>();
+            doneImage.type = Image.Type.Simple;
+            doneImage.sprite = Skin.Sprite(Skin.Has("ed_done_wide") ? "ed_done_wide" : "ed_done");
+            var doneText = done.GetComponentInChildren<Text>();
+            doneText.color = Stone.GoldText;
+            doneText.font = Theme.FontTitle;
+            done.GetComponent<RectTransform>().Place(PanelX, DoneY, Skin.Has("ed_done_wide") ? ListW : 200, 72);
+        }
+
+        // ----- the deck panel's plan, top to bottom (the list's left and right edges are ListLeft and ListRight)
+        const float ListLeft = ListX - ListW / 2, ListRight = ListX + ListW / 2;
+        const float MidY = 332, MidH = 152;                                // the picture and the curve
+        const float ArchW = 246, CurveW = ListW - ArchW - 8;
+        const float TabY = 236, ListTop = 216;
+        const float StatusY = -376, ToolsY = -422, DoneY = -497;
+
+        /// <summary>The mana curve: a small colonnade, one column per mana value (7 = seven or more). With numbers,
+        /// each column carries its count above it and its mana value below. Click for the deck's statistics.</summary>
+        void Curve(float x, float y, float w, float h, bool numbers)
+        {
+            var stats = deck["stats"] as JObject;
+            var curve = stats != null ? stats["curve"] as JArray : null;
+            int tallest = 1;
+            if (curve != null) foreach (var n in curve) tallest = Mathf.Max(tallest, (int)n);
+            var hit = Stone.Inset("Curve", panel, x, y, w, h);
+            Hot.On(hit).Left = StatsPopup;
+            Tips.Attach(hit, "Mana curve  ·  click for the deck's statistics");
+            float slot = (w - 16) / 8f, colW = Mathf.Min(16, slot * 0.62f);
+            float floor = y - h / 2 + (numbers ? 26 : 7), room = h - (numbers ? 50 : 14);
+            for (int i = 0; i < 8; i++)
+            {
+                int n = curve != null && i < curve.Count ? (int)curve[i] : 0;
+                float cx = x - w / 2 + 8 + slot * (i + 0.5f);
+                float hgt = 6 + (room - 6) * n / tallest;
+                var col = UIKit.Sliced("Col" + i, panel, "ed_curvecol", n > 0 ? Color.white : new Color(1, 1, 1, 0.30f));
+                col.raycastTarget = false;
+                col.rectTransform.Place(cx, floor + hgt / 2, colW, hgt);
+                if (!numbers) continue;
+                var num = UIKit.Label("N" + i, panel, n.ToString(), 14, n > 0 ? Stone.GoldText : Stone.InkDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                num.raycastTarget = false;
+                num.rectTransform.Place(cx, floor + hgt + 9, slot + 4, 18);
+                var lab = UIKit.Label("V" + i, panel, i == 7 ? "7+" : i.ToString(), 13, Stone.InkDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                lab.raycastTarget = false;
+                lab.rectTransform.Place(cx, y - h / 2 + 13, slot + 4, 16);
+            }
+        }
+
+        /// <summary>A deck without a commander shows its own picture in the arch (mist in its colors until the art
+        /// arrives).</summary>
+        void DeckArt()
+        {
+            float x = ListLeft + ArchW / 2;
+            var box = UIKit.Panel("ArtBox", panel, new Color32(6, 11, 19, 255));
+            box.rectTransform.Place(x, MidY, ArchW, MidH);
+            var mask = UIKit.Rect("Mask", box.transform).Fill(6);
+            mask.gameObject.AddComponent<RectMask2D>();
+            Stone.Mist(mask, PipColors(), deck.Value<string>("name"));
+            var em = UIKit.Panel("Emblem", mask, new Color(1, 1, 1, 0.45f), Skin.Sprite("emblem"));
+            em.raycastTarget = false;
+            em.preserveAspect = true;
+            em.rectTransform.Place(0, -6, 60, 60);
+            string artCard = deck.Value<string>("artCard");
+            var art = MenuKit.Art("Art", mask);
+            art.rectTransform.Fill();
+            if (!string.IsNullOrEmpty(artCard)) MenuKit.LoadArt(art, artCard, deck.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);
+            var arch = UIKit.Panel("Arch", box.transform, Color.white, Skin.Sprite("ed_niche_half"));
+            arch.raycastTarget = false;
+            arch.rectTransform.Fill();
         }
 
         string PipColors()
@@ -912,9 +1052,9 @@ namespace Planes
         void Tab(string label, string id, int count, float x)
         {
             bool on = tab == id;
-            var plate = Stone.Plate("Tab" + id, panel, on ? (Color)new Color32(236, 232, 224, 255) : Stone.ChipOff);
-            plate.rectTransform.Place(x, 331, 154, 32);
-            var t = UIKit.Label("Label", plate.transform, label + "   " + count, 15, on ? Stone.Ink : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var plate = Stone.Plate("Tab" + id, panel, on ? (Color)new Color32(23, 80, 123, 255) : Stone.ChipOff);
+            plate.rectTransform.Place(x, TabY, 154, 30);
+            var t = UIKit.Label("Label", plate.transform, label + "   " + count, 15, on ? Stone.GoldText : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Fill();
             var b = plate.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
@@ -928,18 +1068,18 @@ namespace Planes
             });
         }
 
-        void BuildNiche()
+        /// <summary>The commander in an arch at the left of the picture row; two partners share the whole row.</summary>
+        void BuildNiche(List<JObject> leaders)
         {
-            var leaders = Section("commander").ToList();
             if (leaders.Count == 0)
             {
-                var empty = Stone.Inset("NoCommander", panel, ListX, 248, ListW, 116);
-                var crown = UIKit.Icon("Crown", empty.transform, "crown", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.8f), 34);
-                crown.rectTransform.Place(0, 26, 34, 34);
-                var t = UIKit.Label("Text", empty.transform, "No commander yet", 19, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-                t.rectTransform.Place(0, -10, 380, 26);
-                var t2 = UIKit.Label("Hint", empty.transform, "Click here, then click the legendary creature to lead the deck", 15, Theme.TextDim);
-                t2.rectTransform.Place(0, -34, 380, 22);
+                var empty = Stone.Inset("NoCommander", panel, ListLeft + ArchW / 2, MidY, ArchW, MidH);
+                var crown = UIKit.Icon("Crown", empty.transform, "crown", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.8f), 30);
+                crown.rectTransform.Place(0, 34, 30, 30);
+                var t = UIKit.Label("Text", empty.transform, "No commander yet", 18, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Place(0, 6, ArchW - 16, 24);
+                var t2 = UIKit.Label("Hint", empty.transform, "Click here, then click the legendary creature to lead the deck", 13, Theme.TextDim);
+                t2.rectTransform.Place(0, -30, ArchW - 24, 40);
                 var find = empty.gameObject.AddComponent<Button>();
                 find.transition = Selectable.Transition.None;
                 find.onClick.AddListener(() => { commandersOnly = true; SetTableView(false); UpdateFilterMarks(); NewSearch(); });
@@ -947,37 +1087,37 @@ namespace Planes
                 return;
             }
             bool two = leaders.Count > 1;
-            float w = two ? 198 : ListW;
+            float w = two ? 198 : ArchW, h = two ? 120 : MidH;
             for (int i = 0; i < Mathf.Min(2, leaders.Count); i++)
             {
                 var c = leaders[i];
-                float x = two ? ListX + (i == 0 ? -103 : 103) : ListX;
-                var box = UIKit.Panel("Commander", panel, new Color32(10, 12, 26, 255));
-                box.rectTransform.Place(x, 248, w, 120);
+                float x = two ? ListX + (i == 0 ? -103 : 103) : ListLeft + ArchW / 2;
+                var box = UIKit.Panel("Commander", panel, new Color32(6, 11, 19, 255));
+                box.rectTransform.Place(x, MidY, w, h);
                 var mask = UIKit.Rect("Mask", box.transform).Fill(6);
                 mask.gameObject.AddComponent<RectMask2D>();
                 Stone.Mist(mask, c.Value<string>("colors"), c.Value<string>("name"));
                 var art = MenuKit.Art("Art", mask);
                 art.rectTransform.Fill();
-                MenuKit.LoadArt(art, c.Value<string>("name"), c.Value<string>("set"), "art_crop", 1f, 0.7f, true);
+                MenuKit.LoadArt(art, c.Value<string>("name"), CardImages.SetOf(c), "art_crop", 1f, 0.7f, true);
                 var scrim = UIKit.Panel("Scrim", mask, new Color(0, 0, 0, 0.82f), MenuKit.FadeUp);
                 scrim.raycastTarget = false;
                 scrim.rectTransform.anchorMin = new Vector2(0, 0);
-                scrim.rectTransform.anchorMax = new Vector2(1, 0.62f);
+                scrim.rectTransform.anchorMax = new Vector2(1, 0.55f);
                 scrim.rectTransform.offsetMin = scrim.rectTransform.offsetMax = Vector2.zero;
-                var arch = UIKit.Panel("Arch", box.transform, Color.white, Skin.Sprite(two ? "ed_niche_half" : "ed_niche"));
+                var arch = UIKit.Panel("Arch", box.transform, Color.white, Skin.Sprite("ed_niche_half"));
                 arch.raycastTarget = false;
                 arch.rectTransform.Fill();
-                var cap = UIKit.Label("Caption", box.transform, "COMMANDER", 12, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
-                cap.rectTransform.Place(0, -22, w - 44, 16);
+                var cap = UIKit.Label("Caption", box.transform, "COMMANDER", 11, Stone.GoldText, TextAnchor.MiddleLeft, FontStyle.Bold);
+                cap.rectTransform.Place(0, -h / 2 + 38, w - 32, 14);
                 MenuKit.Shadowed(cap, 1f);
-                var nm = UIKit.Label("Name", box.transform, c.Value<string>("name"), 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
-                nm.rectTransform.Place(0, -40, w - 44, 24);
+                if (!two) Stone.Cost(box.transform, c.Value<string>("manaCost"), w / 2 - 16, -h / 2 + 38, 14);
+                var nm = UIKit.Label("Name", box.transform, c.Value<string>("name"), 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+                nm.rectTransform.Place(0, -h / 2 + 20, w - 32, 22);
                 nm.resizeTextForBestFit = true;
-                nm.resizeTextMinSize = 11;
+                nm.resizeTextMinSize = 10;
                 nm.resizeTextMaxSize = 18;
                 MenuKit.Shadowed(nm, 1f);
-                if (!two) Stone.Cost(box.transform, c.Value<string>("manaCost"), w / 2 - 22, -40, 18);
                 var hot = Hot.On(box);
                 hot.Enter = () => QueuePreview(c, box.rectTransform, 0f);
                 hot.Exit = HidePreview;
@@ -1039,26 +1179,29 @@ namespace Planes
             content.anchoredPosition = new Vector2(0, Mathf.Clamp(listScrollY, 0, Mathf.Max(0, y + 6 - height)));
         }
 
+        static readonly Color RowSlate = new Color32(13, 20, 30, 255), RowSlateHot = new Color32(36, 54, 78, 255);
+
         void Row(RectTransform content, JObject e, float y)
         {
             string colorsOf = e.Value<string>("colors") ?? "";
             bool land = e.Value<string>("group") == "Lands";
             string issue = e.Value<string>("issue");
-            Color baseColor = Stone.RowColor(colorsOf, land);
+            Color stripe = Color.Lerp(Stone.RowColor(colorsOf, land), Color.white, 0.30f);
             var row = UIKit.Rect("Row", content);
             row.PlaceTop(0, y, ListW - 8, 30);
 
-            var num = Stone.Plate("Copies", row, new Color32(8, 10, 24, 255));
-            num.raycastTarget = false;
-            num.rectTransform.Place(-(ListW - 8) / 2 + 16, 0, 32, 28);
-            var nt = UIKit.Label("N", num.transform, e.Value<int>("count").ToString(), 16, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            nt.rectTransform.Fill();
-
-            float pw = ListW - 8 - 36;
-            var plate = Stone.Plate("Plate", row, baseColor);
-            plate.rectTransform.Place(18, 0, pw, 28);
-            float costW = Stone.Cost(plate.transform, e.Value<string>("manaCost"), pw / 2 - 6, 0, 17);
-            float left = -pw / 2 + 10;
+            // art: the slate plate and the color stripe; text: copies, name, cost; the plate takes the clicks
+            float pw = ListW - 8;
+            var plate = Stone.Plate("Plate", row, RowSlate);
+            plate.rectTransform.Place(0, 0, pw, 28);
+            Stone.Trim(plate.transform, "ed_row");
+            var edge = UIKit.Panel("Colors", plate.transform, stripe);
+            edge.raycastTarget = false;
+            edge.rectTransform.Place(-pw / 2 + 4, 0, 4, 20);
+            var nt = UIKit.Label("Copies", plate.transform, e.Value<int>("count") + "x", 17, Stone.GoldText, TextAnchor.MiddleLeft, FontStyle.Bold);
+            nt.rectTransform.Place(-pw / 2 + 30, 0, 36, 26);
+            float costW = Stone.Cost(plate.transform, e.Value<string>("manaCost"), pw / 2 - 6, 0, 20);
+            float left = -pw / 2 + 50;
             if (issue != null)
             {
                 var warn = UIKit.Icon("Warn", plate.transform, "warn", Theme.Danger, 16);
@@ -1066,7 +1209,7 @@ namespace Planes
                 left += 22;
             }
             float tw = pw / 2 - 8 - costW - left;
-            var nm = UIKit.Label("Name", plate.transform, e.Value<string>("name"), 16, issue != null ? (Color)new Color32(255, 196, 190, 255) : Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var nm = UIKit.Label("Name", plate.transform, e.Value<string>("name"), 18, issue != null ? (Color)new Color32(255, 196, 190, 255) : new Color32(236, 240, 248, 255), TextAnchor.MiddleLeft, FontStyle.Bold);
             nm.rectTransform.Place(left + tw / 2, 0, tw, 26);
             nm.resizeTextForBestFit = true;
             nm.resizeTextMinSize = 11;
@@ -1078,12 +1221,12 @@ namespace Planes
             hot.Enter = () =>
             {
                 if (plate == null) return;
-                plate.color = Color.Lerp(baseColor, Color.white, 0.22f);
+                plate.color = RowSlateHot;
                 QueuePreview(e, plate.rectTransform, 0f);
             };
             hot.Exit = () =>
             {
-                if (plate != null) plate.color = baseColor;
+                if (plate != null) plate.color = RowSlate;
                 HidePreview();
             };
         }
@@ -1153,6 +1296,7 @@ namespace Planes
                 NewSearch();
             }
             if (previewAt > 0 && Time.unscaledTime >= previewAt) ShowPreview();
+            TickCraft();
             if (noticeUntil > 0 && Time.unscaledTime >= noticeUntil)
             {
                 noticeUntil = -1f;

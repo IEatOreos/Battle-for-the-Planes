@@ -1,6 +1,6 @@
 // Battle for the Planes - the main menu's AI Opponent page, like Forge's own AI settings: who you face
-// (a portrait from Forge's avatars and a name), how well they play (one of Forge's AI profiles) and the
-// deck they bring. Everything is kept between sessions (AiSetup.cs and MainMenu's saved opponent deck).
+// (a portrait from Forge's avatars, its avatar border and a name), how well they play (Easy, Normal or Hard: the
+// engine's hidden skill levels), how they like to play (their style) and the deck they bring. Everything is kept between sessions (AiSetup.cs and MainMenu's saved opponent deck).
 // The battle setup window shows the same opponent as a summary with an Edit button that comes here.
 using System;
 using System.Linq;
@@ -44,7 +44,7 @@ namespace Planes
                 case Opponent.Chosen:
                     return opp != null ? DisplayName(opp.Value<string>("name")) : "No deck picked yet";
                 default:
-                    return sixty ? "A random deck in its favorite colors" : "A random ready-made deck";
+                    return "A deck that suits its difficulty";
             }
         }
 
@@ -59,6 +59,11 @@ namespace Planes
         public void OnAiOptions()
         {
             if (page == Page.Opponent && pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0) ShowPage(Page.Opponent);
+            else if (pageHolder != null && !BuilderOpen && overlay != null && overlay.childCount == 0 && (layers == null || layers.Count == 0))
+            {
+                if (page == Page.Profile || page == Page.Store) ShowPage(page);   // portraits and avatar offers
+                else BuildFooter();                                               // the AI opponent's portrait
+            }
         }
 
         // ================================================================== the summary in battle setup
@@ -71,6 +76,7 @@ namespace Planes
             var portrait = new AiPortrait(box.transform, 150);
             portrait.Root.anchoredPosition = new Vector2(-222, 0);
             portrait.Show(AiSetup.Avatar, CommanderArtDeck(yours, sixty));
+            portrait.Frame(AiSetup.Border);
 
             var name = UIKit.Title("OppName", box.transform, AiSetup.Name, 28, Theme.Text, TextAnchor.MiddleLeft);
             name.rectTransform.Place(92, 58, 400, 40);
@@ -111,37 +117,44 @@ namespace Planes
             var portrait = new AiPortrait(left, 280);
             portrait.Root.anchoredPosition = new Vector2(0, 170);
             portrait.Show(AiSetup.Avatar, CommanderArtDeck(yours, sixty));
+            portrait.Frame(AiSetup.Border);
             var pickLine = UIKit.Label("PortraitLine", left, PortraitLine(AiSetup.Avatar), 19, Theme.TextDim);
-            pickLine.rectTransform.Place(0, 0, 440, 28);
+            pickLine.rectTransform.Place(0, 2, 440, 28);
             var choose = MenuKit.Btn("ChoosePortrait", left, "Choose portrait", OpenPortraits, 22, null, true);
-            choose.GetComponent<RectTransform>().Place(0, -58, 300, 62);
+            choose.GetComponent<RectTransform>().Place(0, -56, 300, 62);
 
-            MenuKit.Divider(left, 0, -118, 440);
-            Caption(left, "NAME", -220, -150, 300);
+            MenuKit.Divider(left, 0, -104, 440);
+            Caption(left, "NAME", -220, -128, 300);
             var nameBox = MenuKit.Input("Name", left, AiSetup.DefaultName, 24);
-            nameBox.GetComponent<RectTransform>().Place(0, -198, 440, 56);
+            nameBox.GetComponent<RectTransform>().Place(0, -170, 440, 56);
             nameBox.text = AiSetup.Name;
             nameBox.characterLimit = 30;
             nameBox.onEndEdit.AddListener(v => { AiSetup.Name = v; nameBox.text = AiSetup.Name; });
             nameBox.onValueChanged.AddListener(v => { if (!string.IsNullOrWhiteSpace(v)) AiSetup.Name = v; });
             var nameHint = UIKit.Label("NameHint", left, "Shown on the table and in the game log.", 17, Theme.TextDim, TextAnchor.MiddleLeft);
-            nameHint.rectTransform.Place(0, -246, 440, 26);
+            nameHint.rectTransform.Place(0, -216, 440, 26);
+
+            // its avatar border: any of them, apart from yours
+            Caption(left, "BORDER", -220, -252, 300);
+            BorderSwatches(left, -298, AiSetup.Border, id => { AiSetup.Border = id; ShowPage(Page.Opponent); });
             var reset = MenuKit.Btn("ResetOpponent", left, "Reset to Forge AI", () =>
             {
                 AiSetup.Name = AiSetup.DefaultName;
                 AiSetup.Avatar = AiSetup.CommanderArt;
-                AiSetup.Profile = "Default";
+                AiSetup.Profile = AiSetup.DefaultSkill;
+                AiSetup.Style = AiSetup.AutoStyle;
+                AiSetup.Border = Borders.Default;
                 ShowPage(Page.Opponent);
             }, 18);
-            reset.GetComponent<RectTransform>().Place(0, -330, 240, 44);
+            reset.GetComponent<RectTransform>().Place(0, -354, 240, 44);
 
             // ---- middle: difficulty
             var mid = MenuKit.Window("DifficultyPanel", content);
             mid.Place(0, -20, 580, 780);
-            Caption(mid, "DIFFICULTY  (FORGE AI PROFILE)", -250, 356, 500);
+            Caption(mid, "DIFFICULTY", -250, 356, 500);
             string current = AiSetup.Profile;
             var choices = AiSetup.Profiles();
-            float step = Mathf.Min(92, 680f / Mathf.Max(1, choices.Count));
+            float step = Mathf.Min(100, 440f / Mathf.Max(1, choices.Count));
             float y = 300;
             foreach (var p in choices)
             {
@@ -149,12 +162,26 @@ namespace Planes
                 y -= step;
             }
 
+            // its play style: apart from how well it plays
+            Caption(mid, "PLAY STYLE", -250, -132, 500);
+            var styles = AiSetup.StyleChoices();
+            string style = AiSetup.Style;
+            var styleSeg = MenuKit.Segmented("Style", mid, styles.Select(x => x == AiSetup.AutoStyle ? "Its deck's" : AiSetup.StyleLabel(x)).ToArray(),
+                Mathf.Max(0, styles.IndexOf(style)), i =>
+                {
+                    AiSetup.Style = styles[i];
+                    ShowPage(Page.Opponent);
+                }, 520, 50, 18);
+            styleSeg.anchoredPosition = new Vector2(0, -186);
+            var styleText = UIKit.Label("StyleBlurb", mid, AiSetup.StyleBlurb(style), 17, Theme.TextDim, TextAnchor.UpperLeft);
+            styleText.rectTransform.Place(0, -268, 520, 70);
+
             // ---- right: the AI's deck
             var right = MenuKit.Window("DeckPanel", content);
             right.Place(560, -20, 500, 780);
             Caption(right, "DECK", -220, 356, 300);
             var mode = OppMode;
-            var seg = MenuKit.Segmented("DeckMode", right, new[] { "Random", "Mirror", "Pick one" }, (int)mode, i =>
+            var seg = MenuKit.Segmented("DeckMode", right, new[] { "Matched", "Mirror", "Pick one" }, (int)mode, i =>
             {
                 PlayerPrefs.SetInt(PrefOppMode, i);
                 PlayerPrefs.Save();
@@ -191,7 +218,7 @@ namespace Planes
                 em.rectTransform.Place(0, 62, 120, 120);
             }
             string title = shown != null ? DisplayName(shown.Value<string>("name"))
-                : mode == Opponent.Chosen ? "No deck picked yet" : mode == Opponent.Mirror ? "Same as yours" : "Random deck";
+                : mode == Opponent.Chosen ? "No deck picked yet" : mode == Opponent.Mirror ? "Same as yours" : "Matched to its difficulty";
             var deckName = UIKit.Title("AiDeckName", card.transform, title, 24, Theme.Text, TextAnchor.MiddleLeft);
             deckName.rectTransform.Place(0, -30, 400, 34);
             deckName.resizeTextForBestFit = true;
@@ -206,10 +233,10 @@ namespace Planes
                 ? (yours != null ? "The AI plays a copy of the deck you play with." : "The AI plays the same random deck as you.")
                 : mode == Opponent.Chosen
                     ? (shown != null ? "The AI always brings this deck." : "Pick a deck for the AI below.")
-                    : sixty ? "Each game the AI builds a deck in the colors it likes best that day."
-                            : "Each game the AI brings a different ready-made Commander deck.";
+                    : sixty ? "Each game the AI brings a different 60-card deck that suits its difficulty: a casual deck on Easy, one of the strongest on Hard."
+                            : "Each game the AI brings a different ready-made Commander deck that suits its difficulty: a casual deck on Easy, one of the strongest on Hard.";
             var aboutText = UIKit.Label("AiDeckAbout", right, about, 19, Theme.Text, TextAnchor.UpperLeft);
-            aboutText.rectTransform.Place(0, -32, 440, 60);
+            aboutText.rectTransform.Place(0, -32, 440, mode == Opponent.Random ? 90 : 60);
             if (mode == Opponent.Chosen)
             {
                 var pick = MenuKit.Btn("PickAiDeck", right, shown != null ? "Pick another deck" : "Pick the AI's deck",
@@ -224,10 +251,10 @@ namespace Planes
             kind.rectTransform.Place(0, -262, 440, 70);
             var editDeck = MenuKit.Btn("EditAiDeck", right, "Open in the deck editor", () => { if (shown != null) OpenBuilder(shown.Value<string>("id")); }, 18);
             editDeck.GetComponent<RectTransform>().Place(0, -336, 280, 44);
-            editDeck.interactable = shown != null && mode == Opponent.Chosen;
+            editDeck.interactable = shown != null && mode == Opponent.Chosen && IsMine(shown);   // the AI's own decks stay as they are
 
             // ---- Play
-            var playBtn = MenuKit.Btn("PlayVs", content, "", OpenBattleSetup, 34, null, true);
+            var playBtn = MenuKit.Btn("PlayVs", content, "", () => { fourPlayer = false; OpenBattleSetup(); }, 34, null, true);
             playBtn.GetComponent<RectTransform>().Place(0, -470, 560, 84);
             var label = playBtn.GetComponentInChildren<Text>();
             label.font = Theme.FontTitle;
@@ -268,7 +295,7 @@ namespace Planes
 
         void OpenPortraits()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             MenuKit.Veil(overlay, ClosePortraits, 0.72f);
             var win = MenuKit.Window("Portraits", overlay);
             win.Place(0, 0, 1500, 920);
@@ -310,8 +337,9 @@ namespace Planes
             MenuKit.OnHover(tile, () => { if (tile != null && !selected) tile.color = MenuKit.CardHover; }, () => { if (tile != null) tile.color = baseColor; });
             MenuKit.PassScroll(tile, scroll);
             var p = new AiPortrait(tile.transform, 112);
-            p.Root.anchoredPosition = new Vector2(0, caption != null ? 14 : 0);
+            p.Root.anchoredPosition = new Vector2(0, caption != null ? 10 : 0);
             p.Show(index, deck);
+            p.Frame(AiSetup.Border);
             if (caption != null)
             {
                 var t = UIKit.Label("Caption", tile.transform, caption, 16, selected ? Theme.Brass : Theme.Text);
@@ -321,9 +349,38 @@ namespace Planes
             if (selected) MenuKit.Frame(tile.transform, 1f).color = Theme.Brass;
         }
 
+        /// <summary>A row of the avatar borders to click, the chosen one lit, each naming itself on hover.</summary>
+        void BorderSwatches(RectTransform parent, float y, string chosen, Action<string> pick)
+        {
+            var ids = Borders.All.Select(b => b.Value<string>("id")).Where(id => !string.IsNullOrEmpty(id)).ToList();
+            const float cell = 56, step = 70;
+            var row = UIKit.Rect("Borders", parent);
+            row.Place(0, y, step * ids.Count, cell);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                string id = ids[i];
+                bool on = id == chosen;
+                var sw = UIKit.Panel("Border" + id, row, on ? new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.55f) : new Color(1, 1, 1, 0.001f), Skin.Sprite("glow"));
+                sw.rectTransform.Place((i - (ids.Count - 1) / 2f) * step, 0, cell + 8, cell + 8);
+                var art = UIKit.Rect("Art", sw.transform).gameObject.AddComponent<RawImage>();
+                art.raycastTarget = false;
+                art.rectTransform.Place(0, 0, cell * 1.2f, cell * 1.2f);   // the frame fills the cell; its empty corners spill over
+                var tex = Borders.Art(id);
+                if (tex != null) art.texture = tex;
+                else art.texture = Skin.Sprite("orb_ring").texture;
+                art.color = on ? Color.white : new Color(0.75f, 0.75f, 0.8f, 0.7f);   // the chosen one stands out
+                var b = sw.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => pick(id));
+                var pop = sw.gameObject.AddComponent<HoverPop>();
+                pop.Scale = 1.12f;
+                if (tip != null) tip.Attach(b, () => Borders.Name(id), () => Borders.Tier(id) + " border" + (on ? "  ·  in use" : ""), null, null, Tooltip.Side.Above, 280);
+            }
+        }
+
         void ClosePortraits()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             ShowPage(Page.Opponent);
         }
     }

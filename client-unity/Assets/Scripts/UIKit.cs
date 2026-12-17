@@ -124,6 +124,11 @@ namespace Planes
         // unit. Slice borders in source pixels: left, bottom, right, top.
         static readonly Dictionary<string, Vector4> EdBorders = new Dictionary<string, Vector4>
         {
+            { "ed_trim", new Vector4(18, 18, 18, 18) },
+            { "ed_active", new Vector4(18, 18, 18, 18) },
+            { "ed_row", new Vector4(18, 18, 18, 18) },
+            { "ed_focus", new Vector4(24, 24, 24, 24) },
+            { "ed_page", new Vector4(28, 28, 28, 28) },
             { "ed_bevel", new Vector4(16, 16, 16, 16) }, { "ed_plate", new Vector4(12, 12, 12, 12) }, { "ed_inset", new Vector4(16, 16, 16, 16) },
             { "ed_card", new Vector4(26, 26, 26, 26) }, { "ed_curvecol", new Vector4(0, 8, 0, 12) },
         };

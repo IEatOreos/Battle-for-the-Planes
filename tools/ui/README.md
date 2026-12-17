@@ -11,7 +11,8 @@ Needs Python 3 with `numpy`, `scipy` and `pillow`.
 python3 tools/ui/make_ui.py client-unity/Assets/Resources/UI/
 ```
 
-`make_pieces.py` draws the frames of the board pieces (what a card becomes on the battlefield): for each
+`make_pieces.py` draws the frames of the board pieces (what a card becomes on the battlefield, including the
+arched `tile_token` for creature tokens; `python3 tools/ui/make_pieces.py <out>/ tile_token` redraws just that one): for each
 outline (creature, token, planeswalker, land, artifact, enchantment) a mask, a tintable name plate, a brass
 rim and a soft shadow, plus the power/toughness badge and the "tapped" icon. It reuses the helpers of
 `make_ui.py` and writes to the same folder. The sizes in it are repeated in `Pieces.cs`; keep them in step.
@@ -29,6 +30,14 @@ a 4K screen. It also reuses the helpers of `make_ui.py`.
 
 ```sh
 python3 tools/ui/make_editor.py client-unity/Assets/Resources/UI/
+```
+
+`make_crafting.py` draws the crafting art: the wildcard icon, the hammer (craft) icon, the lotus that shows
+the wildcards beside the gold, and the wildcard's own card face. They are white and grey; the game tints them
+by rarity.
+
+```sh
+python3 tools/ui/make_crafting.py client-unity/Assets/Resources/UI/
 ```
 
 `UIKit.cs` (`Skin`) loads the files by name and slices the stretchable ones; the slice borders are

@@ -5,6 +5,8 @@
 // creatures attack it, and shakes, flashes and throws sparks when it is hit, with the damage floating up.
 // The life on the plate can be held back for a moment, so it drops when the blow lands, not before.
 // The AI's portrait can instead be one of Forge's avatars, picked on the menu's AI Opponent page.
+// Each player's ring can be an avatar border (Borders.cs): yours from your Profile, the AI's from its page.
+// The border only replaces the brass ring: the threat ring, the glows and the life plate stay above it.
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -18,7 +20,7 @@ namespace Planes
         public const float Size = 112f;
         public readonly RectTransform Root;
         readonly RectTransform body, plate;
-        readonly RawImage art;
+        readonly RawImage art, border;
         readonly Image emblem, ring, pickGlow, threat, threatRing, flash, priorityGlow;
         readonly Text life;
         readonly RectTransform fx;
@@ -27,6 +29,13 @@ namespace Planes
         bool fixedPortrait;    // a Forge avatar: the commander's art doesn't replace it
         int shown = int.MinValue, target;
         float holdUntil;
+        /// <summary>Glows as pickable whatever the engine says (an opponent you could switch your attack to).</summary>
+        public bool ForcePick;
+        /// <summary>Out of the game (more than two players: the others play on).</summary>
+        public bool Out { get; private set; }
+        readonly RectTransform cmdChip, outMark;
+        readonly Text cmdText, cmdDetail;
+        readonly Image turnGlow;
         /// <summary>Blows on their way (an attacker in mid-swing): the life waits for them.</summary>
         public int PendingHits;
         public float LastHit = -10f;
@@ -71,6 +80,7 @@ namespace Planes
             flash.rectTransform.Fill();
             ring = UIKit.Panel("Ring", body, Color.white, Skin.Sprite("orb_ring"));
             ring.rectTransform.Fill(-2);
+            border = Borders.Layer(body, Size);     // in the ring's place, under the threat ring and the plate
             threatRing = UIKit.Panel("ThreatRing", body, new Color(1f, 0.32f, 0.2f, 0.9f), Skin.Sprite("orb_ring"));
             threatRing.rectTransform.Fill(-12);
             threatRing.gameObject.AddComponent<Spin>().DegreesPerSecond = isYou ? -50f : 50f;
@@ -86,12 +96,46 @@ namespace Planes
             o.effectColor = new Color(0, 0, 0, 0.85f);
             o.effectDistance = new Vector2(1.4f, -1.4f);
 
+            // whose turn it is (more than two players): a steady gold ring under the portrait
+            turnGlow = UIKit.Panel("TurnRing", Root, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.9f), Skin.Sprite("orb_ring"));
+            turnGlow.rectTransform.Place(0, 0, Size + 26, Size + 26);
+            turnGlow.transform.SetSiblingIndex(body.GetSiblingIndex());
+            turnGlow.gameObject.SetActive(false);
+
+            // commander damage taken (Commander: 21 from one commander and you are out), beside the life plate
+            cmdChip = UIKit.Rect("CommanderDamage", Root);
+            cmdChip.Place(Size / 2f + 16, -Size / 2f + 2, 74, 30);
+            UIKit.Sliced("Back", cmdChip, "pill", new Color32(40, 14, 18, 235)).rectTransform.Fill();
+            cmdText = UIKit.Label("N", cmdChip, "", 15, new Color32(255, 196, 160, 255), TextAnchor.MiddleCenter, FontStyle.Bold);
+            cmdText.rectTransform.Fill();
+            cmdText.supportRichText = true;
+            cmdChip.gameObject.SetActive(false);
+            // the whole list, under the portrait while the pointer is on it
+            cmdDetail = UIKit.Label("CommanderDamageList", Root, "", 15, Theme.Text, TextAnchor.UpperCenter);
+            cmdDetail.rectTransform.Place(0, -Size / 2f - 70, 320, 90);
+            cmdDetail.supportRichText = true;
+            MenuKit.Shadowed(cmdDetail, 0.95f);
+            cmdDetail.gameObject.SetActive(false);
+
+            // out of the game: the portrait greys and a mark lies across it
+            outMark = UIKit.Rect("Out", Root);
+            outMark.Place(0, 0, Size * 1.05f, 34);
+            UIKit.Sliced("Band", outMark, "pill", new Color32(20, 20, 26, 235)).rectTransform.Fill();
+            var outText = UIKit.Title("Text", outMark, "OUT", 20, new Color32(200, 200, 210, 255));
+            outText.rectTransform.Fill();
+            outMark.localEulerAngles = new Vector3(0, 0, 18);
+            outMark.gameObject.SetActive(false);
+
             foreach (var g in Root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             back.raycastTarget = true;     // the portrait catches the pointer
             var btn = back.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() => engine.Send(new { type = "action", action = "select_player", playerId }));
-            back.gameObject.AddComponent<HoverRelay>().OnHover = on => { if (hovered != null) hovered(playerId, on); };
+            back.gameObject.AddComponent<HoverRelay>().OnHover = on =>
+            {
+                cmdDetail.gameObject.SetActive(on && cmdDetail.text.Length > 0);
+                if (hovered != null) hovered(playerId, on);
+            };
 
             threat.gameObject.SetActive(false);
             threatRing.gameObject.SetActive(false);
@@ -104,16 +148,21 @@ namespace Planes
         {
             target = p.Value<int>("life");
             if (shown == int.MinValue) { shown = target; life.text = shown.ToString(); }
-            pickGlow.gameObject.SetActive(p.Value<bool?>("selectable") == true || p.Value<bool?>("chosen") == true);
+            Out = p.Value<bool?>("hasLost") == true;
+            pickGlow.gameObject.SetActive(!Out && (p.Value<bool?>("selectable") == true || p.Value<bool?>("chosen") == true || ForcePick));
+            outMark.gameObject.SetActive(Out);
+            art.color = Out ? new Color(0.35f, 0.35f, 0.38f, art.color.a) : new Color(1, 1, 1, art.color.a);
+            CommanderDamage(p["commanderDamage"] as JArray);
             pickGlow.color = p.Value<bool?>("chosen") == true ? new Color(1, 1, 1, pickGlow.color.a) : new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, pickGlow.color.a);
             bool priority = p.Value<bool?>("hasPriority") == true;
             priorityGlow.gameObject.SetActive(priority);
             ring.color = priority ? Color.white : new Color(0.8f, 0.8f, 0.8f, 1f);
+            border.color = ring.color;
 
             var commander = fixedPortrait ? null : Commander(p);
             if (commander != null && CardImages.Instance != null)
             {
-                string name = commander.Value<string>("name"), set = commander.Value<string>("setCode");
+                string name = commander.Value<string>("name"), set = CardImages.SetOf(commander, "setCode");
                 string key = name + "|" + set;
                 if (key != artKey && !string.IsNullOrEmpty(name))
                 {
@@ -126,6 +175,31 @@ namespace Planes
                     }, "art_crop");
                 }
             }
+        }
+
+        /// <summary>Shows whose turn it is (more than two players at the table).</summary>
+        public void SetTurn(bool on)
+        {
+            if (turnGlow.gameObject.activeSelf != on) turnGlow.gameObject.SetActive(on && !Out);
+        }
+
+        /// <summary>The most combat damage one commander has dealt this player, on a chip beside the life (red from
+        /// 15 on: 21 puts them out), and every commander's on hover.</summary>
+        void CommanderDamage(JArray list)
+        {
+            int most = 0;
+            var lines = new System.Collections.Generic.List<string>();
+            if (list != null)
+                foreach (var d in list.OfType<JObject>())
+                {
+                    int n = d.Value<int?>("amount") ?? 0;
+                    if (n <= 0) continue;
+                    most = Mathf.Max(most, n);
+                    lines.Add(d.Value<string>("name") + ":  <b>" + n + "</b> of 21");
+                }
+            cmdChip.gameObject.SetActive(most > 0 && !Out);
+            cmdText.text = "CMD " + (most >= 15 ? "<color=#FF6A5A>" + most + "</color>" : most.ToString());
+            cmdDetail.text = lines.Count == 0 ? "" : "<color=#DEB868><size=13>COMMANDER DAMAGE</size></color>\n" + string.Join("\n", lines);
         }
 
         /// <summary>The player's commander, wherever it is (command zone, battlefield, graveyard...).</summary>
@@ -148,6 +222,9 @@ namespace Planes
             fixedPortrait = true;
             emblem.gameObject.SetActive(false);
         }
+
+        /// <summary>Puts avatar border <paramref name="id"/> in place of the brass ring (kept when it has no art).</summary>
+        public void SetBorder(string id) { Borders.Show(border, ring, id); }
 
         public void SetThreat(bool on)
         {

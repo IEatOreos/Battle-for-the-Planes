@@ -86,8 +86,42 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     private final Set<PhaseType> myTurnStops = EnumSet.of(PhaseType.MAIN1, PhaseType.MAIN2);
     private final Set<PhaseType> theirTurnStops = EnumSet.of(PhaseType.COMBAT_DECLARE_BLOCKERS, PhaseType.END_OF_TURN);
 
+    /** AI vs AI: both seats are Forge AIs and the client only watches. Null in a normal game. */
+    private final WatchPacer pacer;
+    private final WatchLog watchLog;
+    /** This game was thrown away (a new one started, or the client left): it must not talk to the client any more. */
+    private volatile boolean closed = false;
+
     public BridgeGuiGame(Connection conn) {
+        this(conn, null, null);
+    }
+
+    /** A game the client watches: two AIs play, "pacer" sets the pace and "watchLog" records it. */
+    public BridgeGuiGame(Connection conn, WatchPacer pacer, WatchLog watchLog) {
         this.conn = conn;
+        this.pacer = pacer;
+        this.watchLog = watchLog;
+    }
+
+    boolean isWatching() {
+        return pacer != null;
+    }
+
+    /** AI vs AI: 0 pauses, 1, 2 or 4 sets the speed. */
+    void setWatchSpeed(int speed) {
+        if (pacer != null) {
+            pacer.setSpeed(speed);
+            JsonObject o = Messages.of("watch_speed");
+            o.addProperty("speed", pacer.speed());
+            send(o);
+        }
+    }
+
+    /** Sends to the client unless this game was thrown away. */
+    private void send(JsonObject o) {
+        if (!closed) {
+            conn.send(o);
+        }
     }
 
     // ------------------------------------------------------------------ incoming from the client
@@ -116,6 +150,9 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     }
 
     private void runAction(JsonObject msg) {
+        if (isWatching()) {
+            return; // nobody plays in an AI vs AI game: both seats are the AI's
+        }
         IGameController ctl = getGameController();
         if (ctl == null) {
             conn.send(Messages.error("No game in progress"));
@@ -172,6 +209,10 @@ public final class BridgeGuiGame extends AbstractGuiGame {
 
     /** Called when the client goes away: unblock anything waiting on it with default answers. */
     void onDisconnect() {
+        closed = true;
+        if (pacer != null) {
+            pacer.stop();
+        }
         for (CompletableFuture<JsonObject> f : pending.values()) {
             f.complete(null);
         }
@@ -204,10 +245,27 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
     }
 
+    /** Base power and toughness of every creature on the battlefield (see StateSerializer.baseStats). */
+    private static Map<Integer, int[]> baseStats(GameView gv) {
+        forge.game.Game game = gv.getGame();
+        if (game == null) {
+            return Map.of();
+        }
+        Map<Integer, int[]> out = new java.util.HashMap<>();
+        for (forge.game.card.Card c : game.getCardsIn(ZoneType.Battlefield)) {
+            // a power or toughness the card defines itself ("*", as on Tarmogoyf) has no number to compare with
+            if (c.isCreature() && !c.isFaceDown() && !String.valueOf(c.getBasePowerString()).contains("*")
+                    && !String.valueOf(c.getBaseToughnessString()).contains("*")) {
+                out.put(c.getId(), new int[] { c.getBasePower(), c.getBaseToughness() });
+            }
+        }
+        return out;
+    }
+
     private void pushStateNow() {
         pushScheduled.set(false);
         GameView gv = getGameView();
-        if (gv == null || !conn.isOpen()) {
+        if (gv == null || !conn.isOpen() || closed) {
             return;
         }
         // The game thread keeps changing the views while we read them; on a clash just try again.
@@ -216,24 +274,30 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 JsonObject state = Messages.of("state");
                 state.addProperty("seq", stateSeq.incrementAndGet());
                 Selection sel = getSelection();
-                state.add("game", serializer.game(gv, me, sel));
+                serializer.baseStats = baseStats(gv);
+                JsonObject game = serializer.game(gv, me, sel);
+                if (isWatching()) {
+                    game.addProperty("watching", true);
+                    game.addProperty("watchSpeed", pacer.speed());
+                }
+                state.add("game", game);
                 JsonObject prompt = new JsonObject();
                 prompt.addProperty("message", promptMessage);
                 prompt.addProperty("cardId", promptCardId);
                 JsonObject ok = new JsonObject();
                 ok.addProperty("label", okLabel);
                 boolean asDialog = yesNoDialogOpen();
-                ok.addProperty("enabled", okEnabled && !asDialog);
+                ok.addProperty("enabled", okEnabled && !asDialog && !isWatching());
                 JsonObject cancel = new JsonObject();
                 cancel.addProperty("label", cancelLabel);
-                cancel.addProperty("enabled", cancelEnabled && !asDialog);
+                cancel.addProperty("enabled", cancelEnabled && !asDialog && !isWatching());
                 prompt.add("ok", ok);
                 prompt.add("cancel", cancel);
                 prompt.addProperty("selectMin", sel.min());
                 prompt.addProperty("selectMax", sel.max());
                 prompt.add("pickable", pickableCards(sel));
                 state.add("prompt", prompt);
-                conn.send(state);
+                send(state);
                 return;
             } catch (RuntimeException ex) {
                 try {
@@ -270,25 +334,110 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     /** Forge's game events, subscribed directly on the game's event bus. */
     @Subscribe
     public void receiveGameEvent(final GameEvent ev) {
+        if (closed) {
+            return;
+        }
         try {
-            conn.send(serializer.event(ev));
+            send(serializer.event(ev));
         } catch (RuntimeException ignored) {
             // an event we could not describe is not worth stopping the game for
         }
+        if (watchLog != null) {
+            watchLog.onEvent(ev);
+        }
         if (ev instanceof GameEventGameFinished) {
             sendGameOver();
+        } else {
+            checkKnockedOut();
         }
         markDirty();
+        if (pacer != null) {
+            pacer.after(ev); // AI vs AI: hold the game a moment so the client can show what happened
+        }
+    }
+
+    /** AI vs AI: the game is being stopped before its end; write what there is of its log. */
+    void writeStoppedLog() {
+        if (watchLog != null && getGameView() != null) {
+            watchLog.write(getGameView().getGame(), true);
+        }
+    }
+
+    /** Sent once: you were knocked out of a game of three or more while the others play on. */
+    private volatile boolean knockedOutSent;
+
+    /**
+     * More than two at the table and you have lost while others still play: the game is over for you, so the
+     * client hears it now ("game_over" with "eliminated", and "place": 4 for the first one out of four). The
+     * rest of the game is called off when the client leaves the table (PlanesServer.endGame).
+     */
+    private void checkKnockedOut() {
+        PlayerView you = me;
+        GameView gv = getGameView();
+        if (knockedOutSent || isWatching() || you == null || gv == null || gv.isGameOver()) {
+            return;
+        }
+        int seats = 0, stillIn = 0;
+        for (PlayerView p : StateSerializer.seated(gv)) {
+            seats++;
+            if (!p.getHasLost()) {
+                stillIn++;
+            }
+        }
+        // the last two: losing ends the game, and the usual game_over names the winner
+        if (seats <= 2 || !you.getHasLost() || stillIn <= 1) {
+            return;
+        }
+        knockedOutSent = true;
+        JsonObject o = Messages.of("game_over");
+        o.addProperty("youWon", false);
+        o.addProperty("eliminated", true);
+        o.addProperty("place", stillIn + 1);
+        o.addProperty("players", seats);
+        send(o);
+        // the AIs would play on with nobody watching: the game is called off once the last blows have been shown
+        final forge.game.Game game = gv.getGame();
+        Thread stop = new Thread(() -> {
+            try {
+                Thread.sleep(2000);
+                if (game != null && !game.isGameOver()) {
+                    game.setGameOver(forge.game.GameEndReason.Draw);
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+            }
+        }, "planes-knocked-out");
+        stop.setDaemon(true);
+        stop.start();
     }
 
     private void sendGameOver() {
+        if (knockedOutSent) {
+            return; // the game ended for you when you were knocked out; the rest was called off
+        }
         GameView gv = getGameView();
         JsonObject o = Messages.of("game_over");
         if (gv != null) {
             o.addProperty("winner", gv.getWinningPlayerName());
             o.addProperty("youWon", me != null && me.getName().equals(gv.getWinningPlayerName()));
+            int seats = 0;
+            for (PlayerView p : StateSerializer.seated(gv)) {
+                seats++;
+            }
+            o.addProperty("players", seats);
+            if (isWatching()) {
+                o.addProperty("watching", true);
+                o.addProperty("turns", gv.getTurn());
+                java.io.File file = watchLog == null ? null : watchLog.write(gv.getGame(), false);
+                if (file != null) {
+                    o.addProperty("log", file.getAbsolutePath());
+                }
+                o.addProperty("logFolder", WatchLog.folder().getAbsolutePath());
+            }
         }
-        conn.send(o);
+        send(o);
     }
 
     // ------------------------------------------------------------------ blocking requests
@@ -910,10 +1059,20 @@ public final class BridgeGuiGame extends AbstractGuiGame {
     public void openView(TrackableCollection<PlayerView> myPlayers) {
         if (myPlayers != null && !myPlayers.isEmpty()) {
             me = myPlayers.get(0);
+        } else if (isWatching() && getGameView() != null && getGameView().getPlayers() != null) {
+            // AI vs AI: the client draws the table from the first AI's seat (it sits at the bottom)
+            for (PlayerView p : getGameView().getPlayers()) {
+                me = p;
+                break;
+            }
         }
         JsonObject o = Messages.of("game_started");
         o.addProperty("youId", me == null ? null : me.getId());
-        conn.send(o);
+        if (isWatching()) {
+            o.addProperty("watching", true);
+            o.addProperty("watchSpeed", pacer.speed());
+        }
+        send(o);
         markDirty();
     }
 
@@ -925,17 +1084,17 @@ public final class BridgeGuiGame extends AbstractGuiGame {
 
     @Override
     public void message(String message, String title) {
-        conn.send(Messages.notice(title, message, "info"));
+        send(Messages.notice(title, message, "info"));
     }
 
     @Override
     public void showErrorDialog(String message, String title) {
-        conn.send(Messages.notice(title, message, "error"));
+        send(Messages.notice(title, message, "error"));
     }
 
     @Override
     public void flashIncorrectAction() {
-        conn.send(Messages.notice("", "That isn't allowed right now.", "warning"));
+        send(Messages.notice("", "That isn't allowed right now.", "warning"));
     }
 
     @Override

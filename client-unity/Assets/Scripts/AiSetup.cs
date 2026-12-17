@@ -1,8 +1,10 @@
 // Battle for the Planes - the AI opponent you set up on the menu's AI Opponent page: its name, its portrait
 // and how well it plays, kept between sessions (the deck it plays is kept by MainMenu, beside your own).
 //
-// Difficulty is one of Forge's AI profiles (Forge calls them "AI personalities"); the engine lists them in
-// its "ai_options" message. Portraits are Forge's own avatars: one picture in Forge's skin folder holding
+// Difficulty is the AI's skill, a hidden level from Novice to Master (the engine's AiSkill.java), offered here as
+// Easy, Normal and Hard. Its play style (aggressive, balanced, defensive, or the way its deck wants) is a choice
+// of its own. The engine lists both in its "ai_options" message. Skill is never tied to rank: in ranked play every
+// player, human or AI, starts the season Unranked. Portraits are Forge's own avatars: one picture in Forge's skin folder holding
 // 100 x 100 squares, which the engine reads and describes, so the client only crops it.
 using System;
 using System.Collections.Generic;
@@ -16,16 +18,25 @@ namespace Planes
 {
     public static class AiSetup
     {
-        const string PrefName = "planes.ai.name", PrefAvatar = "planes.ai.avatar", PrefProfile = "planes.ai.profile";
+        const string PrefName = "planes.ai.name", PrefAvatar = "planes.ai.avatar", PrefProfile = "planes.ai.profile", PrefBorder = "planes.ai.border",
+                     PrefStyle = "planes.ai.style";
         public const string DefaultName = "Forge AI";
         /// <summary>Portrait choices besides Forge's avatars: the art of the AI's commander, or a random avatar each game.</summary>
         public const int CommanderArt = -1, RandomAvatar = -2;
-        /// <summary>A different Forge AI profile each game (the engine picks it).</summary>
+        /// <summary>A different skill level each game (the engine picks it).</summary>
         public const string RandomProfile = "Random";
+        /// <summary>The skill the AI gets when nothing else is chosen: Normal.</summary>
+        public const string DefaultSkill = "veteran";
+        /// <summary>The play style that follows the AI's deck.</summary>
+        public const string AutoStyle = "auto";
 
-        // easiest to hardest, then the odd one; any profile the engine has that isn't listed goes at the end
-        static readonly string[] Order = { "Reckless", "Cautious", "Default", "Hard", "Hardest", "Experimental" };
-        static readonly List<string> profiles = new List<string> { "Default" };
+        // The difficulties the menus offer, easiest first: Easy, Normal and Hard. The engine's six levels stay
+        // underneath (novice, apprentice, adept, veteran, expert, master); the ranked bots use all six (Meta/RankedBots.cs).
+        static readonly string[] Offered = { "apprentice", "veteran", "master" };
+        static readonly string[] Styles = { AutoStyle, "aggressive", "balanced", "defensive" };
+        // the six levels, with the engine's own words for them (filled from "ai_options")
+        static readonly List<string> levels = new List<string> { "novice", "apprentice", "adept", "veteran", "expert", "master" };
+        static readonly Dictionary<string, string> levelNames = new Dictionary<string, string>();
         static readonly List<Vector2Int> cells = new List<Vector2Int>();
         static int cellSize = 100;
         static string spritePath;
@@ -37,10 +48,16 @@ namespace Planes
 
         public static void SetOptions(JObject msg)
         {
-            if (msg["profiles"] is JArray p && p.Count > 0)
+            if (msg["levels"] is JArray lv && lv.Count > 0)
             {
-                profiles.Clear();
-                profiles.AddRange(p.Select(x => (string)x).Where(x => !string.IsNullOrEmpty(x)));
+                levels.Clear();
+                foreach (var l in lv.OfType<JObject>())
+                {
+                    string id = l.Value<string>("id");
+                    if (string.IsNullOrEmpty(id)) continue;
+                    levels.Add(id);
+                    levelNames[id] = l.Value<string>("label") ?? id;
+                }
             }
             cells.Clear();
             if (msg["avatars"] is JArray a)
@@ -70,48 +87,135 @@ namespace Planes
             set { PlayerPrefs.SetInt(PrefAvatar, value); PlayerPrefs.Save(); }
         }
 
-        public static string Profile
+        /// <summary>The AI's avatar border (Borders.cs). Its own choice, any border, apart from yours.</summary>
+        public static string Border
         {
             get
             {
-                string p = PlayerPrefs.GetString(PrefProfile, "Default");
-                return p == RandomProfile || profiles.Contains(p) ? p : "Default";
+                string b = PlayerPrefs.GetString(PrefBorder, "");
+                return Borders.Get(b) != null ? b : Borders.Default;
             }
+            set { PlayerPrefs.SetString(PrefBorder, value ?? ""); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>The AI's difficulty: a skill level id ("apprentice", "veteran", "master"...) or Random.</summary>
+        public static string Profile
+        {
+            get { return Offer(Known(PlayerPrefs.GetString(PrefProfile, DefaultSkill))); }
             set { PlayerPrefs.SetString(PrefProfile, value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>The offered difficulty nearest a skill level: Novice and Apprentice are Easy, Adept and Veteran
+        /// Normal, Expert and Master Hard.</summary>
+        public static string Offer(string skill)
+        {
+            switch (skill)
+            {
+                case "novice": case "apprentice": return "apprentice";
+                case "expert": case "master": return "master";
+                case RandomProfile: return RandomProfile;
+                default: return DefaultSkill;
+            }
+        }
+
+        /// <summary>A saved difficulty as a skill level: a level id stays, one of Forge's old AI profiles (saved
+        /// before skill levels) becomes the level it played like, anything else is Normal.</summary>
+        public static string Known(string p)
+        {
+            if (p == RandomProfile || levels.Contains(p)) return p;
+            switch (p)
+            {
+                case "Hard": return "expert";
+                case "Hardest": return "master";
+                default: return DefaultSkill;     // Default, Reckless, Cautious, Experimental
+            }
+        }
+
+        /// <summary>The AI's play style: auto (plays the way its deck wants), aggressive, balanced or defensive.</summary>
+        public static string Style
+        {
+            get
+            {
+                string s = PlayerPrefs.GetString(PrefStyle, "");
+                if (string.IsNullOrEmpty(s))
+                {
+                    // a choice saved before styles: Forge's Reckless and Cautious were styles
+                    string old = PlayerPrefs.GetString(PrefProfile, "");
+                    s = old == "Reckless" ? "aggressive" : old == "Cautious" ? "defensive" : AutoStyle;
+                }
+                return Styles.Contains(s) ? s : AutoStyle;
+            }
+            set { PlayerPrefs.SetString(PrefStyle, value); PlayerPrefs.Save(); }
         }
 
         /// <summary>The difficulties to offer, easiest first, with "Random" last.</summary>
         public static List<string> Profiles()
         {
-            var list = Order.Where(profiles.Contains).ToList();
-            list.AddRange(profiles.Where(p => !list.Contains(p)));
+            var list = Offered.Where(levels.Contains).ToList();
+            if (list.Count == 0) list.Add(DefaultSkill);
             list.Add(RandomProfile);
             return list;
         }
 
-        public static string Label(string profile)
+        public static List<string> StyleChoices() { return Styles.ToList(); }
+
+        /// <summary>"Easy", "Normal", "Hard"; the other levels by their own names (Novice, Adept, Expert).</summary>
+        public static string Label(string skill)
         {
-            switch (profile)
+            switch (skill)
             {
-                case "Default": return "Normal";
+                case "apprentice": return "Easy";
+                case "veteran": return "Normal";
+                case "master": return "Hard";
                 case RandomProfile: return "Surprise me";
-                default: return profile;
+                case null: return "Normal";
+            }
+            string n;
+            if (levelNames.TryGetValue(skill, out n)) return n;
+            string known = Known(skill);
+            return known != skill ? Label(known) : skill;
+        }
+
+        public static string Blurb(string skill)
+        {
+            switch (skill)
+            {
+                case "apprentice": return "Knows the basics. Doesn't think ahead, sometimes forgets a spell or holds back its attackers, and brings a casual deck.";
+                case "veteran": return "Forge's standard AI. Plays out its options before it acts and brings a solid deck. A fair, all-round opponent.";
+                case "master": return "Forge's strongest settings: it thinks furthest ahead, plays carefully and brings one of the strongest decks. Expect long turns.";
+                case RandomProfile: return "A different difficulty each game. The loading screen tells you which.";
+                default: return "One of the AI's skill levels.";
             }
         }
 
-        public static string Blurb(string profile)
+        public static string StyleLabel(string style)
         {
-            switch (profile)
+            switch (style)
             {
-                case "Reckless": return "Attacks into trades and races you. Aggressive, and the easiest to punish.";
-                case "Cautious": return "Holds back, guards its life total and rarely trades. Longer, slower games.";
-                case "Default": return "Forge's standard AI. A fair, all-round opponent.";
-                case "Hard": return "Plays out a few lines in its head before it acts. Turns take a little longer.";
-                case "Hardest": return "Thinks deepest and plays most carefully. Expect long turns.";
-                case "Experimental": return "Forge's testing ground for new AI ideas. Strong at times, odd at others.";
-                case RandomProfile: return "A different difficulty each game. The loading screen tells you which.";
-                default: return "One of Forge's AI personalities.";
+                case "aggressive": return "Aggressive";
+                case "balanced": return "Balanced";
+                case "defensive": return "Defensive";
+                default: return "Its deck's";
             }
+        }
+
+        public static string StyleBlurb(string style)
+        {
+            switch (style)
+            {
+                case "aggressive": return "Attacks into trades and races you.";
+                case "balanced": return "Trades when it's ahead and blocks when it isn't.";
+                case "defensive": return "Holds back, guards its life total and rarely trades.";
+                default: return "Plays the way its deck is built: aggressive with a fast deck, defensive with a slow one.";
+            }
+        }
+
+        /// <summary>The AI's difficulty in a "game_starting" message ("opponent" or "player"): its skill, or the
+        /// Forge profile an older engine sends.</summary>
+        public static string LabelOf(JObject msg, string who)
+        {
+            if (msg == null) return Label(null);
+            return Label(msg.Value<string>(who + "Skill") ?? msg.Value<string>(who + "Profile") ?? msg.Value<string>("skill") ?? msg.Value<string>("profile"));
         }
 
         /// <summary>The opponent for "start_game". A random portrait is picked here, so the table shows the
@@ -121,7 +225,99 @@ namespace Planes
             int avatar = Avatar;
             if (avatar == RandomAvatar) avatar = cells.Count > 0 ? UnityEngine.Random.Range(0, cells.Count) : CommanderArt;
             GameAvatar = avatar;
-            return new { name = Name, profile = Profile, avatar };
+            return new { name = Name, skill = Profile, style = Style, avatar };
+        }
+
+        // ------------------------------------------------------------------ four-player Commander
+
+        /// <summary>The AI seats of a four-player game, in turn order after you: on your left, across, on your right.</summary>
+        public const int FourSeats = 3;
+        public static readonly string[] SeatPlaces = { "On your left", "Across from you", "On your right" };
+        /// <summary>The names of the seats your own AI opponent (the AI Opponent page) doesn't take.</summary>
+        static readonly string[] SeatNames = { "", "Vesna", "Corrin" };
+
+        /// <summary>A seat's name: the first is your AI opponent from the AI Opponent page.</summary>
+        public static string SeatName(int seat)
+        {
+            if (seat <= 0) return Name;
+            string n = SeatNames[Mathf.Min(seat, SeatNames.Length - 1)];
+            // never the same name twice at one table (the engine tells players apart by name)
+            return string.Equals(n, Name, StringComparison.OrdinalIgnoreCase) ? n + " " + (seat + 1) : n;
+        }
+
+        /// <summary>A seat's difficulty (its own choice; the first seat starts from the AI Opponent page's).</summary>
+        public static string SeatProfile(int seat)
+        {
+            return Offer(Known(PlayerPrefs.GetString("planes.four.profile" + seat, Profile)));
+        }
+
+        public static void SetSeatProfile(int seat, string profile)
+        {
+            PlayerPrefs.SetString("planes.four.profile" + seat, profile);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>The deck a seat plays (a deck id), or null for a Commander precon that suits the seat's difficulty.</summary>
+        public static string SeatDeck(int seat)
+        {
+            string d = PlayerPrefs.GetString("planes.four.deck" + seat, "");
+            return string.IsNullOrEmpty(d) ? null : d;
+        }
+
+        public static void SetSeatDeck(int seat, string deckId)
+        {
+            PlayerPrefs.SetString("planes.four.deck" + seat, deckId ?? "");
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>A seat's portrait: the first seat's from the AI Opponent page; the others' are picked at random
+        /// once and kept (or the commander's art when there are no Forge avatars).</summary>
+        public static int SeatAvatar(int seat)
+        {
+            if (seat <= 0) return Avatar;
+            int a = PlayerPrefs.GetInt("planes.four.avatar" + seat, RandomAvatar);
+            if (a >= 0 && a < cells.Count) return a;
+            if (cells.Count == 0) return CommanderArt;
+            a = UnityEngine.Random.Range(0, cells.Count);
+            PlayerPrefs.SetInt("planes.four.avatar" + seat, a);
+            PlayerPrefs.Save();
+            return a;
+        }
+
+        /// <summary>The three AI opponents of a four-player "start_game", in seating order.</summary>
+        public static object[] ForFourPlayer()
+        {
+            var seats = new object[FourSeats];
+            gameAvatars.Clear();
+            for (int i = 0; i < FourSeats; i++)
+            {
+                int avatar = SeatAvatar(i);
+                if (avatar == RandomAvatar) avatar = cells.Count > 0 ? UnityEngine.Random.Range(0, cells.Count) : CommanderArt;
+                seats[i] = new { name = SeatName(i), skill = SeatProfile(i), style = Style, avatar, deck = SeatDeck(i) };
+            }
+            return seats;
+        }
+
+        /// <summary>Each AI's portrait in the game being played, by name (from game_starting's "opponents").</summary>
+        static readonly Dictionary<string, int> gameAvatars = new Dictionary<string, int>();
+
+        /// <summary>Notes the portraits of a four-player game's AIs, as the engine names them.</summary>
+        public static void SetGameOpponents(JArray opponents)
+        {
+            gameAvatars.Clear();
+            if (opponents == null) return;
+            foreach (var o in opponents.OfType<JObject>())
+            {
+                string name = o.Value<string>("name");
+                if (!string.IsNullOrEmpty(name)) gameAvatars[name] = o.Value<int?>("avatar") ?? CommanderArt;
+            }
+        }
+
+        /// <summary>The portrait of the AI called <paramref name="name"/> in the game being played.</summary>
+        public static int GameAvatarOf(string name)
+        {
+            int a;
+            return name != null && gameAvatars.TryGetValue(name, out a) ? a : GameAvatar;
         }
 
         // ------------------------------------------------------------------ portraits
@@ -152,10 +348,56 @@ namespace Planes
             return sprite;
         }
 
-        /// <summary>Shows Forge avatar number <paramref name="index"/> in img. False if there is no such avatar.</summary>
-        public static bool ShowAvatar(RawImage img, int index)
+        /// <summary>Rings this size or smaller (in 1920 x 1080 units) use the 512 x 512 copy of a portrait.</summary>
+        public const float SmallPortrait = 256f;
+
+        static int portraitLoads, trimFrame = -1;
+
+        /// <summary>The remastered portrait for Forge avatar <paramref name="index"/>: Resources/Art/avatar/NNN.png,
+        /// or its small copy (avatar/small/NNN) for a ring of <paramref name="size"/> up to SmallPortrait. Null if
+        /// there is none. Portraits are not kept in a cache of our own, so the ones no page shows any more can be
+        /// freed (TrimPortraits).</summary>
+        public static Texture2D Portrait(int index, float size = 0f)
+        {
+            if (index < 0) return null;
+            string n = index.ToString("D3");
+            Texture2D t = null;
+            if (size > 0f && size <= SmallPortrait) t = Resources.Load<Texture2D>("Art/avatar/small/" + n);
+            if (t == null) t = Resources.Load<Texture2D>("Art/avatar/" + n);
+            if (t != null) portraitLoads++;
+            return t;
+        }
+
+        /// <summary>Called when a page is cleared: after a page that showed many portraits (the Store, a picker),
+        /// asks Unity to free the ones nothing shows any more, on the next frame (once the old page is gone).</summary>
+        public static void TrimPortraits()
+        {
+            if (portraitLoads >= 24) trimFrame = Time.frameCount + 1;
+        }
+
+        /// <summary>From the app's Update: true once when the trim asked for by TrimPortraits is due.</summary>
+        public static bool TrimDue()
+        {
+            if (trimFrame < 0 || Time.frameCount < trimFrame) return false;
+            trimFrame = -1;
+            portraitLoads = 0;
+            return true;
+        }
+
+        /// <summary>Shows Forge avatar number <paramref name="index"/> in img: the remastered portrait when there
+        /// is one, else the square from Forge's sheet. <paramref name="size"/> is the ring's size, for picking the
+        /// small copy (0: unknown, use the full one). False if there is no such avatar.</summary>
+        public static bool ShowAvatar(RawImage img, int index, float size = 0f)
         {
             if (img == null || index < 0 || index >= cells.Count) return false;
+            var portrait = Portrait(index, size);
+            if (portrait != null)
+            {
+                img.texture = portrait;
+                img.uvRect = new Rect(0f, 0f, 1f, 1f);
+                img.color = Color.white;
+                return true;
+            }
             var tex = Sprite();
             if (tex == null || tex.width <= 0 || tex.height <= 0) return false;
             var c = cells[index];
@@ -168,16 +410,16 @@ namespace Planes
         }
     }
 
-    /// <summary>A round portrait in a brass ring, like the ones on the table: a Forge avatar, a commander's
-    /// art, or the game's emblem with a question mark for "random".</summary>
+    /// <summary>A round portrait in a brass ring or an avatar border (Frame), like the ones on the table: a Forge
+    /// avatar, a commander's art, or the game's emblem with a question mark for "random".</summary>
     public class AiPortrait
     {
         public readonly RectTransform Root;
-        readonly RawImage art;
-        readonly Image emblem;
+        readonly RawImage art, border;
+        readonly Image emblem, ring;
         readonly Text mark;
 
-        public AiPortrait(Transform parent, float size, string name = "Portrait")
+        public AiPortrait(Transform parent, float size, string name = "Portrait", Sprite fallback = null)
         {
             Root = UIKit.Rect(name, parent);
             Root.sizeDelta = new Vector2(size, size);
@@ -190,15 +432,24 @@ namespace Planes
             window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             art = MenuKit.Art("Art", window.transform);
             art.rectTransform.Fill();
-            emblem = UIKit.Panel("Emblem", window.transform, new Color(1, 1, 1, 0.85f), Skin.Sprite("emblem"));
-            emblem.rectTransform.Fill(-size * 0.12f);
+            emblem = UIKit.Panel("Emblem", window.transform, new Color(1, 1, 1, 0.85f), fallback ?? Skin.Sprite("emblem"));
+            emblem.rectTransform.Fill(fallback == null ? -size * 0.12f : 0f);
             emblem.preserveAspect = true;
             mark = UIKit.Title("Mark", window.transform, "?", Mathf.RoundToInt(size * 0.46f), Theme.Brass);
             mark.rectTransform.Fill();
             MenuKit.Shadowed(mark, 1f);
-            var ring = UIKit.Panel("Ring", Root, Color.white, Skin.Sprite("orb_ring"));
+            ring = UIKit.Panel("Ring", Root, Color.white, Skin.Sprite("orb_ring"));
             ring.rectTransform.Fill(-2);
+            border = Borders.Layer(Root, size);
             foreach (var g in Root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        /// <summary>Puts avatar border <paramref name="id"/> around the portrait in place of the brass ring
+        /// (the ring stays when the border has no art). Yours: Profile.EquippedBorder; the AI's: AiSetup.Border.</summary>
+        public AiPortrait Frame(string id)
+        {
+            Borders.Show(border, ring, id);
+            return this;
         }
 
         /// <summary>Shows a portrait choice. For the commander's art, <paramref name="deck"/> is the AI's deck
@@ -210,7 +461,7 @@ namespace Planes
             mark.gameObject.SetActive(avatar == AiSetup.RandomAvatar);
             if (avatar >= 0)
             {
-                if (AiSetup.ShowAvatar(art, avatar)) emblem.gameObject.SetActive(false);
+                if (AiSetup.ShowAvatar(art, avatar, Root.sizeDelta.x)) emblem.gameObject.SetActive(false);
             }
             else if (avatar == AiSetup.CommanderArt && deck != null)
             {

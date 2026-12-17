@@ -222,8 +222,7 @@ final class CardCatalog {
         JsonObject o = new JsonObject();
         o.addProperty("name", pc.getName());
         o.addProperty("set", pc.getEdition());
-        String img = imagePath(pc);
-        if (img != null) o.addProperty("img", img);
+        addPrinting(o, pc);
         ManaCost cost = r.getManaCost();
         o.addProperty("manaCost", cost == null || cost.isNoCost() ? "" : cost.getSimpleString());
         o.addProperty("mv", cost == null ? 0 : Math.max(0, cost.getCMC()));
@@ -254,6 +253,40 @@ final class CardCatalog {
      * a picture costs one call at Scryfall's 10-a-second rate instead of a name lookup at 2 a second.
      * Null when the printing has no collector number.
      */
+    /**
+     * Adds which exact printing this is: "img" (its picture's path on Scryfall), "num" (its collector number
+     * in its set) and, for a special version, "style" ("full art", "borderless", "showcase"...). The client keys
+     * pictures by name, set and number, so a full-art card never borrows the regular one's picture.
+     * Nothing is added for a printing Scryfall can't be asked for by number.
+     */
+    static void addPrinting(JsonObject o, PaperCard pc) {
+        String img = imagePath(pc);
+        if (img == null) return;
+        o.addProperty("img", img);
+        o.addProperty("num", pc.getCollectorNumber());
+        String style = style(pc);
+        if (style != null) o.addProperty("style", style);
+    }
+
+    private static final Map<String, String> STYLES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The kind of special version this printing is ("full art", "borderless"...), or null for a regular card. */
+    static String style(PaperCard pc) {
+        String number = pc.getCollectorNumber();
+        if (number == null || number.isEmpty() || IPaperCard.NO_COLLECTOR_NUMBER.equals(number)) return null;
+        String key = pc.getEdition() + "#" + number;
+        String s = STYLES.computeIfAbsent(key, k -> {
+            CardEdition ed = FModel.getMagicDb().getEditions().get(pc.getEdition());
+            String section = ed == null ? null : ed.getSectionForCollectorNumber(number);
+            return section == null || !SPECIAL_STYLES.contains(section) ? "" : section;
+        });
+        return s.isEmpty() ? null : s;
+    }
+
+    /** Edition sections that are a different look of a card, shown as such in the printings list. */
+    private static final Set<String> SPECIAL_STYLES = Set.of("borderless", "showcase", "full art", "extended art",
+            "alternate art", "retro frame", "etched", "promo", "prerelease promo", "buy a box", "bundle", "box topper");
+
     static String imagePath(PaperCard pc) {
         try {
             String number = pc.getCollectorNumber();
@@ -549,7 +582,8 @@ final class CardCatalog {
 
     // ------------------------------------------------------------------ printings and sets
 
-    /** Every printing of a card, newest first: which set, its number in the set and its rarity there. */
+    /** Every printing of a card, newest set first, each version within a set on its own (the regular card,
+     *  then its full-art, borderless or showcase versions): which set, its number there, its style and rarity. */
     static JsonArray printings(String name) {
         JsonArray a = new JsonArray();
         Item it = item(name);
@@ -561,17 +595,17 @@ final class CardCatalog {
         prints.sort(Comparator.comparingLong((PaperCard p) -> {
             CardEdition ed = editions.get(p.getEdition());
             return ed == null || ed.getDate() == null ? 0 : -ed.getDate().getTime();
-        }).thenComparing(PaperCard::getCollectorNumber, Comparator.nullsLast(Comparator.naturalOrder())));
+        }).thenComparing((PaperCard p) -> style(p) == null ? 0 : 1)
+          .thenComparing(PaperCard::getCollectorNumber, Comparator.nullsLast(CardCatalog::compareNumbers)));
         Set<String> seen = new HashSet<>();
         for (PaperCard p : prints) {
-            if (!seen.add(p.getEdition())) continue; // one entry per set; art variants within a set share it
+            if (!seen.add(p.getEdition() + "#" + p.getCollectorNumber())) continue; // one entry per version
             CardEdition ed = editions.get(p.getEdition());
             JsonObject o = new JsonObject();
             o.addProperty("set", p.getEdition());
             o.addProperty("setName", ed == null ? p.getEdition() : ed.getName());
             o.addProperty("number", p.getCollectorNumber());
-            String img = imagePath(p);
-            if (img != null) o.addProperty("img", img);
+            addPrinting(o, p);
             o.addProperty("rarity", rarityLetter(p.getRarity()));
             if (ed != null && ed.getDate() != null) {
                 Calendar c = Calendar.getInstance();
@@ -581,6 +615,236 @@ final class CardCatalog {
             a.add(o);
         }
         return a;
+    }
+
+    /** Collector numbers in the order they are printed: "9" before "10", "12a" after "12". */
+    static int compareNumbers(String a, String b) {
+        int na = leadingNumber(a), nb = leadingNumber(b);
+        if (na != nb) return Integer.compare(na, nb);
+        return a.compareTo(b);
+    }
+
+    private static int leadingNumber(String s) {
+        int i = 0, n = 0;
+        while (i < s.length() && i < 9 && Character.isDigit(s.charAt(i))) n = n * 10 + (s.charAt(i++) - '0');
+        return i == 0 ? Integer.MAX_VALUE : n;
+    }
+
+    // ------------------------------------------------------------------ packs (the free collection)
+
+    /**
+     * Sets that make booster packs (core sets and expansions with a booster template), newest first, at most
+     * {@code limit}. The client's Packs and Store pages offer these; packs cost only coins earned in play.
+     */
+    static JsonArray packSets(int limit) {
+        CardEdition.Collection editions = FModel.getMagicDb().getEditions();
+        List<CardEdition> list = new ArrayList<>();
+        for (CardEdition ed : editions) {
+            if (ed.getDate() == null || !ed.hasBoosterTemplate()) continue;
+            if (ed.getType() != CardEdition.Type.CORE && ed.getType() != CardEdition.Type.EXPANSION) continue;
+            list.add(ed);
+        }
+        list.sort(Comparator.comparing(CardEdition::getDate).reversed());
+        JsonArray a = new JsonArray();
+        for (CardEdition ed : list) {
+            if (a.size() >= limit) break;
+            JsonObject o = new JsonObject();
+            o.addProperty("code", ed.getCode());
+            o.addProperty("name", ed.getName());
+            Calendar c = Calendar.getInstance();
+            c.setTime(ed.getDate());
+            o.addProperty("year", c.get(Calendar.YEAR));
+            a.add(o);
+        }
+        return a;
+    }
+
+    /**
+     * One pack of a set, the way the big online client's store packs are made: 5 commons, 2 uncommons and a rare
+     * that becomes a mythic at that client's rate for the set (about 1 in 7 for recent sets), no basic lands.
+     * The cards come from Forge's own boosters for the set, so only cards that are really in its packs show up.
+     * Sets with a bonus sheet put one bonus card in place of a common (Mystical Archive, Retro artifacts,
+     * Enchanting Tales, Breaking News: an uncommon, a rare 1 in 3, a mythic 1 in 15); some sets' commons turn into a Special Guest about 1 in 64; in Outlaws a
+     * mythic is from The Big Score about 1 in 5. A rare or mythic the player already has four of is swapped for
+     * one of the same rarity from the set that they have fewer of, while there is one (duplicate protection).
+     * Null when the set makes no boosters.
+     */
+    static JsonArray openPack(String code) {
+        CardEdition ed = FModel.getMagicDb().getEditions().get(code);
+        if (ed == null || !ed.hasBoosterTemplate()) return null;
+        java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+        PackSource src = new PackSource(ed);
+        Set<String> names = new HashSet<>();
+        List<PaperCard> commons = new ArrayList<>();
+
+        // the rare slot first: a mythic at the set's rate (The Big Score in Outlaws, now and then)
+        boolean mythic = src.has(CardRarity.MythicRare) && rnd.nextDouble() < 1.0 / mythicRate(ed);
+        PaperCard top = null;
+        String big = BIG_MYTHIC.get(ed.getCode());
+        if (mythic && big != null && rnd.nextInt(5) == 0) top = src.take(big, CardRarity.MythicRare, names);
+        if (top == null) top = src.take(ed.getCode(), mythic ? CardRarity.MythicRare : CardRarity.Rare, names);
+        if (top == null) top = src.take(ed.getCode(), mythic ? CardRarity.Rare : CardRarity.MythicRare, names);
+        List<PaperCard> uncommons = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            PaperCard u = src.take(ed.getCode(), CardRarity.Uncommon, names);
+            if (u != null) uncommons.add(u);
+        }
+        // the commons; one may be a bonus-sheet card or a Special Guest instead
+        int common = 5;
+        PaperCard extra = null;
+        String bonus = BONUS_SHEET.get(ed.getCode());
+        if (bonus != null) {
+            // the bonus slot is an uncommon that upgrades to a rare about 1 in 3, and a rare to a mythic about 1 in 5
+            CardRarity br = rnd.nextInt(3) != 0 ? CardRarity.Uncommon : rnd.nextInt(5) != 0 ? CardRarity.Rare : CardRarity.MythicRare;
+            extra = src.take(bonus, br, names);
+            if (extra == null) extra = src.take(bonus, null, names);
+        }
+        if (extra == null && SPECIAL_GUESTS.contains(ed.getCode()) && rnd.nextInt(64) == 0) extra = src.take("SPG", null, names);
+        if (extra != null) common--;
+        for (int i = 0; i < common; i++) {
+            PaperCard c = src.take(ed.getCode(), CardRarity.Common, names);
+            if (c != null) commons.add(c);
+        }
+
+        JsonArray a = new JsonArray();
+        if (top != null) a.add(json(protect(ed, top, names)));
+        if (extra != null) a.add(json(extra));
+        for (PaperCard u : uncommons) a.add(json(u));
+        for (PaperCard c : commons) a.add(json(c));
+        return a;
+    }
+
+    /** The bonus sheet whose one card stands in for a common in a set's packs (by set code). */
+    static final Map<String, String> BONUS_SHEET = Map.of("STX", "STA", "BRO", "BRR", "WOE", "WOT", "OTJ", "OTP");
+    /** Sets where a common turns into a Special Guest about 1 in 64. */
+    static final Set<String> SPECIAL_GUESTS = Set.of("BLB", "DSK", "FDN", "DFT", "TDM", "MH3");
+    /** The set whose mythics may take the mythic's place (about 1 in 5). */
+    static final Map<String, String> BIG_MYTHIC = Map.of("OTJ", "BIG");
+
+    /**
+     * How many packs, on average, hold a mythic: the big online client's published rates by set, about 1 in 8
+     * for sets from 2017 to 2021 and 1 in 7 for later ones (older sets than its own use 1 in 8, the paper rate).
+     */
+    static double mythicRate(CardEdition ed) {
+        switch (ed.getCode()) {
+            case "XLN": case "RIX": case "DOM": case "M19": case "GRN": case "RNA": case "WAR": case "M20": case "ELD":
+            case "THB": case "IKO": case "M21": case "STX": case "NEO": case "KTK": case "MKM":
+                return 8;
+            case "FIN": return 8.4;
+            case "SPM": case "TMT": case "HOB": return 8.1;
+            case "ZNR": case "KHM": case "MID": case "VOW": return 7.4;
+            case "SIR": return 6.5;
+            case "AKR": case "MAT": return 6;
+            case "LCI": return 6.8;
+            case "BRO": case "MSH": return 5.8;
+            default:
+                break;
+        }
+        Calendar c = Calendar.getInstance();
+        c.set(2021, Calendar.JULY, 1);
+        return ed.getDate() != null && ed.getDate().after(c.getTime()) ? 7 : 8;
+    }
+
+    /**
+     * Cards for one pack, drawn from as many of Forge's boosters for the set as it takes: each asks for a set
+     * code and a rarity (any rarity when null) and gets a card from Forge's packs it hasn't given yet, so every
+     * card is one that really comes in the set's packs, at Forge's own odds within its sheet.
+     */
+    static final class PackSource {
+        private static final int MOST = 300;          // boosters at most, for a card that is rare in them (Special Guests)
+        private final CardEdition ed;
+        private final List<PaperCard> seen = new ArrayList<>();
+        private int made;
+
+        PackSource(CardEdition ed) { this.ed = ed; }
+
+        boolean has(CardRarity r) {
+            List<CardEdition.EditionEntry> entries = ed.getCards();
+            return entries != null && entries.stream().anyMatch(e -> e.rarity() == r && item(e.name()) != null);
+        }
+
+        PaperCard take(String set, CardRarity r, Set<String> names) {
+            int i = 0;
+            while (true) {
+                while (i >= seen.size()) {
+                    if (made >= MOST) return null;
+                    made++;
+                    for (PaperCard pc : forge.item.generation.BoosterGenerator.getBoosterPack(ed.getBoosterTemplate())) {
+                        if (pc.isToken() || pc.getRules() == null || pc.getRules().getType().isBasicLand()) continue;
+                        if (item(pc.getName()) == null) continue;
+                        seen.add(pc);
+                    }
+                }
+                PaperCard pc = seen.get(i);
+                if (set.equals(pc.getEdition()) && (r == null || pc.getRarity() == r) && !names.contains(pc.getName())) {
+                    seen.remove(i);
+                    names.add(pc.getName());
+                    return pc;
+                }
+                i++;
+            }
+        }
+    }
+
+    /** The copies of a card that make a playset: a fifth rare or mythic from a pack is swapped. */
+    static final int PLAYSET = 4;
+
+    /**
+     * Duplicate protection: a rare or mythic the player has a playset of becomes another card of the same
+     * rarity from the set, picked at random among those they have fewer than four of and that aren't in the
+     * pack already. The card itself when nothing is limited, it isn't rare, or the set has nothing left to give.
+     */
+    static PaperCard protect(CardEdition ed, PaperCard pc, Set<String> inPack) {
+        CardRarity r = pc.getRarity();
+        if (!PlayerCollection.active() || (r != CardRarity.Rare && r != CardRarity.MythicRare)) return pc;
+        if (PlayerCollection.allowed(pc) < PLAYSET) return pc;
+        List<PaperCard> pool = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        List<CardEdition.EditionEntry> entries = ed.getCards();
+        if (entries == null) return pc;
+        for (CardEdition.EditionEntry e : entries) {
+            if (e.rarity() != r || inPack.contains(e.name()) || !seen.add(e.name()) || item(e.name()) == null) continue;
+            PaperCard other = DeckLibrary.lookup(e.name(), ed.getCode());
+            if (other != null && PlayerCollection.allowed(other) < PLAYSET) pool.add(other);
+        }
+        if (pool.isEmpty()) return pc;
+        PaperCard swap = pool.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(pool.size()));
+        inPack.add(swap.getName());
+        return swap;
+    }
+
+    /**
+     * A set's size for the collection book: how many different cards of each rarity (C, U, R, M) its main
+     * card list has, leaving out basic lands and tokens. Null for an unknown set.
+     */
+    static JsonObject setInfo(String code) {
+        CardEdition ed = code == null ? null : FModel.getMagicDb().getEditions().get(code);
+        if (ed == null) return null;
+        Map<String, Set<String>> by = new HashMap<>();
+        for (String r : new String[] {"C", "U", "R", "M"}) by.put(r, new HashSet<>());
+        List<CardEdition.EditionEntry> entries = ed.getCards();
+        if (entries != null) {
+            for (CardEdition.EditionEntry e : entries) {
+                if (e.rarity() == null || e.rarity() == CardRarity.BasicLand || e.rarity() == CardRarity.Token) continue;
+                if (item(e.name()) == null) continue;
+                String r = rarityLetter(e.rarity());
+                if (r.equals("S")) r = "R";
+                Set<String> names = by.get(r);
+                if (names != null) names.add(e.name());
+            }
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("code", ed.getCode());
+        o.addProperty("name", ed.getName());
+        if (ed.getDate() != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(ed.getDate());
+            o.addProperty("year", c.get(Calendar.YEAR));
+        }
+        JsonObject counts = new JsonObject();
+        for (String r : new String[] {"C", "U", "R", "M"}) counts.addProperty(r, by.get(r).size());
+        o.add("counts", counts);
+        return o;
     }
 
     /** Sets that have cards, newest first, for the set filter. */

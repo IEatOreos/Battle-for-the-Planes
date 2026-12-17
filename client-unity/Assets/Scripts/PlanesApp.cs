@@ -12,6 +12,9 @@ namespace Planes
 {
     public class PlanesApp : MonoBehaviour
     {
+        /// <summary>The line under the busy ring while the rules engine starts.</summary>
+        const string LaunchLine = "Battle for the Planes";
+
         public const string Disclaimer =
             "Battle for the Planes is unofficial Fan Content permitted under the Fan Content Policy. " +
             "Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. " +
@@ -29,8 +32,11 @@ namespace Planes
         EngineConnection engine;
         AppScreen screen = AppScreen.Connecting;
         float nextConnectTry;
-        float connectStarted;
         bool launchedEngine;
+        bool ladderLoaded;
+        bool reconnecting;      // the title screen says "Reconnecting..." instead of the game's name
+        float waitSince = -1f;  // the first start's busy ring: when it began, and the wait sounds played (56, 57)
+        int waitPulses;
 
         Canvas canvas;
         RectTransform root, menuLayer, gameLayer, overlayLayer, loadingLayer, toastLayer;
@@ -46,6 +52,8 @@ namespace Planes
         JObject lastState;
         // while the decks' card art downloads, the engine's messages wait here
         ArtPreload preload;
+        // the profile: quests, achievements and rewards follow the game (Meta/MatchTracker.cs)
+        MatchTracker tracker;
         readonly Queue<JObject> held = new Queue<JObject>();
 
         void Start()
@@ -53,6 +61,12 @@ namespace Planes
             Application.runInBackground = true;
             Settings.Apply();
             gameObject.AddComponent<CardImages>();
+            Profile.Notify = ShowToast;
+            Profile.Load();
+            Profile.CollectionChanged += SendCollection;
+            // AI vs AI (WatchControls.cs): its speed buttons talk to the engine, its Stop leaves the game
+            Watch.Send = m => { if (engine != null) engine.Send(m); };
+            Watch.Leave = () => LeaveGame(false);
             canvas = UIKit.CreateRootCanvas();
             root = (RectTransform)canvas.transform;
 
@@ -64,14 +78,14 @@ namespace Planes
             loadingLayer = UIKit.Rect("Loading", root).Fill();
             toastLayer = UIKit.Rect("Toasts", root).Fill();
 
-            ShowSplash("Starting the rules engine...");
+            ShowSplash(LaunchLine);
 
             engine = new EngineConnection();
-            connectStarted = Time.time;
         }
 
         void OnDestroy()
         {
+            RankedBots.SaveIfChanged();     // the ladder's last few hours, when they weren't saved yet
             engine?.Dispose();
             EngineLauncher.Stop();
         }
@@ -79,6 +93,7 @@ namespace Planes
         void Update()
         {
             if (screen == AppScreen.Connecting) UpdateConnecting();
+            if (AiSetup.TrimDue()) Resources.UnloadUnusedAssets();   // portraits no page shows any more
             JObject msg;
             int handled = 0;
             if (preload != null && preload.Done) preload = null;
@@ -92,7 +107,7 @@ namespace Planes
             {
                 ShowToast("Lost connection to the rules engine. Reconnecting...", Theme.Danger);
                 screen = AppScreen.Connecting;
-                connectStarted = Time.time;
+                reconnecting = true;
                 UIKit.Clear(gameLayer);
                 UIKit.Clear(overlayLayer);
                 board = null;
@@ -109,15 +124,30 @@ namespace Planes
 
         void UpdateConnecting()
         {
+            if (launchedEngine && !ladderLoaded)
+            {
+                // while the engine loads its cards: the ranked ladder catches up on the games played since last time
+                // (about a second the very first time, a moment after that), so no menu waits for it later
+                ladderLoaded = true;
+                try { RankedBots.Load(); }
+                catch (System.Exception e) { Debug.LogWarning("The ranked ladder could not be loaded: " + e.Message); }
+            }
+            if (!reconnecting && waitPulses < 2)
+            {
+                if (waitSince < 0f) waitSince = Time.unscaledTime;
+                MainMenu.LoadWaitSound(Time.unscaledTime - waitSince, ref waitPulses);
+            }
             if (Time.time < nextConnectTry) return;
             nextConnectTry = Time.time + 1f;
             if (engine.TryConnect())
             {
-                engine.Send(new { type = "hello", protocol = "0.3", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "hello", protocol = "0.4", client = "Battle for the Planes Unity client" });
+                engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });   // the deck editor offers only cards earned so far
                 engine.Send(new { type = "ai_options" });       // the AI's difficulties and portraits (AI Opponent page)
                 engine.Send(new { type = "list_decks" });
                 CardImages.Ask = m => engine.Send(m);
                 screen = AppScreen.Menu;
+                reconnecting = false;
                 SetStatus("Loading decks...", false);
                 return;
             }
@@ -135,16 +165,25 @@ namespace Planes
                 SetStatus(EngineLauncher.LastError, true);
                 return;
             }
-            int secs = (int)(Time.time - connectStarted);
-            SetStatus("Starting the rules engine and loading 30,000+ cards...  " + secs + "s\n" +
-                      "The first start takes about 20 to 60 seconds.", false);
+            // the busy ring turns while the engine loads its cards; the line under it names the game
+            SetStatus(reconnecting ? "Reconnecting..." : LaunchLine, false);
+        }
+
+        /// <summary>Tells the engine which cards the player has earned (it limits the deck editor to them).</summary>
+        void SendCollection()
+        {
+            if (engine == null || screen == AppScreen.Connecting) return;
+            engine.Send(new { type = "collection", cards = Profile.CollectionByName(), printings = Profile.ShownPrintings() });
         }
 
         void SetStatus(string text, bool problem)
         {
             if (statusText == null) return;
             statusText.text = text;
-            statusText.color = problem ? Theme.Ember : Theme.Text;
+            statusText.color = problem ? Theme.Ember : Theme.Brass;
+            // a problem is a sentence or two in the body font; otherwise the line is a title (the game's name)
+            statusText.font = problem ? Theme.Font : Theme.FontTitle;
+            statusText.fontSize = problem ? 23 : 34;
         }
 
         // ------------------------------------------------------------------ messages
@@ -180,6 +219,9 @@ namespace Planes
                 case "printings":
                 case "sets":
                 case "editor_text":
+                case "pack_sets":       // packs: the sets, an opened pack, a set's size for the collection book
+                case "pack":
+                case "set_info":
                     menu?.OnMessage(msg);
                     break;
                 case "card_pictures":   // every card, for "download all card pictures"
@@ -188,34 +230,62 @@ namespace Planes
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
                     AiSetup.GameAvatar = msg.Value<int?>("opponentAvatar") ?? AiSetup.GameAvatar;
+                    Watch.Active = msg.Value<bool?>("watching") == true;
+                    Watch.SeatAvatar = msg.Value<int?>("playerAvatar") ?? -1;
                     menu?.SetStartStatus("Shuffling up...");
                     string who = msg.Value<string>("opponentName");
-                    if (!string.IsNullOrEmpty(who) && msg.Value<string>("opponentProfile") != null)
-                        who += "   ·   " + AiSetup.Label(msg.Value<string>("opponentProfile")) + " difficulty";
+                    // ranked: the opponents are ranked players, shown with their rank (their skill stays hidden)
+                    if (Watch.Active || Ranked.Current == null) RankedBots.Match = null;
+                    bool rankedBots = !Watch.Active && RankedBots.Match != null && !RankedBots.Match.Recorded;
+                    if (rankedBots) RankedBots.NoteDecks(msg);
+                    if (rankedBots && !string.IsNullOrEmpty(who)) who = RankedBots.Describe(who);
+                    else if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
+                        who += "   ·   " + AiSetup.LabelOf(msg, "opponent") + " difficulty";
+                    // four-player Commander: the three AIs and their decks
+                    var opponents = msg["opponents"] as JArray;
+                    AiSetup.SetGameOpponents(opponents);
+                    string theirDeck = msg.Value<string>("opponentDeck");
+                    if (opponents != null && opponents.Count > 1)
+                    {
+                        theirDeck = opponents.Count == 3 ? "Three opponents" : opponents.Count + " opponents";
+                        who = string.Join("   ·   ", opponents.OfType<JObject>().Select(o => rankedBots
+                            ? RankedBots.Describe(o.Value<string>("name")) + ": " + MainMenu.DisplayName(o.Value<string>("deck"))
+                            : o.Value<string>("name") + ": " + MainMenu.DisplayName(o.Value<string>("deck")) + " (" + AiSetup.LabelOf(o, "") + ")"));
+                    }
+                    if (Watch.Active)
+                        who = "AI vs AI:  " + msg.Value<string>("playerName") + " (" + AiSetup.LabelOf(msg, "player") + ")  vs  " +
+                              msg.Value<string>("opponentName") + " (" + AiSetup.LabelOf(msg, "opponent") + ")";
                     if (!Settings.WaitForArt)
                         ShowToast("Shuffling up: " + MainMenu.DisplayName(msg.Value<string>("yourDeck")) + "  vs  " +
-                            MainMenu.DisplayName(msg.Value<string>("opponentDeck")) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
+                            MainMenu.DisplayName(theirDeck) + (string.IsNullOrEmpty(who) ? "" : "  (" + who.Replace("   ·   ", ", ") + ")"), Theme.Brass);
                     else
                     {
                         // the loading screen shows the match; the table is set up behind it
                         preload = ArtPreload.Begin(loadingLayer, msg["yourCards"] as JArray, msg["opponentCards"] as JArray,
-                            msg.Value<string>("yourDeck"), msg.Value<string>("opponentDeck"), who);
+                            msg.Value<string>("yourDeck"), theirDeck, who);
+                        if (!Watch.Active) BattleAudio.Play("Entry/Versus", BattleAudio.Banner);   // the match, side by side
                         if (preload.Done) preload = null;
                     }
                     break;
                 case "game_started":
+                    BattleAudio.StopAll();
                     screen = AppScreen.Game;
                     menuLayer.gameObject.SetActive(false);
                     MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
                     UIKit.Clear(gameLayer);
                     board = new Board(gameLayer, overlayLayer, engine, ShowToast);
+                    // an AI vs AI game is only watched: it earns nothing and counts on no record
+                    tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString()) { Ladder = Ranked.Current };
+                    Ranked.Current = null;
                     break;
                 case "state":
                     lastState = msg;
                     board?.ApplyState(msg);
+                    tracker?.OnState(msg);
                     break;
                 case "event":
                     board?.OnEvent(msg);
+                    tracker?.OnEvent(msg);
                     break;
                 case "request":
                     board?.ShowRequest(msg);
@@ -232,10 +302,45 @@ namespace Planes
                         ShowToast(msg.Value<string>("message"), Theme.Danger);
                     }
                     break;
-                case "game_over":
-                    board?.ClearDecisions();
-                    ShowGameOver(msg.Value<bool?>("youWon") == true, msg.Value<string>("winner"));
+                case "watch_speed":         // AI vs AI: the speed the engine plays at now
+                    board?.OnWatchSpeed(msg.Value<int?>("speed") ?? 1);
                     break;
+                case "watch_stopped":       // AI vs AI: stopped part way; its log is written anyway
+                    Watch.LogFolder = msg.Value<string>("logFolder") ?? Watch.LogFolder;
+                    ShowToast("Stopped watching. The game so far is saved in the AI vs AI logs.", Theme.Brass);
+                    break;
+                case "game_over" when msg.Value<bool?>("watching") == true:
+                {
+                    float wait;
+                    if (board != null && !board.OnGameOver(msg.Value<string>("winner"), false, out wait)) break;   // a second copy
+                    board?.ClearDecisions();
+                    ShowWatchOver(msg);
+                    break;
+                }
+                case "game_over":
+                {
+                    bool won = msg.Value<bool?>("youWon") == true;
+                    string winner = msg.Value<string>("winner");
+                    // more than two players: knocked out while the others play on, or the table's last one standing
+                    int seats = msg.Value<int?>("players") ?? 2;
+                    string resultLine = msg.Value<bool?>("eliminated") == true
+                        ? "You were knocked out in " + Ordinal(msg.Value<int?>("place") ?? seats) + " place of " + seats
+                        : seats > 2 && won ? "You are the last one standing of " + seats : null;
+                    float wait = 0f;
+                    if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
+                    board?.ClearDecisions();
+                    int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
+                    var rewards = tracker != null ? tracker.End(won, place, seats) : new GameRewards();
+                    tracker = null;
+                    // on a win the last blow lands and the opponent's portrait bursts before the title comes up
+                    if (wait > 0f)
+                    {
+                        var shownFor = board;
+                        Later.Do(gameObject, wait, () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards, resultLine); });
+                    }
+                    else ShowGameOver(won, winner, rewards, resultLine);
+                    break;
+                }
             }
         }
 
@@ -248,29 +353,27 @@ namespace Planes
             MenuWallpapers.BeginVisit();
             Backdrop.Create(menuLayer, "home", 0.46f, true);
 
-            var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.22f), Skin.Sprite("glow"));
+            // layers, bottom to top: the glow (effect), the emblem (art, slot "launch/emblem"), then the text
+            var glow = UIKit.Panel("EmblemGlow", menuLayer, new Color(Theme.Aether.r, Theme.Aether.g, Theme.Aether.b, 0.24f), Skin.Sprite("glow"));
             glow.raycastTarget = false;
-            glow.rectTransform.Place(0, 190, 620, 620);
-            var emblem = UIKit.Panel("Emblem", menuLayer, Color.white, Skin.Sprite("emblem"));
+            glow.rectTransform.Place(0, 150, 900, 900);
+            var emblem = UIKit.Panel("Emblem", menuLayer, Color.white, ArtSlots.Sprite("launch/emblem") ?? Skin.Sprite("emblem"));
             emblem.raycastTarget = false;
             emblem.preserveAspect = true;
-            emblem.rectTransform.Place(0, 190, 300, 300);
+            emblem.rectTransform.Place(0, 150, 500, 500);
 
-            var title = UIKit.Title("Title", menuLayer, "BATTLE FOR THE PLANES", 68, Theme.Brass);
-            title.rectTransform.Place(0, -30, 1700, 90);
-            MenuKit.Shadowed(title, 0.9f);
             var tag = UIKit.Label("Tagline", menuLayer, "A free, fan-made Commander game", 24, Theme.Aether, TextAnchor.MiddleCenter, FontStyle.Italic);
-            tag.rectTransform.Place(0, -92, 1200, 34);
+            tag.rectTransform.Place(0, -132, 1200, 34);
             MenuKit.Shadowed(tag);
-            MenuKit.Divider(menuLayer, 0, -130, 560);
+            MenuKit.Divider(menuLayer, 0, -170, 560);
 
             var spinner = UIKit.Panel("Spinner", menuLayer, Color.white, Skin.Sprite("orb_ring"));
             spinner.raycastTarget = false;
-            spinner.rectTransform.Place(0, -200, 56, 56);
+            spinner.rectTransform.Place(0, -228, 56, 56);
             spinner.gameObject.AddComponent<Spin>();
-            statusText = UIKit.Label("Status", menuLayer, status, 23, Theme.Text, TextAnchor.UpperCenter);
-            statusText.rectTransform.Place(0, -310, 1400, 130);
-            MenuKit.Shadowed(statusText);
+            statusText = UIKit.Title("Status", menuLayer, status, 34, Theme.Brass, TextAnchor.UpperCenter);
+            statusText.rectTransform.Place(0, -340, 1400, 130);
+            MenuKit.Shadowed(statusText, 0.9f);
 
             var legal = UIKit.Label("Legal", menuLayer, Disclaimer, 14, new Color(1, 1, 1, 0.55f));
             legal.rectTransform.Place(0, -500, 1700, 40);
@@ -279,7 +382,13 @@ namespace Planes
         // ------------------------------------------------------------------ main menu
         // The menu itself (Home, Decks, About, Play and the game-mode picker) lives in MainMenu.cs.
 
-        void ShowGameOver(bool won, string winner)
+        static string Ordinal(int n)
+        {
+            return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th");
+        }
+
+        /// <param name="resultLine">What the line under the title says instead of "X wins the game" (null: that).</param>
+        void ShowGameOver(bool won, string winner, GameRewards rewards, string resultLine = null)
         {
             menu?.RecordResult(won, yourDeckName);
             UIKit.Clear(loadingLayer);
@@ -291,12 +400,13 @@ namespace Planes
             glow.raycastTarget = false;
             glow.rectTransform.Place(0, 120, 1500, 620);
             var t = UIKit.Title("Result", screenRoot, won ? "VICTORY" : "DEFEAT", 132, accent);
+            if (won) BattleAudio.Play("Result/Victory", BattleAudio.Banner);   // the title flares (a defeat has no sound yet)
             t.rectTransform.Place(0, 120, 1500, 170);
             var outline = t.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0, 0, 0, 0.8f);
             outline.effectDistance = new Vector2(3, -3);
             MenuKit.Divider(screenRoot, 0, 14, 640);
-            var w = UIKit.Label("Winner", screenRoot, (winner ?? "?") + " wins the game", 30, Theme.Text);
+            var w = UIKit.Label("Winner", screenRoot, resultLine ?? (winner ?? "?") + " wins the game", 30, Theme.Text);
             w.rectTransform.Place(0, -34, 1200, 46);
             MenuKit.Shadowed(w);
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
@@ -305,15 +415,127 @@ namespace Planes
             rec.rectTransform.Place(0, -84, 1400, 34);
             MenuKit.Shadowed(rec);
 
-            var again = MenuKit.Btn("Again", screenRoot, "Play again", () => LeaveGame(true), 28, null, true);
-            again.GetComponent<RectTransform>().Place(-190, -200, 340, 78);
-            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 26);
-            back.GetComponent<RectTransform>().Place(190, -200, 340, 78);
+            // what the game earned: coins, Mastery XP, a new level. It comes up a moment after the title, with the
+            // coins' sound, and leaving the screen claims it.
+            bool earnedAny = rewards != null && rewards.Lines.Count > 0;
+            if (earnedAny)
+            {
+                var earned = UIKit.Label("Earned", screenRoot, string.Join("     ", rewards.Lines), 26, Theme.Brass);
+                earned.rectTransform.Place(0, -128, 1400, 40);
+                MenuKit.Shadowed(earned);
+                earned.gameObject.SetActive(false);
+                Later.Do(screenRoot.gameObject, RewardsAfterTitle, () =>
+                {
+                    if (earned == null) return;
+                    earned.gameObject.SetActive(true);
+                    MenuKit.FadeIn(earned, 0.3f, 10f);
+                    BattleAudio.Play("Result/Coins", BattleAudio.Ui);
+                });
+            }
+
+            // a ranked game: the BP it moved and where the ladder stands now (Meta/Ranked.cs)
+            float buttonsY = -200;
+            var rank = rewards != null ? rewards.Rank : null;
+            if (rank != null)
+            {
+                var emblem = RankArt.EmblemFor("RankEmblem", screenRoot, rank.StepAfter, 84);
+                emblem.anchoredPosition = new Vector2(0, -196);
+                var line = UIKit.Label("RankChange", screenRoot, rank.Line, 24,
+                    rank.Won ? (Color)RankArt.UnrankedOrange : Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+                line.rectTransform.Place(0, -258, 1400, 36);
+                MenuKit.Shadowed(line, 0.9f);
+                buttonsY = -330;
+            }
+
+            var again = MenuKit.Btn("Again", screenRoot, "Play again", () => { LeaveGame(true); ResultLeft(earnedAny); }, 28, null, true);
+            again.GetComponent<RectTransform>().Place(-190, buttonsY, 340, 78);
+            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => { LeaveGame(false); ResultLeft(earnedAny); }, 26);
+            back.GetComponent<RectTransform>().Place(190, buttonsY, 340, 78);
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
+        }
+
+        /// <summary>How long after the result's title what the game earned comes up (with Result/Coins).</summary>
+        const float RewardsAfterTitle = 1.2f;
+
+        /// <summary>The result screen was left: what it earned is claimed (Result/Claim), and the way back to the
+        /// menu sounds (Result/LeaveResult), after the claim when there was one.</summary>
+        static void ResultLeft(bool claimed)
+        {
+            if (claimed) BattleAudio.Play("Result/Claim", BattleAudio.Ui);
+            BattleAudio.Later("Result/LeaveResult", claimed ? 0.5f : 0f, BattleAudio.Ui);
+        }
+
+        /// <summary>The end of an AI vs AI game: who won, its log, and the next game (by itself with "keep going").</summary>
+        void ShowWatchOver(JObject msg)
+        {
+            Watch.GamesThisRun++;
+            Watch.LastLog = msg.Value<string>("log");
+            Watch.LogFolder = msg.Value<string>("logFolder") ?? Watch.LogFolder;
+            string winner = msg.Value<string>("winner");
+            int turns = msg.Value<int?>("turns") ?? 0;
+            UIKit.Clear(loadingLayer);
+            var screenRoot = UIKit.Rect("WatchOver", overlayLayer).Fill();
+            var shade = UIKit.Panel("Shade", screenRoot, new Color(0.01f, 0.01f, 0.04f, 0.72f));
+            shade.rectTransform.Fill();
+            var t = UIKit.Title("Result", screenRoot, "GAME OVER", 96, Theme.Brass);
+            t.rectTransform.Place(0, 150, 1500, 130);
+            var outline = t.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.8f);
+            outline.effectDistance = new Vector2(3, -3);
+            MenuKit.Divider(screenRoot, 0, 70, 640);
+            var w = UIKit.Label("Winner", screenRoot, string.IsNullOrEmpty(winner) ? "A draw" : winner + " wins on turn " + turns, 32, Theme.Text);
+            w.rectTransform.Place(0, 24, 1200, 46);
+            MenuKit.Shadowed(w);
+            string logName = string.IsNullOrEmpty(Watch.LastLog) ? "" : System.IO.Path.GetFileName(Watch.LastLog);
+            var sub = UIKit.Label("Log", screenRoot, "Game " + Watch.GamesThisRun + " of this run" +
+                (logName.Length > 0 ? "   ·   log saved:  " + logName : ""), 19, Theme.TextDim);
+            sub.rectTransform.Place(0, -24, 1600, 30);
+            MenuKit.Shadowed(sub);
+
+            var again = MenuKit.Btn("WatchAgain", screenRoot, "Watch another", WatchAnother, 26, null, true);
+            again.GetComponent<RectTransform>().Place(-380, -150, 340, 74);
+            var open = MenuKit.Btn("OpenLog", screenRoot, "Open the log", () => Watch.OpenLogs(Watch.LastLog), 24);
+            open.GetComponent<RectTransform>().Place(0, -150, 340, 74);
+            var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => LeaveGame(false), 24);
+            back.GetComponent<RectTransform>().Place(380, -150, 340, 74);
+
+            if (Watch.AutoNext)
+            {
+                // keep going: the next game starts by itself unless the player stays
+                float at = Time.unscaledTime + 6f;
+                var count = UIKit.Label("Countdown", screenRoot, "", 22, Theme.Aether);
+                count.rectTransform.Place(-120, -236, 700, 34);
+                MenuKit.Shadowed(count);
+                Button stay = null;
+                stay = MenuKit.Btn("Stay", screenRoot, "Stay here", () =>
+                {
+                    at = -1;
+                    count.text = "Keep going is paused for this result.";
+                    if (stay != null) stay.gameObject.SetActive(false);
+                }, 18);
+                stay.GetComponent<RectTransform>().Place(330, -236, 180, 44);
+                screenRoot.gameObject.AddComponent<Ticker>().Tick = () =>
+                {
+                    if (at < 0) return;
+                    float left = at - Time.unscaledTime;
+                    if (left <= 0) { at = -1; WatchAnother(); return; }
+                    count.text = "Keep going: the next game starts in " + Mathf.CeilToInt(left) + "...";
+                };
+            }
+            MenuKit.FadeIn(screenRoot, 0.35f, 0f);
+        }
+
+        /// <summary>Another AI vs AI game, set up like the last one.</summary>
+        void WatchAnother()
+        {
+            LeaveGame(false);
+            menu?.BeginWatch();
         }
 
         void LeaveGame(bool playAgain)
         {
+            BattleAudio.StopAll();      // the battle's sounds end with it (a result left early stops waiting too)
+            Watch.Active = false;
             UIKit.Clear(overlayLayer);
             UIKit.Clear(gameLayer);
             board = null;

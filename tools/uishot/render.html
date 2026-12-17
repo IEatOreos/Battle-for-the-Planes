@@ -117,6 +117,55 @@ function drawRaw(g, w, h, alpha) {
   ctx.globalAlpha = 1;
 }
 
+// ---------------------------------------------------------------- a graphic's own triangles (FlatSheet)
+// v holds x, y (from the pivot, y up), u, v, then the vertex colour as bytes. Each triangle is drawn
+// with the texture mapped by an affine transform and clipped to the triangle (grown a hair so the
+// seams between triangles close), then shaded by its average vertex colour.
+function drawMesh(g, w, h, px, py, alpha) {
+  if (g.c[3] * alpha <= 0.004 || !g.v || !g.i) return;
+  const im = g.src ? images.get(g.src) : null;
+  const [iw, ih] = im ? size(im) : [1, 1];
+  const V = g.v, X = k => px * w + V[k * 8], Y = k => (1 - py) * h - V[k * 8 + 1];
+  for (let t = 0; t + 2 < g.i.length; t += 3) {
+    const a = g.i[t], b = g.i[t + 1], c = g.i[t + 2];
+    const x0 = X(a), y0 = Y(a), x1 = X(b), y1 = Y(b), x2 = X(c), y2 = Y(c);
+    const col = [0, 1, 2, 3].map(j => (V[a * 8 + 4 + j] + V[b * 8 + 4 + j] + V[c * 8 + 4 + j]) / 765).map((v, j) => v * g.c[j]);
+    const al = col[3] * alpha;
+    if (al <= 0.004) continue;
+    const mx = (x0 + x1 + x2) / 3, my = (y0 + y1 + y2) / 3;
+    const grow = (x, y) => { const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) || 1; return [x + dx / d * 0.7, y + dy / d * 0.7]; };
+    ctx.save();
+    ctx.beginPath();
+    [[x0, y0], [x1, y1], [x2, y2]].map(([x, y]) => grow(x, y)).forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (!im) { ctx.fillStyle = css(col, alpha); ctx.fill(); ctx.restore(); continue; }
+    ctx.clip();
+    // texture pixels of the three corners
+    const u0 = V[a * 8 + 2] * iw, v0 = (1 - V[a * 8 + 3]) * ih, u1 = V[b * 8 + 2] * iw, v1 = (1 - V[b * 8 + 3]) * ih, u2 = V[c * 8 + 2] * iw, v2 = (1 - V[c * 8 + 3]) * ih;
+    const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+    if (Math.abs(det) > 1e-6) {
+      const A = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det, C = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / det;
+      const B = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / det, D = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / det;
+      ctx.globalAlpha = Math.min(1, al);
+      ctx.transform(A, B, C, D, x0 - A * u0 - C * v0, y0 - B * u0 - D * v0);
+      ctx.drawImage(im, 0, 0);
+    }
+    ctx.restore();
+    // shade: multiply by the vertex colour where the sheet is opaque, else darken toward black
+    if (col[0] < 0.995 || col[1] < 0.995 || col[2] < 0.995) {
+      ctx.save();
+      ctx.beginPath();
+      [[x0, y0], [x1, y1], [x2, y2]].map(([x, y]) => grow(x, y)).forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+      if (al > 0.98) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = css([col[0], col[1], col[2], 1], 1); }
+      else ctx.fillStyle = `rgba(0,0,0,${al * (1 - (col[0] + col[1] + col[2]) / 3)})`;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 // ---------------------------------------------------------------- text
 function fontOf(name, px, bold, italic) {
   let f = name;
@@ -223,10 +272,12 @@ function drawNode(n, pw, ph, alpha) {
   if (n.s) ctx.scale(n.s[0], n.s[1]);
   ctx.translate(-px * w, -(1 - py) * h);
   if (n.alpha !== undefined) alpha *= n.alpha;
-  if (n.clip) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
+  if (n.clip === 2) { ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI); ctx.clip(); }
+  else if (n.clip) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
   if (n.g) {
     if (n.g.t === 'img') drawImg(n.g, w, h, alpha, n.off || n.tint);
     else if (n.g.t === 'raw') drawRaw(n.g, w, h, alpha);
+    else if (n.g.t === 'mesh') drawMesh(n.g, w, h, px, py, alpha);
     else drawText(n, w, h, alpha);
   }
   for (const k of n.k || []) drawNode(k, w, h, alpha);

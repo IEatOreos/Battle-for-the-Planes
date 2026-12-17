@@ -10,8 +10,8 @@ for looking at the game in Unity: the stand-in lays things out the way Unity's U
 |------|------------|
 | `UnityStub.cs` | The stand-in: `GameObject`, `RectTransform` (anchors, pivots, sizes), `Image`, `RawImage`, `Text`, `Button`, `InputField`, `ScrollRect`, the grid and vertical layouts, masks, `TextAsset`, `Resources`, `PlayerPrefs`, a clock, and `Stage.Dump`, which writes the screen out as JSON. |
 | `FakeCardImages.cs` | Stands in for `CardImages.cs` (no downloads). Point `CARD_ART` at a folder of card pictures named like the game's own cache to see real cards; without it every card shows the editor's own stand-in face. |
-| `MenuStubs.cs` | Empty stand-ins for what the main menu touches but the pictures don't need (the battlefield catalogue). The Settings page is the real one. |
-| `Shots.cs` | The script: walks through a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, the menu's Decks page with its New deck window, Settings, the AI Opponent page, and the `meta` walk (Home, inbox, Options, Packs, Store, Profile, Mastery, a tracked game, Achievements and the next day), the `craft` walk (the Craft switch over the cards turning gold, the four diamonds over each card, Redeem Wildcards with the card in the middle, minus / Craft / plus, the stacked wildcards, the cost and the not-enough warning, closing without a change, the wildcard wallet with the Wildcard Track and the Vault, crafting a deck's missing cards, and wildcards from packs), the `packs` walk (the pack opening frame by frame, Skip to end, Reveal all, hover inspection, odd pack sizes, late or empty answers, Esc mid-tear, reduced motion, missing art), and the `ranked` walk (the BP rules on both ladders, the Profile's rank tiles, the Season Rank window's rewards and every rank, the Play menu's Constructed Ranked and Commander Ranked, battle setup as a ranked game, and a new season's rewards), with checks and named screens. The `packs` and `ranked` walks play the engine themselves, so they run with no server. The meta walk keeps its profile in the temp folder and starts it fresh each run. |
+| `MenuStubs.cs` | Stand-ins for what the main menu touches but the pictures don't need: the battlefield catalogue (eight of the game's battlefields, so battle setup's strip scrolls; picking one keeps it like the game does). The Settings page is the real one. |
+| `Shots.cs` | The script: walks through a ready-made Commander deck, a 60-card deck from a pasted list, a brand-new Commander deck, the menu's Decks page with its New deck window, Settings, the AI Opponent page, and the `meta` walk (Home, inbox, Options, Packs, Store, Profile, Mastery, a tracked game, Achievements and the next day), the `craft` walk (the Craft switch over the cards turning gold, the four diamonds over each card, Redeem Wildcards with the card in the middle, minus / Craft / plus, the stacked wildcards, the cost and the not-enough warning, closing without a change, the wildcard wallet with the Wildcard Track and the Vault, crafting a deck's missing cards, and wildcards from packs), the `packs` walk (the pack opening frame by frame, Skip to end, Reveal all, hover inspection, odd pack sizes, late or empty answers, Esc mid-tear, reduced motion, missing art), and the `ranked` walk (the BP rules on both ladders, the Profile's rank tiles, the Season Rank window's rewards and every rank, the Play menu's Constructed Ranked and Commander Ranked, battle setup as a ranked game, and a new season's rewards), and the `playflow` walk (from the Play menu to the table: ranked and four-player battle setups closed without starting leave no ladder, table or history behind, Play again keeps the ladder, a start the engine refuses leaves nothing waiting, Recently Played lists only games that started, decks with cards to earn or broken rules, and the battlefield strip), with checks and named screens. The `packs`, `ranked`, `motion`, `battle` and `playflow` walks play the engine themselves, so they run with no server. The meta walk keeps its profile in the temp folder and starts it fresh each run. |
 | `render.html` | Draws one dumped screen on a canvas: 9-sliced sprites, tints, repeating textures, masks, textured meshes (the flat pack pouch), and text in the game's fonts with wrapping, best fit and rich text. |
 | `shoot.js` | Opens `render.html` for every dumped screen in a headless Chromium (Playwright) and saves the PNGs. |
 | `build.sh` | Compiles everything into `uishot.exe`. |
@@ -25,7 +25,7 @@ Playwright, and the engine server listening on 127.0.0.1:7777 (`run-server.bat`,
 ```sh
 # from the repository folder
 NEWTONSOFT=/path/to/Newtonsoft.Json.dll OUT=/tmp/uishot bash tools/uishot/build.sh
-mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh", "menu", "opponent", "meta", "play", "watch", "packs", "craft", "ranked" or "reset" for one walk
+mono /tmp/uishot/uishot.exe /tmp/shots            # runs the script; add "commander", "sixty", "fresh", "menu", "opponent", "meta", "play", "watch", "packs", "craft", "ranked", "reset", "battle", "motion" or "playflow" for one walk
 node tools/uishot/shoot.js /tmp/shots 2           # draws every screen at 2x (3840 x 2160)
 ```
 
@@ -41,3 +41,9 @@ A new Unity call in `DeckBuilder*.cs`, `MainMenu.cs`, `UIKit.cs` or `MenuKit.cs`
 as a compile error in `build.sh`: add it to `UnityStub.cs` (only what layout and drawing need). The script
 finds things on screen by the names the editor gives them (`"Search"`, `"DeckCount"`, `"Tabsideboard"`...),
 so renaming one means renaming it in `Shots.cs` too.
+
+## The engine's own start checks
+
+`tools/start_guard_test.py` (engine running) checks that `start_game` refuses a deck it can't play, instead of
+dealing a random ready-made deck: an id that doesn't exist, a 60-card deck at a four-player table, and one of
+your decks with cards you haven't earned. Run it with `python tools/start_guard_test.py`.

@@ -8,12 +8,33 @@ namespace Planes
     public static class Playmats
     {
         public enum Kind { Image, Board3D }
-        public class Option { public string Id = "courtyard3d", Name = "Overgrown Courtyard", Blurb = ""; public Kind Kind = Kind.Board3D; }
-        static readonly Option only = new Option();
-        public static Option Current { get { return only; } }
-        public static Option[] All { get { return new[] { only }; } }
-        public static int CurrentIndex { get { return 0; } }
-        public static void Select(int index) { }
+        public class Option
+        {
+            public string Id = "courtyard3d", Name = "Overgrown Courtyard", Blurb = "";
+            public Kind Kind = Kind.Board3D;
+        }
+        // a few of the game's battlefields, enough for battle setup's strip of five to scroll
+        static readonly Option[] all =
+        {
+            new Option(),
+            new Option { Id = "suntemple3d", Name = "Jungle Sun Temple" },
+            new Option { Id = "astral3d", Name = "Astral Observatory" },
+            new Option { Id = "frostkeep3d", Name = "Frostbound Keep" },
+            new Option { Id = "emberforge3d", Name = "Emberforge Caldera" },
+            new Option { Id = "mooncrypt3d", Name = "Moonlit Crypt" },
+            new Option { Id = "sandstone-medallion", Name = "Sandstone Medallion", Kind = Kind.Image },
+            new Option { Id = "river-valley", Name = "River Valley", Kind = Kind.Image },
+        };
+        static int current;
+        public static Option Current { get { return all[CurrentIndex]; } }
+        public static Option[] All { get { return all; } }
+        public static int CurrentIndex { get { return Mathf.Clamp(current, 0, all.Length - 1); } }
+        /// <summary>As the game's: clamps, and keeps the choice in "playmat".</summary>
+        public static void Select(int index)
+        {
+            current = Mathf.Clamp(index, 0, all.Length - 1);
+            if (PlayerPrefs.GetString("playmat", "") != Current.Id) { PlayerPrefs.SetString("playmat", Current.Id); PlayerPrefs.Save(); }
+        }
         public static void Refresh() { }
         public static Texture2D Thumbnail(Option opt) { return Resources.Load<Texture2D>("Playmats/thumbs/" + opt.Id); }
     }

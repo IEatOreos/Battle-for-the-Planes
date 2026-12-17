@@ -81,6 +81,19 @@ namespace Planes
         float bladeScrollPos = 1f;
         ScrollRect bladeScroll;
 
+        // The Play menu's shell stays mounted from the opening press until it has really closed: the shade, the deck
+        // area, the panel with its seam, close control, status and Play. Changing tab, mode, queue, deck or fold
+        // replaces only the deck area's and the side's insides, so Home never shows through a refresh.
+        RectTransform bladeRoot, bladeDecks, bladeTravel, bladeSide;
+        Image bladeShade;
+        CanvasGroup bladeDeckGroup, bladeTravelGroup, bladeSideGroup, homePlayGroup;
+        Button bladePlay, homePlay;
+        Text bladeStatus;
+        bool bladeClosing;
+        // the phases of Specs/1.6-Play/Motion.csv, 0 = closed, 1 = open (unscaled time; a reversal starts where they are)
+        float bladeShadeP, bladeTravelP, bladeDeckP, bladeContentT = 1f;
+        const float BladeContentIn = 0.115f;
+
         PlayQueue QueueById(string id) { return PlayQueues.FirstOrDefault(q => q.Id == id); }
 
         /// <summary>Play: opens the Play menu over Home.</summary>
@@ -99,6 +112,7 @@ namespace Planes
             bladeScrollPos = 1f;
             if (!bladeOpen) BladeOpenSound();
             bladeOpen = true;
+            bladeClosing = false;          // opened again while closing: the phases turn round where they are
             if (page != Page.Home) ShowPage(Page.Home);    // ShowPage builds the menu again over Home
             else BuildPlayBlade();
         }
@@ -125,31 +139,206 @@ namespace Planes
         {
             if (!bladeOpen || decks == null) return;
             if (bladeScroll != null) bladeScrollPos = bladeScroll.verticalNormalizedPosition;
-            UIKit.Clear(overlay);
             if (tip != null) tip.Hide();
             bladeDeck = BladeDeckId();
+            if (bladeRoot == null) BuildBladeShell();
+            UIKit.Clear(bladeDecks);
+            UIKit.Clear(bladeSide);
+            BuildBladeDecks(bladeDecks);
+            BuildBladeSide(bladeSide);
+            UpdateBladePlay();
+            BladeTick(0f);
+        }
 
-            var root = UIKit.Rect("PlayBlade", overlay);
-            root.Place(0, PageY, 1920, PageH);
-            var bg = UIKit.Panel("Shade", root, new Color(0.02f, 0.025f, 0.06f, 0.975f));
-            bg.rectTransform.Fill();
+        /// <summary>The parts that stay while the Play menu is open: the shade (blocking Home from the opening
+        /// release until the menu has gone), the deck area, and the panel that slides in from the right.</summary>
+        void BuildBladeShell()
+        {
+            bladeRoot = UIKit.Rect("PlayBlade", overlay);
+            bladeRoot.Place(0, PageY, 1920, PageH);
+            bladeShade = UIKit.Panel("Shade", bladeRoot, new Color32(5, 7, 17, 0));
+            bladeShade.rectTransform.Fill();
+            bladeDecks = UIKit.Rect("DeckArea", bladeRoot);
+            bladeDecks.Place(-200, 0, 1520, PageH);
+            bladeDeckGroup = bladeDecks.gameObject.AddComponent<CanvasGroup>();
 
-            BuildBladeDecks(root);
-            BuildBladeSide(root);
-            MenuKit.FadeIn(root, 0.16f, 0f);
+            bladeTravel = UIKit.Rect("Panel", bladeRoot).Fill();
+            bladeTravelGroup = bladeTravel.gameObject.AddComponent<CanvasGroup>();
+            var side = UIKit.Panel("Side", bladeTravel, new Color32(6, 9, 20, 255));
+            side.rectTransform.Place(760, 0, 400, PageH);
+            var seam = MenuEase.Art("Edge", bladeTravel, "home/play_entry/edge", Color.white, 558, 0, 80, PageH);
+            if (seam == null)
+            {
+                var glow = UIKit.Panel("Edge", bladeTravel, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.85f));
+                glow.raycastTarget = false;
+                glow.rectTransform.Place(558, 0, 4, PageH);
+                var soft = UIKit.Panel("EdgeGlow", bladeTravel, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.22f), Skin.Sprite("glow"));
+                soft.raycastTarget = false;
+                soft.rectTransform.Place(558, 0, 60, PageH);
+            }
+            bladeSide = UIKit.Rect("SideContent", side.transform).Fill();
+            bladeSideGroup = bladeSide.gameObject.AddComponent<CanvasGroup>();
+            bladeContentT = BladeContentIn;
+
+            var close = MenuKit.IconBtn("CloseBlade", bladeTravel, "close", () => { if (bladeOpen) { BladeBackGoSound(); CloseOverlay(); } }, 64);
+            BladeBackSound(close);
+            close.GetComponent<RectTransform>().Place(500, 440, 64, 64);
+
+            bladeStatus = UIKit.Label("PlayStatus", bladeTravel, "", 17, Theme.TextDim, TextAnchor.MiddleCenter);
+            bladeStatus.font = Theme.FontMedium;
+            bladeStatus.raycastTarget = false;
+            bladeStatus.rectTransform.Place(760, -366, 380, 26);
+            bladePlay = PlayFace(bladeTravel, "BladePlay", BladePlay, () => bladeOpen && !bladeClosing && bladeTravelP >= 1f);
+            if (bladePlay == null)
+            {
+                // no Play art yet: the earlier plate
+                var playArt = ArtSlots.Sprite("home/play");
+                bladePlay = MenuKit.Btn("BladePlay", bladeTravel, "PLAY", BladePlay, 56, playArt != null ? Color.white : (Color?)null, true);
+                if (playArt != null)
+                {
+                    var img = bladePlay.GetComponent<Image>();
+                    img.type = Image.Type.Simple;
+                    img.sprite = playArt;
+                }
+                bladePlay.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+                var label = bladePlay.GetComponentInChildren<Text>();
+                label.font = Theme.FontTitle;
+                label.color = Color.white;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                label.rectTransform.Fill();
+            }
+            bladePlay.gameObject.AddComponent<CanvasGroup>();
+
+            bladeShadeP = bladeTravelP = bladeDeckP = Settings.ReducedMotion ? 1f : 0f;
+        }
+
+        /// <summary>The status over Play and its faded face while the queue or deck can't start a game. Pressing it
+        /// then still explains why (BladePlay).</summary>
+        void UpdateBladePlay()
+        {
+            var q = QueueById(bladeQueue);
+            var d = Find(bladeDeck);
+            bool ready = q != null && q.Works && (q.Watch || (d != null && Missing(d) == 0));
+            bladeStatus.text = q == null ? "" : !q.Works ? q.Name + " isn't open yet"
+                : q.Watch ? q.Name + "  ·  pick both decks next"
+                : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned" : q.Name + "  ·  " + DisplayName(d.Value<string>("name"));
+            bladeStatus.color = ready ? (Color)new Color32(0xAA, 0xB7, 0xCE, 255) : Theme.Ember;
+            bladePlay.GetComponent<CanvasGroup>().alpha = ready ? 1f : 0.55f;
+        }
+
+        /// <summary>Each frame (MainMenu.OnTick): the opening or closing phases, and the dispose at the end of a close.</summary>
+        void BladeTick(float dt)
+        {
+            if (bladeRoot == null)
+            {
+                if (homePlayGroup != null && homePlayGroup.alpha < 1f) homePlayGroup.alpha = 1f;
+                return;
+            }
+            bool open = !bladeClosing;
+            if (Settings.ReducedMotion) bladeShadeP = bladeTravelP = bladeDeckP = open ? 1f : 0f;     // snaps, no in-between frame
+            else
+            {
+                bladeShadeP = Mathf.Clamp01(bladeShadeP + (open ? dt / 0.240f : -dt / 0.190f));
+                bladeTravelP = Mathf.Clamp01(bladeTravelP + (open ? dt / 0.340f : -dt / 0.210f));
+                bladeDeckP = Mathf.Clamp01(bladeDeckP + (open ? dt / 0.255f : -dt / 0.135f));
+            }
+            bladeShade.color = new Color32(5, 7, 17, (byte)Mathf.RoundToInt(255f * 0.91f * MenuEase.QuadOut(bladeShadeP)));
+            float v = 1f - bladeTravelP;
+            bladeTravel.anchoredPosition = new Vector2(440f * v * v * v, 0);
+            bladeDeckGroup.alpha = MenuEase.QuadOut((bladeDeckP * 255f - 85f) / 170f);
+            // Home's Play is gone in the first 80 ms of the slide, so two PLAY labels never show together
+            if (homePlayGroup != null) homePlayGroup.alpha = 1f - Mathf.Clamp01(bladeTravelP * 340f / 80f);
+            bool settled = open && bladeTravelP >= 1f;
+            bladeTravelGroup.interactable = bladeTravelGroup.blocksRaycasts = settled;   // the shade still blocks under it
+            bladeDeckGroup.interactable = bladeDeckGroup.blocksRaycasts = open;
+            if (bladeContentT < BladeContentIn)
+            {
+                bladeContentT = Settings.ReducedMotion ? BladeContentIn : Mathf.Min(BladeContentIn, bladeContentT + dt);
+                bladeSideGroup.alpha = 0.68f + 0.32f * MenuEase.QuadOut(bladeContentT / BladeContentIn);
+            }
+            if (!open && bladeShadeP <= 0f && bladeTravelP <= 0f && bladeDeckP <= 0f) DisposeBlade();
+        }
+
+        /// <summary>A real close has finished: the shell goes, and keyboard focus inside it returns to Home's Play.</summary>
+        void DisposeBlade()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var sel = es != null ? es.currentSelectedGameObject : null;
+            bool hadFocus = sel != null && bladeRoot != null && sel.transform.IsChildOf(bladeRoot);
+            if (bladeRoot != null) UnityEngine.Object.Destroy(bladeRoot.gameObject);
+            DropBlade();
+            if (hadFocus && homePlay != null) es.SetSelectedGameObject(homePlay.gameObject);
+        }
+
+        /// <summary>The shell is gone (closed, or cleared with the overlay): forget it.</summary>
+        void DropBlade()
+        {
+            bladeRoot = null;
+            bladeClosing = false;
+            bladeScroll = null;
+            if (homePlayGroup != null) homePlayGroup.alpha = 1f;
+        }
+
+        /// <summary>Removes every pop-up over the page except the Play menu's shell.</summary>
+        void ClearOverlayButBlade()
+        {
+            for (int i = overlay.childCount - 1; i >= 0; i--)
+            {
+                var c = overlay.GetChild(i);
+                if (c != bladeRoot) UnityEngine.Object.Destroy(c.gameObject);
+            }
+        }
+
+        /// <summary>Clears the overlay (pop-up windows, the deck editor, the Play menu) and forgets the Play menu.</summary>
+        void ClearOverlay()
+        {
+            UIKit.Clear(overlay);
+            DropBlade();
+        }
+
+        /// <summary>The illuminated Play face (Step 1.6, B), shared by Home and the Play menu: a fixed 360 x 112
+        /// target at (752, -444) in its parent, the aura and the face group with its single PLAY. Each instance
+        /// keeps its own state and callback. Null when the art isn't installed (the callers fall back).</summary>
+        static Button PlayFace(Transform parent, string name, Action click, Func<bool> ready)
+        {
+            if (!ArtSlots.Has("home/play_entry/face")) return null;
+            var hit = UIKit.Panel(name, parent, new Color(0, 0, 0, 0.001f));
+            hit.rectTransform.Place(752, -444, 360, 112);
+            var b = hit.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            var fx = hit.gameObject.AddComponent<PlayFaceFx>();
+            fx.Ready = ready;
+            const string K = "home/play_entry/";
+            fx.Aura = MenuEase.Art("Aura", hit.transform, K + "aura", new Color(1, 1, 1, 0.86f), 0, 0, 416, 180);
+            var group = UIKit.Rect("FaceGroup", hit.transform);
+            group.Place(0, 0, 360, 112);
+            fx.FaceGroup = group;
+            MenuEase.Art("Face", group, K + "face", Color.white, 0, 0, 320, 80);
+            fx.Light = MenuEase.Art("Light", group, K + "light", new Color(1, 1, 1, 0), 0, 0, 416, 180);
+            fx.Press = MenuEase.Art("Press", group, K + "press", new Color(1, 1, 1, 0), 0, 0, 320, 80);
+            var label = UIKit.Title("Label", group, "PLAY", 44, Color.white);
+            label.raycastTarget = false;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.rectTransform.Place(0, 0, 208, 64);
+            var soft = label.gameObject.AddComponent<Shadow>();
+            soft.effectColor = new Color32(0x1A, 0x03, 0x00, 0xED);
+            soft.effectDistance = new Vector2(1.5f, -3f);
+            var crisp = label.gameObject.AddComponent<Shadow>();
+            crisp.effectColor = new Color32(0x45, 0x14, 0x02, 0xFF);
+            crisp.effectDistance = new Vector2(1f, -2f);
+            fx.Focus = MenuEase.Art("Focus", hit.transform, K + "focus", Color.white, 0, 0, 344, 104);
+            if (fx.Focus != null) fx.Focus.enabled = false;
+            b.onClick.AddListener(() => { if (fx.Allow()) click(); });
+            return b;
         }
 
         // ------------------------------------------------------------------ the decks (left)
 
-        void BuildBladeDecks(RectTransform root)
+        void BuildBladeDecks(RectTransform area)
         {
-            var area = UIKit.Rect("DeckArea", root);
-            area.Place(-200, 0, 1520, PageH);
-
-            var close = MenuKit.IconBtn("CloseBlade", area, "close", () => { BladeBackGoSound(); CloseOverlay(); }, 64);
-            BladeBackSound(close);
-            close.GetComponent<RectTransform>().Place(700, 440, 64, 64);
-
             // a scrolling column: the sections are placed from the top by hand (no layout groups)
             var view = UIKit.Panel("DeckScroll", area, new Color(0, 0, 0, 0.001f));
             view.rectTransform.Place(-30, 40, 1460, 840);
@@ -166,7 +355,6 @@ namespace Planes
             list.anchoredPosition = Vector2.zero;
             bladeScroll.viewport = viewport;
             bladeScroll.content = list;
-
             var q = QueueById(bladeQueue);
             float top = 0;
             var mine = decks.OfType<JObject>().Where(d => IsMine(d) && FitsQueue(d))
@@ -206,8 +394,8 @@ namespace Planes
             bladeScroll.verticalNormalizedPosition = bladeScrollPos;
 
             // Edit Deck, bottom left
-            var edit = MenuKit.Btn("EditDeck", root, "Edit Deck", () => { if (bladeDeck != null) { bladeOpen = false; UIKit.Clear(overlay); OpenBuilder(bladeDeck); } }, 28);
-            edit.GetComponent<RectTransform>().Place(-740, -444, 300, 76);
+            var edit = MenuKit.Btn("EditDeck", area, "Edit Deck", () => { if (bladeDeck != null) { bladeOpen = false; ClearOverlay(); OpenBuilder(bladeDeck); } }, 28);
+            edit.GetComponent<RectTransform>().Place(-540, -444, 300, 76);
             edit.interactable = bladeDeck != null;
         }
 
@@ -325,26 +513,19 @@ namespace Planes
 
         // ------------------------------------------------------------------ the tabs, modes and queues (right)
 
-        void BuildBladeSide(RectTransform root)
+        void BuildBladeSide(RectTransform side)
         {
-            var side = UIKit.Panel("Side", root, new Color(0.01f, 0.012f, 0.03f, 0.96f));
-            side.rectTransform.Place(760, 0, 400, PageH);
-            var glow = UIKit.Panel("Edge", root, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.85f));
-            glow.raycastTarget = false;
-            glow.rectTransform.Place(558, 0, 4, PageH);
-            var soft = UIKit.Panel("EdgeGlow", root, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.22f), Skin.Sprite("glow"));
-            soft.raycastTarget = false;
-            soft.rectTransform.Place(558, 0, 60, PageH);
-
             string[][] tabs = { new[] { "events", "Events" }, new[] { "find", "Find Match" }, new[] { "recent", "Recently Played" } };
             for (int i = 0; i < tabs.Length; i++)
             {
                 string id = tabs[i][0];
                 bool on = id == bladeTab;
-                var tab = MenuKit.Btn("Tab" + id, side.transform, "", () =>
+                var tab = MenuKit.Btn("Tab" + id, side, "", () =>
                 {
-                    if (bladeTab != id) BladeTabChangeSound(id);
+                    if (bladeTab == id) return;         // the tab already showing: nothing to change
+                    BladeTabChangeSound(id);
                     bladeTab = id;
+                    bladeContentT = 0f;                 // only the incoming tab's contents come up
                     BuildPlayBlade();
                 }, 16, on ? new Color32(30, 34, 64, 255) : new Color(0, 0, 0, 0));
                 BladeTabSound(tab, id);
@@ -361,39 +542,9 @@ namespace Planes
                 }
             }
 
-            if (bladeTab == "events") BuildBladeEvents(side.transform);
-            else if (bladeTab == "recent") BuildBladeRecent(side.transform);
-            else BuildBladeQueues(side.transform);
-
-            // Play, bottom right: the same plate as the footer's (art slot home/play when it exists)
-            var q = QueueById(bladeQueue);
-            var d = Find(bladeDeck);
-            bool ready = q != null && q.Works && (q.Watch || (d != null && Missing(d) == 0));
-            var status = UIKit.Label("PlayStatus", root, !q.Works ? q.Name + " isn't open yet"
-                : q.Watch ? q.Name + "  ·  pick both decks next"
-                : d == null ? "Pick a deck" : Missing(d) > 0 ? "This deck has cards you haven't earned" : q.Name + "  ·  " + DisplayName(d.Value<string>("name")),
-                17, ready ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleCenter);
-            status.rectTransform.Place(760, -366, 380, 26);
-            var playArt = ArtSlots.Sprite("home/play");
-            var play = MenuKit.Btn("BladePlay", root, "PLAY", BladePlay, 56, playArt != null ? Color.white : (Color?)null, true);
-            if (playArt != null)
-            {
-                var img = play.GetComponent<Image>();
-                img.type = Image.Type.Simple;
-                img.sprite = playArt;
-            }
-            play.GetComponent<RectTransform>().Place(752, -444, 360, 112);
-            var label = play.GetComponentInChildren<Text>();
-            label.font = Theme.FontTitle;
-            label.color = Color.white;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.rectTransform.Fill();
-            if (!ready)
-            {
-                var cg = play.gameObject.AddComponent<CanvasGroup>();
-                cg.alpha = 0.55f;
-            }
+            if (bladeTab == "events") BuildBladeEvents(side);
+            else if (bladeTab == "recent") BuildBladeRecent(side);
+            else BuildBladeQueues(side);
         }
 
         void BuildBladeQueues(Transform side)
@@ -494,6 +645,7 @@ namespace Planes
             bladeQueue = id == "sixty" ? "bot-match" : "commander-bot";
             bladeMode = QueueById(bladeQueue).Mode;
             bladeTab = "find";
+            bladeContentT = 0f;
             EventDetailSound();
             PlayerPrefs.SetString(PrefQueue, bladeQueue);
             PlayerPrefs.Save();
@@ -536,6 +688,7 @@ namespace Planes
                 var row = MenuKit.Btn("Recent" + i, side, "", () =>
                 {
                     bladeQueue = qid; bladeMode = q.Mode; bladeDeck = did; bladeTab = "find";
+                    bladeContentT = 0f;
                     BuildPlayBlade();
                 }, 16, new Color32(14, 16, 32, 255));
                 MenuKit.Flat(row);

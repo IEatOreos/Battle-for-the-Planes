@@ -82,7 +82,7 @@ namespace Planes
             PutRow(MenuKit.Toggle("ShowLog", play, Hint("Show the game log", "The running list of what happened, beside the table."),
                 Settings.ShowLog, v => Settings.ShowLog = v, RowW), y);
             y -= 52;
-            PutRow(MenuKit.Toggle("ReducedMotion", play, Hint("Reduced motion", "Pack openings fade straight to the dealt cards."),
+            PutRow(MenuKit.Toggle("ReducedMotion", play, Hint("Reduced motion", "Pack openings fade straight to the dealt cards. Menu lights and the Play menu snap instead of easing."),
                 Settings.ReducedMotion, v => Settings.ReducedMotion = v, RowW), y);
             y -= 52;
             PutRow(MenuKit.Toggle("QuickPacks", play, Hint("Quick pack openings", "Pack openings play at double speed. Skip still jumps straight to the cards."),

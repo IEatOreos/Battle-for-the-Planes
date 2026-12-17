@@ -480,7 +480,7 @@ namespace Planes
 
         DeckBuilder NewBuilder()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             builder = new DeckBuilder(overlay, send, toast, OnBuilderClosed);
             builder.SetFormats(formats);
             return builder;
@@ -503,7 +503,7 @@ namespace Planes
         /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>
         void NewDeckDialog(string name = null, int kind = 0, string format = null)
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             MenuKit.Veil(overlay, CloseOverlay, 0.72f);
             var win = MenuKit.Window("NewDeck", overlay);
             win.Place(0, 0, 980, 640);
@@ -562,7 +562,7 @@ namespace Planes
 
         void OpenBattlefields()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             MenuKit.Veil(overlay, CloseBattlefields, 0.72f);
             var win = MenuKit.Window("Battlefields", overlay);
             win.Place(0, 0, 1500, 900);
@@ -584,7 +584,7 @@ namespace Planes
 
         void CloseBattlefields()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             ShowPage(page); // the page shows the battlefield's picture: draw it again
         }
 
@@ -593,7 +593,7 @@ namespace Planes
         /// chosen deck id (null: a deck that suits the seat's difficulty, a different one each game); only Commander decks are listed.</para>
         void OpenOpponentList(Action back, string seatName = null, Action<string> pick = null)
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             MenuKit.Veil(overlay, null, 0.72f);
             var win = MenuKit.Window("OpponentList", overlay);
             win.Place(0, 0, 800, 920);
@@ -643,8 +643,20 @@ namespace Planes
 
         void CloseOverlay()
         {
-            bladeOpen = false;
-            UIKit.Clear(overlay);
+            // the Play menu reverses from where it is, and goes once its shade has lifted (BladeTick); a second
+            // close while it does so changes nothing
+            if (bladeRoot != null && (bladeOpen || bladeClosing) && !Settings.ReducedMotion)
+            {
+                bladeOpen = false;
+                bladeClosing = true;
+                if (tip != null) tip.Hide();
+                ClearOverlayButBlade();
+            }
+            else
+            {
+                bladeOpen = false;
+                ClearOverlay();
+            }
             builder = null;
             startBtn = null;
             startStatus = null;

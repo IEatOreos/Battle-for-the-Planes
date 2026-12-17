@@ -43,7 +43,7 @@ namespace Planes
         void OpenBattleSetup()
         {
             if (decks == null || StartingGame) return;
-            UIKit.Clear(overlay);
+            ClearOverlay();
             if (tip != null) tip.Hide();
             if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuUnderSetup(false);   // only the wallpaper shows behind the window (CloseOverlay brings the page back)

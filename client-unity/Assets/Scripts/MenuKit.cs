@@ -733,10 +733,18 @@ namespace Planes
         float t;
         bool addedGroup;
 
-        void Start()
+        // invisible from the frame it is added: Start can come a frame later, and until then the new screen would
+        // show at full strength for that frame before the fade begins from nothing
+        void Awake()
         {
             group = GetComponent<CanvasGroup>();
             if (group == null) { group = gameObject.AddComponent<CanvasGroup>(); addedGroup = true; }
+            group.alpha = 0f;
+        }
+
+        void Start()
+        {
+            if (group == null) Awake();
             rt = transform as RectTransform;
             if (rt != null) home = rt.anchoredPosition;
             Apply(0);

@@ -14,10 +14,14 @@ namespace Planes.EditorTools
     // drawn from 270 units down to 50 in the Play menu's queue rows. sleeve/ (the card sleeves, 300 x 420) too: Unity's
     // default power-of-two scaling made them 256 x 512, so every sleeve showed too narrow, on the library piles and in
     // the menus; they are drawn from 300 units down to a small library pile, so they get mipmaps as well.
+    // nav/ (the compact tab bar: backing, dividers, light masks, rule, glyphs, news diamond) is drawn at its own
+    // size like home/: straight alpha, no mipmaps, bilinear, uncompressed. home/event/rows/ (the landscape duel
+    // paintings) are illustrations like home/event/; home/panels/, home/rewards/ and home/play_entry/ are interface
+    // pieces like the rest of home/.
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 7; }
+        public override uint GetVersion() { return 8; }
 
         void OnPreprocessTexture()
         {
@@ -28,7 +32,7 @@ namespace Planes.EditorTools
             bool match = key.StartsWith("match/") || key.StartsWith("launch/");
             bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/") || key.StartsWith("rank/")
                         || key.StartsWith("sleeve/");
-            if (!key.StartsWith("home/") && !key.StartsWith("frame/") &&
+            if (!key.StartsWith("home/") && !key.StartsWith("frame/") && !key.StartsWith("nav/") &&
                 !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 
             var texture = (TextureImporter)assetImporter;

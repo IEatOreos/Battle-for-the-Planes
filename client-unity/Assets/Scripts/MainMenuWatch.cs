@@ -41,7 +41,7 @@ namespace Planes
             if (decks == null || StartingGame) return;
             if (sixty.HasValue) PlayerPrefs.SetString(PrefWatchKind, sixty.Value ? "constructed" : "commander");
             bladeOpen = false;
-            UIKit.Clear(overlay);
+            ClearOverlay();
             if (tip != null) tip.Hide();
             if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuUnderSetup(false);

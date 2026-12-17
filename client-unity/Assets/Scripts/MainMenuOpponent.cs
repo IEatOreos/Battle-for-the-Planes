@@ -295,7 +295,7 @@ namespace Planes
 
         void OpenPortraits()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             MenuKit.Veil(overlay, ClosePortraits, 0.72f);
             var win = MenuKit.Window("Portraits", overlay);
             win.Place(0, 0, 1500, 920);
@@ -380,7 +380,7 @@ namespace Planes
 
         void ClosePortraits()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             ShowPage(Page.Opponent);
         }
     }

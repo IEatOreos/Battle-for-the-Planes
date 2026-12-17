@@ -75,6 +75,7 @@ namespace Planes
             if (pageHolder == null || !layer.gameObject.activeInHierarchy) return;
             if (Input.GetKeyDown(KeyCode.Escape) && !BuilderOpen) Back();
             if (pageTick != null) pageTick();
+            BladeTick(Time.unscaledDeltaTime);
         }
 
         /// <summary>Esc: closes the tooltip, then the top overlay, then a pop-up window, one per press.</summary>
@@ -82,36 +83,116 @@ namespace Planes
         {
             if (tip != null && tip.Visible) { tip.Hide(); return; }
             if (layers != null && layers.Count > 0) { layers.Pop(); return; }
+            if (bladeClosing && bladeRoot != null && overlay.childCount == 1) return;   // already on its way out
             if (overlay != null && overlay.childCount > 0) { CloseOverlay(); return; }
             if (page != Page.Home) ShowPage(Page.Home);
         }
 
         // ================================================================== the top bar
 
+        // the compact bar (Step 1.2, Option B): the cells' edges along the 1920-wide row, from the left
+        static readonly float[] NavEdges = { 12, 122, 232, 342, 452, 562, 692, 868 };
+        static readonly string[] NavGlyphs = { "emblem", "nav/profile", "nav/decks", "nav/packs", "nav/store", "nav/mastery", "nav/achievements" };
+        readonly Dictionary<Page, NavTabFx> navFx = new Dictionary<Page, NavTabFx>();
+
         void BuildTopBar()
         {
             navButtons.Clear();
             navMarks.Clear();
+            navFx.Clear();
             topBar = UIKit.Rect("TopBar", layer);
             topBar.anchorMin = new Vector2(0, 1);
             topBar.anchorMax = new Vector2(1, 1);
             topBar.pivot = new Vector2(0.5f, 1);
             topBar.anchoredPosition = Vector2.zero;
             topBar.sizeDelta = new Vector2(0, BarH);
-            var art = new ArtSlot("Art", topBar, "frame/topbar", MetaUI.Bar, "", false);
-            art.Root.Fill();
-            var edge = UIKit.Panel("Edge", art.Fx, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.5f));
-            edge.raycastTarget = false;
-            edge.rectTransform.anchorMin = new Vector2(0, 0);
-            edge.rectTransform.anchorMax = new Vector2(1, 0);
-            edge.rectTransform.pivot = new Vector2(0.5f, 0);
-            edge.rectTransform.anchoredPosition = Vector2.zero;
-            edge.rectTransform.sizeDelta = new Vector2(0, 2);
+            bool compact = ArtSlots.Has("nav/backing") && ArtSlots.Has("nav/glow");
+            if (compact)
+            {
+                // one continuous translucent strip with its fine lower edge, across the whole width
+                var backing = UIKit.Panel("Backing", topBar, Color.white, ArtSlots.Sprite("nav/backing"));
+                backing.raycastTarget = false;
+                backing.rectTransform.Fill();
+            }
+            else
+            {
+                var art = new ArtSlot("Art", topBar, "frame/topbar", MetaUI.Bar, "", false);
+                art.Root.Fill();
+                var edge = UIKit.Panel("Edge", art.Fx, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.5f));
+                edge.raycastTarget = false;
+                edge.rectTransform.anchorMin = new Vector2(0, 0);
+                edge.rectTransform.anchorMax = new Vector2(1, 0);
+                edge.rectTransform.pivot = new Vector2(0.5f, 0);
+                edge.rectTransform.anchoredPosition = Vector2.zero;
+                edge.rectTransform.sizeDelta = new Vector2(0, 2);
+            }
 
-            // everything else is laid out from the middle of the 1920-wide reference
+            // everything else is laid out from the middle of the 1920-wide reference; the lights are clipped to the
+            // bar (hit areas stay inside it and the tooltips live on their own layer)
             var row = UIKit.Rect("Row", topBar);
             row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
             row.sizeDelta = new Vector2(1920, BarH);
+            if (compact) { row.gameObject.AddComponent<RectMask2D>(); BuildCompactTabs(row); }
+            else BuildPaintedTabs(row);
+            BuildUtilities(row, compact);
+        }
+
+        /// <summary>The seven tabs of the compact bar: compass for Home, silver glyphs, small caps, one amber rule.</summary>
+        void BuildCompactTabs(RectTransform row)
+        {
+            var divider = ArtSlots.Sprite("nav/divider");
+            for (int i = 1; i < NavEdges.Length - 1; i++)
+            {
+                if (divider == null) break;
+                var d = UIKit.Panel("Divider", row, new Color32(0xAB, 0x96, 0x7D, 0x69), divider);
+                d.raycastTarget = false;
+                d.rectTransform.Place(NavEdges[i] - 960, 0, 1, 56);
+            }
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                var p = Tabs[i];
+                float left = NavEdges[i], w = NavEdges[i + 1] - left, cx = left + w / 2;
+                NavTabFx fx = null;
+                var b = MenuKit.Btn("Nav" + TabLabel(p), row, "", () => { if (fx == null || fx.Allow()) ShowPage(p); }, 17, new Color(0, 0, 0, 0));
+                MenuKit.Flat(b);
+                b.transition = Selectable.Transition.None;
+                b.GetComponent<Image>().color = new Color(0, 0, 0, 0.001f);
+                b.GetComponent<RectTransform>().Place(cx - 960, 0, w - 4, 66);
+                fx = b.gameObject.AddComponent<NavTabFx>();
+                fx.Home = p == Page.Home;
+                // bottom to top: warm light, cool light, press shade, rule, glyph, label, news (36 = the bar's middle)
+                fx.Warm = MenuEase.Art("Warm", b.transform, "nav/glow", MenuEase.Hex("FF8926", 0), 0, 36 - 66, w, 104);
+                fx.Cool = MenuEase.Art("Cool", b.transform, "nav/glow", MenuEase.Hex("BADBFF", 0), 0, 36 - 29, w - 4, 84);
+                fx.Shade = UIKit.Panel("PressShade", b.transform, new Color(0, 0, 0, 0));
+                fx.Shade.raycastTarget = false;
+                fx.Shade.rectTransform.Place(0, 36 - 33, w - 4, 60);
+                fx.Rule = MenuEase.Art("Rule", b.transform, "nav/rule", Color.white, 0, 36 - 66, w - 24, 10);
+                float glyph = p == Page.Home ? 40 : 48;
+                fx.Glyph = MenuEase.Art("Glyph", b.transform, NavGlyphs[i], Color.white, 0, 36 - 24, glyph, glyph)
+                           ?? MenuEase.Art("Glyph", b.transform, "icon/" + p.ToString().ToLowerInvariant(), Color.white, 0, 36 - 24, 36, 36);
+                if (fx.Glyph != null) fx.Glyph.preserveAspect = true;
+                var t = b.GetComponentInChildren<Text>();
+                t.text = TabLabel(p);
+                t.font = Theme.FontTitle;
+                t.fontSize = 17;
+                t.alignment = TextAnchor.MiddleCenter;
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.raycastTarget = false;
+                t.rectTransform.Place(0, 36 - 52, w - 12, 22);
+                t.transform.SetAsLastSibling();
+                fx.Label = t;
+                var news = MenuEase.Art("NewMark", b.transform, "nav/news", Color.white, 0, 36 - 66, 16, 16);
+                navMarks[p] = news ?? MetaUI.NewMark(b.transform, 0, 36 - 66, 12);
+                navButtons[p] = b;
+                navFx[p] = fx;
+                TabSound(b, p);
+            }
+        }
+
+        /// <summary>The earlier bar (painted top bar, emblem and wide tabs): used while the compact art is missing.</summary>
+        void BuildPaintedTabs(RectTransform row)
+        {
             var emblem = UIKit.Panel("Emblem", row, Color.white, ArtSlots.Sprite("emblem") ?? Skin.Sprite("emblem"));
             emblem.preserveAspect = true;
             emblem.raycastTarget = false;
@@ -142,53 +223,109 @@ namespace Planes
                 navButtons[p] = b;
                 TabSound(b, p);
             }
+        }
 
-            // utilities: the wildcards (a lotus: hover for the balances), coins, packs, Mastery level, inbox, options
-            var lotus = MenuKit.Btn("Wildcards", row, "", () => ShowPage(Page.Decks), 12, new Color(1, 1, 1, 0.07f));
+        /// <summary>The utilities on the right (hit areas x 1216 to 1877): the wildcards (a lotus: hover for the
+        /// balances), coins, packs, Mastery level, inbox, options. Compact: no plates, fine dividers and a soft light.</summary>
+        void BuildUtilities(RectTransform row, bool compact)
+        {
+            var lotus = MenuKit.Btn("Wildcards", row, "", () => ShowPage(Page.Decks), 12, compact ? new Color(0, 0, 0, 0) : new Color(1, 1, 1, 0.07f));
             MenuKit.Flat(lotus);
             lotus.GetComponent<RectTransform>().Place(282, 0, 52, 44);
+            UtilityLight(lotus, compact, 52);
             var li = ArtSlots.Icon("Icon", lotus.transform, "lotus", MetaUI.Gold, 32);
             li.anchoredPosition = Vector2.zero;
             tip.Attach(lotus, () => "Wildcards", WildcardTip, null, VaultTip, Tooltip.Side.Below, 230);
             HeaderGlintSound(lotus);
-            coinText = Utility(row, "Coins", "coin", MetaUI.Gold, 404, 180, () => ShowPage(Page.Store),
-                () => "Coins", () => "Earned from wins, quests, Mastery levels and achievements. Spend them in the Store on packs, sleeves, avatars and titles. Nothing costs real money.");
-            packText = Utility(row, "PackCount", "pack", new Color32(255, 150, 90, 255), 572, 128, () => ShowPage(Page.Packs),
-                () => "Packs", () => PackTip());
-            levelText = Utility(row, "Level", "xp", Theme.Aether, 704, 108, () => ShowPage(Page.Mastery),
+            coinText = Utility(row, "Coins", "coin", compact ? MenuEase.Hex("FFCC66") : MetaUI.Gold, 404, 180, () => ShowPage(Page.Store),
+                () => "Coins", () => "Earned from wins, quests, Mastery levels and achievements. Spend them in the Store on packs, sleeves, avatars and titles. Nothing costs real money.", compact);
+            packText = Utility(row, "PackCount", "pack", compact ? MenuEase.Hex("FFB181") : (Color)new Color32(255, 150, 90, 255), 572, 128, () => ShowPage(Page.Packs),
+                () => "Packs", () => PackTip(), compact);
+            levelText = Utility(row, "Level", "xp", compact ? MenuEase.Hex("9DE6FF") : Theme.Aether, 704, 108, () => ShowPage(Page.Mastery),
                 () => Catalog.MasteryName + "  ·  level " + Profile.Level, () => Profile.XpIntoLevel.ToString("N0") + " / " + Profile.XpForLevel.ToString("N0") +
-                " XP to the next level. Every game gives XP; wins and quests give more.\nClick to see the reward track.");
+                " XP to the next level. Every game gives XP; wins and quests give more.\nClick to see the reward track.", compact);
 
             var inbox = MenuKit.Btn("Inbox", row, "", OpenInbox, 12, new Color(0, 0, 0, 0));
             MenuKit.Flat(inbox);
+            inbox.GetComponent<RectTransform>().Place(818, 0, 54, 54);
+            UtilityLight(inbox, compact, 54);
             var ii = ArtSlots.Icon("Icon", inbox.transform, "inbox", Theme.Text, 34);
             ii.anchoredPosition = Vector2.zero;
-            inbox.GetComponent<RectTransform>().Place(818, 0, 54, 54);
             inboxCount = MetaUI.CountBadge(inbox.transform, 0, 18, 16);
+            var badge = compact ? ArtSlots.Sprite("home/rewards/inbox_badge") : null;
+            if (badge != null)
+            {
+                inboxCount.sprite = badge;
+                inboxCount.color = Color.white;
+                inboxCount.rectTransform.sizeDelta = new Vector2(26, 26);
+            }
             tip.Attach(inbox, () => "Inbox", () => Profile.Unread > 0 ? Profile.Unread + " new" : "No new messages.");
 
             var gear = MenuKit.IconBtn("NavSettings", row, "settings", OpenOptions, 50, new Color(0, 0, 0, 0));
             MenuKit.Flat(gear);
             gear.GetComponent<RectTransform>().Place(890, 0, 54, 54);
+            UtilityLight(gear, compact, 54);
             tip.Attach(gear, () => "Options", () => "Settings, battlefields, the AI opponent, About and Quit.");
+
+            if (!compact) return;
+            // fine dividers between the utilities (Step 1.5)
+            foreach (float x in new float[] { 1271, 1461, 1603, 1735, 1814 })
+                MenuEase.Art("UtilityDivider", row, "home/rewards/divider", Color.white, x + 0.5f - 960, 0, 1, 44);
         }
 
-        Text Utility(Transform row, string name, string icon, Color color, float x, float w, Action click, Func<string> title, Func<string> body)
+        /// <summary>The soft light under a header utility, clipped to the bar, and its hover owner.</summary>
+        static void UtilityLight(Button b, bool compact, float w)
         {
-            var b = MenuKit.Btn(name, row, "", click, 20, new Color(1, 1, 1, 0.07f));
+            if (!compact) return;
+            var light = MenuEase.Art("Light", b.transform, "home/rewards/utility_light", new Color(1, 1, 1, 0), 0, 0, w * 1.4f, 84);
+            if (light == null) return;
+            light.transform.SetAsFirstSibling();
+            light.enabled = false;
+            b.transition = Selectable.Transition.None;
+            b.gameObject.AddComponent<UtilityFx>().Light = light;
+        }
+
+        Text Utility(Transform row, string name, string icon, Color color, float x, float w, Action click, Func<string> title, Func<string> body, bool compact = false)
+        {
+            var b = MenuKit.Btn(name, row, "", click, 20, compact ? new Color(0, 0, 0, 0) : new Color(1, 1, 1, 0.07f));
             MenuKit.Flat(b);
             b.GetComponent<RectTransform>().Place(x, 0, w, 44);
-            var ic = ArtSlots.Icon("Icon", b.transform, icon, color, 30);
+            UtilityLight(b, compact, w);
+            if (compact && icon == "coin")
+            {
+                // the coin's own warm light behind its icon
+                var gold = MenuEase.Art("Gold", b.transform, "home/rewards/gold", Color.white, 0, -1, 56, 40);
+                if (gold != null)
+                {
+                    gold.rectTransform.anchorMin = gold.rectTransform.anchorMax = new Vector2(0, 0.5f);
+                    gold.rectTransform.anchoredPosition = new Vector2(24, 1);
+                }
+            }
+            var ic = ArtSlots.Icon("Icon", b.transform, icon, color, compact ? (icon == "coin" ? 34 : 32) : 30);
             ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f);
             ic.anchoredPosition = new Vector2(24, 0);
+            if (compact) { var img = ic.GetComponent<Image>(); if (img != null) img.color = color; }
             var t = b.GetComponentInChildren<Text>();
             t.alignment = TextAnchor.MiddleRight;
             t.font = Theme.FontBold;
-            t.fontSize = 21;
+            t.fontSize = compact ? 22 : 21;
             t.color = Theme.Text;
             t.rectTransform.Fill();
-            t.rectTransform.offsetMax = new Vector2(-14, 0);
-            t.rectTransform.offsetMin = new Vector2(44, 0);
+            if (compact)
+            {
+                // live text boxes from Step 1.5, right aligned; long balances shrink to fit
+                t.rectTransform.offsetMax = new Vector2(-12, -5);
+                t.rectTransform.offsetMin = new Vector2(43, 5);
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 14;
+                t.resizeTextMaxSize = 22;
+                t.color = MenuEase.Hex("F3F5FF");
+            }
+            else
+            {
+                t.rectTransform.offsetMax = new Vector2(-14, 0);
+                t.rectTransform.offsetMin = new Vector2(44, 0);
+            }
             tip.Attach(b, title, body);
             return t;
         }
@@ -256,6 +393,8 @@ namespace Planes
             foreach (var kv in navButtons)
             {
                 bool on = kv.Key == page;
+                NavTabFx fx;
+                if (navFx.TryGetValue(kv.Key, out fx)) { fx.SetSelected(on); continue; }
                 kv.Value.transform.Find("Fx").gameObject.SetActive(on);
                 kv.Value.GetComponentInChildren<Text>().color = on ? Color.white : Theme.TextDim;
             }
@@ -273,7 +412,10 @@ namespace Planes
             if (tip != null) tip.Hide();
             pageTick = null;
             UIKit.Clear(pageHolder);
-            UIKit.Clear(overlay);
+            // the Play menu stays mounted over a Home that is built again (its shade never lifts); anything else goes
+            bool keepBlade = bladeOpen && p == Page.Home && bladeRoot != null;
+            if (keepBlade) { ClearOverlayButBlade(); }
+            else ClearOverlay();
             AiSetup.TrimPortraits();
             builder = null;
             grid = null;
@@ -313,28 +455,38 @@ namespace Planes
         void BuildFooter()
         {
             UIKit.Clear(footer);
+            homePlay = null;
+            homePlayGroup = null;
             bool show = page == Page.Home || (page == Page.Profile && profileView != 2) || page == Page.Mastery || page == Page.Achievements;
             if (!show || decks == null) return;
 
-            var playArt = page == Page.Home ? ArtSlots.Sprite("home/play") : null;
-            var playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, playArt != null ? Color.white : (Color?)null, true);
-            if (playArt != null) SetFooterArt(playBtn, playArt);
-            playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+            // Home's illuminated face (Step 1.6, B); the other pages keep their plate, as does Home without the art
+            var playBtn = page == Page.Home ? PlayFace(footer, "Play", OpenPlayBlade, () => !bladeOpen) : null;
+            if (playBtn == null)
+            {
+                var playArt = page == Page.Home ? ArtSlots.Sprite("home/play") : null;
+                playBtn = MenuKit.Btn("Play", footer, "", OpenPlayBlade, 40, playArt != null ? Color.white : (Color?)null, true);
+                if (playArt != null) SetFooterArt(playBtn, playArt);
+                playBtn.GetComponent<RectTransform>().Place(752, -444, 360, 112);
+                // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
+                // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)
+                var label = playBtn.GetComponentInChildren<Text>();
+                label.font = Theme.FontTitle;
+                label.text = "PLAY";
+                label.fontSize = 56;
+                label.color = Color.white;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                label.rectTransform.Fill();
+                var shadow = label.GetComponent<Shadow>() ?? label.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.06f, 0.02f, 0f, 0.9f);
+                shadow.effectDistance = new Vector2(2f, -2.5f);
+            }
             PlayButtonSound(playBtn);
-            // one big white word in the middle of the plate and nothing else. Overflow, so Cinzel's tall line
-            // can't make Unity drop the word when it is a little taller than its box (Truncate hides it)
-            var label = playBtn.GetComponentInChildren<Text>();
-            label.font = Theme.FontTitle;
-            label.text = "PLAY";
-            label.fontSize = 56;
-            label.color = Color.white;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.rectTransform.Fill();
-            var shadow = label.GetComponent<Shadow>() ?? label.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.06f, 0.02f, 0f, 0.9f);
-            shadow.effectDistance = new Vector2(2f, -2.5f);
+            homePlay = playBtn;
+            homePlayGroup = playBtn.gameObject.AddComponent<CanvasGroup>();
+            homePlayGroup.alpha = bladeRoot != null ? 1f - Mathf.Clamp01(bladeTravelP * 340f / 80f) : 1f;
 
             var chip = MenuKit.Btn("NavAI Opponent", footer, "", () => ShowPage(Page.Opponent), 18, new Color32(10, 12, 28, 220));
             MenuKit.Flat(chip);
@@ -505,7 +657,7 @@ namespace Planes
         /// <summary>The menu's wallpaper: Random, Rotating or Static, and the folder it comes from.</summary>
         void OpenWallpapers()
         {
-            UIKit.Clear(overlay);
+            ClearOverlay();
             WallpaperPicker.Open(overlay, () => ShowPage(page));
         }
 

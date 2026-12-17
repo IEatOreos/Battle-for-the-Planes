@@ -198,7 +198,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle" || only == "motion";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -253,6 +253,7 @@ static class Shots
             if (only == null || only == "ranked") RankedWalk();
             if (only == null || only == "reset") ResetWalk();
             if (only == null || only == "battle") BattleSoundsWalk();
+            if (only == null || only == "motion") MotionWalk();
         }
         catch (Exception e)
         {
@@ -1932,6 +1933,166 @@ static class Shots
         Check("Play goes back to 4x", Watch.Speed == 4);
     }
 
+    // ------------------------------------------------------------------ Step 1.8: the menu's motion (no engine needed)
+
+    static float Alpha(Transform t) { var g = t.GetComponent<Graphic>(); return g == null ? -1f : g.color.a; }
+    static float GroupAlpha(Transform t) { var g = t.GetComponent<CanvasGroup>(); return g == null ? 1f : g.alpha; }
+    static bool RuleOn(string tab) { var r = One(tab).Find("Rule"); return r != null && r.gameObject.activeSelf; }
+
+    /// <summary>The compact tab bar, the Home feature and duel rows, the reward discs and the Play menu's motion:
+    /// presses that drag off do nothing, the carousel crossfades, and the Play menu keeps one shell and one shade
+    /// from its opening to its close, whatever changes inside it.</summary>
+    static void MotionWalk()
+    {
+        Console.WriteLine("== Step 1.8: the tab bar, Home's panels and rewards, both Play faces and the Play menu's motion");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Now = () => new DateTime(2026, 12, 16, 17, 0, 0);
+        Profile.Reset();
+        Settings.ReducedMotion = false;
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats ?? new[] { "Standard" });
+        menu.SetDecks(RankedDecks());
+        Stage.Advance(0.5f);
+
+        // ---- the tab bar
+        Check("the compact bar: one backing, six dividers, seven tabs with their glyphs and labels",
+            Exists("Backing") && All(One("Row"), "Divider").Count() == 6
+            && new[] { "Home", "Profile", "Decks", "Packs", "Store", "Mastery", "Achievements" }.All(t => Exists("Nav" + t) && One("Nav" + t).Find("Glyph") != null));
+        Check("Home owns the one amber rule", RuleOn("NavHome") && !RuleOn("NavDecks") && !RuleOn("NavProfile"));
+        Check("tab labels are title case in Cinzel at 17", One("NavAchievements").GetComponentInChildren<Text>().text == "Achievements"
+            && One("NavAchievements").GetComponentInChildren<Text>().fontSize == 17);
+        Shot("90-home-18");
+        var decksTab = One("NavDecks").GetComponent<NavTabFx>();
+        var down = new PointerEventData();
+        decksTab.OnPointerEnter(down);
+        decksTab.OnPointerDown(down);
+        Stage.Advance(0.1f);
+        Check("holding Decks darkens it (black 85/255) and leaves Home's rule alone",
+            Math.Abs(Alpha(One("NavDecks").Find("PressShade")) - 85f / 255f) < 0.02f && RuleOn("NavHome"));
+        decksTab.OnPointerExit(down);
+        decksTab.OnPointerEnter(down);
+        decksTab.OnPointerUp(down);
+        Click("NavDecks");
+        Check("dragging off and back before letting go is no click: still Home", Exists("Feature") && RuleOn("NavHome") && !RuleOn("NavDecks"));
+        decksTab.OnPointerDown(down);
+        decksTab.OnPointerUp(down);
+        Click("NavDecks");
+        Stage.Advance(0.3f);
+        Check("a clean press and release changes page once: the rule moves to Decks", !Exists("Feature") && RuleOn("NavDecks") && !RuleOn("NavHome"));
+        decksTab.OnPointerExit(down);
+        Click("NavHome");
+        Stage.Advance(0.5f);
+
+        // ---- the feature and the duel rows
+        Check("the feature, three duel rows in order and the carousel controls",
+            Exists("Feature") && Exists("Eventcommander") && Exists("Eventsixty") && Exists("Eventrandom")
+            && Exists("FeaturePrev") && Exists("FeatureNext") && Enumerable.Range(0, 5).All(i => Exists("Dot" + i))
+            && ((RectTransform)One("Eventcommander")).anchoredPosition.y > ((RectTransform)One("Eventsixty")).anchoredPosition.y
+            && ((RectTransform)One("Eventsixty")).anchoredPosition.y > ((RectTransform)One("Eventrandom")).anchoredPosition.y);
+        Check("the duel rows use the landscape paintings", All(One("Eventcommander"), "Art").Any(a => a.GetComponent<RawImage>() != null && a.GetComponent<RawImage>().texture != null));
+        string firstTitle = TextOf("Title");
+        Press("FeatureNext");
+        Check("Next: the new art comes in over the old (two layers), the copy changes at once",
+            All(One("Slide"), "Lift").Count() == 0 && One("Slide").childCount == 2 && TextOf("Title") != firstTitle);
+        Stage.Advance(0.5f);
+        Check("350 ms later only the new art is left", One("Slide").childCount == 1);
+        Press("FeatureNext"); Stage.Advance(0.1f); Press("FeaturePrev"); Press("FeatureNext");
+        Check("quick changes keep at most three layers", One("Slide").childCount <= 3);
+        Stage.Advance(0.5f);
+        var feature = One("Feature").GetComponent<PanelFx>();
+        feature.OnPointerEnter(down);
+        Stage.Advance(0.3f);
+        Check("under the pointer the feature's art lifts inside its frame and its light comes up",
+            One("Feature").Find("ArtClip").Find("Lift").localScale.x > 1.015f && Alpha(One("Feature").Find("Light")) > 0.8f);
+        feature.OnPointerDown(down);
+        Stage.Advance(8.2f);
+        feature.OnPointerUp(down);
+        Click("Feature");
+        Check("a press held across the slide changing goes nowhere", Exists("Feature"));
+        feature.OnPointerExit(down);
+        Stage.Advance(0.3f);
+        Check("leaving puts the art back", Math.Abs(One("Feature").Find("ArtClip").Find("Lift").localScale.x - 1f) < 0.003f);
+
+        // ---- the rewards
+        Check("six discs: three quests, daily, weekly, Mastery", new[] { "Quest0", "Quest1", "Quest2", "DailyWins", "WeeklyWins", "MasteryToken" }.All(Exists));
+        Check("a quest shows its coins inside the disc, its XP and its count",
+            One("Quest0").Find("Amount").GetComponent<Text>().text == "500" && One("Quest0").Find("Xp").GetComponent<Text>().text == "+500 XP"
+            && One("Quest0").Find("Value").GetComponent<Text>().text.Contains(" / "));
+        Check("daily shows the first win's coins, weekly its XP, Mastery the level",
+            One("DailyWins").Find("Amount").GetComponent<Text>().text == "250" && One("WeeklyWins").Find("Amount").GetComponent<Text>().text == "250"
+            && One("MasteryToken").Find("Value").GetComponent<Text>().text == "Lv " + Profile.Level);
+        Check("no progress yet: no arc", One("DailyWins").Find("Progress") == null);
+
+        // ---- Play: open, change inside, close
+        var homePlay = One("Play");
+        Check("Home's Play is the illuminated face with one PLAY in Cinzel 44",
+            homePlay.Find("FaceGroup") != null && homePlay.GetComponentsInChildren<Text>().Length == 1 && homePlay.GetComponentInChildren<Text>().fontSize == 44);
+        MenuAudio.Log.Clear();
+        Press("Play");
+        var shell = One("PlayBlade");
+        var shade = shell.Find("Shade");
+        Check("the opening press mounts the shade at once (it blocks Home) and starts clear, the panel to the right",
+            Alpha(shade) < 0.05f && shade.GetComponent<Image>().raycastTarget && ((RectTransform)shell.Find("Panel")).anchoredPosition.x > 400f
+            && MenuAudio.Log.Count(c => c == "58_PlayBladeOpen") == 1);
+        Stage.Advance(0.1f);
+        Check("100 ms in: Home's Play has gone (80 ms), the panel is on its way", GroupAlpha(homePlay) == 0f && ((RectTransform)shell.Find("Panel")).anchoredPosition.x > 0f);
+        Stage.Advance(0.5f);
+        Check("settled: shade at .91, panel in place, deck area shown",
+            Math.Abs(Alpha(shade) - 0.91f) < 0.01f && ((RectTransform)shell.Find("Panel")).anchoredPosition.x == 0f && GroupAlpha(shell.Find("DeckArea")) == 1f);
+        Shot("91-play-menu-18");
+        bool steady = true;
+        foreach (var step in new[] { "Tabevents", "Tabrecent", "Tabfind", "Modeplay", "Queuebot-match", "Moderanked", "MyDecks" })
+        {
+            Click(step);
+            steady &= One("PlayBlade") == shell && shell.Find("Shade") == shade && Math.Abs(Alpha(shade) - 0.91f) < 0.01f && GroupAlpha(homePlay) == 0f;
+            Stage.Advance(0.05f);
+        }
+        Check("tabs, modes, queues and folds change only the insides: one shell, one shade, never lighter", steady);
+        Click("MyDecks");
+        MenuAudio.Log.Clear();
+        Press("Tabevents");
+        Check("a new tab: its contents come up from .68", GroupAlpha(One("SideContent")) < 0.7f && MenuAudio.Log.Count(c => c == "61_Events") == 1);
+        Stage.Advance(0.2f);
+        Click("Tabevents");
+        Check("the same tab again changes nothing and plays nothing", GroupAlpha(One("SideContent")) == 1f && MenuAudio.Log.Count(c => c == "61_Events") == 1);
+        Click("Tabfind");
+        Stage.Advance(0.2f);
+        MenuAudio.Log.Clear();
+        Press("CloseBlade");
+        Check("the X: 68 once, and the menu slides away before it goes", Exists("PlayBlade") && MenuAudio.Log.Count(c => c == "68_EventReturn") == 1);
+        Stage.Advance(0.1f);
+        Check("closing: the shade lightens from where it was", Alpha(shade) < 0.91f && Alpha(shade) > 0f);
+        Stage.Advance(0.4f);
+        Check("closed: the shell is gone and Home's Play is back", !Exists("PlayBlade") && GroupAlpha(One("Play")) == 1f);
+
+        // ---- turning round midway
+        Press("Play");
+        Stage.Advance(0.6f);
+        Press("CloseBlade");
+        Stage.Advance(0.08f);
+        float midway = Alpha(One("PlayBlade").Find("Shade"));
+        Press("Play");
+        Check("opening again while it closes keeps the same shell and turns round from where it is",
+            Exists("PlayBlade") && Math.Abs(Alpha(One("PlayBlade").Find("Shade")) - midway) < 0.01f);
+        Stage.Advance(0.6f);
+        Check("... back to fully open", Math.Abs(Alpha(One("PlayBlade").Find("Shade")) - 0.91f) < 0.01f);
+        var bladePlay = One("BladePlay").GetComponent<PlayFaceFx>();
+        Check("the Play menu's own Play wears the same face", One("BladePlay").Find("FaceGroup") != null && One("BladePlay").GetComponentInChildren<Text>().text == "PLAY");
+        Click("CloseBlade");
+        Stage.Advance(0.6f);
+
+        // ---- reduced motion: straight to each end, no in-between frame
+        Settings.ReducedMotion = true;
+        Press("Play");
+        Check("reduced motion opens at once", Math.Abs(Alpha(One("PlayBlade").Find("Shade")) - 0.91f) < 0.01f && ((RectTransform)One("PlayBlade").Find("Panel")).anchoredPosition.x == 0f);
+        Press("CloseBlade");
+        Check("... and closes at once", !Exists("PlayBlade"));
+        Settings.ReducedMotion = false;
+        Profile.Now = () => DateTime.Now;
+    }
+
     static void PlayMenuSteps()
     {
         Click("Play");
@@ -2023,6 +2184,7 @@ static class Shots
         Click("Recent0");
         Check("and picks it again", Exists("Queuebot-match") && TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
         Click("CloseBlade");
+        Stage.Advance(0.5f);        // it slides away first (Specs/1.6-Play/Motion.csv)
         Check("the X closes the Play menu", !Exists("PlayBlade"));
     }
 
@@ -2237,7 +2399,7 @@ static class Shots
         Check("Play and the AI opponent sit in the bottom corners", Exists("Play") && Exists("NavAI Opponent"));
         var playTexts = One("Play").GetComponentsInChildren<Text>();
         Check("the Play button says only PLAY: big, white, centered, never truncated away",
-            playTexts.Length == 1 && playTexts[0].text == "PLAY" && playTexts[0].color == Color.white && playTexts[0].fontSize >= 48
+            playTexts.Length == 1 && playTexts[0].text == "PLAY" && playTexts[0].color == Color.white && playTexts[0].fontSize >= 44
             && playTexts[0].alignment == TextAnchor.MiddleCenter && playTexts[0].verticalOverflow == VerticalWrapMode.Overflow);
         Check("the engine listed the sets with packs", Profile.NewestSet != null);
         Shot("30-home");

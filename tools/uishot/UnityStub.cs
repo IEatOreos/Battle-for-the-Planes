@@ -330,6 +330,7 @@ namespace UnityEngine
         public int childCount => children.Count;
         public Transform GetChild(int i) => children[i];
         public Transform Find(string n) => children.FirstOrDefault(c => c.name == n);
+        public bool IsChildOf(Transform p) { for (var t = this; t != null; t = t.parentT) if (t == p) return true; return false; }
         public void SetAsLastSibling() { if (parentT != null) { parentT.children.Remove(this); parentT.children.Add(this); } }
         public void SetAsFirstSibling() { if (parentT != null) { parentT.children.Remove(this); parentT.children.Insert(0, this); } }
         public void Rotate(float x, float y, float z) { localEulerAngles = new Vector3(localEulerAngles.x + x, localEulerAngles.y + y, localEulerAngles.z + z); }

@@ -26,9 +26,20 @@ namespace Planes
                 wait.rectTransform.Place(0, 0, 800, 60);
                 return;
             }
-            BuildFeature();
-            BuildEvents();
-            BuildTokens();
+            // Steps 1.4 and 1.5 (the framed feature, three landscape duel rows and the reward discs) when their art
+            // is installed; the earlier portrait tiles and round tokens otherwise
+            if (ArtSlots.Has("home/panels/feature_rim") && ArtSlots.Has("home/panels/row_rim"))
+            {
+                BuildFeaturePanel();
+                BuildDuelRows();
+            }
+            else
+            {
+                BuildFeature();
+                BuildEvents();
+            }
+            if (ArtSlots.Has("home/rewards/quest_face")) BuildRewards();
+            else BuildTokens();
         }
 
         // ------------------------------------------------------------------ the feature carousel

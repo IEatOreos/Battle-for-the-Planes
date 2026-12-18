@@ -185,13 +185,41 @@ send({"type": "editor_close"})
 print("\nPartner commanders")
 send({"type": "editor_open", "kind": "commander", "name": "Editor test partners"})
 recv("editor")
+
+
+def crown_of(name):
+    """What the crown says it would do with a card: ("lead" | "partner" | "replace", [leaders])."""
+    r = search(q=name, limit=5, legalOnly=False)
+    c = next((x for x in r["cards"] if x["name"] == name), None)
+    return (c.get("crown"), c.get("leaders", [])) if c else (None, [])
+
+
+check("crown on an empty seat: lead", crown_of("Thrasios, Triton Hero") == ("lead", []), crown_of("Thrasios, Triton Hero"))
 e = op("commander", card="Thrasios, Triton Hero")
+check("crown on a compatible partner: add partner, names the seated one",
+      crown_of("Tymna the Weaver") == ("partner", ["Thrasios, Triton Hero"]), crown_of("Tymna the Weaver"))
+check("crown on an incompatible commander: replace, names who moves out",
+      crown_of("Ghalta, Primal Hunger") == ("replace", ["Thrasios, Triton Hero"]), crown_of("Ghalta, Primal Hunger"))
 e = op("commander", card="Tymna the Weaver")
 d = e["deck"]
 check("two partners share the seat", len(d["commanders"]) == 2 and d["counts"]["mainTarget"] == 98 and set(d["identity"]) == set("WUBG"), d["commanders"])
+check("crown with two partners seated: replace, names both",
+      crown_of("Ghalta, Primal Hunger") == ("replace", ["Thrasios, Triton Hero", "Tymna the Weaver"])
+      or crown_of("Ghalta, Primal Hunger") == ("replace", ["Tymna the Weaver", "Thrasios, Triton Hero"]), crown_of("Ghalta, Primal Hunger"))
+r = search(q="Thrasios, Triton Hero", limit=5, legalOnly=False)
+seated = next((x for x in r["cards"] if x["name"] == "Thrasios, Triton Hero"), {})
+check("a seated commander offers no crown", seated.get("isCommander") and "crown" not in seated, seated)
 e = op("commander", card="Ghalta, Primal Hunger")
 d = e["deck"]
 check("a non-partner replaces them and they go into the deck", d["commanders"] == ["Ghalta, Primal Hunger"] and d["counts"]["main"] == 2, d["commanders"])
+rows = {c["name"]: c for c in d["sections"]["main"]}
+check("the deck list says the same: a partner in the deck would replace Ghalta",
+      rows.get("Tymna the Weaver", {}).get("crown") == "replace" and rows["Tymna the Weaver"].get("leaders") == ["Ghalta, Primal Hunger"],
+      rows.get("Tymna the Weaver"))
+e = op("undo")
+check("undo seats the two partners again", sorted(e["deck"]["commanders"]) == ["Thrasios, Triton Hero", "Tymna the Weaver"], e["deck"]["commanders"])
+e = op("redo")
+check("redo puts Ghalta back", e["deck"]["commanders"] == ["Ghalta, Primal Hunger"], e["deck"]["commanders"])
 e = op("uncommander", card="Ghalta, Primal Hunger")
 check("a commander can step down into the deck", e["deck"]["commanders"] == [] and e["deck"]["counts"]["main"] == 3)
 e = op("commander", card="Llanowar Elves")
@@ -270,6 +298,46 @@ check("average mana value 1.40", abs(st["avgMv"] - 1.4) < 1e-9, st["avgMv"])
 check("an empty sideboard is a plain empty list", d["counts"]["sideboard"] == 0 and not d["sections"].get("sideboard"), d["counts"])
 check("still unsaved", d["id"] is None and d["dirty"], (d["id"], d["dirty"]))
 send({"type": "editor_close"})
+
+print("\nOwnership of cards owned once (handoff 3.2, finding 3)")
+
+
+def card_of(name, **kw):
+    r = search(q=name, limit=5, legalOnly=False, unowned=True, **kw)
+    return next((x for x in r["cards"] if x["name"] == name), {})
+
+
+# a small collection: one Lightning Bolt, two Sol Rings, one Ghalta (the client sends this from its profile)
+send({"type": "collection", "cards": {"Lightning Bolt": 1, "Sol Ring": 2, "Ghalta, Primal Hunger": 1}})
+send({"type": "editor_open", "kind": "constructed", "format": "Modern", "name": "Editor test ownership"})
+recv("editor")
+b = card_of("Lightning Bolt")
+check("owned once in a 60-card deck: owned 1, max 1, the format's limit 4",
+      (b.get("owned"), b.get("max"), b.get("limit")) == (1, 1, 4), b)
+z = card_of("Counterspell")
+check("not owned: owned 0, max 0", (z.get("owned"), z.get("max")) == (0, 0), z)
+f = card_of("Forest")
+check("a basic land is unlimited and carries no owned count", "owned" not in f and f.get("max") == 99, f)
+e = op("add", card="Lightning Bolt")
+e = op("add", card="Lightning Bolt")
+check("a second copy of a card owned once is refused", e["deck"]["counts"]["main"] == 1, e["deck"]["counts"])
+b = card_of("Lightning Bolt")
+check("...and the card still says it is owned once with one in the deck", (b.get("owned"), b.get("inMain"), b.get("max")) == (1, 1, 1), b)
+# crafting a second copy: the client adds it to its collection and sends the collection again
+send({"type": "collection", "cards": {"Lightning Bolt": 2, "Sol Ring": 2, "Ghalta, Primal Hunger": 1}})
+recv("editor")
+b = card_of("Lightning Bolt")
+check("after crafting a second copy: owned 2, max 2", (b.get("owned"), b.get("max")) == (2, 2), b)
+send({"type": "editor_close"})
+send({"type": "editor_open", "kind": "commander", "name": "Editor test seated owner"})
+recv("editor")
+e = op("commander", card="Ghalta, Primal Hunger")
+g = card_of("Ghalta, Primal Hunger")
+check("a seated commander owned once: isCommander, owned 1, max 1, not in the 99",
+      g.get("isCommander") and (g.get("owned"), g.get("max")) == (1, 1) and "inMain" not in g, g)
+send({"type": "editor_close"})
+send({"type": "collection", "cards": None})        # back to an unlimited collection
+recv("decks")
 
 if not KEEP:
     print("\nCleaning up")

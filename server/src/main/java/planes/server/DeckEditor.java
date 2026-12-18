@@ -647,6 +647,7 @@ final class DeckEditor {
             }
             if (canCommand(pc.getRules())) {
                 o.addProperty("canCommand", true);
+                crownPreview(o, pc);
             }
         }
         if (issue != null) {
@@ -869,6 +870,32 @@ final class DeckEditor {
         }
         if (canCommand(pc.getRules())) {
             card.addProperty("canCommand", true);
+            if (!isCmd) {
+                crownPreview(card, pc);
+            }
         }
+    }
+
+    /**
+     * What making this card the commander would do, worked out the same way as {@link #setCommander} so the
+     * editor can say it before the crown is pressed: "crown" is "lead" (the seat is empty), "partner" (it joins
+     * the one commander already seated) or "replace" (every seated commander moves into the deck), and
+     * "leaders" names the commanders it pairs with or replaces.
+     */
+    void crownPreview(JsonObject card, PaperCard pc) {
+        List<PaperCard> seated = commanders();
+        if (seated.isEmpty()) {
+            card.addProperty("crown", "lead");
+            return;
+        }
+        PaperCard partner = DeckFormat.Commander.getPartnerableCommander(deck, pc, true);
+        card.addProperty("crown", partner != null ? "partner" : "replace");
+        JsonArray leaders = new JsonArray();
+        if (partner != null) {
+            leaders.add(partner.getName());
+        } else {
+            seated.forEach(c -> leaders.add(c.getName()));
+        }
+        card.add("leaders", leaders);
     }
 }

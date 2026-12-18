@@ -75,6 +75,7 @@ namespace Planes
             if (pageHolder == null || !layer.gameObject.activeInHierarchy) return;
             if (Input.GetKeyDown(KeyCode.Escape) && !BuilderOpen) Back();
             if (pageTick != null) pageTick();
+            if (page == Page.Decks) LibraryTick();
             BladeTick(Time.unscaledDeltaTime);
         }
 
@@ -419,6 +420,9 @@ namespace Planes
             AiSetup.TrimPortraits();
             builder = null;
             grid = null;
+            tiles.Clear();
+            tileOrder.Clear();
+            pendingPlace = null;
             setGrid = null;
             useBtn = null;
             startBtn = null;

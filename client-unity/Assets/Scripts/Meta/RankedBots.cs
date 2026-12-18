@@ -145,6 +145,8 @@ namespace Planes
         public string Ladder;
         public List<RankedBot> Bots = new List<RankedBot>();
         public bool Recorded;
+        /// <summary>Its bots were marked as recent opponents (the engine started the game).</summary>
+        public bool Noted;
         public RankedBot ByName(string name) { return Bots.FirstOrDefault(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)); }
     }
 
@@ -717,6 +719,17 @@ namespace Planes
         public static void Begin(string ladder, List<RankedBot> bots)
         {
             Match = new RankedMatch { Ladder = ladder, Bots = bots.ToList() };
+        }
+
+        /// <summary>The engine started the ranked game Begin set up: its bots become recent opponents (a refused or
+        /// abandoned start leaves the list as it was). Once per match.</summary>
+        public static void Started()
+        {
+            var m = Match;
+            if (m == null || m.Noted) return;
+            m.Noted = true;
+            string ladder = m.Ladder;
+            var bots = m.Bots;
             List<int> recent;
             if (!World.Recent.TryGetValue(ladder, out recent)) World.Recent[ladder] = recent = new List<int>();
             foreach (var b in bots) { recent.Remove(b.Index); recent.Add(b.Index); }

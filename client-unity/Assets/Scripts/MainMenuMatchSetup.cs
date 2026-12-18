@@ -8,6 +8,15 @@
 // flat look stands in, so nothing breaks before the art is installed. Art, effects, text and click targets sit on
 // separate layers: the window's Art, Fx, Text and Controls, and inside each control its own Art and Text.
 // Deck art, the AI's portrait, names and lines are filled in from the decks and the AI Opponent page.
+//
+// Step 2.7 (2.4 B and 2.5): the deck's portrait fills your banner with the live deck box (244) over it at (128, 398);
+// the selected battlefield carries a check (Art/play_setup/check) and the painting a shade under its name
+// (field-shade); four-player seats sit on their own plate (seat, or ranked-seat with the orbit, helmet and table
+// diagram for a ranked seat still unassigned); a ranked duel's banner shows the sky, orbit and helmet. Ranked shows
+// your rank top left and how opponents are found top right. The band y 891-947 holds one line: the reason Start is
+// off, a casual warning, or a ranked game's BP rule. Start stays at (780, 947). Opponents of a ranked game are
+// assigned only when Start is pressed. The seats arrive from 28 px to the right (360 ms each, 55 ms apart) while
+// their buttons stay still; reduced motion places them at once.
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
@@ -26,6 +35,8 @@ namespace Planes
         static bool fourPlayer;
         /// <summary>The battle setup window is open (with the pick-a-seat's-deck list it opens).</summary>
         bool setupOpen;
+        /// <summary>The Watch AI vs AI window is open: its start, like battle setup's, can't be closed under it.</summary>
+        bool watchOpen;
 
         /// <summary>Forgets what the battle setup was opened for: not ranked, two players.</summary>
         static void ForgetSetup()
@@ -49,11 +60,27 @@ namespace Planes
             }
         }
 
+        /// <summary>The Play menu queue battle setup was opened for (its name heads the rules line), or null.</summary>
+        string setupQueueName;
+        /// <summary>The window's parts that the frame clock moves: the seats arriving, the field fading in, a seat's
+        /// brightening, the Start veil and a refused start's way back to ready.</summary>
+        readonly List<SetupMotion> setupMotion = new List<SetupMotion>();
+        Image startVeil;
+        float startVeilT = -1f, retryAt = -1f;
+        /// <summary>A picker over battle setup (a seat's deck list): Esc and Back close only it.</summary>
+        Action pickerBack;
+
         void OpenBattleSetup()
         {
             if (decks == null || StartingGame) return;
+            bool entering = !setupOpen && pickerBack == null;       // not a return from one of its own pickers
+            pickerBack = null;
             ClearOverlay();
             setupOpen = true;
+            setupMotion.Clear();
+            startVeil = null;
+            startVeilT = retryAt = -1f;
+            if (entering) SetupInSound();
             if (tip != null) tip.Hide();
             if (backdrop != null) backdrop.Show("battle", 0.30f);
             MenuUnderSetup(false);   // only the wallpaper shows behind the window (CloseOverlay brings the page back)
@@ -76,28 +103,42 @@ namespace Planes
             // ---- the heading: Battle Setup, the game's rules, Close
             SetupText(text, "Title", "Battle Setup", 52, SetupCream, CinzelMedium, 960, 66, 1100, 72, 1f);
             string ladder = RankedLadderFor(yours);
-            SetupText(text, "Facts", ladder != null
-                    ? Ranked.LadderName(ladder) + " Ranked  ·  " + Ranked.Title(ladder) + "  ·  " + Ranked.RulesLine(ladder)
-                    : fourPlayer ? "Commander Free-for-All  ·  4 players  ·  40 life  ·  last one standing wins"
-                    : sixty ? "60-card Duel  ·  60-card decks  ·  20 life" : "Commander Duel  ·  100-card decks  ·  40 life",
-                25, ladder != null ? (Color)RankArt.UnrankedOrange : SetupGold, Theme.Font, 960, 119, 1100, 36, 0.9f);
-            var close = SetupControl(controls, "Close", null, 1844 - 28, 64 - 28, 56, 56, CloseOverlay);
+            string pending = Ranked.Pending;        // the ranked queue asked for, even when the deck no longer fits it
+            int ais = fourPlayer ? 3 : 1;
+            string game = sixty ? "60 cards  ·  20 life" : "100 cards  ·  40 life";
+            string head = pending != null ? Ranked.LadderName(pending) + " Ranked" + (sixty || pending == Ranked.Commander ? "" : "  ·  Commander")
+                        : setupQueueName ?? (fourPlayer ? "Commander Free-for-All" : sixty ? "60-card Duel" : "Commander Duel");
+            SetupText(text, "Facts", head + "  ·  " + game + "  ·  " + ais + (ais == 1 ? " AI opponent" : " AI opponents"),
+                25, SetupGold, Theme.Font, 960, 117, 1180, 36, 0.9f);
+            var close = SetupControl(controls, "Close", null, 1844 - 28, 64 - 28, 56, 56, CancelSetup);
             var x = ArtSlots.Icon("Icon", close.transform.Find("Art"), "close", SetupCream, 30);
             x.anchoredPosition = Vector2.zero;
             close.GetComponent<SetupFeel>().Art = x.GetComponent<Graphic>();
 
+            // ---- ranked: your rank (top left) and how the opponents are found (top right)
+            if (pending != null) RankGroup(art, text, pending);
+            if (pending != null) OpponentSummary(text, "Automatic Matching",
+                ais == 1 ? "Start Game assigns one AI opponent." : "Start Game assigns all three AI seats.");
+            else if (fourPlayer) OpponentSummary(text, "Choose Your Opponents", "Set each AI's difficulty and deck.");
+
             // ---- the two banners
             DeckBanner(art, text, controls, yours);
             if (ladder != null) RankedOpponents(art, text, controls, ladder);
+            else if (pending != null) RankedOpponents(art, text, controls, pending);    // blocked below: the deck doesn't fit
             else if (fourPlayer) FourSeatPanel(art, text, controls);
             else OpponentBanner(art, text, controls, yours, sixty);
 
             // ---- the battlefield: its picture, name and the strip of choices
             BattlefieldPicker(art, fx, text, controls);
 
-            // ---- Start
-            startStatus = SetupText(text, "StartStatus", "", 22, Theme.Aether, Theme.Font, 960, 909, 1000, 32, 0.9f);
-            startBtn = SetupControl(controls, "Start", "home/play", 780, 932, 360, 112, StartGame, "Start Game", 30, MenuKit.Teal);
+            // ---- the band over Start (y 891-947): one line, the blocker, a casual warning, or a ranked game's rule
+            startStatus = SetupText(text, "StartStatus", "", 22, Theme.Aether, Theme.Font, 960, 919, 1100, 52, 0.9f);
+            startStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
+            startStatus.resizeTextForBestFit = true;
+            startStatus.resizeTextMinSize = 15;
+            startStatus.resizeTextMaxSize = 22;
+            SetupControl(controls, "Cancel", null, 150, 963, 200, 48, CancelSetup, "\u2039 Cancel", 22);
+            startBtn = SetupControl(controls, "Start", "home/play", 780, 947, 360, 112, StartGame, "Start Game", 30, MenuKit.Teal);
             string blocker = StartBlocker(yours, sixty);
             startBtn.interactable = blocker == null;
             if (blocker != null)
@@ -111,6 +152,46 @@ namespace Planes
                 startStatus.text = "This deck breaks its format's rules: " + Problem(yours);
                 startStatus.color = Theme.Ember;
             }
+            else if (ladder != null)
+            {
+                string rule = Ranked.RulesLine(ladder);
+                startStatus.text = char.ToUpperInvariant(rule[0]) + rule.Substring(1);
+                startStatus.color = SetupGold;
+            }
+            // the start veil (190 ms when a start is accepted): freezes every control under it until the engine answers
+            startVeil = UIKit.Panel("StartVeil", root, new Color(0.02f, 0.03f, 0.07f, 0f));
+            startVeil.rectTransform.Fill();
+            startVeil.raycastTarget = true;
+            startVeil.gameObject.SetActive(false);
+        }
+
+        /// <summary>Cancel, Close, the veil around the window and Esc: the window goes with what it was set up for
+        /// (CloseOverlay). Opened from the Play menu, the Play menu stands again as it was, without passing Home.
+        /// Nothing happens while a start is on its way (the engine's answer decides).</summary>
+        void CancelSetup()
+        {
+            if (StartingGame) return;
+            SetupCancelSound();
+            CloseOverlay();
+        }
+
+        /// <summary>Your rank on the ladder (70, 71, 360 x 96): the 64 px emblem, YOUR RANK and its title.</summary>
+        void RankGroup(RectTransform art, RectTransform text, string ladder)
+        {
+            var group = UIKit.Rect("RankGroup", art);
+            At(group, 70, 71, 360, 96);
+            var e = RankArt.Emblem("RankEmblem", group, ladder, 64);
+            e.anchoredPosition = new Vector2(-180 + 94, 0);
+            SetupText(text, "RankCaption", "YOUR RANK", 17, SetupCream, Theme.FontMedium, 70 + 142 + 110, 71 + 32, 220, 24, 0.8f).alignment = TextAnchor.MiddleLeft;
+            var t = SetupText(text, "RankTitle", Ranked.Title(ladder), 28, SetupGold, CinzelMedium, 70 + 142 + 110, 71 + 60, 220, 36, 0.9f);
+            t.alignment = TextAnchor.MiddleLeft;
+        }
+
+        /// <summary>Over the opponents (1462, 74, 416 x 95): how they are chosen.</summary>
+        void OpponentSummary(RectTransform text, string title, string line)
+        {
+            SetupText(text, "OpponentSummary", title, 24, SetupTeal, CinzelMedium, 1670, 74 + 32, 416, 34, 0.9f);
+            SetupText(text, "OpponentSummaryLine", line, 19, SetupCream, Theme.Font, 1670, 74 + 67, 416, 28, 0.9f);
         }
 
         /// <summary>The ladder the game will count toward: the Play menu's ranked queue, while the deck still fits it
@@ -136,7 +217,18 @@ namespace Planes
         {
             if (yours == null) return "Pick your starter deck on the Decks page first.";
             if (Missing(yours) > 0) return "Your deck has " + Missing(yours) + " cards you haven't earned yet.";
+            if (!IsMine(yours)) return "That deck isn't yours to play. Pick one of your own.";
+            if (Ranked.Pending != null && RankedLadderFor(yours) == null)
+                return Ranked.LadderName(Ranked.Pending) + " Ranked needs " + (Ranked.Pending == Ranked.Constructed ? "a 60-card deck." : "a Commander deck.") + " Change Deck to pick one.";
             if (RankedLadderFor(yours) != null && Problem(yours) != null) return "Ranked needs a deck that follows its format's rules: " + Problem(yours);
+            if (fourPlayer && Ranked.Pending == null)
+                for (int seat = 0; seat < AiSetup.FourSeats; seat++)
+                {
+                    // an AI's deck picked by id must still be there; a random one is always fine
+                    string id = AiSetup.SeatDeck(seat);
+                    if (!string.IsNullOrEmpty(id) && SeatDeckObject(seat) == null)
+                        return "The deck picked for the AI " + AiSetup.SeatPlaces[seat].ToLowerInvariant() + " is gone. Pick another, or a random one.";
+                }
             if (fourPlayer) return sixty ? "Four-Player Commander needs a Commander deck. Pick one on the Decks page." : null;
             if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null) return "Pick a deck for the AI to start.";
             return null;
@@ -153,24 +245,37 @@ namespace Planes
 
             if (yours != null)
             {
-                var preview = UIKit.Panel("DeckPreview", pic.transform.parent, new Color(0.025f, .036f, .07f, .66f));
-                preview.rectTransform.Fill();
-                preview.raycastTarget = true;
-                DeckBoxView.Attach(preview, preview.transform, 0, 0, 322, card, yours.Value<string>("artSet"));
-                BoxLidSound(preview, "Setup" + yours.Value<string>("id"));
+                // 2.4 B: the deck's portrait fills the window, the live box (244) stands over its lower half at
+                // (128, 398) on the screen, and a soft shade under it keeps the box readable
+                var window = pic.transform.parent;
+                var shade = UIKit.Panel("BoxShade", window, new Color(0, 0, 0, 0.5f), Skin.Sprite("glow"));
+                shade.raycastTarget = false;
+                shade.rectTransform.Place(0, 224 - (398 + 122 - 249), 300, 300);
+                var preview = UIKit.Rect("DeckPreview", window);
+                preview.Place(0, 224 - (398 + 122 - 249), 244, 244);
+                var hit = preview.gameObject.AddComponent<Image>();
+                hit.color = new Color(0, 0, 0, 0.001f);
+                DeckBoxView.Attach(preview, preview, 0, 0, 244, card, yours.Value<string>("artSet"));
+                PanelLidSound(preview, "Setup" + yours.Value<string>("id"));
             }
             SetupText(text, "YourDeckLabel", "Your Deck", 24, Theme.Brass, CinzelMedium, 250, 222, 312, 34, 0f);
             var name = SetupText(text, "DeckName", "", 30, SetupCream, CinzelMedium, 250, 693, 312, 42, 0.9f);
             FitLine(name, yours != null ? DisplayName(yours.Value<string>("name")) : "No deck yet", 30, 16, 312, controls);
-            var sub = SetupText(text, "DeckLine", yours != null ? Subtitle(yours) : "Pick your starter deck on the Decks page", 23, SetupGold, Theme.Font, 250, 740, 312, 30, 0.9f);
+            var sub = SetupText(text, "DeckLine", yours != null ? (IsConstructed(yours) ? "60 cards" : "Commander  ·  100 cards") : "Pick your starter deck on the Decks page", 23, SetupGold, Theme.Font, 250, 740, 312, 30, 0.9f);
             FitLine(sub, sub.text, 23, 15, 312, controls);
             if (yours != null)
             {
                 var gems = MenuKit.Gems(text, yours.Value<string>("colors"), 0, 0, 22);
                 gems.anchoredPosition = new Vector2(250 - 960, 540 - 772);
             }
-            SetupControl(controls, "ChangeDeck", "match/change", 116, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Decks); },
-                "Change Deck", 22, MenuKit.Neutral);
+            SetupControl(controls, "ChangeDeck", "match/change", 116, 800, 268, 60, () =>
+            {
+                if (StartingGame) return;
+                // from the Play menu: back to its deck choice, the queue kept; otherwise the Decks page
+                if (setupFromBlade) { InspectSound(); CloseOverlay(); return; }
+                CloseOverlay();
+                ShowPage(Page.Decks);
+            }, "Change Deck", 22, MenuKit.Neutral);
         }
 
         void OpponentBanner(RectTransform art, RectTransform text, RectTransform controls, JObject yours, bool sixty)
@@ -202,109 +307,178 @@ namespace Planes
             FitLine(level, level.text, 23, 15, 312, controls);
             var deck = SetupText(text, "OpponentDeck", "", 21, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
             FitLine(deck, OppDeckLine(yours, sixty), 21, 14, 312, controls);
-            SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () => { CloseOverlay(); ShowPage(Page.Opponent); },
-                "Edit Opponent", 22, MenuKit.Teal);
+            SetupControl(controls, "EditOpponent", "match/edit", 1536, 800, 268, 60, () =>
+            {
+                if (StartingGame) return;
+                InspectSound();
+                setupFromBlade = false;         // the AI Opponent page's own Play comes back to setup
+                CloseOverlay();
+                ShowPage(Page.Opponent);
+            }, "Edit Opponent", 22, MenuKit.Teal);
         }
 
         /// <summary>A ranked game: the opponents are found when Start is pressed, among the ranked players near your
-        /// rank (RankedBots). One banner for a duel, three seats for Four-Player; nothing to set up.</summary>
+        /// rank (RankedBots). Until then each is a silver helmet in an orbit: one banner with the sky for a duel, three
+        /// ranked seats for Four-Player with the table diagram of where each sits. Nothing to set up, no tab stops.</summary>
         void RankedOpponents(RectTransform art, RectTransform text, RectTransform controls, string ladder)
         {
             int seats = Ranked.SeatsOf(ladder) - 1;
-            string near = Ranked.IsUnranked(ladder) ? "Matched with players starting the season" : "Matched near " + Ranked.Title(ladder);
             if (seats <= 1)
             {
                 var pic = Banner(art, "Opponent", 1490, "match/opponent", SetupTeal);
-                MenuKit.Cover(pic, ArtSlots.Texture("match/mage"), 1f, 0.7f);
+                var sky = ArtSlots.Texture("play_ranked/sky");
+                if (sky != null) { pic.texture = sky; pic.color = Color.white; pic.uvRect = new Rect(0, 0, 1, 1); }
+                else MenuKit.Cover(pic, ArtSlots.Texture("match/mage"), 1f, 0.7f);
                 var window = pic.transform.parent;
-                var glow = UIKit.Panel("Glow", window, new Color(SetupTeal.r, SetupTeal.g, SetupTeal.b, 0.22f), Skin.Sprite("glow"));
-                glow.raycastTarget = false;
-                glow.rectTransform.Place(0, 20, 440, 440);
-                var medallion = new AiPortrait(window, 240, "Medallion");
-                medallion.Root.anchoredPosition = new Vector2(0, 20);
-                medallion.Show(AiSetup.RandomAvatar, null);
+                Orbit(window, "Medallion", 240, 0, 14);     // local (60, 155) in the banner
                 SetupText(text, "OpponentLabel", "Opponent", 24, SetupTeal, CinzelMedium, 1670, 222, 312, 34, 0f);
                 var name = SetupText(text, "OpponentName", "", 30, SetupCream, CinzelMedium, 1670, 693, 312, 42, 0.9f);
-                FitLine(name, "Ranked Opponent", 30, 16, 312, controls);
+                FitLine(name, "Ranked AI", 30, 16, 312, controls);
                 var line = SetupText(text, "RankedMatch", "", 21, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
-                FitLine(line, near, 21, 14, 312, controls);
-                var when = SetupText(text, "RankedWhen", "", 19, Theme.Text, Theme.Font, 1670, 770, 312, 28, 0.9f);
-                FitLine(when, "Found when you press Start", 19, 13, 312, controls);
+                FitLine(line, Ranked.IsUnranked(ladder) ? "Matching favors players starting the season" : "Matching favors a similar rank", 21, 14, 312, controls);
+                var when = SetupText(text, "RankedWhen", "Your opponent is revealed when the game starts.", 19, Theme.Text, Theme.Font, 1670, 793, 312, 56, 0.9f);
+                when.horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
             }
-            const float left = 1490, width = 360, height = 220, gap = 22;
+            string[] diagrams = { "play_ranked/left", "play_ranked/across", "play_ranked/right" };
             for (int i = 0; i < seats && i < AiSetup.FourSeats; i++)
             {
-                float top = 184 + i * (height + gap);
-                var back = UIKit.Panel("Seat" + i, art, new Color(SetupInk.r, SetupInk.g, SetupInk.b, 0.92f));
-                back.raycastTarget = true;     // keeps clicks inside the window
-                At(back.rectTransform, left, top, width, height);
-                var rim = UIKit.Sliced("Seat" + i + "Rim", art, "frame", SetupTeal);
-                rim.fillCenter = false;
-                rim.raycastTarget = false;
-                At(rim.rectTransform, left, top, width, height);
-                var portrait = new AiPortrait(art, 118, "Seat" + i + "Portrait");
-                portrait.Root.anchoredPosition = new Vector2(left + 82 - 960, 540 - (top + 80));
-                portrait.Show(AiSetup.RandomAvatar, null);
-                const float cx = left + 254, w = 190;
-                SetupText(text, "Seat" + i + "Place", AiSetup.SeatPlaces[i], 17, SetupTeal, Theme.Font, cx, top + 30, w, 26, 0.9f);
-                var name = SetupText(text, "Seat" + i + "Name", "", 26, SetupCream, CinzelMedium, cx, top + 62, w, 36, 0.9f);
-                FitLine(name, "Opponent", 26, 15, w, controls);
-                var line = SetupText(text, "Seat" + i + "Rank", "", 17, SetupTeal, Theme.Font, cx, top + 96, w, 26, 0.9f);
-                FitLine(line, Ranked.IsUnranked(ladder) ? "Starting the season" : "Near " + Ranked.Title(ladder), 17, 12, w, controls);
-                var when = SetupText(text, "Seat" + i + "When", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
-                FitLine(when, "Found at Start", 16, 12, w, controls);
+                float top = 184 + i * 242;
+                var seat = SeatPlate(art, "Seat" + i, "play_ranked/ranked-seat", top, i);
+                seat.Visual.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);    // keeps clicks inside the window
+                Orbit(seat.Visual, "Seat" + i + "Portrait", 118, 23 + 59 - 180, 110 - (51 + 59));
+                MenuEase.Art("Diagram", seat.Visual, diagrams[i], Color.white, 179 + 63 - 180, 110 - (114 + 38), 126, 76);
+                var place = SetupText(seat.Visual, "Seat" + i + "Place", AiSetup.SeatPlaces[i].ToUpperInvariant(), 17, SetupCream, Theme.FontMedium, 0, 0, 200, 24, 0.8f);
+                place.rectTransform.Place(242 - 180, 110 - 47, 200, 24);
+                var name = SetupText(seat.Visual, "Seat" + i + "Name", "Ranked AI", 26, SetupCream, CinzelMedium, 0, 0, 200, 34, 0.9f);
+                name.rectTransform.Place(242 - 180, 110 - 85, 200, 34);
             }
         }
 
-        /// <summary>Four-player Commander: the three AI seats, stacked where the opponent's banner stands. Each shows
-        /// its portrait, where it sits, its name, difficulty and deck, with buttons to change the difficulty and deck.</summary>
+        /// <summary>The silver ranked medallion: the orbit with the helmet (icon/avatar) at 58% of it, centred on
+        /// (x, y) of its parent.</summary>
+        static void Orbit(Transform parent, string name, float size, float x, float y)
+        {
+            var root = UIKit.Rect(name, parent);
+            root.Place(x, y, size, size);
+            var orbit = MenuEase.Art("Orbit", root, "play_ranked/orbit", Color.white, 0, 0, size, size);
+            if (orbit == null)
+            {
+                var ring = UIKit.Panel("Orbit", root, new Color(0.7f, 0.78f, 0.9f, 0.5f), Skin.Sprite("orb_ring"));
+                ring.raycastTarget = false;
+                ring.rectTransform.Fill();
+            }
+            var helmet = ArtSlots.Icon("Helmet", root, "avatar", Color.white, size * 0.58f);
+            helmet.anchoredPosition = Vector2.zero;
+            foreach (var g in root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        /// <summary>A seat's plate in the right column (1490, 184 / 426 / 668, 360 x 220): the art on a moving layer
+        /// (Visual) that arrives from the right, while the seat's buttons, built on the window's control layer, stay
+        /// where they are. Returns both.</summary>
+        SeatParts SeatPlate(RectTransform art, string name, string key, float top, int index)
+        {
+            var visual = UIKit.Rect(name, art);
+            At(visual, 1490, top, 360, 220);
+            var plate = MenuEase.Art("Plate", visual, key, Color.white, 0, 0, 360, 220);
+            if (plate == null)
+            {
+                var back = UIKit.Panel("Plate", visual, new Color(SetupInk.r, SetupInk.g, SetupInk.b, 0.92f));
+                back.raycastTarget = false;
+                back.rectTransform.Fill();
+                var rim = UIKit.Sliced("Rim", visual, "frame", SetupTeal);
+                rim.fillCenter = false;
+                rim.raycastTarget = false;
+                rim.rectTransform.Fill();
+            }
+            var group = visual.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = true;
+            var arrive = visual.gameObject.AddComponent<SetupMotion>();
+            arrive.Arrive(visual.anchoredPosition, index * 0.055f);
+            setupMotion.Add(arrive);
+            return new SeatParts { Visual = visual, Motion = arrive };
+        }
+
+        struct SeatParts { public RectTransform Visual; public SetupMotion Motion; }
+
+        /// <summary>Four-player Commander: the three AI seats, stacked where the opponent's banner stands, in seat
+        /// order (left, across, right). Each shows its portrait (118 at 23, 19), where it sits, its name, difficulty
+        /// and deck (x 247; y 26, 59, 92, 122), with Difficulty and Deck under them (16 and 184, 152; 160 x 52).
+        /// Actions are by seat index, never by name: two AIs with one name stay two seats.</summary>
         void FourSeatPanel(RectTransform art, RectTransform text, RectTransform controls)
         {
-            const float left = 1490, width = 360, height = 220, gap = 22;
+            const float left = 1490;
             for (int i = 0; i < AiSetup.FourSeats; i++)
             {
                 int seat = i;
-                float top = 184 + i * (height + gap);
-                var back = UIKit.Panel("Seat" + i, art, new Color(SetupInk.r, SetupInk.g, SetupInk.b, 0.92f));
-                back.raycastTarget = true;     // keeps clicks inside the window
-                At(back.rectTransform, left, top, width, height);
-                var rim = UIKit.Sliced("Seat" + i + "Rim", art, "frame", SetupTeal);
-                rim.fillCenter = false;
-                rim.raycastTarget = false;
-                At(rim.rectTransform, left, top, width, height);
+                float top = 184 + i * 242;
+                var parts = SeatPlate(art, "Seat" + i, "play_setup/seat", top, i);
+                var v = parts.Visual;
+                v.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);    // keeps clicks inside the window
 
                 var deckObj = SeatDeckObject(seat);
-                var portrait = new AiPortrait(art, 118, "Seat" + i + "Portrait");
-                portrait.Root.anchoredPosition = new Vector2(left + 82 - 960, 540 - (top + 80));
+                var portrait = new AiPortrait(v, 118, "Seat" + i + "Portrait");
+                portrait.Root.anchoredPosition = new Vector2(23 + 59 - 180, 110 - (19 + 59));
                 portrait.Show(AiSetup.SeatAvatar(seat), deckObj);
                 if (seat == 0) portrait.Frame(AiSetup.Border);
 
-                const float cx = left + 254, w = 190;
-                SetupText(text, "Seat" + i + "Place", AiSetup.SeatPlaces[seat], 17, SetupTeal, Theme.Font, cx, top + 30, w, 26, 0.9f);
-                var name = SetupText(text, "Seat" + i + "Name", "", 26, SetupCream, CinzelMedium, cx, top + 62, w, 36, 0.9f);
+                const float cx = 247 - 180, w = 200;
+                Func<string, int, Color, Font, float, float, Text> line = (n, size, c, f, y, h) =>
+                {
+                    var t = SetupText(v, n, "", size, c, f, 0, 0, w, h, 0.9f);
+                    t.rectTransform.Place(cx, 110 - y, w, h);
+                    return t;
+                };
+                line("Seat" + i + "Place", 17, SetupTeal, Theme.FontMedium, 26, 24).text = AiSetup.SeatPlaces[seat].ToUpperInvariant();
+                var name = line("Seat" + i + "Name", 26, SetupCream, CinzelMedium, 59, 36);
                 FitLine(name, AiSetup.SeatName(seat), 26, 15, w, controls);
-                var level = SetupText(text, "Seat" + i + "Difficulty", "", 18, SetupTeal, Theme.Font, cx, top + 96, w, 26, 0.9f);
-                var deckLine = SetupText(text, "Seat" + i + "Deck", "", 16, Theme.Text, Theme.Font, cx, top + 124, w, 24, 0.9f);
-                Action refresh = () => level.text = AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty";
+                var level = line("Seat" + i + "Difficulty", 19, SetupTeal, Theme.Font, 92, 26);
+                var deckLine = line("Seat" + i + "Deck", 18, SetupCream, Theme.Font, 122, 26);
+                Action refresh = () => level.text = AiSetup.Label(AiSetup.SeatProfile(seat));
                 refresh();
-                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A matched deck", 16, 12, w, controls);
+                string seatDeck = AiSetup.SeatDeck(seat);
+                FitLine(deckLine, deckObj != null ? DisplayName(deckObj.Value<string>("name"))
+                        : !string.IsNullOrEmpty(seatDeck) ? "Deck no longer available" : "Random deck", 18, 12, w, controls);
 
                 Button diff = null;
+                var touched = parts.Motion;
                 diff = SetupControl(controls, "Seat" + i + "Level", "match/change", left + 16, top + 152, 160, 52, () =>
                 {
+                    if (StartingGame) return;
                     var all = AiSetup.Profiles();
                     int at = all.IndexOf(AiSetup.SeatProfile(seat));
                     AiSetup.SetSeatProfile(seat, all[(at + 1) % all.Count]);
                     refresh();
+                    SeatDifficultySound();
+                    touched.Brighten();         // 185 ms: only this seat
                     tip.Show(diff, AiSetup.Label(AiSetup.SeatProfile(seat)), AiSetup.Blurb(AiSetup.SeatProfile(seat)), null, null, Tooltip.Side.Left, 320);
                 }, "Difficulty", 19, MenuKit.Neutral);
-                tip.Attach(diff, () => AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty",
+                tip.Attach(diff, () => AiSetup.SeatPlaces[seat] + ": " + AiSetup.Label(AiSetup.SeatProfile(seat)) + " difficulty",
                            () => AiSetup.Blurb(AiSetup.SeatProfile(seat)) + "\n\nClick for the next difficulty.", null, null, Tooltip.Side.Left, 320);
-                SetupControl(controls, "Seat" + i + "DeckButton", "match/edit", left + 184, top + 152, 160, 52,
-                    () => OpenOpponentList(OpenBattleSetup, AiSetup.SeatName(seat), id => { AiSetup.SetSeatDeck(seat, id); OpenBattleSetup(); }),
-                    "Deck", 19, MenuKit.Teal);
+                var deckBtn = SetupControl(controls, "Seat" + i + "DeckButton", "match/edit", left + 184, top + 152, 160, 52, () =>
+                {
+                    if (StartingGame) return;
+                    InspectSound();
+                    OpenSeatDeckPicker(seat);
+                }, "Deck", 19, MenuKit.Teal);
+                tip.Attach(deckBtn, () => AiSetup.SeatPlaces[seat] + ": deck", () => deckObj != null ? DisplayName(deckObj.Value<string>("name")) : "A random deck that suits its difficulty",
+                           null, null, Tooltip.Side.Left, 320);
             }
+        }
+
+        /// <summary>A seat's deck list over battle setup: picking one (or random) sets that seat only; Back or Esc
+        /// returns to setup with everything else as it was.</summary>
+        void OpenSeatDeckPicker(int seat)
+        {
+            if (tip != null) tip.Hide();        // a seat's tooltip never outlives the setup under the picker
+            Action back = () => { PickerBackSound(); pickerBack = null; OpenBattleSetup(); };
+            OpenOpponentList(back, AiSetup.SeatName(seat) + " (" + AiSetup.SeatPlaces[seat].ToLowerInvariant() + ")", id =>
+            {
+                pickerBack = null;
+                AiSetup.SetSeatDeck(seat, id);
+                OpenBattleSetup();
+            });
+            pickerBack = back;
         }
 
         /// <summary>The Commander deck picked for a four-player seat, or null for a random one.</summary>
@@ -368,6 +542,16 @@ namespace Planes
                 f.raycastTarget = false;
                 At(f.rectTransform, 472, 206, 976, 556);
             }
+            // the shade under the name (960 x 130 at 480, 624), clipped by the painting's mask
+            var shadeArt = ArtSlots.Sprite("play_setup/field-shade");
+            if (shadeArt != null)
+            {
+                var shade = UIKit.Panel("FieldShade", mask.transform, Color.white, shadeArt);
+                shade.raycastTarget = false;
+                shade.rectTransform.Place(0, 278 - (624 - 206) - 65, 960, 130);
+            }
+            var fade = hero.gameObject.AddComponent<SetupMotion>();
+            setupMotion.Add(fade);
             var fieldName = SetupText(text, "FieldName", "", 34, SetupCream, CinzelMedium, 960, 707, 900, 48, 1f);
             tip.Attach(mask, () => Playmats.Current.Name, () => FieldBlurb(Playmats.Current), null, null, Tooltip.Side.Below, 420);
 
@@ -385,6 +569,9 @@ namespace Planes
                 selected.fillCenter = false;
                 selected.raycastTarget = false;
             }
+            // the check over the selected battlefield (160 x 90, over its picture; the selected rim stays)
+            var check = SetupImage(fx, "Check", "play_setup/check", 512, 787, 160, 90, Color.clear);
+            if (check.sprite == null) UnityEngine.Object.Destroy(check.gameObject);
             Button prev = null, next = null;
 
             Action refresh = () =>
@@ -403,6 +590,11 @@ namespace Planes
                 int at = Playmats.CurrentIndex - stripFirst;
                 selected.gameObject.SetActive(at >= 0 && at < StripSlots);
                 At(selected.rectTransform, 506 + 184 * Mathf.Clamp(at, 0, StripSlots - 1), 780, 172, 104);
+                if (check != null)
+                {
+                    check.gameObject.SetActive(at >= 0 && at < StripSlots);
+                    At(check.rectTransform, 512 + 184 * Mathf.Clamp(at, 0, StripSlots - 1), 787, 160, 90);
+                }
                 prev.interactable = stripFirst > 0;
                 next.interactable = stripFirst < maxFirst;
             };
@@ -415,8 +607,11 @@ namespace Planes
                 pictures[i] = pic;
                 var hit = SetupControl(controls, "FieldChoice" + i, null, 512 + 184 * i, 787, 160, 90, () =>
                 {
+                    if (StartingGame || stripFirst + slot == Playmats.CurrentIndex) return;
                     Playmats.Select(stripFirst + slot);
                     refresh();
+                    FieldChosenSound();
+                    fade.FadeIn(0.26f);     // the new painting fades in; the strip holds still
                 });
                 var feel = hit.GetComponent<SetupFeel>();
                 feel.Art = pic;
@@ -654,6 +849,105 @@ namespace Planes
             float s = Mathf.Lerp(now, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 28f));
             if (Mathf.Abs(s - target) < 0.0005f) s = target;
             transform.localScale = new Vector3(s, s, 1f);
+        }
+    }
+
+    /// <summary>Battle setup's small motions, on unscaled time: a seat plate arriving from 28 px to the right (360 ms
+    /// after its delay; only the art moves, its buttons stay put), a seat brightening for 185 ms when its difficulty
+    /// changes, and the battlefield's painting fading in (260 ms). Reduced motion skips all three: the end pose at once.</summary>
+    public sealed class SetupMotion : MonoBehaviour
+    {
+        public const float ArriveSeconds = 0.36f, ArriveTravel = 28f, BrightSeconds = 0.185f;
+        Vector2 home;
+        bool arriving, hasHome;
+        float arriveT = -1f, brightT = -1f, fadeT = -1f, fadeSeconds;
+        Image glint;
+
+        /// <summary>Anything still moving.</summary>
+        public bool Busy { get { return arriving || brightT >= 0f || fadeT >= 0f; } }
+
+        public void Arrive(Vector2 at, float delay)
+        {
+            home = at;
+            hasHome = true;
+            if (Settings.ReducedMotion) return;
+            arriving = true;
+            arriveT = -delay;
+            Pose();
+        }
+
+        public void Brighten()
+        {
+            if (Settings.ReducedMotion) return;
+            if (glint == null)
+            {
+                glint = UIKit.Panel("Glint", transform, new Color(0.75f, 0.95f, 1f, 0f));
+                glint.raycastTarget = false;
+                glint.rectTransform.Fill();
+            }
+            glint.transform.SetAsLastSibling();
+            brightT = 0f;
+        }
+
+        public void FadeIn(float seconds)
+        {
+            if (Settings.ReducedMotion) return;
+            fadeSeconds = seconds;
+            fadeT = 0f;
+            Pose();
+        }
+
+        void Update()
+        {
+            if (!Busy) return;
+            float dt = Time.unscaledDeltaTime;
+            if (arriving) arriveT += dt;
+            if (brightT >= 0f) brightT += dt;
+            if (fadeT >= 0f) fadeT += dt;
+            Pose();
+        }
+
+        void OnDisable() { Finish(); }
+
+        /// <summary>Straight to the end pose (the window closing, reduced motion turned on).</summary>
+        public void Finish()
+        {
+            arriving = false;
+            brightT = fadeT = -1f;
+            Pose();
+        }
+
+        void Pose()
+        {
+            var rt = (RectTransform)transform;
+            var group = GetComponent<CanvasGroup>();
+            if (arriving)
+            {
+                float u = Mathf.Clamp01(arriveT / ArriveSeconds);
+                float e = MenuEase.CubicOut(u);
+                rt.anchoredPosition = home + new Vector2(ArriveTravel * (1f - e), 0);
+                if (group != null) group.alpha = arriveT < 0f ? 0f : e;
+                if (u >= 1f) arriving = false;
+            }
+            if (!arriving && hasHome) { rt.anchoredPosition = home; hasHome = false; }
+            if (!arriving && group != null && group.alpha < 1f) group.alpha = 1f;
+            if (glint != null)
+            {
+                float u = brightT < 0f ? 1f : Mathf.Clamp01(brightT / BrightSeconds);
+                var c = glint.color;
+                c.a = brightT < 0f ? 0f : 0.16f * Mathf.Sin(Mathf.PI * u);
+                glint.color = c;
+                if (u >= 1f) brightT = -1f;
+            }
+            var g = GetComponent<Graphic>();
+            if (g != null && fadeSeconds > 0f)
+            {
+                float u = fadeT < 0f ? 1f : Mathf.Clamp01(fadeT / fadeSeconds);
+                var c = g.color;
+                c.a = MenuEase.QuadOut(u);
+                g.color = c;
+                if (u >= 1f) fadeT = -1f;
+            }
         }
     }
 }

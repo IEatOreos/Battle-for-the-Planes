@@ -360,6 +360,43 @@ namespace Planes
             LidSound(box, h & 0x7fffffff, "box:" + name);
         }
 
+        // ------------------------------------------------------------------ Step 2.7: Play panel, decks and battle setup
+        // Motion-Cues.csv of the Step 2.7 handoff: existing Audio/menu clips at their own gains. Each one belongs to one
+        // control and plays once per gesture; a screen closing drops the delayed ones (CancelPending), and the sound
+        // setting turning to Off stops them all (Settings.SoundVolume). Reduced motion never changes them.
+
+        static class Cue
+        {
+            public const string Lid = "36B_decks_goblins_everywhere_lift", DeckChosen = "73_StarterSelected",
+                SetupIn = "75_StarterTransition", SeatDifficulty = "26_options_gameplay_hover", Field = "79_HeaderGlint",
+                Cancel = "68_EventReturn", RankedMode = "70_RankCross", FourLadder = "60_FindMatch",
+                StartAccepted = "56_LoadWaitA", StartRefused = "57_LoadWaitB", Retry = "74_StarterActivate",
+                Inspect = "78_DeckDetails", PickerBack = "67_BackFocus";
+            public const float LidGain = 0.68f, DeckChosenGain = 0.84f, SetupInGain = 0.76f, SeatGain = 0.75f, FieldGain = 0.76f,
+                CancelGain = 0.70f, RankedModeGain = 1.0f, FourLadderGain = 0.72f, StartGain = 0.90f, RefusedGain = 0.69f,
+                RetryGain = 0.78f, InspectGain = 0.62f, PickerBackGain = 0.80f;
+        }
+
+        /// <summary>A Play panel deck tile's lid rising under the pointer or keyboard focus (once per entry; a tile
+        /// built again under a resting pointer stays quiet).</summary>
+        static void PanelLidSound(Component box, string key)
+        {
+            HoverSound(box, () => MenuAudio.Lid(Cue.Lid, Cue.LidGain), null, "panel-lid:" + key);
+        }
+
+        static void DeckChosenSound() { MenuAudio.Play(Cue.DeckChosen, Cue.DeckChosenGain); }
+        static void SetupInSound() { MenuAudio.Play(Cue.SetupIn, Cue.SetupInGain); }
+        static void SeatDifficultySound() { MenuAudio.Play(Cue.SeatDifficulty, Cue.SeatGain); }
+        static void FieldChosenSound() { MenuAudio.Play(Cue.Field, Cue.FieldGain); }
+        static void SetupCancelSound() { MenuAudio.CancelPending(); MenuAudio.Play(Cue.Cancel, Cue.CancelGain); }
+        static void RankedModeSound() { MenuAudio.Play(Cue.RankedMode, Cue.RankedModeGain); }
+        static void FourLadderSound() { MenuAudio.Play(Cue.FourLadder, Cue.FourLadderGain); }
+        static void StartAcceptedSound() { MenuAudio.Play(Cue.StartAccepted, Cue.StartGain); }
+        static void StartRefusedSound() { MenuAudio.CancelPending(); MenuAudio.Play(Cue.StartRefused, Cue.RefusedGain); }
+        static void RetrySound() { MenuAudio.Play(Cue.Retry, Cue.RetryGain); }
+        static void InspectSound() { MenuAudio.Play(Cue.Inspect, Cue.InspectGain); }
+        static void PickerBackSound() { MenuAudio.Play(Cue.PickerBack, Cue.PickerBackGain); }
+
         // ------------------------------------------------------------------ Season Rank
 
         void LadderTabSound(Component tab, string ladder)

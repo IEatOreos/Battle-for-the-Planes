@@ -125,7 +125,13 @@ namespace Planes
         public static int SoundVolume
         {
             get { return Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "soundVolume", SoundLevels.Length - 1), 0, SoundLevels.Length - 1); }
-            set { PlayerPrefs.SetInt(Prefix + "soundVolume", value); PlayerPrefs.Save(); Apply(); }
+            set
+            {
+                PlayerPrefs.SetInt(Prefix + "soundVolume", value);
+                PlayerPrefs.Save();
+                Apply();
+                if (value <= 0) MenuAudio.StopAll();      // muted: the menu's sounds stop now, delayed ones never come
+            }
         }
 
         public static readonly string[] SoundNames = { "Off", "Low", "Medium", "Full" };

@@ -118,16 +118,52 @@ namespace Planes
             if (pendingStarters.Count == 0) return false;
             string what = pendingStarters.Dequeue();
             int n = Profile.AddDeckCards(deck.Value<string>("text"));
-            if (what == "standard") Profile.Data.StandardStarter = true;
+            string id = deck.Value<string>("id") ?? "";
+            if (what == "standard") { Profile.Data.StandardStarter = true; Profile.Data.StandardStarterId = id; }
             else
             {
                 Profile.Data.StarterDeck = what;
+                Profile.Data.StarterDeckId = id;
                 PlayerPrefs.SetString(PrefPlayDeck, deck.Value<string>("id"));
                 PlayerPrefs.Save();
             }
             Profile.Save();
             toast(DisplayName(deck.Value<string>("name")) + " is yours: " + n + " cards added to your collection.", Theme.Aether);
             return true;
+        }
+
+        /// <summary>The player's own copy of a starter (Commander starter by its catalog id, or the 60-card one with
+        /// <paramref name="standard"/>), or null. Known by the id the engine returned when it was given, so a renamed
+        /// copy is still the starter and a deck that only shares its name is not. A profile from before the ids were
+        /// kept: the one deck of the player's that has the starter's name (and its kind) becomes it; none, or more than
+        /// one, and no deck is taken for it. Either way a starter is only ever given once (NeedsStarter).</summary>
+        JObject OwnedStarter(JObject s, bool standard)
+        {
+            if (s == null || decks == null) return null;
+            if (!standard && Profile.Data.StarterDeck != s.Value<string>("id")) return null;   // not the one picked
+            if (standard && !Profile.Data.StandardStarter) return null;
+            string id = standard ? Profile.Data.StandardStarterId : Profile.Data.StarterDeckId;
+            if (!string.IsNullOrEmpty(id))
+            {
+                var d = Find(id);
+                return IsMine(d) ? d : null;     // deleted: gone for good
+            }
+            string name = s.Value<string>("name");
+            var same = decks.OfType<JObject>().Where(d => IsMine(d) && IsConstructed(d) == standard && DisplayName(d.Value<string>("name")) == name).ToList();
+            if (same.Count != 1) return null;
+            if (standard) Profile.Data.StandardStarterId = same[0].Value<string>("id");
+            else Profile.Data.StarterDeckId = same[0].Value<string>("id");
+            Profile.Save();
+            return same[0];
+        }
+
+        /// <summary>The deck is the player's copy of one of the starters (its STARTER tag).</summary>
+        bool IsStarterCopy(JObject d)
+        {
+            if (!IsMine(d)) return false;
+            string id = d.Value<string>("id");
+            var commander = Catalog.List("starters.commander").FirstOrDefault(s => s.Value<string>("id") == Profile.Data.StarterDeck);
+            return (commander != null && OwnedStarter(commander, false) == d) || (StarterStandard != null && OwnedStarter(StarterStandard, true) == d);
         }
 
         void StarterFailed()

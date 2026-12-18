@@ -92,6 +92,9 @@ namespace Planes
         {
             StartingGame = false;
             setupOpen = false;          // the menu is built again: no battle setup window is open
+            watchOpen = false;
+            setupFromBlade = false;
+            pickerBack = null;
             layer.gameObject.SetActive(true);
             UIKit.Clear(layer);
             navButtons.Clear();
@@ -156,7 +159,9 @@ namespace Planes
         /// <summary>Opens the battle setup window (used by "Play again" after a game).</summary>
         public void OpenPlay()
         {
-            if (pageHolder != null) OpenBattleSetup();
+            if (pageHolder == null) return;
+            setupFromBlade = false;     // Play again: Cancel goes Home, as after any game
+            OpenBattleSetup();
         }
 
         /// <summary>The engine reported a game is starting or failed to start.</summary>
@@ -653,6 +658,13 @@ namespace Planes
 
         void CloseOverlay()
         {
+            // a start on its way: battle setup stays until the engine answers (no second launch, nothing stranded)
+            if ((setupOpen || watchOpen) && StartingGame) return;
+            bool backToBlade = (setupOpen || watchOpen) && setupFromBlade;
+            setupFromBlade = false;
+            pickerBack = null;
+            setupQueueName = null;
+            MenuAudio.CancelPending();          // a hover's late sound never plays over the next screen
             // the Play menu reverses from where it is, and goes once its shade has lifted (BladeTick); a second
             // close while it does so changes nothing
             if (bladeRoot != null && (bladeOpen || bladeClosing) && !Settings.ReducedMotion)
@@ -674,18 +686,22 @@ namespace Planes
             // dropped, so a later game from Home or the AI Opponent page is never ranked or four-player by mistake
             if (setupOpen && !StartingGame) ForgetSetup();
             setupOpen = false;
+            watchOpen = false;
             MenuUnderSetup(true);
             if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
+            // opened from the Play menu: the Play menu again, as it was left, in the same frame (Home never shows)
+            if (backToBlade) ReturnToBlade();
         }
 
         void StartGame()
         {
+            if (StartingGame || !setupOpen) return;     // one start per press, until the engine answers
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
             var yours = Find(deck);
             // the same checks that turn Start off, again at the press (the decks may have changed since the window opened)
             string blocker = StartBlocker(yours, IsConstructed(yours));
-            if (blocker != null) { SetStartStatus(blocker); if (startBtn != null) startBtn.interactable = false; return; }
+            if (blocker != null) { SetStartStatus(blocker); if (startBtn != null) startBtn.interactable = false; StartRefusedSound(); return; }
             // ranked: the opponents are ranked bots near your rank (Meta/RankedBots.cs), and the result moves that
             // ladder for you and for them (PlanesApp, MatchTracker)
             Ranked.Current = RankedLadderFor(yours);
@@ -695,8 +711,8 @@ namespace Planes
             if (Ranked.Current != null)
             {
                 bots = RankedBots.FindOpponents(Ranked.Current, fourPlayer ? AiSetup.FourSeats : 1);
-                if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
-                RankedBots.Begin(Ranked.Current, bots);
+                if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; StartRefusedSound(); toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
+                RankedBots.Begin(Ranked.Current, bots);      // their recent-opponent mark waits for the game to start
             }
             // Recently Played and the deck's place among your recent decks follow the game once the engine has really
             // started it (OnGameStarted): a start that fails, or a window closed before Start, leaves no history
@@ -707,7 +723,7 @@ namespace Planes
                 StartingGame = true;
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus(bots != null ? "Found " + string.Join(", ", bots.Select(b => b.Name).ToArray()) + ". Shuffling up..." : "Shuffling up...");
-                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+                StartAccepted();
                 var seats = bots != null ? bots.Select(b => RankedBots.ForStart(b, Ranked.Current, true)).ToArray() : AiSetup.ForFourPlayer();
                 send(new { type = "start_game", deck, opponents = seats });
                 return;
@@ -719,7 +735,7 @@ namespace Planes
                 StartingGame = true;
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus("Found " + bots[0].Name + ". Shuffling up...");
-                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+                StartAccepted();
                 AiSetup.GameAvatar = RankedBots.AvatarOf(bots[0]);
                 send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(bots[0], Ranked.Current) });
                 return;
@@ -732,7 +748,7 @@ namespace Planes
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
-            BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);    // the start is committed: on to the match
+            StartAccepted();            // the start is committed: on to the match
             send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
@@ -758,6 +774,45 @@ namespace Planes
             if (p == null) return;
             Profile.NotePlayed(p[1]);
             NoteRecentPlay(p[0], p[1]);
+            RankedBots.Started();       // a ranked game: its bots count as recent opponents only now
+        }
+
+        /// <summary>Start accepted for the engine: the queue cue, the veil over the window (190 ms) that freezes every
+        /// control under it until the engine answers.</summary>
+        void StartAccepted()
+        {
+            StartAcceptedSound();
+            BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+            retryAt = -1f;
+            if (startVeil != null)
+            {
+                startVeil.gameObject.SetActive(true);
+                startVeil.transform.SetAsLastSibling();
+                startVeilT = 0f;
+            }
+        }
+
+        /// <summary>Each frame: the start veil easing in, and a refused start's Start coming back 170 ms later.</summary>
+        void SetupTick(float dt)
+        {
+            if (startVeil != null && startVeilT >= 0f)
+            {
+                startVeilT = Settings.ReducedMotion ? 0.19f : Mathf.Min(0.19f, startVeilT + dt);
+                var c = startVeil.color;
+                c.a = 0.38f * MenuEase.QuadOut(startVeilT / 0.19f);
+                startVeil.color = c;
+                if (startVeilT >= 0.19f) startVeilT = -1f;
+            }
+            if (retryAt >= 0f && Time.unscaledTime >= retryAt)
+            {
+                retryAt = -1f;
+                if (startBtn != null && watchOpen && !StartingGame) startBtn.interactable = true;
+                else if (startBtn != null && setupOpen && !StartingGame)
+                {
+                    startBtn.interactable = StartBlocker(Find(PlayDeckId), IsConstructed(Find(PlayDeckId))) == null;
+                    if (startBtn.interactable) RetrySound();
+                }
+            }
         }
 
         /// <summary>The engine couldn't start the game: let the player try again. Nothing of it stays behind: no
@@ -768,7 +823,11 @@ namespace Planes
             startingPlay = null;
             Ranked.Current = null;
             if (RankedBots.Match != null && !RankedBots.Match.Recorded) RankedBots.Match = null;
-            if (startBtn != null) startBtn.interactable = true;
+            StartRefusedSound();
+            if (startVeil != null) { startVeil.gameObject.SetActive(false); startVeilT = -1f; }
+            // Start comes back once the refusal has been heard (170 ms), checked again (MainMenu.SetupTick)
+            if (startBtn != null) startBtn.interactable = false;
+            retryAt = Time.unscaledTime + 0.17f;
             SetStartStatus("");
         }
 

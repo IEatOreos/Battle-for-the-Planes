@@ -333,6 +333,8 @@ namespace UnityEngine
         public bool IsChildOf(Transform p) { for (var t = this; t != null; t = t.parentT) if (t == p) return true; return false; }
         public void SetAsLastSibling() { if (parentT != null) { parentT.children.Remove(this); parentT.children.Add(this); } }
         public void SetAsFirstSibling() { if (parentT != null) { parentT.children.Remove(this); parentT.children.Insert(0, this); } }
+        public void SetSiblingIndex(int i) { if (parentT != null) { parentT.children.Remove(this); parentT.children.Insert(System.Math.Max(0, System.Math.Min(i, parentT.children.Count)), this); } }
+        public int GetSiblingIndex() { return parentT != null ? parentT.children.IndexOf(this) : 0; }
         public void Rotate(float x, float y, float z) { localEulerAngles = new Vector3(localEulerAngles.x + x, localEulerAngles.y + y, localEulerAngles.z + z); }
         public IEnumerator GetEnumerator() => children.GetEnumerator();
 

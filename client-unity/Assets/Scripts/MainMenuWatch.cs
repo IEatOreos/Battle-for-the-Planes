@@ -49,6 +49,7 @@ namespace Planes
             var win = MenuKit.Window("WatchSetup", overlay);
             win.Place(0, 0, 1180, 820);
             MenuKit.FadeIn(win, 0.18f, 10f);
+            watchOpen = true;
             BuildWatchSetup(win);
         }
 

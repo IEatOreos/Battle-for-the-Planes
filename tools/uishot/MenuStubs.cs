@@ -93,11 +93,16 @@ namespace Planes
     {
         public static readonly System.Collections.Generic.List<string> Log = new System.Collections.Generic.List<string>();
         static int ticket;
-        public static bool Play(string clip, float volume) { Log.Add(clip); return true; }
-        public static bool Lid(string clip, float volume) { Log.Add(clip); return true; }
+        /// <summary>The volume each clip was asked for at, by clip (the last request).</summary>
+        public static readonly System.Collections.Generic.Dictionary<string, float> Gain = new System.Collections.Generic.Dictionary<string, float>();
+        static bool Muted { get { return Settings.SoundVolume == 0; } }
+        public static bool Play(string clip, float volume) { if (Muted) return false; Log.Add(clip); Gain[clip] = volume; return true; }
+        public static bool Lid(string clip, float volume) { if (Muted) return false; Log.Add(clip); Gain[clip] = volume; return true; }
         public static int Later(string clip, float delay, float volume) { Log.Add("later:" + clip); return ++ticket; }
         public static void Cancel(int t) { if (t != 0) Log.Add("cancel"); }
-        public static bool Channel(string channel, string clip, float volume) { Log.Add(clip); return true; }
+        public static void StopAll() { Log.Add("stopall"); }
+        public static void CancelPending() { Log.Add("cancelpending"); }
+        public static bool Channel(string channel, string clip, float volume) { if (Muted) return false; Log.Add(clip); return true; }
         public static bool Busy(string channel) { return false; }
     }
 

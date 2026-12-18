@@ -79,6 +79,7 @@ namespace UnityEngine
         public float x, y, width, height;
         public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
         public Vector2 size => new Vector2(width, height);
+        public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height;
     }
 
     public struct Color
@@ -700,7 +701,7 @@ namespace UnityEngine
     public static class QualitySettings { public static int vSyncCount = 1; }
 
     public class Camera : Behaviour { public CameraClearFlags clearFlags; public Color backgroundColor; public bool orthographic; }
-    public class Canvas : Behaviour { public RenderMode renderMode; }
+    public class Canvas : Behaviour { public RenderMode renderMode; public static void ForceUpdateCanvases() { } }
     public class CanvasGroup : Behaviour { public float alpha = 1f; public bool blocksRaycasts = true, interactable = true; }
 
     /// <summary>The stand-in's own stage: the canvas size, the objects that tick, and writing the tree out.</summary>
@@ -1051,6 +1052,7 @@ namespace UnityEngine.UI
     public class ScrollRect : MonoBehaviour
     {
         public enum MovementType { Unrestricted, Elastic, Clamped }
+        public void StopMovement() { }
         public bool horizontal = true, vertical = true;
         public float scrollSensitivity;
         public MovementType movementType;

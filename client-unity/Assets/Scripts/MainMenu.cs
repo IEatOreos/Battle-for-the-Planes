@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Planes
@@ -43,6 +44,22 @@ namespace Planes
         RectTransform grid;
         Text countLabel, selectedLabel;
         Button useBtn, viewBtn, cloneBtn, deleteBtn, exportBtn;
+        InputField deckSearchBox;
+        // the tiles on show, in order (the New deck tile first), so a change of selection can restyle two tiles
+        // instead of building the grid again (which would throw away the keyboard focus)
+        readonly List<KeyValuePair<string, RectTransform>> tileOrder = new List<KeyValuePair<string, RectTransform>>();
+        readonly Dictionary<string, DeckTile> tiles = new Dictionary<string, DeckTile>();
+        LibraryPlace pendingPlace;      // where to put the scroll and the focus once the grid has been laid out
+        LibraryPlace editorReturn;      // where the player was when the deck editor opened from this page
+        int gridBuiltFrame;
+
+        sealed class DeckTile
+        {
+            public Image Panel, Frame;
+            public DeckBoxView Box;
+            public Color Base;
+            public bool Selected;
+        }
 
         // the deck editor (DeckBuilder.cs), opened over the whole menu
         DeckBuilder builder;
@@ -73,7 +90,7 @@ namespace Planes
             if (selectedId != null && Find(selectedId) == null) selectedId = null;
             if (first || pageHolder == null) Show();
             else if (page == Page.Decks && grid == null) ShowPage(Page.Decks);    // the starter picker gives way to the grid
-            else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
+            else if (page == Page.Decks) RebuildGrid(true);      // the same place, by id: a rename or a new deck can move tiles
             else if (page == Page.Home && !BuilderOpen) ShowPage(Page.Home);
         }
 
@@ -91,6 +108,10 @@ namespace Planes
         public void Show()
         {
             StartingGame = false;
+            setupOpen = false;          // the menu is built again: no battle setup window is open
+            watchOpen = false;
+            setupFromBlade = false;
+            pickerBack = null;
             layer.gameObject.SetActive(true);
             UIKit.Clear(layer);
             navButtons.Clear();
@@ -155,7 +176,9 @@ namespace Planes
         /// <summary>Opens the battle setup window (used by "Play again" after a game).</summary>
         public void OpenPlay()
         {
-            if (pageHolder != null) OpenBattleSetup();
+            if (pageHolder == null) return;
+            setupFromBlade = false;     // Play again: Cancel goes Home, as after any game
+            OpenBattleSetup();
         }
 
         /// <summary>The engine reported a game is starting or failed to start.</summary>
@@ -190,6 +213,15 @@ namespace Planes
 
         /// <summary>Cards in one of the player's decks that they haven't earned yet (0: ready to play).</summary>
         static int Missing(JObject d) { return d != null ? d.Value<int?>("missing") ?? 0 : 0; }
+
+        /// <summary>What breaks the deck's format rules, as the engine says (wrong size, too many copies, cards outside
+        /// its commander's colors or its format), or null for a legal deck. Ranked games need a legal deck; the other
+        /// games warn and let it play.</summary>
+        static string Problem(JObject d)
+        {
+            string p = d != null ? d.Value<string>("problem") : null;
+            return string.IsNullOrWhiteSpace(p) ? null : p.Trim();
+        }
 
         /// <summary>"Abzan Armor [TDC] [2025]" becomes "Abzan Armor".</summary>
         public static string DisplayName(string name)
@@ -252,6 +284,7 @@ namespace Planes
             searchBox.GetComponent<RectTransform>().Place(-380, 468, 400, 52);
             searchBox.text = search;
             searchBox.onValueChanged.AddListener(v => { search = v ?? ""; RebuildGrid(); });
+            deckSearchBox = searchBox;
             var glass = UIKit.Icon("SearchIcon", searchBox.transform, "search", Theme.TextDim, 24);
             glass.rectTransform.Place(176, 0, 24, 24);
 
@@ -294,15 +327,14 @@ namespace Planes
             bar.Place(0, -428, 1660, 96);
             selectedLabel = UIKit.Label("Selected", bar, "", 22, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             selectedLabel.rectTransform.Place(-540, 0, 520, 60);
-            ActionButton(bar, "Import", () => NewDeckDialog(), -130, 130, false);
+            ActionButton(bar, "Import", () => { RememberLibraryPlace(); NewDeckDialog(); }, -130, 130, false);
             exportBtn = ActionButton(bar, "Export", ExportSelected, 15, 130, false);
             cloneBtn = ActionButton(bar, "Clone", CloneSelected, 160, 130, false);
             deleteBtn = ActionButton(bar, "Delete", ConfirmDelete, 305, 130, false);
-            viewBtn = ActionButton(bar, "Edit deck", () => OpenBuilder(selectedId), 470, 170, false);
+            viewBtn = ActionButton(bar, "Edit deck", EditSelected, 470, 170, false);
             useBtn = ActionButton(bar, "Use this deck", UseSelected, 690, 230, true);
 
             RebuildGrid();
-            UpdateActions();
         }
 
         static Button ActionButton(Transform bar, string text, Action a, float x, float w, bool primary)
@@ -347,18 +379,49 @@ namespace Planes
             }
         }
 
-        void RebuildGrid()
+        /// <summary>The ids of the decks on show, as the search and the color filter leave them.</summary>
+        List<string> VisibleIds() { return FilteredDecks().Select(d => d.Value<string>("id")).ToList(); }
+
+        /// <summary>The deck the action bar works on: the selection, while it is on show. Asked again on every press,
+        /// so a deck the filters hide can't be used, edited, cloned, exported or deleted.</summary>
+        JObject Target()
+        {
+            return Find(DeckLibraryRules.ActionTarget(selectedId, VisibleIds()));
+        }
+
+        /// <summary>Builds the tiles again. keepPlace: come back to the same tile at the top of the view (after the
+        /// engine sends the list again, say); the keyboard focus always stays on the same deck.</summary>
+        void RebuildGrid(bool keepPlace = false)
         {
             if (grid == null) return;
-            UIKit.Clear(grid);
             var scroll = grid.GetComponentInParent<ScrollRect>();
+            if (pendingPlace == null && tileOrder.Count > 0)
+            {
+                var here = CapturePlace();
+                if (!keepPlace) { here.TopId = null; here.TopIndex = -1; }
+                if (here.TopId != null || here.FocusId != null) pendingPlace = here;
+            }
+
+            var shown = FilteredDecks().ToList();
+            // a deck the filters hide is no longer the action bar's target (the deck Play uses is kept)
+            if (DeckLibraryRules.ActionTarget(selectedId, shown.Select(d => d.Value<string>("id"))) == null) selectedId = null;
+
+            // out of the layout at once (Destroy waits for the end of the frame), so the new tiles lay out alone
+            for (int i = grid.childCount - 1; i >= 0; i--)
+            {
+                var old = grid.GetChild(i).gameObject;
+                old.SetActive(false);
+                UnityEngine.Object.Destroy(old);
+            }
+            tiles.Clear();
+            tileOrder.Clear();
 
             // First tile: make a new deck.
             var idle = new Color32(14, 17, 38, 225);
             var add = MenuKit.RoundPanel("NewDeck", grid, idle);
             var addBtn = add.gameObject.AddComponent<Button>();
             addBtn.transition = Selectable.Transition.None;
-            addBtn.onClick.AddListener(() => NewDeckDialog());
+            addBtn.onClick.AddListener(() => { RememberLibraryPlace(); NewDeckDialog(); });
             var plus = UIKit.Title("Plus", add.transform, "+", 110, Theme.Aether);
             plus.rectTransform.Place(0, 34, 200, 130);
             var addText = UIKit.Label("Text", add.transform, "New deck\n<size=16><color=#A0A2C0>build one or paste a list</color></size>", 22, Theme.Text);
@@ -367,44 +430,51 @@ namespace Planes
             MenuKit.OnHover(add, () => { if (add != null) add.color = MenuKit.CardHover; }, () => { if (add != null) add.color = idle; });
             MenuKit.PassScroll(add, scroll);
             LidSound(add, 0, "deck:new");
+            add.gameObject.AddComponent<ScrollFollow>().Scroll = scroll;
+            tileOrder.Add(new KeyValuePair<string, RectTransform>(DeckLibraryRules.NewTile, add.rectTransform));
 
             int n = 0;
-            foreach (var d in FilteredDecks())
+            foreach (var d in shown)
             {
                 n++;
                 Tile(d, scroll, n);
             }
             if (countLabel != null) countLabel.text = n + (n == 1 ? " deck" : " decks");
+            gridBuiltFrame = Time.frameCount;
+            UpdateActions();
         }
 
         void Tile(JObject d, ScrollRect scroll, int index)
         {
             string id = d.Value<string>("id");
-            bool selected = id == selectedId;
             bool inPlay = id == PlayDeckId;
-            Color baseColor = selected ? (Color)new Color32(74, 62, 32, 255) : MenuKit.Card;
-            var tile = MenuKit.RoundPanel("Deck", grid, baseColor);
+            var t = new DeckTile();
+            var tile = MenuKit.RoundPanel("Deck", grid, MenuKit.Card);
+            t.Panel = tile;
+            tiles[id] = t;
+            tileOrder.Add(new KeyValuePair<string, RectTransform>(id, tile.rectTransform));
             var btn = tile.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() =>
             {
-                if (selectedId == id) { OpenBuilder(id); return; } // second click opens the deck editor
-                selectedId = id;
-                RebuildGrid();
-                UpdateActions();
+                if (selectedId == id && Target() != null) { OpenBuilder(id); return; } // second click opens the deck editor
+                Select(id);
             });
-            MenuKit.OnHover(tile, () => { if (tile != null) tile.color = selected ? baseColor : MenuKit.CardHover; },
-                                  () => { if (tile != null) tile.color = baseColor; });
+            MenuKit.OnHover(tile, () => { if (tile != null) tile.color = t.Selected ? t.Base : MenuKit.CardHover; },
+                                  () => { if (tile != null) tile.color = t.Base; });
             LidSound(tile, index, "deck:" + id);
             MenuKit.PassScroll(tile, scroll);
+            tile.gameObject.AddComponent<ScrollFollow>().Scroll = scroll;
 
             DeckBoxView.Attach(tile, tile.transform, 0, 32, 267,
-                d.Value<string>("artCard"), d.Value<string>("artSet"), selected, Missing(d) > 0);
+                d.Value<string>("artCard"), d.Value<string>("artSet"), false, Missing(d) > 0);
+            t.Box = tile.GetComponent<DeckBoxView>();
             MenuKit.Gems(tile.transform, d.Value<string>("colors"), 0, -78, 26);
             var plate = MenuKit.RoundPanel("NamePlate", tile.transform, new Color32(8, 9, 18, 240));
             plate.rectTransform.Place(0, -126, 300, 68);
             plate.raycastTarget = false;
-            if (selected) MenuKit.Frame(plate.transform, 1f).color = Theme.Brass;
+            t.Frame = MenuKit.Frame(plate.transform, 1f);
+            t.Frame.color = Theme.Brass;
 
             if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), -94, 143, 96);
             if (Missing(d) > 0) MenuKit.Badge(tile.transform, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 143, 150);
@@ -417,11 +487,173 @@ namespace Planes
             name.resizeTextMaxSize = 20;
             var cmd = UIKit.Label("Commander", tile.transform, Subtitle(d), 15, Theme.TextDim);
             cmd.rectTransform.Place(0, -140, 284, 22);
+            StyleTile(t, id == selectedId);
+        }
+
+        /// <summary>Selected or not: the tile's color, the brass frame on its name plate and its open lid.</summary>
+        static void StyleTile(DeckTile t, bool selected)
+        {
+            if (t == null || t.Panel == null) return;
+            t.Selected = selected;
+            t.Base = selected ? (Color)new Color32(74, 62, 32, 255) : MenuKit.Card;
+            t.Panel.color = t.Base;
+            if (t.Frame != null) t.Frame.gameObject.SetActive(selected);
+            if (t.Box != null) t.Box.Selected = selected;
+        }
+
+        /// <summary>Selects a deck on show. The tiles stay where they are (only two change their look), so the
+        /// keyboard focus stays on the tile and a second press opens the deck.</summary>
+        void Select(string id)
+        {
+            DeckTile t;
+            if (selectedId != null && tiles.TryGetValue(selectedId, out t)) StyleTile(t, false);
+            selectedId = id;
+            if (id != null && tiles.TryGetValue(id, out t)) StyleTile(t, true);
+            UpdateActions();
+        }
+
+        // ------------------------------------------------------------------ keeping the player's place
+
+        /// <summary>Where the player is now: the tile at the top of the view, the focus and the selection, by id.</summary>
+        LibraryPlace CapturePlace()
+        {
+            var place = new LibraryPlace { SelectedId = selectedId };
+            if (grid == null || tileOrder.Count == 0) return place;
+            var tops = new List<float>();
+            var heights = new List<float>();
+            foreach (var kv in tileOrder)
+            {
+                tops.Add(kv.Value != null ? DeckLibraryRules.TopOf(kv.Value) : 0);
+                heights.Add(kv.Value != null ? kv.Value.rect.height : 0);
+            }
+            float offset;
+            int top = DeckLibraryRules.TopAnchor(tops, heights, grid.anchoredPosition.y, out offset);
+            if (top >= 0) { place.TopId = tileOrder[top].Key; place.TopIndex = top; place.TopOffset = offset; }
+            place.SelectedIndex = tileOrder.FindIndex(kv => kv.Key == selectedId);
+
+            var focused = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (focused != null)
+            {
+                int i = tileOrder.FindIndex(kv => kv.Value != null && kv.Value.gameObject == focused);
+                if (i >= 0) { place.FocusId = tileOrder[i].Key; place.FocusIndex = i; }
+                else place.FocusControl = ControlKey(focused);
+            }
+            return place;
+        }
+
+        string ControlKey(GameObject go)
+        {
+            if (useBtn != null && go == useBtn.gameObject) return "use";
+            if (viewBtn != null && go == viewBtn.gameObject) return "edit";
+            if (cloneBtn != null && go == cloneBtn.gameObject) return "clone";
+            if (deleteBtn != null && go == deleteBtn.gameObject) return "delete";
+            if (exportBtn != null && go == exportBtn.gameObject) return "export";
+            if (deckSearchBox != null && go == deckSearchBox.gameObject) return "search";
+            return null;
+        }
+
+        Selectable Control(string key)
+        {
+            switch (key)
+            {
+                case "use": return useBtn;
+                case "edit": return viewBtn;
+                case "clone": return cloneBtn;
+                case "delete": return deleteBtn;
+                case "export": return exportBtn;
+                case "search": return deckSearchBox;
+            }
+            return null;
+        }
+
+        RectTransform TileRect(string id)
+        {
+            foreach (var kv in tileOrder) if (kv.Key == id) return kv.Value;
+            return null;
+        }
+
+        /// <summary>Per frame on the Decks page: once the grid built last frame has been laid out, put the scroll
+        /// and the focus back where the player left them (once).</summary>
+        void LibraryTick()
+        {
+            if (pendingPlace == null || grid == null || BuilderOpen || Time.frameCount <= gridBuiltFrame) return;
+            // a deck just saved under a new id comes in the engine's next deck list: wait for it (a moment at most)
+            if (pendingPlace.SavedId != null && Find(pendingPlace.SavedId) == null && Time.unscaledTime - pendingPlace.Since < 3f) return;
+            var place = pendingPlace;
+            pendingPlace = null;
+            RestorePlace(place);
+        }
+
+        void RestorePlace(LibraryPlace place)
+        {
+            Canvas.ForceUpdateCanvases();
+            var scroll = grid.GetComponentInParent<ScrollRect>();
+            if (scroll == null || tileOrder.Count == 0) return;
+
+            // the same tile at the top of the view, as far down it as before; a tile that went away gives way to
+            // the one now in its place
+            if (place.TopId != null)
+            {
+                var anchor = TileRect(place.TopId);
+                float offset = place.TopOffset;
+                if (anchor == null)
+                {
+                    int i = DeckLibraryRules.Nearest(place.TopIndex, tileOrder.Count);
+                    anchor = i >= 0 ? tileOrder[i].Value : null;
+                }
+                if (anchor != null)
+                {
+                    float y = DeckLibraryRules.ScrollFor(DeckLibraryRules.TopOf(anchor), offset, grid.rect.height, scroll.viewport.rect.height);
+                    grid.anchoredPosition = new Vector2(grid.anchoredPosition.x, y);
+                    scroll.StopMovement();
+                }
+            }
+
+            // the focus: a deck saved under a new id if it is on show; else the same deck; else the same control if
+            // it still works; else the nearest deck on show
+            if (EventSystem.current == null) return;
+            GameObject target = null;
+            if (place.SavedId != null)
+            {
+                var saved = TileRect(place.SavedId);
+                if (saved != null) target = saved.gameObject;
+                else if (Find(place.SavedId) != null)
+                    toast("Saved \"" + DisplayName(Find(place.SavedId).Value<string>("name")) + "\". Your search or filters hide it.", Theme.Aether);
+            }
+            if (target == null && place.FocusId != null)
+            {
+                var r = TileRect(place.FocusId);
+                if (r == null)
+                {
+                    int i = DeckLibraryRules.Nearest(place.FocusIndex, tileOrder.Count);
+                    r = i >= 0 ? tileOrder[i].Value : null;
+                }
+                if (r != null) target = r.gameObject;
+            }
+            else if (target == null && place.FocusControl != null)
+            {
+                var c = Control(place.FocusControl);
+                if (c != null && c.IsInteractable()) target = c.gameObject;
+                else
+                {
+                    // the control has nothing to act on (the deck it was for is filtered out): the nearest tile
+                    var r = TileRect(place.SelectedId);
+                    if (r == null)
+                    {
+                        int i = DeckLibraryRules.Nearest(place.SelectedIndex, tileOrder.Count);
+                        r = i >= 0 ? tileOrder[i].Value : null;
+                    }
+                    if (r != null) target = r.gameObject;
+                }
+            }
+            if (target == null) return;
+            EventSystem.current.SetSelectedGameObject(target);
+            if (target.transform.parent == grid) DeckLibraryRules.Reveal(scroll, (RectTransform)target.transform);
         }
 
         void UpdateActions()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (selectedLabel != null)
                 selectedLabel.text = d == null ? "Select a deck (click it again to open it)" : DisplayName(d.Value<string>("name"));
             if (useBtn == null) return;
@@ -438,25 +670,30 @@ namespace Planes
 
         void UseSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null || Missing(d) > 0) return;
             PlayerPrefs.SetString(PrefPlayDeck, d.Value<string>("id"));
             PlayerPrefs.Save();
             toast("Play will use \"" + DisplayName(d.Value<string>("name")) + "\"", Theme.Aether);
-            RebuildGrid();
-            UpdateActions();
+            RebuildGrid(true);      // the PLAYING badge moves; the view stays put
+        }
+
+        void EditSelected()
+        {
+            var d = Target();
+            if (d != null) OpenBuilder(d.Value<string>("id"));
         }
 
         void CloneSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null) return;
             send(new { type = "clone_deck", id = d.Value<string>("id"), name = DisplayName(d.Value<string>("name")) + " (my copy)" });
         }
 
         void ExportSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null) return;
             pendingClipboardDeck = d.Value<string>("id");
             send(new { type = "get_deck", id = pendingClipboardDeck });
@@ -464,11 +701,12 @@ namespace Planes
 
         void ConfirmDelete()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (!IsMine(d)) return;
             string id = d.Value<string>("id");
             Dialog("Delete \"" + d.Value<string>("name") + "\"?\nThis can't be undone.", "Delete", () =>
             {
+                if (DeckLibraryRules.ActionTarget(id, VisibleIds()) == null) return;     // filtered out meanwhile
                 if (id == PlayDeckId) PlayerPrefs.DeleteKey(PrefPlayDeck);
                 selectedId = null;
                 send(new { type = "delete_deck", id });
@@ -483,21 +721,61 @@ namespace Planes
             ClearOverlay();
             builder = new DeckBuilder(overlay, send, toast, OnBuilderClosed);
             builder.SetFormats(formats);
+            builder.Renamed = RemapDeckId;
             return builder;
+        }
+
+        /// <summary>A save renamed a deck, so its id changed: the deck Play uses, the AI's chosen deck, the recent
+        /// decks and Recently Played follow it. Only that same deck's old id is moved; a copy saved under another
+        /// name changes nothing.</summary>
+        void RemapDeckId(string oldId, string newId)
+        {
+            if (string.IsNullOrEmpty(oldId) || string.IsNullOrEmpty(newId) || oldId == newId) return;
+            foreach (var key in new[] { PrefPlayDeck, PrefOppDeck })
+                if (PlayerPrefs.GetString(key, "") == oldId) PlayerPrefs.SetString(key, newId);
+            var recent = Profile.Data.RecentDecks;
+            for (int i = 0; i < recent.Count; i++) if (recent[i] == oldId) recent[i] = newId;
+            try
+            {
+                var plays = JArray.Parse(PlayerPrefs.GetString(PrefRecentPlay, "[]"));
+                foreach (var r in plays.OfType<JObject>()) if (r.Value<string>("deck") == oldId) r["deck"] = newId;
+                PlayerPrefs.SetString(PrefRecentPlay, plays.ToString(Newtonsoft.Json.Formatting.None));
+            }
+            catch (Exception) { }
+            if (selectedId == oldId) selectedId = newId;
+            PlayerPrefs.Save();
+            Profile.Save();
         }
 
         /// <summary>Opens a deck in the editor. One of your decks is edited in place; a ready-made deck opens as your own copy.</summary>
         void OpenBuilder(string id)
         {
             if (string.IsNullOrEmpty(id)) return;
+            RememberLibraryPlace();
             NewBuilder().Open(id);
+        }
+
+        /// <summary>Notes where the player is on the Decks page before the editor covers it, to come back there.</summary>
+        void RememberLibraryPlace()
+        {
+            editorReturn = page == Page.Decks && grid != null ? CapturePlace() : null;
         }
 
         void OnBuilderClosed(string savedId)
         {
             builder = null;
             if (!string.IsNullOrEmpty(savedId)) selectedId = savedId;
+            var place = editorReturn;
+            editorReturn = null;
             ShowPage(page == Page.Opponent ? Page.Opponent : Page.Decks);   // back where the editor was opened from
+            // saved, discarded or cancelled: the same tiles in view and the focus where it was, once the page is laid
+            // out (and again by id if the engine's new deck list rebuilds it). A deck saved under a new id (a copy,
+            // a rename, a new deck) takes the focus if the filters show it; if they hide it, a note says it was saved.
+            if (page == Page.Decks && place != null)
+            {
+                if (!string.IsNullOrEmpty(savedId) && savedId != place.SelectedId) { place.SavedId = savedId; place.Since = Time.unscaledTime; }
+                pendingPlace = place;
+            }
         }
 
         /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>
@@ -643,6 +921,13 @@ namespace Planes
 
         void CloseOverlay()
         {
+            // a start on its way: battle setup stays until the engine answers (no second launch, nothing stranded)
+            if ((setupOpen || watchOpen) && StartingGame) return;
+            bool backToBlade = (setupOpen || watchOpen) && setupFromBlade;
+            setupFromBlade = false;
+            pickerBack = null;
+            setupQueueName = null;
+            MenuAudio.CancelPending();          // a hover's late sound never plays over the next screen
             // the Play menu reverses from where it is, and goes once its shade has lifted (BladeTick); a second
             // close while it does so changes nothing
             if (bladeRoot != null && (bladeOpen || bladeClosing) && !Settings.ReducedMotion)
@@ -660,46 +945,60 @@ namespace Planes
             builder = null;
             startBtn = null;
             startStatus = null;
+            // battle setup closed without starting: what it was set up for (a ranked ladder, a four-player table) is
+            // dropped, so a later game from Home or the AI Opponent page is never ranked or four-player by mistake
+            if (setupOpen && !StartingGame) ForgetSetup();
+            setupOpen = false;
+            watchOpen = false;
             MenuUnderSetup(true);
             if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
+            // opened from the Play menu: the Play menu again, as it was left, in the same frame (Home never shows)
+            if (backToBlade) ReturnToBlade();
         }
 
         void StartGame()
         {
+            if (StartingGame || !setupOpen) return;     // one start per press, until the engine answers
             string deck = PlayDeckId;
             if (string.IsNullOrEmpty(deck)) return;     // no deck of your own yet: Start is off
+            var yours = Find(deck);
+            // the same checks that turn Start off, again at the press (the decks may have changed since the window opened)
+            string blocker = StartBlocker(yours, IsConstructed(yours));
+            if (blocker != null) { SetStartStatus(blocker); if (startBtn != null) startBtn.interactable = false; StartRefusedSound(); return; }
             // ranked: the opponents are ranked bots near your rank (Meta/RankedBots.cs), and the result moves that
             // ladder for you and for them (PlanesApp, MatchTracker)
-            Ranked.Current = RankedLadderFor(Find(deck));
+            Ranked.Current = RankedLadderFor(yours);
             RankedBots.Match = null;
+            startingPlay = null;
             List<RankedBot> bots = null;
             if (Ranked.Current != null)
             {
                 bots = RankedBots.FindOpponents(Ranked.Current, fourPlayer ? AiSetup.FourSeats : 1);
-                if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
-                RankedBots.Begin(Ranked.Current, bots);
+                if (bots.Count < (fourPlayer ? AiSetup.FourSeats : 1)) { Ranked.Current = null; bots = null; StartRefusedSound(); toast("No ranked opponents were found. Try again.", Theme.Ember); return; }
+                RankedBots.Begin(Ranked.Current, bots);      // their recent-opponent mark waits for the game to start
             }
+            // Recently Played and the deck's place among your recent decks follow the game once the engine has really
+            // started it (OnGameStarted): a start that fails, or a window closed before Start, leaves no history
+            startingPlay = new[] { PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
             if (fourPlayer)
             {
                 // four-player Commander: three AIs, each with its own difficulty and deck (ranked: three bots)
                 StartingGame = true;
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus(bots != null ? "Found " + string.Join(", ", bots.Select(b => b.Name).ToArray()) + ". Shuffling up..." : "Shuffling up...");
-                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
-                Profile.NotePlayed(deck);
+                StartAccepted();
                 var seats = bots != null ? bots.Select(b => RankedBots.ForStart(b, Ranked.Current, true)).ToArray() : AiSetup.ForFourPlayer();
                 send(new { type = "start_game", deck, opponents = seats });
                 return;
             }
-            var mode = (Opponent)PlayerPrefs.GetInt(PrefOppMode, 0);
+            var mode = OppMode;
             if (bots != null)
             {
                 // a ranked bot: it brings its own deck (the engine picks it from the bot's deck tier and seed)
                 StartingGame = true;
                 if (startBtn != null) startBtn.interactable = false;
                 SetStartStatus("Found " + bots[0].Name + ". Shuffling up...");
-                BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
-                Profile.NotePlayed(deck);
+                StartAccepted();
                 AiSetup.GameAvatar = RankedBots.AvatarOf(bots[0]);
                 send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(bots[0], Ranked.Current) });
                 return;
@@ -708,20 +1007,90 @@ namespace Planes
                 : mode == Opponent.Chosen ? PlayerPrefs.GetString(PrefOppDeck, null) : null;
             if (string.IsNullOrEmpty(opp)) opp = null;
             var oppDeck = Find(opp);
-            if (mode == Opponent.Chosen && oppDeck != null && IsConstructed(oppDeck) != IsConstructed(Find(deck))) opp = null;
+            if (mode == Opponent.Chosen && oppDeck != null && IsConstructed(oppDeck) != IsConstructed(yours)) opp = null;
             StartingGame = true;
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
-            BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);    // the start is committed: on to the match
-            Profile.NotePlayed(deck);
+            StartAccepted();            // the start is committed: on to the match
             send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
-        /// <summary>The engine couldn't start the game: let the player try again.</summary>
+        /// <summary>The Play menu queue a game counts as in Recently Played: its ranked ladder's queue, Four-Player
+        /// Commander, or the Bot Match of the deck's kind (Home's duels and the AI Opponent page's Play included).</summary>
+        static string PlayedQueue(string ladder, bool sixty)
+        {
+            if (ladder == Ranked.Constructed) return "constructed-ranked";
+            if (ladder == Ranked.Commander) return "commander-ranked";
+            if (ladder == Ranked.FourPlayer) return "fourplayer-ranked";
+            return fourPlayer ? "commander-four" : sixty ? "bot-match" : "commander-bot";
+        }
+
+        /// <summary>The queue and deck of the game being started (StartGame), until the engine starts it.</summary>
+        string[] startingPlay;
+
+        /// <summary>The engine started the game asked for: it goes into Recently Played, and its deck to the front of
+        /// your recent decks. (PlanesApp, on "game_started"; an AI vs AI game has nothing to note.)</summary>
+        public void OnGameStarted()
+        {
+            var p = startingPlay;
+            startingPlay = null;
+            if (p == null) return;
+            Profile.NotePlayed(p[1]);
+            NoteRecentPlay(p[0], p[1]);
+            RankedBots.Started();       // a ranked game: its bots count as recent opponents only now
+        }
+
+        /// <summary>Start accepted for the engine: the queue cue, the veil over the window (190 ms) that freezes every
+        /// control under it until the engine answers.</summary>
+        void StartAccepted()
+        {
+            StartAcceptedSound();
+            BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
+            retryAt = -1f;
+            if (startVeil != null)
+            {
+                startVeil.gameObject.SetActive(true);
+                startVeil.transform.SetAsLastSibling();
+                startVeilT = 0f;
+            }
+        }
+
+        /// <summary>Each frame: the start veil easing in, and a refused start's Start coming back 170 ms later.</summary>
+        void SetupTick(float dt)
+        {
+            if (startVeil != null && startVeilT >= 0f)
+            {
+                startVeilT = Settings.ReducedMotion ? 0.19f : Mathf.Min(0.19f, startVeilT + dt);
+                var c = startVeil.color;
+                c.a = 0.38f * MenuEase.QuadOut(startVeilT / 0.19f);
+                startVeil.color = c;
+                if (startVeilT >= 0.19f) startVeilT = -1f;
+            }
+            if (retryAt >= 0f && Time.unscaledTime >= retryAt)
+            {
+                retryAt = -1f;
+                if (startBtn != null && watchOpen && !StartingGame) startBtn.interactable = true;
+                else if (startBtn != null && setupOpen && !StartingGame)
+                {
+                    startBtn.interactable = StartBlocker(Find(PlayDeckId), IsConstructed(Find(PlayDeckId))) == null;
+                    if (startBtn.interactable) RetrySound();
+                }
+            }
+        }
+
+        /// <summary>The engine couldn't start the game: let the player try again. Nothing of it stays behind: no
+        /// ranked game in waiting, no history.</summary>
         public void StartFailed()
         {
             StartingGame = false;
-            if (startBtn != null) startBtn.interactable = true;
+            startingPlay = null;
+            Ranked.Current = null;
+            if (RankedBots.Match != null && !RankedBots.Match.Recorded) RankedBots.Match = null;
+            StartRefusedSound();
+            if (startVeil != null) { startVeil.gameObject.SetActive(false); startVeilT = -1f; }
+            // Start comes back once the refusal has been heard (170 ms), checked again (MainMenu.SetupTick)
+            if (startBtn != null) startBtn.interactable = false;
+            retryAt = Time.unscaledTime + 0.17f;
             SetStartStatus("");
         }
 

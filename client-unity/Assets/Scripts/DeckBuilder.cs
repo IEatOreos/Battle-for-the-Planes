@@ -30,6 +30,24 @@ namespace Planes
         /// columns under it.</summary>
         const float SplitY = 120;
         const int SplitCols = 7;
+        /// <summary>The deck's piles in the table view: from just under the seam to the foot of the screen.</summary>
+        public const float TableTop = SplitY - 24, TableBottom = -504;
+        /// <summary>The "No cards match" group, around the middle of the collection's band: its title, its line of
+        /// explanation and the Clear button (each with its height).</summary>
+        public const float EmptyTitleDy = 44, EmptyWhyDy = 6, EmptyButtonDy = -50;
+        /// <summary>The table's "No cards in the deck yet" / "The sideboard is empty" group, around the middle of the piles.</summary>
+        public const float PileEmptyTitleDy = 32, PileEmptyButtonDy = -36;
+
+        /// <summary>The collection's band: from under the Craft strip down to the seam over the table (table view)
+        /// or to the pager (the grid).</summary>
+        public static float CollectionTop { get { return GridTop; } }
+        public static float CollectionBottom(bool table) { return table ? SplitY : GridBottom; }
+
+        /// <summary>Where the collection's empty message is centred: the middle of the band the collection has.</summary>
+        public static float CollectionEmptyY(bool table) { return (CollectionTop + CollectionBottom(table)) / 2f; }
+
+        /// <summary>Where the table's empty message is centred: the middle of the piles' area.</summary>
+        public static float PileEmptyY() { return (TableTop + TableBottom) / 2f; }
 
         const string PrefSize = "planes.deckEditor.cardSize";
 
@@ -48,7 +66,12 @@ namespace Planes
         // the deck, as the engine last described it
         JObject deck;
         string savedId;
-        bool closeWhenSaved, opened, pasted, pasteOnOpen;
+        bool opened, pasted, pasteOnOpen;
+        /// <summary>Saves are numbered; Done closes the editor on the answer to its own save (closeOnSave), never
+        /// on an earlier "Save now" still on its way. -1: nothing to close on.</summary>
+        int saveSeq, closeOnSave = -1;
+        /// <summary>A save renamed the deck: (old id, new id). The menu moves the deck Play uses along with it.</summary>
+        public Action<string, string> Renamed;
         string tab = "main";
         bool tableView;
         float listScrollY;
@@ -77,7 +100,7 @@ namespace Planes
 
         // the large card beside the mouse
         CardFace preview;
-        RectTransform previewNote;
+        RectTransform previewNote, previewCrown;
         JObject previewCard;
         RectTransform previewOver;
         float previewAt = -1f;
@@ -137,7 +160,7 @@ namespace Planes
             if (root != null) UnityEngine.Object.Destroy(root.gameObject);
             deck = null;
             savedId = null;
-            closeWhenSaved = false;
+            closeOnSave = -1;
             opened = false;
             pasted = false;
             pasteOnOpen = false;
@@ -209,9 +232,14 @@ namespace Planes
                     GUIUtility.systemCopyBuffer = msg.Value<string>("text") ?? "";
                     Notice("Decklist copied. Paste it anywhere with Ctrl+V.", Theme.Aether);
                     return true;
+                case "editor_save_failed":
+                    // nothing was written and nothing was lost: stay, with the draft and its id as they were
+                    if (msg.Value<int?>("request") == closeOnSave) closeOnSave = -1;
+                    Notice(msg.Value<string>("message") ?? "Couldn't save the deck. Try again.", Theme.Danger);
+                    return true;
                 case "deck_error":
                 case "error":
-                    closeWhenSaved = false;
+                    closeOnSave = -1;
                     if (opened) Notice(msg.Value<string>("message"), Theme.Danger);
                     else toast(msg.Value<string>("message"), Theme.Danger);
                     if (!opened) Close();                                       // the deck could not be opened
@@ -254,7 +282,9 @@ namespace Planes
             if (saved != null)
             {
                 savedId = saved;
-                if (closeWhenSaved) { Close(); return; }
+                string renamedFrom = msg.Value<string>("renamedFrom");
+                if (!string.IsNullOrEmpty(renamedFrom) && Renamed != null) Renamed(renamedFrom, saved);
+                if (ClosesOn(msg.Value<int?>("request"), closeOnSave, deck.Value<bool?>("dirty") == true)) { Close(); return; }
                 Notice("Saved \"" + deck.Value<string>("name") + "\"", Theme.Aether);
             }
 
@@ -264,6 +294,23 @@ namespace Planes
             if (tableView) BuildTable();
             Search();                // the collection marks what is in the deck: ask again
             if (first && pasteOnOpen) ImportPopup();
+        }
+
+        /// <summary>Sends a save, numbered. asName: save a copy under that name. close: Done, leave on its answer.</summary>
+        void SendSave(string asName = null, bool close = false)
+        {
+            saveSeq++;
+            var m = new JObject { ["type"] = "editor_save", ["request"] = saveSeq };
+            if (asName != null) m["as"] = asName;
+            if (close) closeOnSave = saveSeq;
+            send(m);
+        }
+
+        /// <summary>Whether a save's answer is the one Done waits for: the same request, and the deck it reports is
+        /// clean (nothing changed after that save was asked for).</summary>
+        public static bool ClosesOn(int? answered, int waitingFor, bool dirty)
+        {
+            return waitingFor >= 0 && answered == waitingFor && !dirty;
         }
 
         // ================================================================== deck facts
@@ -674,13 +721,16 @@ namespace Planes
             HidePreview();
             if (results.Count == 0)
             {
+                // in the collection's own band: the whole left side, or the one row over the deck's table, so it
+                // never meets the table's own "the sideboard is empty" further down
+                float cy = CollectionEmptyY(tableView);
                 var none = UIKit.Label("None", grid, "No cards match.", 26, Theme.Text);
-                none.rectTransform.Place(LeftX, 30, 800, 40);
+                none.rectTransform.Place(LeftX, cy + EmptyTitleDy, 800, 40);
                 var why = UIKit.Label("Why", grid, legalOnly ? "Only cards this deck can use are shown. Change that under Filters, or clear the filters."
                     : "Try fewer filters or another word.", 18, Theme.TextDim);
-                why.rectTransform.Place(LeftX, -10, 900, 30);
+                why.rectTransform.Place(LeftX, cy + EmptyWhyDy, 900, 30);
                 var clear = MenuKit.Btn("Clear", grid, "Clear the filters", ResetFilters, 20);
-                clear.GetComponent<RectTransform>().Place(LeftX, -70, 240, 50);
+                clear.GetComponent<RectTransform>().Place(LeftX, cy + EmptyButtonDy, 240, 50);
                 return;
             }
 
@@ -726,8 +776,12 @@ namespace Planes
             cell.CountText = UIKit.Label("InDeck", cell.Controls, "", 15, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             cell.CountText.rectTransform.Place(0, 0, w - 90, 30);
             cell.Controls.gameObject.SetActive(false);
-            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => Op("commander", cell.Card), "Make this your commander");
+            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => Op("commander", cell.Card));
             cell.Crown.gameObject.SetActive(false);
+            // its tip says what pressing it will do, as the engine worked it out: lead, add a partner or replace
+            var crownHot = Hot.On(cell.Crown);
+            crownHot.Enter += () => Tips.Show((RectTransform)cell.Crown.transform, CrownDetail(cell.Card));
+            crownHot.Exit += Tips.Hide;
 
             var hot = Hot.On(cell.Root);
             hot.Left = () =>
@@ -767,6 +821,33 @@ namespace Planes
             return IsCommander && card.Value<bool?>("canCommand") == true && card.Value<bool?>("isCommander") != true;
         }
 
+        /// <summary>The crown's action in a word or two, from the engine's "crown" on the card: "Add partner" when
+        /// the card would join the seated commander, "Replace commander" when the seated ones would move into the deck.</summary>
+        public static string CrownLabel(JObject card)
+        {
+            switch (card != null ? card.Value<string>("crown") : null)
+            {
+                case "partner": return "Add partner";
+                case "replace": return "Replace commander";
+                default: return "Make this your commander";
+            }
+        }
+
+        /// <summary>The crown's action with the leaders it affects named ("Replace commander: Ghalta, Primal Hunger
+        /// moves into the deck").</summary>
+        public static string CrownDetail(JObject card)
+        {
+            var leaders = card != null && card["leaders"] is JArray a ? a.Select(x => (string)x).Where(x => !string.IsNullOrEmpty(x)).ToList() : new List<string>();
+            string names = leaders.Count == 0 ? null : leaders.Count == 1 ? leaders[0]
+                : string.Join(", ", leaders.Take(leaders.Count - 1)) + " and " + leaders[leaders.Count - 1];
+            switch (card != null ? card.Value<string>("crown") : null)
+            {
+                case "partner": return names == null ? "Add partner" : "Add partner: leads beside " + names;
+                case "replace": return names == null ? "Replace commander" : "Replace commander: " + names + (leaders.Count > 1 ? " move" : " moves") + " into the deck";
+                default: return "Make this your commander";
+            }
+        }
+
         static void UpdateFocus(Cell cell)
         {
             bool bright = cell.Controls.gameObject.activeSelf || cell.Card.Value<bool?>("isCommander") == true;
@@ -775,13 +856,34 @@ namespace Planes
             cell.Glow.color = bright ? Color.white : new Color(1, 1, 1, 0.42f);
         }
 
+        /// <summary>What goes over a collection card: the copies owned (craft mode), the copies in the deck, or nothing.</summary>
+        public enum StudKind { None, Deck, Owned }
+
+        /// <summary>Copies of a card the deck holds: the 99 (or 60), the sideboard and the commander's seat, which
+        /// counts once.</summary>
+        public static int InDeck(JObject card)
+        {
+            int n = (card.Value<int?>("inMain") ?? 0) + (card.Value<int?>("inSide") ?? 0);
+            return n + (card.Value<bool?>("isCommander") == true ? 1 : 0);
+        }
+
+        /// <summary>Which marks a collection card gets. In craft mode every card the collection limits (it has an
+        /// "owned" count: not basic lands) shows its owned copies, even when one copy is all it may have. Out of craft
+        /// mode a card allowed only once, with at most that one in the deck, needs no studs: its count says it.</summary>
+        public static StudKind Studs(JObject card, bool craft)
+        {
+            if (craft && card["owned"] != null && card["owned"].Type != JTokenType.Null) return StudKind.Owned;
+            int max = card.Value<int?>("max") ?? 4;
+            return max == 1 && InDeck(card) <= 1 ? StudKind.None : StudKind.Deck;
+        }
+
         /// <summary>Draws what the deck holds of a collection card: the studs under it, its glow, its count.</summary>
         void Mark(Cell cell)
         {
             var card = cell.Card;
             int inMain = card.Value<int?>("inMain") ?? 0, inSide = card.Value<int?>("inSide") ?? 0;
             bool leads = card.Value<bool?>("isCommander") == true;
-            int have = inMain + inSide + (leads ? 1 : 0);
+            int have = InDeck(card);
             int max = card.Value<int?>("max") ?? 4;
             string issue = card.Value<string>("issue");
             UpdateFocus(cell);
@@ -791,7 +893,9 @@ namespace Planes
             cell.CountText.color = issue != null && have == 0 ? Theme.Ember : Theme.Text;
 
             UIKit.Clear(cell.Studs);
-            if (max == 1 && have <= 1) return;
+            var kind = Studs(card, craftMode);
+            if (kind == StudKind.Owned) { MarkCraft(cell); return; }
+            if (kind == StudKind.None) return;
             if (max <= 4)
             {
                 float size = 10, step = 14, x0 = -(max - 1) * step / 2;
@@ -809,7 +913,6 @@ namespace Planes
                 var t = UIKit.Label("Many", cell.Studs, "×" + have, 12, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
                 t.rectTransform.Fill();
             }
-            MarkCraft(cell);
         }
 
         void ResetFilters()
@@ -1268,6 +1371,26 @@ namespace Planes
             preview.Root.Place(x, y, 340, 476);
             preview.Root.gameObject.SetActive(true);
             preview.Root.SetAsLastSibling();
+            // what the crown would do, over the card, where the issue note under it can't collide
+            if (previewCrown == null)
+            {
+                var plate = Stone.Plate("CrownNote", tipLayer, new Color32(8, 10, 24, 246));
+                plate.raycastTarget = false;
+                previewCrown = plate.rectTransform;
+                var ct = UIKit.Label("Text", previewCrown, "", 15, Stone.GoldText, TextAnchor.MiddleCenter, FontStyle.Bold);
+                ct.rectTransform.Fill(4);
+                ct.resizeTextForBestFit = true;
+                ct.resizeTextMinSize = 11;
+                ct.resizeTextMaxSize = 15;
+            }
+            bool crowns = CanCrown(previewCard) && previewCard.Value<string>("crown") != null && previewCard.Value<string>("crown") != "lead";
+            previewCrown.gameObject.SetActive(crowns);
+            if (crowns)
+            {
+                previewCrown.Place(x, y + 258, 340, 30);
+                previewCrown.GetComponentInChildren<Text>().text = CrownDetail(previewCard);
+                previewCrown.SetAsLastSibling();
+            }
             string issue = previewCard.Value<string>("issue");
             previewNote.gameObject.SetActive(issue != null);
             if (issue != null)
@@ -1284,6 +1407,7 @@ namespace Planes
             previewCard = null;
             if (preview != null && preview.Root != null) preview.Root.gameObject.SetActive(false);
             if (previewNote != null) previewNote.gameObject.SetActive(false);
+            if (previewCrown != null) previewCrown.gameObject.SetActive(false);
         }
 
         // ================================================================== heartbeat: typing pause, keys

@@ -33,11 +33,14 @@ static class Shots
 
     /// <summary>The last message sent to the engine (the ranked walk reads its start_game).</summary>
     static string lastSent;
+    /// <summary>start_game stays here instead of going to the engine (a walk that only checks what Start leaves behind).</summary>
+    static bool holdStarts;
 
     static void Send(object m)
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
         lastSent = line;
+        if (holdStarts && line.Contains("\"type\":\"start_game\"")) return;     // the walk plays the engine's answer itself
         if (fakePacks != null && line.Contains("\"type\":\"open_pack\""))
         {
             fakePacks.Add(JObject.Parse(line));        // the packs walk answers these itself
@@ -71,6 +74,7 @@ static class Shots
 
     static void Toast(string text, Color color)
     {
+        lastToast = text;
         Console.WriteLine("  toast: " + text);
         // drawn as PlanesApp.ShowToast draws it
         var p = MenuKit.RoundPanel("Toast", toasts, new Color32(10, 12, 30, 242));
@@ -92,6 +96,12 @@ static class Shots
         File.WriteAllText(Path.Combine(outDir, name + ".json"), Stage.Dump(canvas));
         Console.WriteLine("shot " + name);
         UIKit.Clear(toasts);
+    }
+
+    static void Check(string what, bool ok, string saw)
+    {
+        Check(what, ok);
+        if (!ok) Console.WriteLine("        saw: " + saw);
     }
 
     static void Check(string what, bool ok)
@@ -127,6 +137,9 @@ static class Shots
     static bool Exists(string name) => All(canvas, name).Any();
 
     static string TextOf(string name, int index = 0) => One(name, index).GetComponent<Text>().text;
+    /// <summary>The Play panel's two status lines say the queue is ready with the deck: "Queue  ·  60 cards" over
+    /// "Deck  ·  Setup next".</summary>
+    static bool PlayIs(string queue, string deck) => TextOf("PlayQueueLine").StartsWith(queue + "  ·  ") && TextOf("PlayStatus") == deck + "  ·  Setup next";
 
     static void Click(Transform t, bool right = false)
     {
@@ -198,7 +211,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle" || only == "motion";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle" || only == "motion" || only == "playflow";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -254,6 +267,7 @@ static class Shots
             if (only == null || only == "reset") ResetWalk();
             if (only == null || only == "battle") BattleSoundsWalk();
             if (only == null || only == "motion") MotionWalk();
+            if (only == null || only == "playflow") PlayFlowWalk();
         }
         catch (Exception e)
         {
@@ -1338,16 +1352,17 @@ static class Shots
         Click("PlayRanked");
         Stage.Advance(0.5f);
         Check("Play Constructed Ranked opens the Play menu on that queue", Exists("PlayBlade") && Exists("RankStrip")
-            && TextOf("PlayStatus") == "Constructed Ranked  ·  Sunfire Charge");
+            && PlayIs("Constructed Ranked", "Sunfire Charge"));
         Shot("85-play-ranked-constructed");
         Click("Queuecommander-ranked");
-        Check("Commander Ranked picks the Commander deck", TextOf("PlayStatus") == "Commander Ranked  ·  Grave Danger" && TextOf("RankLadder") == "Commander Rank");
+        Check("Commander Ranked picks the Commander deck", PlayIs("Commander Ranked", "Grave Danger") && TextOf("RankLadder") == "Commander Rank");
         Shot("86-play-ranked-commander");
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("Play goes to battle setup as a ranked game, the opponent found at Start", Exists("BattleSetup") && Ranked.Pending == Ranked.Commander
-            && TextOf("Facts") == "Commander Ranked  ·  Unranked  ·  win +20 BP, a loss costs nothing" && TextOf("OpponentName") == "Ranked Opponent"
-            && TextOf("RankedWhen") == "Found when you press Start" && !Exists("EditOpponent"));
+            && TextOf("Facts") == "Commander Ranked  ·  100 cards  ·  40 life  ·  1 AI opponent" && TextOf("OpponentName") == "Ranked AI"
+            && TextOf("StartStatus") == "Win +20 BP, a loss costs nothing" && TextOf("RankTitle") == "Unranked"
+            && TextOf("RankedWhen") == "Your opponent is revealed when the game starts." && Exists("Helmet") && !Exists("EditOpponent"));
         Shot("87-battle-setup-ranked");
         Click("Start");
         var sent = JObject.Parse(lastSent);
@@ -1374,13 +1389,14 @@ static class Shots
         // ---- Four-Player Ranked: three bots, scored by place
         OpenBladeForTest();
         Click("Queuefourplayer-ranked");
-        Check("the Play menu has Four-Player Ranked with its rank", TextOf("PlayStatus").StartsWith("Four-Player Ranked") && TextOf("RankLadder") == "Four-Player Rank");
+        Check("the Play menu has Four-Player Ranked with its rank", TextOf("PlayQueueLine").StartsWith("Four-Player Ranked") && TextOf("RankLadder") == "Four-Player Rank");
         Shot("88-play-ranked-fourplayer");
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Unranked  ·  1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP"
-            && TextOf("Seat0Name") == "Opponent" && TextOf("Seat2Rank") == "Starting the season" && !Exists("Seat0Level"));
+            && TextOf("Facts") == "Four-Player Ranked  ·  Commander  ·  100 cards  ·  40 life  ·  3 AI opponents"
+            && TextOf("StartStatus") == "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP" && TextOf("OpponentSummaryLine") == "Start Game assigns all three AI seats."
+            && TextOf("Seat0Name") == "Ranked AI" && TextOf("Seat2Place") == "ON YOUR RIGHT" && Exists("Diagram") && !Exists("Seat0Level") && !Exists("Seat0DeckButton"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");
         sent = JObject.Parse(lastSent);
@@ -1479,6 +1495,529 @@ static class Shots
         Check("December ended with Mythic the top 4 to 8% of each ladder (tuned for about 6%; Four-Player about 7%), its top mostly experts and masters", fewMythic);
         Profile.Now = () => DateTime.Now;
         Ranked.Pending = Ranked.Current = null;
+    }
+
+    // ------------------------------------------------------------------ the Play menu to the table (no engine needed)
+    // What a game leaves behind and what it doesn't: canceled battle setups (ranked and four-player), Play again, a
+    // start the engine refuses, Recently Played, decks with cards to earn or broken rules, the battlefield strip.
+    static void PlayFlowWalk()
+    {
+        Console.WriteLine("== Play to the table: cancel, Play again, a failed start, Recently Played, deck rules, battlefields");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");
+        RankedBots.Load();
+        RankedBots.Match = null;
+        Ranked.Pending = Ranked.Current = null;
+        var four = typeof(MainMenu).GetField("fourPlayer", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        four.SetValue(null, false);
+        var flowDecks = RankedDecks();
+        menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
+        menu.SetFormats(formats ?? new[] { "Standard" });
+        menu.SetDecks(flowDecks);
+        Stage.Advance(0.5f);
+        Func<List<string>> recent = () =>
+        {
+            try { return JArray.Parse(PlayerPrefs.GetString("planes.recentPlay", "[]")).Select(r => r.Value<string>("queue") + "/" + r.Value<string>("deck")).ToList(); }
+            catch (Exception) { return new List<string>(); }
+        };
+        Action openOpponentPage = () =>
+        {
+            var show = typeof(MainMenu).GetMethod("ShowPage", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var pageType = typeof(MainMenu).GetNestedType("Page", System.Reflection.BindingFlags.NonPublic);
+            show.Invoke(menu, new[] { Enum.Parse(pageType, "Opponent") });
+            Stage.Advance(0.3f);
+        };
+
+        // ---- a ranked game set up, then closed: nothing of it stays
+        OpenBladeForTest();
+        Click("Moderanked");
+        Click("Queueconstructed-ranked");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("Constructed Ranked goes to battle setup as a ranked game", Exists("BattleSetup") && Ranked.Pending == Ranked.Constructed && TextOf("Facts").StartsWith("Constructed Ranked"));
+        Click("Close");
+        Check("closing it drops the ranked game: no ladder waiting, no history", Ranked.Pending == null && Ranked.Current == null && recent().Count == 0
+            && !Profile.Data.RecentDecks.Contains("rk-sixty"));
+        openOpponentPage();
+        Click("PlayVs");
+        Stage.Advance(0.5f);
+        Check("a game from the AI Opponent page afterwards is a plain duel, against the AI set up there", Exists("BattleSetup") && TextOf("Facts").StartsWith("60-card Duel")
+            && Exists("OpponentName") && !Exists("RankedMatch"));
+        Click("Close");
+        // a ranked game played, then Back to menu: the ladder is still noted for Play again, but the AI Opponent page's Play isn't ranked
+        Ranked.Pending = Ranked.Constructed;
+        openOpponentPage();
+        Click("PlayVs");
+        Stage.Advance(0.5f);
+        Check("the AI Opponent page's Play is never ranked, whatever came before", Ranked.Pending == null && TextOf("Facts").StartsWith("60-card Duel"));
+        Click("Close");
+
+        // ---- four-player Commander set up, then closed
+        OpenBladeForTest();
+        Click("Modecommander");
+        Click("Queuecommander-four");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("Four-Player Commander shows the three seats", Exists("Seat0Name") && (bool)four.GetValue(null));
+        Click("Seat1DeckButton");
+        Check("a seat's deck list is still part of the setup", Exists("OpponentList") && (bool)four.GetValue(null));
+        Click(All(One("OpponentList"), "Back").First());
+        Stage.Advance(0.3f);
+        Check("Back returns to the four-player setup", Exists("BattleSetup") && Exists("Seat0Name"));
+        Click("Close");
+        Check("closing it forgets the four-player table", !(bool)four.GetValue(null));
+        menu.OpenPlay();
+        Stage.Advance(0.5f);
+        Check("so the next battle setup is a duel with one opponent", Exists("OpponentName") && !Exists("Seat0Name") && TextOf("Facts").StartsWith("Commander Duel"));
+        Click("Close");
+
+        // ---- a ranked game started: history once the engine starts it, and Play again stays ranked
+        OpenBladeForTest();
+        Click("Moderanked");
+        Click("Queueconstructed-ranked");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Click("Start");
+        var sent = JObject.Parse(lastSent);
+        Check("Start finds a ranked bot and asks the engine for the game", sent.Value<string>("type") == "start_game" && sent.Value<string>("deck") == "rk-sixty"
+            && Ranked.Current == Ranked.Constructed && RankedBots.Match != null && menu.StartingGame);
+        Check("nothing is noted before the engine has started it", recent().Count == 0 && !Profile.Data.RecentDecks.Contains("rk-sixty"));
+        menu.OnGameStarted();
+        Ranked.Current = null;                  // as PlanesApp does on "game_started"
+        Check("once started it is in Recently Played as Constructed Ranked, and the deck leads your recent decks",
+            recent().SequenceEqual(new[] { "constructed-ranked/rk-sixty" }) && Profile.Data.RecentDecks.FirstOrDefault() == "rk-sixty");
+        RankedBots.Match = null;
+        menu.Show();                            // the result screen's Play again
+        menu.OpenPlay();
+        Stage.Advance(0.5f);
+        Check("Play again opens battle setup for the same ladder", Exists("BattleSetup") && Ranked.Pending == Ranked.Constructed && TextOf("Facts").StartsWith("Constructed Ranked"));
+        Click("Close");
+        Check("and closing that one drops the ladder too", Ranked.Pending == null);
+
+        // ---- a start the engine refuses: no ranked game waits, nothing is noted, Start works again
+        OpenBladeForTest();
+        Click("Moderanked");
+        Click("Queuecommander-ranked");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Click("Start");
+        Check("Commander Ranked starts against a bot", Ranked.Current == Ranked.Commander && RankedBots.Match != null);
+        menu.StartFailed();                     // the engine's "error" while starting
+        menu.OnGameStarted();                   // a late game_started for nothing: no history either
+        Check("a refused start leaves no ranked game behind and no history", Ranked.Current == null && RankedBots.Match == null && !menu.StartingGame
+            && recent().SequenceEqual(new[] { "constructed-ranked/rk-sixty" }) && Profile.Data.RecentDecks.FirstOrDefault() == "rk-sixty");
+        Stage.Advance(0.3f);                    // Start comes back 170 ms after the refusal is heard
+        Check("Start can be pressed again", One("Start").GetComponent<Button>().interactable && TextOf("StartStatus") == "");
+        Click("Close");
+
+        // ---- Recently Played: Home's duels and the AI Opponent page count as Bot Matches; a watched game doesn't count
+        var playMode = typeof(MainMenu).GetMethod("PlayMode", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        playMode.Invoke(menu, new object[] { "commander" });
+        Stage.Advance(0.5f);
+        Click("Start");
+        menu.OnGameStarted();
+        menu.StartFailed();     // back to the menu for the walk (the game itself isn't played here)
+        Click("Close");
+        OpenBladeForTest();
+        Click("Modeplay");
+        Click("Queuewatch-ai");
+        Click("BladePlay");
+        Stage.Advance(0.3f);
+        Click("StartWatch");
+        menu.OnGameStarted();
+        menu.StartFailed();
+        Click("Close");
+        Check("Home's Commander duel is listed as a Commander Bot Match; the watched game isn't listed",
+            recent().SequenceEqual(new[] { "commander-bot/rk-cmdr", "constructed-ranked/rk-sixty" }));
+        OpenBladeForTest();
+        Click("Tabrecent");
+        Check("Recently Played shows both, newest first", Exists("Recent0") && Exists("Recent1") && !Exists("Recent2") && TextOf("Queue", 0) == "Commander Bot Match"
+            && TextOf("Queue", 1) == "Constructed Ranked");
+        Click("Recent1");
+        Check("picking one makes it PLAY's choice, its queue and deck", Exists("Recent1") && TextOf("QueueTitle") == "Constructed Ranked" && PlayIs("Constructed Ranked", "Sunfire Charge"));
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
+
+        // ---- deck rules: cards still to earn block every queue; broken format rules block Ranked only
+        var cmdr = flowDecks.OfType<JObject>().First(d => d.Value<string>("id") == "rk-cmdr");
+        var sixty = flowDecks.OfType<JObject>().First(d => d.Value<string>("id") == "rk-sixty");
+        cmdr["missing"] = 3;
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modecommander");
+        Click("Queuecommander-bot");
+        Check("a deck with cards to earn: Play says so", TextOf("PlayStatus") == "This deck has cards you haven't earned" && All(canvas, "BadgeMISSING 3").Any());
+        lastToast = "";
+        Click("BladePlay");
+        Check("and Play stays in the menu with the reason", Exists("PlayBlade") && !Exists("BattleSetup") && lastToast.Contains("3 cards you haven't earned"));
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
+        cmdr["missing"] = 0;
+        sixty["problem"] = "Deck has 45 cards, 60 or more are needed";
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Moderanked");
+        Click("Queueconstructed-ranked");
+        Check("a deck that breaks its format's rules can't enter Ranked", TextOf("PlayStatus") == "Ranked needs a deck that follows its format's rules");
+        lastToast = "";
+        Click("BladePlay");
+        Check("Play says why and stays in the menu", Exists("PlayBlade") && !Exists("BattleSetup") && lastToast.Contains("45 cards") && Ranked.Pending == null);
+        Click("Modeplay");
+        Click("Queuebot-match");
+        Check("Bot Match still takes it", PlayIs("Bot Match", "Sunfire Charge"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("battle setup lets it start, with a word about its rules", Exists("BattleSetup") && One("Start").GetComponent<Button>().interactable
+            && TextOf("StartStatus").Contains("45 cards"));
+        Click("Close");
+        Ranked.Pending = Ranked.Constructed;    // a ranked Play again with a deck that broke its rules since
+        menu.OpenPlay();
+        Stage.Advance(0.5f);
+        string before = lastSent;
+        Check("a ranked battle setup turns Start off for it", !One("Start").GetComponent<Button>().interactable && TextOf("StartStatus").StartsWith("Ranked needs a deck"));
+        Press("Start");
+        Check("and Start pressed anyway sends nothing", lastSent == before && !menu.StartingGame && Ranked.Current == null);
+        Click("Close");
+        sixty.Remove("problem");
+        // a deck that loses cards while battle setup is open (the collection changed): Start checks again
+        playMode.Invoke(menu, new object[] { "sixty" });
+        Stage.Advance(0.5f);
+        sixty["missing"] = 2;
+        before = lastSent;
+        Press("Start");
+        Check("Start checks the deck again when pressed", lastSent == before && !menu.StartingGame && TextOf("StartStatus").Contains("2 cards"));
+        sixty["missing"] = 0;
+        Click("Close");
+
+        // ---- the battlefield strip: five at a time, arrows to scroll, the choice kept
+        Playmats.Select(0);
+        playMode.Invoke(menu, new object[] { "commander" });
+        Stage.Advance(0.5f);
+        Check("the strip starts at the first battlefield, Previous off", TextOf("FieldName") == Playmats.All[0].Name && !One("Previous").GetComponent<Button>().interactable
+            && One("Next").GetComponent<Button>().interactable);
+        Click("Next");
+        Click("Next");
+        Click("Next");
+        Check("Next scrolls to the end and turns off there", !One("Next").GetComponent<Button>().interactable && One("Previous").GetComponent<Button>().interactable);
+        Click("FieldChoice4");
+        Check("picking the last one shows and keeps it", Playmats.CurrentIndex == Playmats.All.Length - 1 && TextOf("FieldName") == Playmats.All[Playmats.All.Length - 1].Name
+            && PlayerPrefs.GetString("playmat", "") == Playmats.All[Playmats.All.Length - 1].Id);
+        Click("Close");
+        playMode.Invoke(menu, new object[] { "commander" });
+        Stage.Advance(0.5f);
+        Check("the next battle setup opens on it, the strip scrolled to show it", TextOf("FieldName") == Playmats.All[Playmats.All.Length - 1].Name
+            && !One("Next").GetComponent<Button>().interactable);
+        Click("Close");
+        Playmats.Select(0);
+        PlayFlow27(flowDecks, recent);
+        Ranked.Pending = Ranked.Current = null;
+        RankedBots.Match = null;
+        menu = null;
+    }
+
+    static readonly System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    static object Field(string name) { return typeof(MainMenu).GetField(name, Private).GetValue(menu); }
+    static void Esc() { typeof(MainMenu).GetMethod("Back", Private).Invoke(menu, null); }
+
+    /// <summary>Step 2.7: the Play panel's bands and layers, a SOON queue that never takes the pick, Events and Recently
+    /// Played waiting for a row, Cancel back to the Play menu as it was, Esc in a picker and during the shuffle, one
+    /// start per press, the ranked seats, the start's refusal and retry, the sounds at their gains, mute, reduced motion,
+    /// ranked bots marked as recent only once a game starts, a ranked queue that the deck stops fitting, a seat's
+    /// picked deck that has gone, and a starter known by its deck id after a rename.</summary>
+    static void PlayFlow27(JArray flowDecks, Func<List<string>> recent)
+    {
+        Console.WriteLine("== Step 2.7: the Play panel, deck shelves, battle setup seats, motion and sound");
+        Ranked.Pending = Ranked.Current = null;
+        RankedBots.Match = null;
+        Settings.ReducedMotion = false;
+        Settings.SoundVolume = 3;
+
+        // ---- the panel: its art, bands and layers
+        OpenBladeForTest();
+        Click("Modeplay");
+        Func<string, float> topOf = n => { var rt = (RectTransform)One(n); return 504f - rt.anchoredPosition.y - rt.sizeDelta.y / 2; };
+        Func<string, float> leftOf = n => { var rt = (RectTransform)One(n); return rt.anchoredPosition.x - rt.sizeDelta.x / 2 + 200f; };
+        Check("the panel is its picture, 400 x 1008", One("Side").GetComponent<Image>().sprite != null && ((RectTransform)One("Side")).sizeDelta.x == 400);
+        Check("tabs at (8 + 130i, 8), modes at (8 + 130i, 154), the current ones on their active layers",
+            leftOf("Tabevents") == 8 && leftOf("Tabrecent") == 268 && topOf("Tabfind") == 8 && leftOf("Modecommander") == 268 && topOf("Modeplay") == 154
+            && All(One("Tabfind"), "Active").Any() && All(One("Modeplay"), "Active").Any() && !All(One("Moderanked"), "Active").Any());
+        Check("Play's queues: Bot Match and Watch available, then the five coming, 58 tall from y 350",
+            topOf("Queuebot-match") == 350 && topOf("Queuewatch-ai") == 412 && topOf("Queuestandard-play") == 500 && topOf("Queuetimeless-play") == 748
+            && leftOf("Queuebot-match") == 16 && ((RectTransform)One("Queuebot-match")).sizeDelta.y == 58 && Exists("AvailableNow") && Exists("ComingSoon"));
+        Check("the chosen queue has the warm inlay and the filled diamond; the others a hollow one",
+            All(One("Queuebot-match"), "Active").Any() && All(One("Queuebot-match"), "Diamond").First().GetComponent<Image>().sprite != null
+            && !All(One("Queuewatch-ai"), "Active").Any() && All(One("Queuewatch-ai"), "Diamond").Any());
+        var wrap = All(One("Moderanked"), "EmblemWrap").First().GetComponent<CanvasGroup>();
+        Stage.Advance(0.1f);
+        Check("an emblem not chosen sits at 76%, the chosen one whole", Math.Abs(wrap.alpha - 0.76f) < 0.001f
+            && All(One("Modeplay"), "EmblemWrap").First().GetComponent<CanvasGroup>().alpha == 1f);
+        Check("hover and focus layers wait hidden on every control", !All(One("Queuewatch-ai"), "Hover").First().GetComponent<Graphic>().enabled
+            && !All(One("Queuewatch-ai"), "Focus").First().GetComponent<Graphic>().enabled);
+        Check("two status lines over PLAY: queue and format, then deck and the next step", PlayIs("Bot Match", "Sunfire Charge")
+            && TextOf("PlayQueueLine") == "Bot Match  ·  60 cards");
+        Check("the deck area: five columns from (46, 212), the tile on its shelf, the chosen one glowing, the dock with Edit Deck",
+            Exists("Shelf") && Exists("Chosen") && Exists("Dock") && Exists("EditDeck") && TextOf("DockName") == "Sunfire Charge"
+            && TextOf("QueueTitle") == "Bot Match" && TextOf("Breadcrumb") == "FIND MATCH  /  PLAY");
+
+        // ---- SOON only says so
+        string savedQueue = PlayerPrefs.GetString("planes.playQueue", "");
+        string line = TextOf("PlayQueueLine"), status = TextOf("PlayStatus");
+        lastToast = "";
+        Click("Queuepioneer-play");
+        Check("a SOON queue never takes the pick, the status, PLAY or the saved queue", TextOf("PlayQueueLine") == line && TextOf("PlayStatus") == status
+            && PlayerPrefs.GetString("planes.playQueue", "") == savedQueue && !All(One("Queuepioneer-play"), "Active").Any() && lastToast.Contains("isn't open yet"));
+
+        // ---- Events and Recently Played wait for a row
+        Click("Tabevents");
+        Check("Events start with no event picked: PLAY waits", TextOf("PlayStatus") == "Pick an event" && TextOf("PlayQueueLine") == "Events"
+            && topOf("PlayEventcommander") == 152 && ((RectTransform)One("PlayEventcommander")).sizeDelta.y == 84);
+        string sentBefore = lastSent;
+        Click("BladePlay");
+        Check("and PLAY with no row does nothing", Exists("PlayBlade") && !Exists("BattleSetup") && lastSent == sentBefore);
+        Click("PlayEventsixty");
+        Check("the 60-card Duel picked: its queue and my 60-card deck, the saved Find Match pick untouched", PlayIs("Bot Match", "Sunfire Charge")
+            && All(One("PlayEventsixty"), "Active").Any() && PlayerPrefs.GetString("planes.playQueue", "") == savedQueue);
+        Click("Tabrecent");
+        Check("Recently Played starts with no row picked", TextOf("PlayStatus") == "Pick a recent game" || TextOf("PlayStatus") == "No games yet");
+        Click("Tabfind");
+
+        // ---- setup from PLAY, Cancel back to the Play menu as it was
+        Click("Modecommander");
+        Click("Queuecommander-four");
+        Check("Four-Player Commander takes the Commander deck, with the seat help", PlayIs("Four-Player Commander", "Grave Danger") && Exists("SeatHelp"));
+        MenuAudio.Log.Clear();
+        Click("BladePlay");
+        Check("PLAY opens battle setup with one entry cue (75), the Play menu gone under it", Exists("BattleSetup") && !Exists("PlayBlade")
+            && MenuAudio.Log.Count(c => c == "75_StarterTransition") == 1 && MenuAudio.Gain["75_StarterTransition"] == 0.76f);
+        Click("Cancel");
+        Press("BladePlay");             // no pump: the seats' first frames
+        Check("four-player seats on their plates at x 1490, y 184 / 426 / 668, with the summary over them",
+            Exists("Seat0") && ((RectTransform)One("Seat2")).anchoredPosition.y == 540 - 668 - 110 && TextOf("OpponentSummary") == "Choose Your Opponents"
+            && TextOf("Seat1Place") == "ACROSS FROM YOU" && TextOf("Facts").StartsWith("Four-Player Commander"));
+        Stage.Advance(0.02f);
+        float seatX = ((RectTransform)One("Seat2")).anchoredPosition.x, buttonX = ((RectTransform)One("Seat2Level")).anchoredPosition.x;
+        Check("the seats arrive from the right while their buttons stay put", seatX > 1490 + 180 - 960 + 1 && One("Seat2").GetComponent<CanvasGroup>().alpha < 1f,
+            seatX + " alpha " + One("Seat2").GetComponent<CanvasGroup>().alpha + " seats " + All(canvas, "Seat2").Count());
+        Func<int, float> sweepA = i => All(One("Seat" + i), "Sweep").Select(g => g.GetComponent<Image>().color.a).DefaultIfEmpty(-1f).First();
+        Stage.Advance(0.38f);
+        Check("a decorative light crosses each arrived plate (hit areas untouched)", sweepA(0) > 0f && sweepA(2) > 0f
+            && !All(One("Seat0"), "Sweep").First().GetComponent<Image>().raycastTarget, sweepA(0) + " / " + sweepA(2));
+        Stage.Advance(0.32f);
+        Check("and every seat's light is gone by 580 ms", sweepA(0) == 0f && sweepA(1) == 0f && sweepA(2) == 0f);
+        Check("and settle where they belong after 470 ms", ((RectTransform)One("Seat2")).anchoredPosition.x == 1490 + 180 - 960
+            && ((RectTransform)One("Seat2Level")).anchoredPosition.x == buttonX && One("Seat2").GetComponent<CanvasGroup>().alpha == 1f);
+        MenuAudio.Log.Clear();
+        string far = TextOf("Seat0Difficulty"), near = TextOf("Seat2Difficulty"), mid = TextOf("Seat1Difficulty");
+        Click("Seat1Level");
+        Check("the middle seat's difficulty moves on, alone, with its cue (26 at 0.75) and its own brightening", TextOf("Seat1Difficulty") != mid
+            && TextOf("Seat0Difficulty") == far && TextOf("Seat2Difficulty") == near && MenuAudio.Log.Contains("26_options_gameplay_hover")
+            && MenuAudio.Gain["26_options_gameplay_hover"] == 0.75f && All(One("Seat1"), "Glint").Any() && !All(One("Seat0"), "Glint").Any());
+        int fieldBefore = Playmats.CurrentIndex;
+        Click("FieldChoice2");
+        Check("a battlefield picked: its check moves over it, the painting fades in, 79 at 0.76", Playmats.CurrentIndex == 2 && Exists("Check")
+            && ((RectTransform)One("Check")).anchoredPosition.x == 512 + 184 * 2 + 80 - 960 && MenuAudio.Gain["79_HeaderGlint"] == 0.76f);
+        Click("Seat2DeckButton");
+        Check("a seat's deck list opens over setup (78 at 0.62)", Exists("OpponentList") && MenuAudio.Gain["78_DeckDetails"] == 0.62f);
+        Esc();
+        Stage.Advance(0.3f);
+        Check("Esc closes only the picker: setup is back, still four-player, with 67", Exists("BattleSetup") && Exists("Seat0Name")
+            && MenuAudio.Log.Contains("67_BackFocus") && (bool)typeof(MainMenu).GetField("fourPlayer", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null));
+        Check("and coming back from the picker plays no second entry cue", MenuAudio.Log.Count(c => c == "75_StarterTransition") == 0);
+        MenuAudio.Log.Clear();
+        Click("Cancel");
+        Check("Cancel returns to the Play menu at once, as it was: same queue and deck, fully open, no slide or opening sound",
+            Exists("PlayBlade") && !Exists("BattleSetup") && PlayIs("Four-Player Commander", "Grave Danger")
+            && (float)Field("bladeTravelP") == 1f && MenuAudio.Log.Contains("68_EventReturn") && !MenuAudio.Log.Contains("58_PlayBladeOpen")
+            && MenuAudio.Gain["68_EventReturn"] == 0.7f);
+        Check("and the four-player table it was set up for is dropped until PLAY again", !(bool)typeof(MainMenu).GetField("fourPlayer", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null));
+
+        // ---- one start per press; Esc and Cancel wait during the shuffle
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        holdStarts = true;
+        string first = lastSent;
+        Click("Start");
+        string afterFirst = lastSent;
+        Press("Start");
+        typeof(MainMenu).GetMethod("StartGame", Private).Invoke(menu, null);    // a second press that gets through anyway
+        Check("Start sends one start_game, however often it is pressed", afterFirst != first && lastSent == afterFirst && menu.StartingGame
+            && MenuAudio.Gain["56_LoadWaitA"] == 0.9f);
+        var veilImg = (Image)Field("startVeil");
+        Check("the start veil covers the window and its controls", veilImg != null && veilImg.gameObject.activeSelf && veilImg.raycastTarget,
+            veilImg == null ? "no veil" : veilImg.gameObject.activeSelf + " parent " + (veilImg.transform.parent != null ? veilImg.transform.parent.name : "-"));
+        Esc();
+        Click("Cancel");
+        Check("Esc and Cancel during the shuffle leave setup up, the start still on its way", Exists("BattleSetup") && menu.StartingGame);
+        MenuAudio.Log.Clear();
+        menu.StartFailed();
+        Check("a refused start: 57 at 0.69, the veil lifts, Start waits 170 ms", MenuAudio.Gain["57_LoadWaitB"] == 0.69f && !((Image)Field("startVeil")).gameObject.activeSelf
+            && !One("Start").GetComponent<Button>().interactable);
+        Stage.Advance(0.3f);
+        Check("then Start is ready again with 74 at 0.78", One("Start").GetComponent<Button>().interactable && MenuAudio.Gain["74_StarterActivate"] == 0.78f);
+        holdStarts = false;
+        Click("Cancel");
+        Check("no history from a refused start", recent().All(r => !r.StartsWith("commander-four")));
+
+        // ---- ranked: the seats, the rank, bots become recent opponents only when the game starts
+        Click("Moderanked");
+        Check("Ranked mode switches with 70 at 1.0", MenuAudio.Gain["70_RankCross"] == 1.0f);
+        Click("Queuefourplayer-ranked");
+        Check("the four-player ladder with 60 at 0.72", MenuAudio.Gain["60_FindMatch"] == 0.72f);
+        Click("BladePlay");
+        Stage.Advance(0.8f);
+        Check("ranked four-player: your rank top left, automatic matching top right, three silver helmets on ranked seats with their diagrams",
+            Exists("RankGroup") && TextOf("RankCaption") == "YOUR RANK" && TextOf("OpponentSummary") == "Automatic Matching"
+            && All(canvas, "Helmet").Count() == 3 && All(canvas, "Diagram").Count() == 3 && !Exists("Seat0Level"));
+        Shot("27-ranked-four");
+        var recentBots = RankedBots.World.Recent.ContainsKey(Ranked.FourPlayer) ? RankedBots.World.Recent[Ranked.FourPlayer].ToList() : new List<int>();
+        holdStarts = true;
+        Click("Start");
+        Check("Start finds three ranked bots", RankedBots.Match != null && RankedBots.Match.Bots.Count == 3);
+        menu.StartFailed();
+        var after = RankedBots.World.Recent.ContainsKey(Ranked.FourPlayer) ? RankedBots.World.Recent[Ranked.FourPlayer].ToList() : new List<int>();
+        Check("a refused ranked start doesn't mark its bots as recent opponents", after.SequenceEqual(recentBots));
+        Stage.Advance(0.3f);
+        Click("Start");
+        var bots = RankedBots.Match.Bots.Select(b => b.Index).ToList();
+        menu.OnGameStarted();
+        after = RankedBots.World.Recent[Ranked.FourPlayer].ToList();
+        Check("a started one does", bots.All(after.Contains));
+        menu.StartFailed();
+        holdStarts = false;
+        Click("Cancel");
+
+        // ---- a ranked queue the deck no longer fits: blocked, never quietly casual
+        Ranked.Pending = Ranked.Constructed;
+        PlayerPrefs.SetString("planes.playDeck", "rk-cmdr");
+        menu.OpenPlay();
+        Stage.Advance(0.5f);
+        Check("Constructed Ranked with a Commander deck stays ranked and blocks Start", TextOf("Facts").StartsWith("Constructed Ranked")
+            && !One("Start").GetComponent<Button>().interactable && TextOf("StartStatus").StartsWith("Constructed Ranked needs a 60-card deck"));
+        Click("Close");
+
+        // ---- a seat's picked deck that has gone blocks, a random one never does
+        AiSetup.SetSeatDeck(1, "no-such-deck");
+        var fp = typeof(MainMenu).GetField("fourPlayer", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        fp.SetValue(null, true);
+        menu.OpenPlay();
+        Stage.Advance(0.5f);
+        Check("a seat whose picked deck is gone blocks Start and says which seat", !One("Start").GetComponent<Button>().interactable
+            && TextOf("StartStatus").Contains("across from you") && TextOf("Seat1Deck") == "Deck no longer available");
+        AiSetup.SetSeatDeck(1, null);
+        Click("Close");
+
+        // ---- reduced motion: the seats are where they belong at once; the sounds don't change
+        Settings.ReducedMotion = true;
+        fp.SetValue(null, true);
+        menu.OpenPlay();
+        Check("reduced motion: the seats are in place on the first frame, with no light sweep", ((RectTransform)One("Seat2")).anchoredPosition.x == 1490 + 180 - 960
+            && !All(One("Seat0"), "Sweep").Any());
+        Click("Close");
+        Settings.ReducedMotion = false;
+
+        // ---- Show selection: the chosen tile scrolled out of view comes back with one press, the pick unchanged
+        var fillers = Enumerable.Range(0, 14).Select(i => new JObject { ["id"] = "fill-" + i, ["name"] = "Filler " + i.ToString("00"),
+            ["source"] = "custom", ["kind"] = "constructed", ["colors"] = "R", ["missing"] = 0 }).ToList();
+        foreach (var f in fillers) flowDecks.Add(f);
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modeplay");
+        Click("Queuebot-match");
+        Check("with the chosen tile in view there is no Show selection", !Exists("ShowSelection"));
+        Func<Transform, IEnumerable<Transform>> desc = null;
+        desc = t => t.Kids().Where(k => k.gameObject.activeSelf).SelectMany(k => new[] { k }.Concat(desc(k)));
+        var tiles = desc(One("DeckScroll")).Where(t => t.name.StartsWith("Deck") && t.parent != null && t.parent.name == "Content").ToList();
+        int cells = tiles.Count;
+        string lastId = tiles.OrderBy(t => ((RectTransform)t).anchoredPosition.y).ThenByDescending(t => ((RectTransform)t).anchoredPosition.x)
+            .Select(t => t.name).FirstOrDefault();
+        Click(lastId);
+        var scroll = One("DeckScroll").GetComponent<ScrollRect>();
+        scroll.verticalNormalizedPosition = 1f;
+        scroll.onValueChanged.Invoke(Vector2.zero);
+        Check("scrolled to the top with the chosen tile out of view, Show selection appears in the deck area", Exists("ShowSelection"), lastId + " cells " + cells);
+        Shot("27-show-selection");
+        string pick = TextOf("DockName");
+        Press("ShowSelection");
+        Check("Show selection scrolls the chosen tile back into view and goes; the pick doesn't change",
+            !Exists("ShowSelection") && scroll.verticalNormalizedPosition < 1f && TextOf("DockName") == pick);
+        foreach (var f in fillers) flowDecks.Remove(f);
+        menu.SetDecks(flowDecks);
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
+
+        // ---- mute stops the menu's sounds and starts none
+        Settings.SoundVolume = 0;
+        Check("sound Off stops every menu sound", MenuAudio.Log.Last() == "stopall");
+        MenuAudio.Log.Clear();
+        OpenBladeForTest();
+        Click("Moderanked");
+        Check("and no cue plays while it is off", MenuAudio.Log.Count(c => !c.StartsWith("cancel")) == 0);
+        Settings.SoundVolume = 3;
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
+
+        // ---- the starter is its copy's id, renamed or not
+        var cmdr = flowDecks.OfType<JObject>().First(d => d.Value<string>("id") == "rk-cmdr");
+        Profile.Data.StarterDeck = "grave-danger";
+        Profile.Data.StarterDeckId = "rk-cmdr";
+        cmdr["name"] = "My Own Danger";
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modecommander");
+        Click("Queuecommander-bot");
+        Check("a renamed starter keeps its STARTER tag in My Decks and isn't offered again",
+            All(One("Deckrk-cmdr"), "BadgeSTARTER").Any() && !Exists("Startergrave-danger") && !All(canvas, "BadgeFREE").Any()
+            && TextOf("DockLine").StartsWith("Owned starter"));
+        var other = new JObject { ["id"] = "rk-copy", ["name"] = "Grave Danger", ["source"] = "custom", ["kind"] = "commander", ["colors"] = "BG", ["missing"] = 0 };
+        flowDecks.Add(other);
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Check("a deck that only shares the starter's name is not the starter", !All(One("Deckrk-copy"), "BadgeSTARTER").Any() && All(One("Deckrk-cmdr"), "BadgeSTARTER").Any());
+        flowDecks.Remove(other);
+        cmdr["name"] = "Grave Danger";
+
+        // ---- an existing save from before 2.7: the starter has no id yet; its one copy is adopted, never granted again
+        Profile.Data.StarterDeckId = "";
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modecommander");
+        Click("Queuecommander-bot");
+        Check("an older save keeps its starter: the one owned copy is adopted by id and nothing is offered again",
+            Profile.Data.StarterDeckId == "rk-cmdr" && All(One("Deckrk-cmdr"), "BadgeSTARTER").Any() && !Exists("Startergrave-danger")
+            && !All(canvas, "BadgeFREE").Any(), Profile.Data.StarterDeckId);
+        Profile.Data.StarterDeck = "";
+        Profile.Data.StarterDeckId = "";
+        menu.SetDecks(flowDecks);
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
+
+        // ---- Watch AI vs AI: Escape and Close do nothing while its game shuffles; Cancel goes back to the panel
+        OpenBladeForTest();
+        Click("Modeplay");
+        Click("Queuewatch-ai");
+        Click("BladePlay");
+        Stage.Advance(0.3f);
+        Check("Watch opens its own window, with no personal deck", Exists("WatchSetup") && !Exists("Start"));
+        var recentBefore = recent().ToList();
+        Press("StartWatch");
+        Esc();
+        Press("Close");
+        Check("Escape and Close during the watch shuffle leave the window up and the start on its way",
+            Exists("WatchSetup") && menu.StartingGame && !One("StartWatch").GetComponent<Button>().interactable);
+        Press("StartWatch");
+        Check("a second press sends nothing more", menu.StartingGame);
+        menu.StartFailed();
+        Stage.Advance(0.3f);
+        Check("a refused watch start lets Start watching be pressed again, and writes no history",
+            One("StartWatch").GetComponent<Button>().interactable && recent().SequenceEqual(recentBefore));
+        Press("Close");
+        Stage.Advance(0.1f);
+        Check("closing Watch goes back to the Play panel, not Home", !Exists("WatchSetup") && Exists("BladePlay"));
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
     }
 
     /// <summary>Opens the Play menu from wherever the walk is.</summary>
@@ -1829,11 +2368,14 @@ static class Shots
         Stage.Advance(1.5f);
         Collect();
 
-        // ---- 7c. a reset account: its starting packs belong to the newest set and open
+        // ---- 7c. a reset account: its starting packs belong to the newest set and open. With an engine running, its
+        // own set list may have arrived during the walk in place of the walk's: the newest set is whichever is known.
+        string newestBefore = Profile.NewestSet;
         Profile.Reset();
+        int levelOnePacks = Profile.PackCount(newestBefore);
         Profile.Grant(new JObject { ["kind"] = "pack", ["n"] = 2 }, false);       // a reward pack with no set named
-        Check("a reset keeps the engine's set list, so a new account's reward packs are the newest set's", Profile.NewestSet == "LCI"
-            && Profile.PackCount("") == 0 && Profile.PackCount("LCI") == 2);
+        Check("a reset keeps the engine's set list, so a new account's reward packs are the newest set's (" + newestBefore + ")",
+            newestBefore != null && Profile.NewestSet == newestBefore && Profile.PackCount("") == 0 && Profile.PackCount(newestBefore) == levelOnePacks + 2);
         Profile.Data.KnownSets.Clear();
         Profile.Data.Packs.Clear();
         Profile.Data.Packs[""] = 1;
@@ -1888,7 +2430,7 @@ static class Shots
         Stage.Advance(1f);
         Check("Commander lists Watch AI vs AI, open", Exists("Queuewatch-ai-commander") && !All(One("Queuewatch-ai-commander"), "BadgeSOON").Any());
         Click("Queuewatch-ai-commander");
-        Check("Play is ready for AI vs AI without a deck of your own", TextOf("PlayStatus").StartsWith("Watch AI vs AI"));
+        Check("Play is ready for AI vs AI without a deck of your own", TextOf("PlayQueueLine").StartsWith("Watch AI vs AI"));
         Shot("60-watch-queue");
         Click("Modeplay");
         Check("Play lists Watch AI vs AI too", Exists("Queuewatch-ai"));
@@ -2106,8 +2648,8 @@ static class Shots
         string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
         Check("My Decks and Starter Decks fold, and the five starters are free to pick",
             Exists("MyDecks") && Exists("StarterDecks") && Exists("NoDecks") && starters.All(x => All(One("Starter" + x), "BadgeFREE").Any()));
-        Check("deck boxes and emblems are placeholders until their art exists", Exists("Box") && Exists("Logo") && All(One("Modecommander"), "Emblem").Any());
-        Check("Play says to pick a deck", TextOf("PlayStatus") == "Pick a deck");
+        Check("deck boxes are the animated boxes, and the mode emblems are placeholders until their art exists", Exists("DeckBox") && All(One("Modecommander"), "Emblem").Any());
+        Check("Play says to pick the free starter", TextOf("PlayStatus") == "Pick your free Commander starter");
         Shot("45-play-menu");
 
         Click("Modeplay");
@@ -2115,8 +2657,9 @@ static class Shots
             new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.All(q => Exists("Queue" + q))
             && All(One("Queuebot-match"), "BadgeSOON").Count() == 0 && All(One("Queuepioneer-play"), "BadgeSOON").Any());
         Check("for 60-card queues the Standard starter shows, coming with the Commander starter", All(One("Starterstandard"), "BadgeWITH STARTER").Any());
+        string before = TextOf("PlayQueueLine");
         Click("Queuestandard-play");
-        Check("a queue that isn't open says so above Play", TextOf("PlayStatus") == "Standard Play isn't open yet");
+        Check("a queue that isn't open only says so: the pick stays", TextOf("PlayQueueLine") == before && lastToast.StartsWith("Standard Play isn't open yet"));
         Click("Moderanked");
         Check("Ranked lists Constructed Ranked and Commander Ranked, both open, with the rank under them",
             Exists("Queueconstructed-ranked") && Exists("Queuecommander-ranked") && !All(One("Queueconstructed-ranked"), "BadgeSOON").Any() && Exists("RankStrip"));
@@ -2129,11 +2672,14 @@ static class Shots
             new[] { "commander", "sixty", "random", "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e))
             && All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
         Shot("46-play-events");
+        Check("Events wait for a row", TextOf("PlayStatus") == "Pick an event");
         Click("PlayEventcommander");
-        Check("an open event goes to its queue", Exists("Queuecommander-bot") && TextOf("PlayStatus") == "Pick a deck");
+        Check("an open event becomes PLAY's pick, its queue behind it", TextOf("PlayQueueLine").StartsWith("Commander Bot Match") && TextOf("PlayStatus") == "Pick your free Commander starter");
         Click("Tabrecent");
         Check("Recently Played is empty at first", Exists("NoRecent"));
         Click("Tabfind");
+        Click("Modecommander");
+        Click("Queuecommander-bot");
 
         Click("Startergrave-danger");
         Check("picking a starter here asks first", Exists("Yes"));
@@ -2141,17 +2687,20 @@ static class Shots
         Pump(3000);
         Stage.Advance(1f);
         Check("the starter becomes mine and the Play menu stays open with it chosen",
-            Exists("PlayBlade") && !Exists("NoDecks") && TextOf("PlayStatus").StartsWith("Commander Bot Match") && TextOf("PlayStatus").Contains("Grave Danger"));
-        Check("the other starters are locked now", All(One("Starterfirst-flight"), "BadgeLOCKED").Any() && All(One("Startergrave-danger"), "BadgeYOURS").Any());
+            Exists("PlayBlade") && !Exists("NoDecks") && PlayIs("Commander Bot Match", "Grave Danger"));
+        string mineId = Profile.Data.StarterDeckId;
+        Check("the other starters are locked now, mine is in My Decks with its STARTER tag, known by its id",
+            All(One("Starterfirst-flight"), "BadgeLOCKED").Any() && !Exists("Startergrave-danger") && mineId != ""
+            && All(One("Deck" + mineId), "BadgeSTARTER").Any() && TextOf("StarterIntro").StartsWith("Grave Danger is in My Decks"));
         Shot("47-play-menu-mine");
 
         Click("Queuecommander-four");
-        Check("Four-Player Commander takes my Commander deck", TextOf("PlayStatus").StartsWith("Four-Player Commander"));
+        Check("Four-Player Commander takes my Commander deck", TextOf("PlayQueueLine").StartsWith("Four-Player Commander"));
         Click("BladePlay");
         Stage.Advance(1f);
         Check("four-player battle setup shows the three AI seats in place of the opponent's banner",
             Exists("BattleSetup") && Exists("Seat0Name") && Exists("Seat1Name") && Exists("Seat2Name") && !Exists("OpponentName")
-            && TextOf("Seat1Place") == "Across from you" && TextOf("Facts").StartsWith("Commander Free-for-All")
+            && TextOf("Seat1Place") == "ACROSS FROM YOU" && TextOf("Facts").StartsWith("Four-Player Commander")
             && Exists("Start") && One("Start").GetComponent<Button>().interactable);
         Shot("48-four-player-setup");
         string level = TextOf("Seat1Difficulty");
@@ -2161,12 +2710,12 @@ static class Shots
         Check("Deck lists the Commander decks with a matched one first", Exists("OpponentList") && Exists("Random"));
         Shot("49-four-player-deck");
         Click("Random");
-        Check("picking one goes back to the setup (" + (Exists("Seat2Deck") ? TextOf("Seat2Deck") : "-") + ")", Exists("BattleSetup") && TextOf("Seat2Deck") == "A matched deck");
+        Check("picking one goes back to the setup (" + (Exists("Seat2Deck") ? TextOf("Seat2Deck") : "-") + ")", Exists("BattleSetup") && TextOf("Seat2Deck") == "Random deck");
         Click("Close");
-        Click("Play");
+        Check("closing it goes back to the Play menu as it was", Exists("PlayBlade") && TextOf("PlayQueueLine").StartsWith("Four-Player Commander"));
 
         Click("Modeplay");
-        Check("Bot Match picks my 60-card starter", TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Check("Bot Match picks my 60-card starter", PlayIs("Bot Match", "Sunfire Charge"));
         Click("EditDeck");
         Pump();
         Check("Edit Deck opens it in the deck editor", Exists("DeckName") && TextOf("DeckName").StartsWith("Sunfire Charge"));
@@ -2178,11 +2727,21 @@ static class Shots
         Check("Play goes to battle setup with that deck", Exists("BattleSetup") && !Exists("PlayBlade")
             && menuDeck(PlayerPrefs.GetString("planes.playDeck", "")).StartsWith("Sunfire Charge"));
         Click("Close");
-        Click("Play");
         Click("Tabrecent");
-        Check("Recently Played lists it", Exists("Recent0") && TextOf("Queue") == "Bot Match");
+        Check("closing battle setup without starting leaves Recently Played empty", Exists("NoRecent") && !Exists("Recent0"));
+        Click("Tabfind");
+        Click("BladePlay");
+        holdStarts = true;
+        Click("Start");
+        menu.OnGameStarted();       // as PlanesApp does when the engine says the game has started
+        menu.StartFailed();         // (not played here: back to the setup)
+        holdStarts = false;
+        Stage.Advance(0.3f);
+        Click("Close");
+        Click("Tabrecent");
+        Check("a game that started is listed in Recently Played", Exists("Recent0") && TextOf("Queue") == "Bot Match");
         Click("Recent0");
-        Check("and picks it again", Exists("Queuebot-match") && TextOf("PlayStatus") == "Bot Match  ·  Sunfire Charge");
+        Check("and picks it again", Exists("Recent0") && PlayIs("Bot Match", "Sunfire Charge"));
         Click("CloseBlade");
         Stage.Advance(0.5f);        // it slides away first (Specs/1.6-Play/Motion.csv)
         Check("the X closes the Play menu", !Exists("PlayBlade"));

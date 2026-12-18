@@ -1,6 +1,7 @@
 package planes.server;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import forge.LobbyPlayer;
 import forge.deck.Deck;
@@ -161,6 +162,27 @@ public final class PlanesServer {
                         case "editor_save" -> editorSave(msg);
                         case "editor_text" -> editorText();
                         case "editor_close" -> editor = null;
+                        case "debug_fail_writes" -> {
+                            if (DeckLibrary.testHooks()) {
+                                DeckLibrary.failWrites = msg.has("n") ? msg.get("n").getAsInt() : 1;
+                            } else {
+                                conn.send(Messages.error("Test hooks are off"));
+                            }
+                        }
+                        case "debug_deck_files" -> {
+                            if (DeckLibrary.testHooks()) {
+                                JsonObject o = Messages.of("deck_files");
+                                JsonArray c = new JsonArray();
+                                DeckLibrary.filesOnDisk(DeckLibrary.COMMANDER).forEach(c::add);
+                                JsonArray k = new JsonArray();
+                                DeckLibrary.filesOnDisk(DeckLibrary.CONSTRUCTED).forEach(k::add);
+                                o.add("commander", c);
+                                o.add("constructed", k);
+                                conn.send(o);
+                            } else {
+                                conn.send(Messages.error("Test hooks are off"));
+                            }
+                        }
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);
@@ -482,9 +504,25 @@ public final class PlanesServer {
                 return;
             }
             String as = str(msg, "as");
-            String id = as != null ? editor.saveAs(as) : editor.save();
+            // the client numbers its saves, so it can tell which one an answer is for (Done closes the editor on
+            // its own save's answer, not on an earlier "Save now" still on its way)
+            JsonElement request = msg.get("request");
+            String id;
+            try {
+                id = as != null ? editor.saveAs(as) : editor.save();
+            } catch (RuntimeException ex) {
+                // nothing was lost: the deck on disk, the editor's id and its draft are as they were
+                ex.printStackTrace();
+                JsonObject o = Messages.of("editor_save_failed");
+                o.addProperty("message", "Couldn't save the deck. Your changes are still here; try again. (" + ex.getMessage() + ")");
+                if (request != null) o.add("request", request);
+                conn.send(o);
+                return;
+            }
             JsonObject o = editor.state();
             o.addProperty("saved", id);
+            if (editor.renamedFrom != null) o.addProperty("renamedFrom", editor.renamedFrom);
+            if (request != null) o.add("request", request);
             conn.send(o);
             listDecks();
         }
@@ -621,8 +659,40 @@ public final class PlanesServer {
             return r == null ? "unrated" : DeckPower.tierName(r.tier) + " (tier " + r.tier + ", score " + Math.round(r.score) + ")";
         }
 
+        /**
+         * Why your deck can't start this game, or null when it can. No deck named (the test clients) still means a
+         * random ready-made deck, but a deck that is named must exist, suit the game, and be made only of cards you
+         * have earned: a deck deleted meanwhile or a stale id never quietly turns into somebody else's deck.
+         */
+        static String yourDeckProblem(String id, boolean commanderOnly) {
+            if (id == null || id.isEmpty()) {
+                return null;
+            }
+            Deck d = DeckLibrary.find(id);
+            if (d == null) {
+                return "Your deck couldn't be found. It may have been deleted. Pick another deck.";
+            }
+            if (commanderOnly && DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(id))) {
+                return "Four-player Commander needs a Commander deck.";
+            }
+            if (DeckLibrary.isMine(id)) {
+                int missing = PlayerCollection.missing(d);
+                if (missing > 0) {
+                    return "Your deck has " + missing + " card" + (missing == 1 ? "" : "s") + " you haven't earned yet.";
+                }
+            }
+            return null;
+        }
+
         private void startGame(JsonObject msg) {
-            if (msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2) {
+            boolean multiplayer = msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2;
+            String problem = yourDeckProblem(str(msg, "deck"), multiplayer);
+            if (problem != null) {
+                log("Not starting: " + problem);
+                conn.send(Messages.error(problem));
+                return;
+            }
+            if (multiplayer) {
                 startMultiplayer(msg);
                 return;
             }

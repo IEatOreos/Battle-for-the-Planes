@@ -49,10 +49,26 @@ namespace Planes
             if (ticket != 0) pending.RemoveAll(p => p.Ticket == ticket);
         }
 
+        /// <summary>Stops every menu sound now and drops the delayed ones (the sound turned off, a screen torn down).</summary>
+        public static void StopAll()
+        {
+            pending.Clear();
+            if (host == null) return;
+            foreach (var v in host.GetComponents<AudioSource>()) if (v != null) v.Stop();
+        }
+
+        /// <summary>Drops the delayed clips without stopping what already sounds (a screen closing: a hover's late
+        /// shimmer must not play over the next screen, but a fading tail may).</summary>
+        public static void CancelPending() { pending.Clear(); }
+
+        /// <summary>The sound is off (Settings): nothing new starts.</summary>
+        static bool Muted { get { return Settings.SoundVolume == 0; } }
+
         /// <summary>Plays a clip on a voice of its own name: whatever that voice was playing stops, so a run of quick
         /// steps (the pack strip scrolling) never has more than one sound going.</summary>
         public static bool Channel(string channel, string clip, float volume)
         {
+            if (Muted) return false;
             var c = Clip(clip);
             if (c == null) return false;
             Host();
@@ -75,6 +91,7 @@ namespace Planes
 
         static bool Start(string clip, float volume, bool lid)
         {
+            if (Muted) return false;
             var c = Clip(clip);
             if (c == null) return false;
             float now = Time.unscaledTime, last;

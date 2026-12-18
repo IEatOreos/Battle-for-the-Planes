@@ -21,7 +21,7 @@ namespace Planes.EditorTools
     public sealed class MenuArtImportSettings : AssetPostprocessor
     {
         // Raised when the rules change, so Unity imports the pictures again with them.
-        public override uint GetVersion() { return 8; }
+        public override uint GetVersion() { return 9; }
 
         void OnPreprocessTexture()
         {
@@ -32,7 +32,9 @@ namespace Planes.EditorTools
             bool match = key.StartsWith("match/") || key.StartsWith("launch/");
             bool pack = key.StartsWith("pack/") || key.StartsWith("wildcard/") || key.StartsWith("craft/") || key.StartsWith("rank/")
                         || key.StartsWith("sleeve/");
-            if (!key.StartsWith("home/") && !key.StartsWith("frame/") && !key.StartsWith("nav/") &&
+            bool playUi = key.StartsWith("play_panel/") || key.StartsWith("play_decks/")
+                       || key.StartsWith("play_setup/") || key.StartsWith("play_ranked/");
+            if (!playUi && !key.StartsWith("home/") && !key.StartsWith("frame/") && !key.StartsWith("nav/") &&
                 !key.StartsWith("icon/") && key != "emblem.png" && !match && !pack) return;
 
             var texture = (TextureImporter)assetImporter;

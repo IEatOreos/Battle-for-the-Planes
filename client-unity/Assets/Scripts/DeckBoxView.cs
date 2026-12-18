@@ -52,6 +52,14 @@ namespace Planes
 
         public bool CanClose => !selected && phase > .55f;
 
+        /// <summary>Selected boxes stay open and glow brighter. Set when the selection moves without the grid
+        /// being built again.</summary>
+        public bool Selected
+        {
+            get { return selected; }
+            set { if (selected == value) return; selected = value; if (model && layers[6]) Draw(); }
+        }
+
         public void OnPointerEnter(PointerEventData e) { hover = true; }
         public void OnPointerExit(PointerEventData e) { hover = false; }
         public void OnSelect(BaseEventData e) { focus = !(e is PointerEventData); }

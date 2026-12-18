@@ -248,7 +248,8 @@ namespace Planes
                     string to = section == "main" ? "sideboard" : "main";
                     items.Add(Item(section == "main" ? "Move one to the sideboard" : "Move one to the deck", () => Op("move", e, section, m => { m["to"] = to; m["count"] = 1; })));
                 }
-                if (IsCommander && e.Value<bool?>("canCommand") == true) items.Add(Item("Make this the commander", () => Op("commander", e)));
+                if (IsCommander && e.Value<bool?>("canCommand") == true)
+                    items.Add(Item(e.Value<string>("crown") == "lead" || e["crown"] == null ? "Make this the commander" : CrownLabel(e), () => Op("commander", e)));
             }
             CraftMenuItem(items, e);
             items.Add(Item("Choose another printing", () =>
@@ -263,7 +264,7 @@ namespace Planes
         {
             var items = new List<KeyValuePair<string, Action>>
             {
-                Item("Save now", () => send(new JObject { ["type"] = "editor_save" })),
+                Item("Save now", () => SendSave()),
                 Item("Save a copy under another name", SaveAsPopup),
                 Item("Rename the deck", RenamePopup),
                 Item("Deck statistics", StatsPopup),
@@ -335,7 +336,7 @@ namespace Planes
         void SaveAsPopup()
         {
             if (deck == null) return;
-            NamePopup("Save a copy", deck.Value<string>("name") + " (copy)", "Save the copy", v => send(new JObject { ["type"] = "editor_save", ["as"] = v }));
+            NamePopup("Save a copy", deck.Value<string>("name") + " (copy)", "Save the copy", v => SendSave(v));
         }
 
         /// <summary>The Done button: saves the deck (when something changed) and goes back to the decks.</summary>
@@ -348,8 +349,8 @@ namespace Planes
                 Close();
                 return;
             }
-            closeWhenSaved = true;
-            send(new JObject { ["type"] = "editor_save" });
+            if (closeOnSave >= 0) return;          // Done was pressed already: its save is on its way
+            SendSave(close: true);
         }
 
         /// <summary>The Back button and Esc: asks first when there are changes that are not saved.</summary>
@@ -660,17 +661,19 @@ namespace Planes
             HidePreview();
             if (deck == null) return;
             var entries = Section(tab).ToList();
-            const float areaW = 1392, top = SplitY - 24, bottom = -504;
+            const float areaW = 1392, top = TableTop, bottom = TableBottom;
             // the seam between the collection row and the deck
             var seam = UIKit.Panel("Divider", tableHolder, new Color(0.62f, 0.72f, 1f, 0.35f));
             seam.raycastTarget = false;
             seam.rectTransform.Place(LeftX, SplitY - 10, areaW, 2);
             if (entries.Count == 0)
             {
+                // in the piles' own area, clear of the collection row above (which may be saying "No cards match")
+                float cy = PileEmptyY();
                 var none = UIKit.Label("None", tableHolder, tab == "sideboard" ? "The sideboard is empty." : "No cards in the deck yet.", 26, Theme.Text);
-                none.rectTransform.Place(LeftX, 30, 800, 40);
+                none.rectTransform.Place(LeftX, cy + PileEmptyTitleDy, 800, 40);
                 var back = MenuKit.Btn("Back", tableHolder, "Browse the collection", () => SetTableView(false), 20);
-                back.GetComponent<RectTransform>().Place(LeftX, -40, 280, 52);
+                back.GetComponent<RectTransform>().Place(LeftX, cy + PileEmptyButtonDy, 280, 52);
                 return;
             }
 

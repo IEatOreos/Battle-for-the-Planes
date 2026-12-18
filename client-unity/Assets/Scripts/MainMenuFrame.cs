@@ -74,8 +74,12 @@ namespace Planes
         {
             if (pageHolder == null || !layer.gameObject.activeInHierarchy) return;
             if (Input.GetKeyDown(KeyCode.Escape) && !BuilderOpen) Back();
-            if (pageTick != null) pageTick();
+            // the page's own motion (Home's carousel) rests while battle setup hides the page, and while the Play menu
+            // covers Home: it carries on from where it was, never restarted
+            if (pageTick != null && pageHolder.gameObject.activeSelf && !(bladeAtRest && bladeOpen)) pageTick();
+            if (page == Page.Decks) LibraryTick();
             BladeTick(Time.unscaledDeltaTime);
+            SetupTick(Time.unscaledDeltaTime);
         }
 
         /// <summary>Esc: closes the tooltip, then the top overlay, then a pop-up window, one per press.</summary>
@@ -83,6 +87,8 @@ namespace Planes
         {
             if (tip != null && tip.Visible) { tip.Hide(); return; }
             if (layers != null && layers.Count > 0) { layers.Pop(); return; }
+            if (pickerBack != null) { pickerBack(); return; }       // a picker over battle setup: only it closes
+            if ((setupOpen || watchOpen) && StartingGame) return;   // the start is on its way: setup stays
             if (bladeClosing && bladeRoot != null && overlay.childCount == 1) return;   // already on its way out
             if (overlay != null && overlay.childCount > 0) { CloseOverlay(); return; }
             if (page != Page.Home) ShowPage(Page.Home);
@@ -419,6 +425,9 @@ namespace Planes
             AiSetup.TrimPortraits();
             builder = null;
             grid = null;
+            tiles.Clear();
+            tileOrder.Clear();
+            pendingPlace = null;
             setGrid = null;
             useBtn = null;
             startBtn = null;
@@ -516,8 +525,8 @@ namespace Planes
         void PlayMode(string mode)
         {
             if (decks == null) return;
-            Ranked.Pending = null;      // Home's duels are never ranked
-            fourPlayer = false;         // ... and always two players
+            ForgetSetup();              // Home's duels are never ranked, and always two players
+            setupQueueName = mode == "random" ? "Random Duel" : null;
             if (mode == "random")
             {
                 var ready = decks.OfType<JObject>().Where(d => IsMine(d) && Missing(d) == 0).ToList();

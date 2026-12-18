@@ -332,7 +332,7 @@ namespace Planes
             int step = Ranked.Step(ladder);
             var strip = MenuKit.Btn("RankStrip", side, "", () => OpenRankDetails(ladder), 16, new Color32(18, 20, 42, 255));
             MenuKit.Flat(strip);
-            strip.GetComponent<RectTransform>().Place(0, y, 396, 170);
+            strip.GetComponent<RectTransform>().Place(0, y, 368, 170);
             var cap = UIKit.Label("Caption", strip.transform, Ranked.SeasonName.ToUpperInvariant() + "  ·  " + Ranked.DaysLeft + (Ranked.DaysLeft == 1 ? " DAY LEFT" : " DAYS LEFT"),
                 14, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
             cap.rectTransform.Place(0, 66, 380, 22);

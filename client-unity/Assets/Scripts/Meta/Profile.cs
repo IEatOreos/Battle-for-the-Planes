@@ -70,6 +70,10 @@ namespace Planes
         public List<string> KnownSets = new List<string>();        // newest first, from the engine
         public string StarterDeck = "";     // the Commander starter the player picked ("" = not picked yet)
         public bool StandardStarter;        // the 60-card Standard starter was given
+        // the deck ids the engine returned for the two starters: a starter is known by its copy's id, never by its name
+        // (a renamed copy keeps its starter tag; a deleted one is never given again). "" = not known (older profiles).
+        public string StarterDeckId = "";
+        public string StandardStarterId = "";
         // crafting (ProfileCrafting.cs)
         public Dictionary<string, int> Wildcards = new Dictionary<string, int>();       // C U R M -> wildcards to craft with
         public Dictionary<string, int> WildcardMisses = new Dictionary<string, int>();  // packs opened since one of that rarity came in a pack

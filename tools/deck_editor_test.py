@@ -1,7 +1,8 @@
 """Test for the deck editor side of the engine server: card search, building, checking and saving decks.
 
 Usage:  python tools/deck_editor_test.py [--keep]
-Start the server first (run-server.bat or java -jar server/target/planes-server.jar).
+Start the server first: java -Dplanes.testHooks=true -jar server/target/planes-server.jar (the hooks let the test
+make a deck write fail on purpose; without them those checks fail).
 It builds a Commander deck and a 60-card deck through the same messages the game's deck editor
 sends, checks what the server says at every step, saves them, and deletes them again (unless --keep).
 """
@@ -185,13 +186,41 @@ send({"type": "editor_close"})
 print("\nPartner commanders")
 send({"type": "editor_open", "kind": "commander", "name": "Editor test partners"})
 recv("editor")
+
+
+def crown_of(name):
+    """What the crown says it would do with a card: ("lead" | "partner" | "replace", [leaders])."""
+    r = search(q=name, limit=5, legalOnly=False)
+    c = next((x for x in r["cards"] if x["name"] == name), None)
+    return (c.get("crown"), c.get("leaders", [])) if c else (None, [])
+
+
+check("crown on an empty seat: lead", crown_of("Thrasios, Triton Hero") == ("lead", []), crown_of("Thrasios, Triton Hero"))
 e = op("commander", card="Thrasios, Triton Hero")
+check("crown on a compatible partner: add partner, names the seated one",
+      crown_of("Tymna the Weaver") == ("partner", ["Thrasios, Triton Hero"]), crown_of("Tymna the Weaver"))
+check("crown on an incompatible commander: replace, names who moves out",
+      crown_of("Ghalta, Primal Hunger") == ("replace", ["Thrasios, Triton Hero"]), crown_of("Ghalta, Primal Hunger"))
 e = op("commander", card="Tymna the Weaver")
 d = e["deck"]
 check("two partners share the seat", len(d["commanders"]) == 2 and d["counts"]["mainTarget"] == 98 and set(d["identity"]) == set("WUBG"), d["commanders"])
+check("crown with two partners seated: replace, names both",
+      crown_of("Ghalta, Primal Hunger") == ("replace", ["Thrasios, Triton Hero", "Tymna the Weaver"])
+      or crown_of("Ghalta, Primal Hunger") == ("replace", ["Tymna the Weaver", "Thrasios, Triton Hero"]), crown_of("Ghalta, Primal Hunger"))
+r = search(q="Thrasios, Triton Hero", limit=5, legalOnly=False)
+seated = next((x for x in r["cards"] if x["name"] == "Thrasios, Triton Hero"), {})
+check("a seated commander offers no crown", seated.get("isCommander") and "crown" not in seated, seated)
 e = op("commander", card="Ghalta, Primal Hunger")
 d = e["deck"]
 check("a non-partner replaces them and they go into the deck", d["commanders"] == ["Ghalta, Primal Hunger"] and d["counts"]["main"] == 2, d["commanders"])
+rows = {c["name"]: c for c in d["sections"]["main"]}
+check("the deck list says the same: a partner in the deck would replace Ghalta",
+      rows.get("Tymna the Weaver", {}).get("crown") == "replace" and rows["Tymna the Weaver"].get("leaders") == ["Ghalta, Primal Hunger"],
+      rows.get("Tymna the Weaver"))
+e = op("undo")
+check("undo seats the two partners again", sorted(e["deck"]["commanders"]) == ["Thrasios, Triton Hero", "Tymna the Weaver"], e["deck"]["commanders"])
+e = op("redo")
+check("redo puts Ghalta back", e["deck"]["commanders"] == ["Ghalta, Primal Hunger"], e["deck"]["commanders"])
 e = op("uncommander", card="Ghalta, Primal Hunger")
 check("a commander can step down into the deck", e["deck"]["commanders"] == [] and e["deck"]["counts"]["main"] == 3)
 e = op("commander", card="Llanowar Elves")
@@ -270,6 +299,157 @@ check("average mana value 1.40", abs(st["avgMv"] - 1.4) < 1e-9, st["avgMv"])
 check("an empty sideboard is a plain empty list", d["counts"]["sideboard"] == 0 and not d["sections"].get("sideboard"), d["counts"])
 check("still unsaved", d["id"] is None and d["dirty"], (d["id"], d["dirty"]))
 send({"type": "editor_close"})
+
+print("\nOwnership of cards owned once (handoff 3.2, finding 3)")
+
+
+def card_of(name, **kw):
+    r = search(q=name, limit=5, legalOnly=False, unowned=True, **kw)
+    return next((x for x in r["cards"] if x["name"] == name), {})
+
+
+# a small collection: one Lightning Bolt, two Sol Rings, one Ghalta (the client sends this from its profile)
+send({"type": "collection", "cards": {"Lightning Bolt": 1, "Sol Ring": 2, "Ghalta, Primal Hunger": 1}})
+send({"type": "editor_open", "kind": "constructed", "format": "Modern", "name": "Editor test ownership"})
+recv("editor")
+b = card_of("Lightning Bolt")
+check("owned once in a 60-card deck: owned 1, max 1, the format's limit 4",
+      (b.get("owned"), b.get("max"), b.get("limit")) == (1, 1, 4), b)
+z = card_of("Counterspell")
+check("not owned: owned 0, max 0", (z.get("owned"), z.get("max")) == (0, 0), z)
+f = card_of("Forest")
+check("a basic land is unlimited and carries no owned count", "owned" not in f and f.get("max") == 99, f)
+e = op("add", card="Lightning Bolt")
+e = op("add", card="Lightning Bolt")
+check("a second copy of a card owned once is refused", e["deck"]["counts"]["main"] == 1, e["deck"]["counts"])
+b = card_of("Lightning Bolt")
+check("...and the card still says it is owned once with one in the deck", (b.get("owned"), b.get("inMain"), b.get("max")) == (1, 1, 1), b)
+# crafting a second copy: the client adds it to its collection and sends the collection again
+send({"type": "collection", "cards": {"Lightning Bolt": 2, "Sol Ring": 2, "Ghalta, Primal Hunger": 1}})
+recv("editor")
+b = card_of("Lightning Bolt")
+check("after crafting a second copy: owned 2, max 2", (b.get("owned"), b.get("max")) == (2, 2), b)
+send({"type": "editor_close"})
+send({"type": "editor_open", "kind": "commander", "name": "Editor test seated owner"})
+recv("editor")
+e = op("commander", card="Ghalta, Primal Hunger")
+g = card_of("Ghalta, Primal Hunger")
+check("a seated commander owned once: isCommander, owned 1, max 1, not in the 99",
+      g.get("isCommander") and (g.get("owned"), g.get("max")) == (1, 1) and "inMain" not in g, g)
+send({"type": "editor_close"})
+send({"type": "collection", "cards": None})        # back to an unlimited collection
+recv("decks")
+
+print("\nSaving never loses the original (review 3.6, finding 1; engine started with -Dplanes.testHooks=true)")
+
+
+def files():
+    send({"type": "debug_deck_files"})
+    return recv(("deck_files",))
+
+
+def editor_state():
+    """The editor's state as the engine holds it now (a collection refresh sends it without changing the deck)."""
+    send({"type": "collection", "cards": None})
+    e = recv("editor")
+    recv("decks")
+    return e["deck"]
+
+
+send({"type": "editor_open", "kind": "constructed", "format": "Modern", "name": "Editor test safe save"})
+recv("editor")
+op("add", card="Forest", count=20)
+send({"type": "editor_save", "request": 1})
+e = recv("editor")
+recv("decks")
+safe_id = e.get("saved")
+check("a numbered save answers with its number", e.get("request") == 1 and safe_id == "con:Editor test safe save", e.get("request"))
+check("...and the file is on disk", "Editor test safe save" in files()["constructed"])
+op("rename", name="Editor test safe save renamed")
+op("add", card="Forest")
+send({"type": "debug_fail_writes", "n": 1})
+send({"type": "editor_save", "request": 2})
+f = recv(("editor_save_failed", "editor"))
+check("rename + failed write: the save says it failed, with its number", f["type"] == "editor_save_failed" and f.get("request") == 2, f)
+on_disk = files()["constructed"]
+check("...the original is still on disk and the new name is not",
+      "Editor test safe save" in on_disk and "Editor test safe save renamed" not in on_disk, on_disk)
+d = editor_state()
+check("...the editor keeps its id and its draft (renamed, 21 Forests, not saved)",
+      d["id"] == safe_id and d["name"] == "Editor test safe save renamed" and d["counts"]["main"] == 21 and d["dirty"], (d["id"], d["name"], d["dirty"]))
+send({"type": "editor_save", "request": 3})
+e = recv("editor")
+decks = recv("decks")
+renamed_id = e.get("saved")
+on_disk = files()["constructed"]
+check("retry: one result, the renamed deck, and it says what it was",
+      renamed_id == "con:Editor test safe save renamed" and e.get("renamedFrom") == safe_id and e.get("request") == 3, e.get("renamedFrom"))
+check("...on disk only the new name, in the list only the new id",
+      "Editor test safe save renamed" in on_disk and "Editor test safe save" not in on_disk
+      and sum(x["id"] in (safe_id, renamed_id) for x in decks["decks"]) == 1, on_disk)
+op("add", card="Forest")
+send({"type": "debug_fail_writes", "n": 1})
+send({"type": "editor_save", "as": "Editor test safe copy", "request": 4})
+f = recv(("editor_save_failed", "editor"))
+check("Save As + failed write: it says it failed", f["type"] == "editor_save_failed" and f.get("request") == 4, f)
+d = editor_state()
+check("...the editor still edits the original, unsaved", d["id"] == renamed_id and d["dirty"] and d["name"] == "Editor test safe save renamed", (d["id"], d["name"]))
+check("...no copy on disk", "Editor test safe copy" not in files()["constructed"])
+send({"type": "editor_save", "as": "Editor test safe copy", "request": 5})
+e = recv("editor")
+recv("decks")
+copy2_id = e.get("saved")
+on_disk = files()["constructed"]
+check("retry Save As: the copy is written, the original kept, nothing renamed",
+      copy2_id == "con:Editor test safe copy" and "renamedFrom" not in e and {"Editor test safe save renamed", "Editor test safe copy"} <= set(on_disk), on_disk)
+send({"type": "editor_close"})
+
+print("\nRules and ownership apart (review 3.6, finding 3)")
+send({"type": "editor_open", "kind": "constructed", "format": "Modern", "name": "Editor test 59"})
+recv("editor")
+op("add", card="Forest", count=58)
+op("add", card="Thoughtseize")
+op("add", card="Thoughtseize", section="sideboard")
+send({"type": "editor_save", "request": 6})
+e = recv("editor")
+recv("decks")
+fifty_id = e.get("saved")
+send({"type": "collection", "cards": {}})              # a collection with nothing in it: every non-basic is unowned
+d = recv("editor")["deck"]
+recv("decks")
+check("59 cards, one unowned rare split over deck and sideboard: one size rule, 2 copies missing",
+      d["rules"] == ["Add 1 more card."] and d["ownership"]["missing"] == 2
+      and d["ownership"]["cards"] == [{"name": "Thoughtseize", "missing": 2, "owned": 0, "inDeck": 2}], (d["rules"], d["ownership"]))
+check("...the problems list the rule first and the copies once", d["problems"] == ["Add 1 more card.", "2 copies you don't own yet."], d["problems"])
+check("...the collection changing doesn't make the deck unsaved", not d["dirty"])
+# crafting both copies: the client adds them to its collection and tells the engine
+send({"type": "collection", "cards": {"Thoughtseize": 2}})
+d = recv("editor")["deck"]
+recv("decks")
+check("after crafting both: the size rule stays, nothing missing, still saved (not dirty)",
+      d["rules"] == ["Add 1 more card."] and d["ownership"]["missing"] == 0 and d["problems"] == ["Add 1 more card."] and not d["dirty"], (d["problems"], d["dirty"]))
+send({"type": "collection", "cards": None})
+recv("editor")
+recv("decks")
+op("add", card="Black Lotus")
+send({"type": "collection", "cards": {"Thoughtseize": 2}})
+e = recv("editor")
+recv("decks")
+rows = {c["name"]: c for c in e["deck"]["sections"]["main"]}
+lotus = rows.get("Black Lotus", {})
+check("a card that breaks a rule and isn't owned says both", bool(lotus.get("ruleIssue")) and lotus.get("ownership") == "Not in your collection yet"
+      and lotus.get("issue") == lotus.get("ruleIssue"), lotus)
+check("...and the deck counts its copy as missing beside the rule", e["deck"]["ownership"]["missing"] == 1
+      and any("black lotus" in p.lower() or "not legal" in p.lower() or "banned" in p.lower() for p in e["deck"]["rules"]), e["deck"]["rules"])
+send({"type": "editor_close"})
+send({"type": "collection", "cards": None})
+recv("decks")
+for i in (renamed_id, copy2_id, fifty_id):
+    send({"type": "delete_deck", "id": i})
+    recv("deck_deleted")
+    recv("decks")
+mine = ("Editor test safe save", "Editor test safe save renamed", "Editor test safe copy", "Editor test 59")
+check("the save tests' decks are gone from disk", not any(n in mine for n in files()["constructed"]), files()["constructed"])
 
 if not KEEP:
     print("\nCleaning up")

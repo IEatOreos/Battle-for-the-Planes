@@ -277,6 +277,7 @@ namespace Planes
                     // an AI vs AI game is only watched: it earns nothing and counts on no record
                     tracker = Watch.Active ? null : new MatchTracker(System.DateTime.Now.Ticks.ToString()) { Ladder = Ranked.Current };
                     Ranked.Current = null;
+                    menu?.OnGameStarted();     // Recently Played and your recent decks: only games that really started
                     break;
                 case "state":
                     lastState = msg;

@@ -97,6 +97,10 @@ namespace Planes
         bool setupFromBlade;
         float bladeScrollPos = 1f;
         ScrollRect bladeScroll;
+        /// <summary>Where the chosen deck's tile starts in the scrolled list (-1: not in it), and the Show selection
+        /// pill that brings it back when it has scrolled away.</summary>
+        float bladeChosenTop = -1f;
+        GameObject bladeJump;
 
         // The Play menu's shell stays mounted from the opening press until it has really closed: the shade, the deck
         // area, the panel with its seam, close control, status and Play. Changing tab, mode, queue, deck or fold
@@ -553,6 +557,8 @@ namespace Planes
             DeckAreaAt(askLine.rectTransform, 52, 168, 1300, 30);
 
             // the list: only it scrolls, from screen y 212 to 972
+            bladeChosenTop = -1f;
+            bladeJump = null;
             var view = UIKit.Panel("DeckScroll", area, new Color(0, 0, 0, 0.001f));
             DeckAreaAt(view.rectTransform, 46, 212, 1392, 760);
             bladeScroll = view.gameObject.AddComponent<ScrollRect>();
@@ -593,7 +599,12 @@ namespace Planes
                         none.rectTransform.PlaceTop(0, top, 1380, 50);
                         top += 66;
                     }
-                    else top = BladeGrid(list, mine.Select(d => (Action<RectTransform>)(cell => DeckBox(cell, d, !random))).ToList(), top);
+                    else
+                    {
+                        int at = random ? -1 : mine.FindIndex(d => d.Value<string>("id") == bladeDeck);
+                        if (at >= 0) bladeChosenTop = top + (at / 5) * (300 + 18);
+                        top = BladeGrid(list, mine.Select(d => (Action<RectTransform>)(cell => DeckBox(cell, d, !random))).ToList(), top);
+                    }
                 }
                 else
                 {
@@ -632,7 +643,65 @@ namespace Planes
             list.sizeDelta = new Vector2(0, top + 20);
             bladeScroll.verticalNormalizedPosition = bladeScrollPos;
 
+            // Show selection: over the list's lower right, only while the chosen tile is scrolled out of view
+            if (bladeChosenTop >= 0f)
+            {
+                PanelFeel jumpFeel;
+                var jump = PanelButton("ShowSelection", area, 0, 0, 236, 46, ShowBladeSelection, out jumpFeel);
+                DeckAreaAt((RectTransform)jump.transform, 1190, 916, 236, 46);
+                var pill = UIKit.Panel("Pill", jump.transform, new Color32(8, 11, 24, 240));
+                pill.raycastTarget = false;
+                pill.rectTransform.Fill();
+                pill.transform.SetAsFirstSibling();
+                var edge = UIKit.Sliced("Edge", jump.transform, "frame", new Color(MetaUI.Gold.r, MetaUI.Gold.g, MetaUI.Gold.b, 0.7f));
+                edge.fillCenter = false;
+                edge.raycastTarget = false;
+                edge.rectTransform.Fill();
+                edge.transform.SetSiblingIndex(1);
+                var label = UIKit.Label("Label", jump.transform, "Show selection", 20, MetaUI.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                label.raycastTarget = false;
+                label.rectTransform.Fill();
+                bladeJump = jump.gameObject;
+                bladeScroll.onValueChanged.AddListener(_ => UpdateBladeJump());
+            }
+            UpdateBladeJump();
+
             BuildBladeDock(area, q, random);
+        }
+
+        /// <summary>How far the deck list is scrolled: the list's y at the top of its 760 px window.</summary>
+        float BladeScrollTop()
+        {
+            if (bladeScroll == null || bladeScroll.content == null) return 0f;
+            float room = Mathf.Max(0f, bladeScroll.content.sizeDelta.y - 760f);
+            return (1f - bladeScroll.verticalNormalizedPosition) * room;
+        }
+
+        /// <summary>The chosen tile counts as in view while most of it shows; otherwise Show selection appears.</summary>
+        bool BladeChosenInView()
+        {
+            float off = BladeScrollTop();
+            return bladeChosenTop + 300f * 0.7f > off && bladeChosenTop + 300f * 0.3f < off + 760f;
+        }
+
+        void UpdateBladeJump()
+        {
+            if (bladeJump == null) return;
+            bool show = bladeChosenTop >= 0f && !BladeChosenInView();
+            if (bladeJump.activeSelf != show) bladeJump.SetActive(show);
+        }
+
+        /// <summary>Scrolls the list so the chosen tile stands in view (near the top), without changing the pick.</summary>
+        void ShowBladeSelection()
+        {
+            if (bladeScroll == null || bladeChosenTop < 0f) return;
+            float room = Mathf.Max(0f, bladeScroll.content.sizeDelta.y - 760f);
+            if (room <= 0f) return;
+            float target = Mathf.Clamp(bladeChosenTop - 40f, 0f, room);
+            bladeScroll.StopMovement();
+            bladeScroll.verticalNormalizedPosition = 1f - target / room;
+            bladeScrollPos = bladeScroll.verticalNormalizedPosition;
+            UpdateBladeJump();
         }
 
         /// <summary>The dock along the bottom of the deck area (48, 974, 1392 x 106): the chosen deck, what PLAY will

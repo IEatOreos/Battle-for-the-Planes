@@ -1801,7 +1801,12 @@ static class Shots
         float seatX = ((RectTransform)One("Seat2")).anchoredPosition.x, buttonX = ((RectTransform)One("Seat2Level")).anchoredPosition.x;
         Check("the seats arrive from the right while their buttons stay put", seatX > 1490 + 180 - 960 + 1 && One("Seat2").GetComponent<CanvasGroup>().alpha < 1f,
             seatX + " alpha " + One("Seat2").GetComponent<CanvasGroup>().alpha + " seats " + All(canvas, "Seat2").Count());
-        Stage.Advance(0.7f);
+        Func<int, float> sweepA = i => All(One("Seat" + i), "Sweep").Select(g => g.GetComponent<Image>().color.a).DefaultIfEmpty(-1f).First();
+        Stage.Advance(0.38f);
+        Check("a decorative light crosses each arrived plate (hit areas untouched)", sweepA(0) > 0f && sweepA(2) > 0f
+            && !All(One("Seat0"), "Sweep").First().GetComponent<Image>().raycastTarget, sweepA(0) + " / " + sweepA(2));
+        Stage.Advance(0.32f);
+        Check("and every seat's light is gone by 580 ms", sweepA(0) == 0f && sweepA(1) == 0f && sweepA(2) == 0f);
         Check("and settle where they belong after 470 ms", ((RectTransform)One("Seat2")).anchoredPosition.x == 1490 + 180 - 960
             && ((RectTransform)One("Seat2Level")).anchoredPosition.x == buttonX && One("Seat2").GetComponent<CanvasGroup>().alpha == 1f);
         MenuAudio.Log.Clear();
@@ -1908,9 +1913,40 @@ static class Shots
         Settings.ReducedMotion = true;
         fp.SetValue(null, true);
         menu.OpenPlay();
-        Check("reduced motion: the seats are in place on the first frame", ((RectTransform)One("Seat2")).anchoredPosition.x == 1490 + 180 - 960);
+        Check("reduced motion: the seats are in place on the first frame, with no light sweep", ((RectTransform)One("Seat2")).anchoredPosition.x == 1490 + 180 - 960
+            && !All(One("Seat0"), "Sweep").Any());
         Click("Close");
         Settings.ReducedMotion = false;
+
+        // ---- Show selection: the chosen tile scrolled out of view comes back with one press, the pick unchanged
+        var fillers = Enumerable.Range(0, 14).Select(i => new JObject { ["id"] = "fill-" + i, ["name"] = "Filler " + i.ToString("00"),
+            ["source"] = "custom", ["kind"] = "constructed", ["colors"] = "R", ["missing"] = 0 }).ToList();
+        foreach (var f in fillers) flowDecks.Add(f);
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modeplay");
+        Click("Queuebot-match");
+        Check("with the chosen tile in view there is no Show selection", !Exists("ShowSelection"));
+        Func<Transform, IEnumerable<Transform>> desc = null;
+        desc = t => t.Kids().Where(k => k.gameObject.activeSelf).SelectMany(k => new[] { k }.Concat(desc(k)));
+        var tiles = desc(One("DeckScroll")).Where(t => t.name.StartsWith("Deck") && t.parent != null && t.parent.name == "Content").ToList();
+        int cells = tiles.Count;
+        string lastId = tiles.OrderBy(t => ((RectTransform)t).anchoredPosition.y).ThenByDescending(t => ((RectTransform)t).anchoredPosition.x)
+            .Select(t => t.name).FirstOrDefault();
+        Click(lastId);
+        var scroll = One("DeckScroll").GetComponent<ScrollRect>();
+        scroll.verticalNormalizedPosition = 1f;
+        scroll.onValueChanged.Invoke(Vector2.zero);
+        Check("scrolled to the top with the chosen tile out of view, Show selection appears in the deck area", Exists("ShowSelection"), lastId + " cells " + cells);
+        Shot("27-show-selection");
+        string pick = TextOf("DockName");
+        Press("ShowSelection");
+        Check("Show selection scrolls the chosen tile back into view and goes; the pick doesn't change",
+            !Exists("ShowSelection") && scroll.verticalNormalizedPosition < 1f && TextOf("DockName") == pick);
+        foreach (var f in fillers) flowDecks.Remove(f);
+        menu.SetDecks(flowDecks);
+        Click("CloseBlade");
+        Stage.Advance(0.5f);
 
         // ---- mute stops the menu's sounds and starts none
         Settings.SoundVolume = 0;
@@ -1942,6 +1978,16 @@ static class Shots
         Check("a deck that only shares the starter's name is not the starter", !All(One("Deckrk-copy"), "BadgeSTARTER").Any() && All(One("Deckrk-cmdr"), "BadgeSTARTER").Any());
         flowDecks.Remove(other);
         cmdr["name"] = "Grave Danger";
+
+        // ---- an existing save from before 2.7: the starter has no id yet; its one copy is adopted, never granted again
+        Profile.Data.StarterDeckId = "";
+        menu.SetDecks(flowDecks);
+        OpenBladeForTest();
+        Click("Modecommander");
+        Click("Queuecommander-bot");
+        Check("an older save keeps its starter: the one owned copy is adopted by id and nothing is offered again",
+            Profile.Data.StarterDeckId == "rk-cmdr" && All(One("Deckrk-cmdr"), "BadgeSTARTER").Any() && !Exists("Startergrave-danger")
+            && !All(canvas, "BadgeFREE").Any(), Profile.Data.StarterDeckId);
         Profile.Data.StarterDeck = "";
         Profile.Data.StarterDeckId = "";
         menu.SetDecks(flowDecks);

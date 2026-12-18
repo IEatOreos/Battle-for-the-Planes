@@ -395,6 +395,7 @@ namespace Planes
             group.blocksRaycasts = true;
             var arrive = visual.gameObject.AddComponent<SetupMotion>();
             arrive.Arrive(visual.anchoredPosition, index * 0.055f);
+            arrive.Sweep(0.18f + index * 0.055f);       // every seat's light is gone by 580 ms
             setupMotion.Add(arrive);
             return new SeatParts { Visual = visual, Motion = arrive };
         }
@@ -857,14 +858,36 @@ namespace Planes
     /// changes, and the battlefield's painting fading in (260 ms). Reduced motion skips all three: the end pose at once.</summary>
     public sealed class SetupMotion : MonoBehaviour
     {
-        public const float ArriveSeconds = 0.36f, ArriveTravel = 28f, BrightSeconds = 0.185f;
+        public const float ArriveSeconds = 0.36f, ArriveTravel = 28f, BrightSeconds = 0.185f, SweepEnds = 0.58f;
         Vector2 home;
         bool arriving, hasHome;
-        float arriveT = -1f, brightT = -1f, fadeT = -1f, fadeSeconds;
+        float arriveT = -1f, brightT = -1f, fadeT = -1f, fadeSeconds, sweepT = -1f, sweepFrom;
         Image glint;
+        RectTransform sweep;
 
         /// <summary>Anything still moving.</summary>
-        public bool Busy { get { return arriving || brightT >= 0f || fadeT >= 0f; } }
+        public bool Busy { get { return arriving || brightT >= 0f || fadeT >= 0f || sweepT >= 0f; } }
+
+        /// <summary>The decorative light that crosses a seat's plate once it has arrived: it starts at
+        /// <paramref name="from"/> seconds and ends with every seat's at 580 ms (SweepEnds). Purely a picture: no
+        /// hit area moves, and reduced motion skips it.</summary>
+        public void Sweep(float from)
+        {
+            if (Settings.ReducedMotion || from >= SweepEnds) return;
+            if (sweep == null)
+            {
+                var clip = UIKit.Rect("SweepClip", transform);
+                clip.Fill();
+                clip.gameObject.AddComponent<RectMask2D>();
+                var band = UIKit.Panel("Sweep", clip, new Color(0.86f, 0.95f, 1f, 0f), Skin.Sprite("glow"));
+                band.raycastTarget = false;
+                sweep = band.rectTransform;
+            }
+            sweep.parent.SetAsLastSibling();
+            sweepFrom = from;
+            sweepT = 0f;
+            Pose();
+        }
 
         public void Arrive(Vector2 at, float delay)
         {
@@ -904,6 +927,7 @@ namespace Planes
             if (arriving) arriveT += dt;
             if (brightT >= 0f) brightT += dt;
             if (fadeT >= 0f) fadeT += dt;
+            if (sweepT >= 0f) sweepT += dt;
             Pose();
         }
 
@@ -913,7 +937,7 @@ namespace Planes
         public void Finish()
         {
             arriving = false;
-            brightT = fadeT = -1f;
+            brightT = fadeT = sweepT = -1f;
             Pose();
         }
 
@@ -938,6 +962,18 @@ namespace Planes
                 c.a = brightT < 0f ? 0f : 0.16f * Mathf.Sin(Mathf.PI * u);
                 glint.color = c;
                 if (u >= 1f) brightT = -1f;
+            }
+            if (sweep != null)
+            {
+                // the band crosses the plate left to right between sweepFrom and 580 ms, brightest midway
+                var size = ((RectTransform)transform).sizeDelta;
+                float u = sweepT < sweepFrom ? 0f : Mathf.Clamp01((sweepT - sweepFrom) / (SweepEnds - sweepFrom));
+                sweep.Place(-size.x / 2 - 60 + (size.x + 120) * MenuEase.QuadOut(u), 0, 90, size.y);
+                var band = sweep.GetComponent<Image>();
+                var c = band.color;
+                c.a = sweepT < sweepFrom ? 0f : 0.22f * Mathf.Sin(Mathf.PI * u);
+                band.color = c;
+                if (sweepT >= SweepEnds) { sweepT = -1f; c.a = 0f; band.color = c; }
             }
             var g = GetComponent<Graphic>();
             if (g != null && fadeSeconds > 0f)

@@ -570,28 +570,60 @@ final class DeckEditor {
         return true;
     }
 
-    /** Writes the deck to the player's decks. Returns its id. */
+    /**
+     * The id the deck had before its last save renamed it ("my:Old name"), or null when the last save kept its
+     * id (or wrote a new copy). The client moves the deck Play uses along with it.
+     */
+    String renamedFrom;
+
+    /**
+     * Writes the deck to the player's decks. Returns its id. A rename writes the new file and checks it is on
+     * disk before the old one is removed; if anything fails, the exception leaves the old deck, this editor's
+     * id, its draft and its undo history exactly as they were, so saving again is a clean retry.
+     */
     String save() {
-        String oldName = savedId == null ? null : DeckLibrary.nameOf(savedId);
+        String oldId = savedId;
+        String oldName = oldId == null ? null : DeckLibrary.nameOf(oldId);
         String name = DeckLibrary.freeName(deck.getName(), oldName, kind);
-        Deck out = new Deck(deck, name);
-        DeckLibrary.setFormat(out, isCommander() ? null : format);
+        Deck out = write(name);
+        renamedFrom = null;
         if (oldName != null && !oldName.equals(name)) {
-            DeckLibrary.deleteById(savedId);
+            try {
+                DeckLibrary.deleteById(oldId);
+            } catch (RuntimeException ex) {
+                say("Saved as \"" + name + "\". The old copy, \"" + oldName + "\", could not be removed.", "warning");
+            }
+            renamedFrom = oldId;
         }
-        DeckLibrary.save(out, kind);
-        deck = new Deck(out, name);
-        savedId = DeckLibrary.prefix(kind) + name;
-        cleanDepth = undo.size();
+        commit(out, name);
         return savedId;
     }
 
     /** Saves under another name and keeps editing that copy; the original stays as it was on disk. */
     String saveAs(String name) {
         String free = DeckLibrary.freeName(name == null || name.isBlank() ? deck.getName() + " (copy)" : name, null, kind);
-        deck = new Deck(deck, free);
-        savedId = null;
-        return save();
+        Deck out = write(free);                 // nothing here changes until the copy is safely written
+        renamedFrom = null;
+        commit(out, free);
+        return savedId;
+    }
+
+    /** Writes the draft under a name and checks the file is there. Changes nothing in the editor. */
+    private Deck write(String name) {
+        Deck out = new Deck(deck, name);
+        DeckLibrary.setFormat(out, isCommander() ? null : format);
+        DeckLibrary.save(out, kind);
+        if (!DeckLibrary.onDisk(name, kind)) {
+            throw new IllegalStateException("\"" + name + "\" could not be written to disk");
+        }
+        return out;
+    }
+
+    /** After a write that worked: the editor now edits that deck, and it is clean. */
+    private void commit(Deck out, String name) {
+        deck = new Deck(out, name);
+        savedId = DeckLibrary.prefix(kind) + name;
+        cleanDepth = undo.size();
     }
 
     String text() {
@@ -630,29 +662,34 @@ final class DeckEditor {
         o.addProperty("section", section);
         int max = maxCopies(pc);
         o.addProperty("max", max == Integer.MAX_VALUE ? 99 : max);
-        String issue = null;
+        // the rules and the collection are separate questions: a card can break a rule and be unowned at once,
+        // and crafting it must clear the one without hiding or touching the other
+        String rule = null;
         if (CMD.equals(section)) {
             if (!DeckFormat.Commander.isLegalCommander(pc.getRules())) {
-                issue = "Can't be a commander";
-            } else {
-                issue = ownershipIssue(pc);
+                rule = "Can't be a commander";
             }
         } else {
-            issue = illegalReason(pc);
-            if (issue == null && max != Integer.MAX_VALUE && copies(pc.getName()) > max) {
-                issue = max == 1 ? "Only one copy allowed" : "At most " + max + " copies allowed";
-            }
-            if (issue == null) {
-                issue = ownershipIssue(pc);
+            rule = illegalReason(pc);
+            if (rule == null && max != Integer.MAX_VALUE && copies(pc.getName()) > max) {
+                rule = max == 1 ? "Only one copy allowed" : "At most " + max + " copies allowed";
             }
             if (canCommand(pc.getRules())) {
                 o.addProperty("canCommand", true);
                 crownPreview(o, pc);
             }
         }
+        String own = ownershipIssue(pc);
+        if (rule != null) {
+            o.addProperty("ruleIssue", rule);
+            issues.add(rule);
+        }
+        if (own != null) {
+            o.addProperty("ownership", own);
+        }
+        String issue = rule != null ? rule : own;       // the one line a row has room for: the rule first
         if (issue != null) {
             o.addProperty("issue", issue);
-            issues.add(issue);
         }
         return o;
     }
@@ -758,6 +795,13 @@ final class DeckEditor {
             String first = forge.replace("\n\n", ": ").replace("\n", ", ");
             problems.add("This deck " + first + (first.endsWith(".") ? "" : "."));
         }
+        d.add("rules", problems.deepCopy());            // the rules alone
+        JsonObject owned = ownership();                  // the collection alone, copies counted once per card name
+        d.add("ownership", owned);
+        int short_ = owned.get("missing").getAsInt();
+        if (short_ > 0) {
+            problems.add(plural(short_, "copy", "copies") + " you don't own yet.");
+        }
         d.add("problems", problems);
         d.addProperty("legal", forge == null);
 
@@ -837,6 +881,42 @@ final class DeckEditor {
         s.addProperty("otherSpells", spells);
         s.addProperty("avgMv", nonLand == 0 ? 0 : Math.round(100.0 * mvTotal / nonLand) / 100.0);
         return s;
+    }
+
+    /**
+     * What the deck holds beyond the player's collection, by card name across the commander's seat, the deck
+     * and the sideboard: {"missing": copies in all, "cards": [{"name", "missing", "owned", "inDeck"}]}.
+     */
+    private JsonObject ownership() {
+        Map<String, PaperCard> byName = new LinkedHashMap<>();
+        for (DeckSection s : new DeckSection[] {DeckSection.Commander, DeckSection.Main, DeckSection.Sideboard}) {
+            CardPool p = deck.get(s);
+            if (p != null) {
+                for (Map.Entry<PaperCard, Integer> e : p) {
+                    byName.putIfAbsent(e.getKey().getName(), e.getKey());
+                }
+            }
+        }
+        JsonArray cards = new JsonArray();
+        int missing = 0;
+        for (Map.Entry<String, PaperCard> e : byName.entrySet()) {
+            int own = PlayerCollection.allowed(e.getValue());
+            int have = copies(e.getKey());
+            if (own == Integer.MAX_VALUE || have <= own) {
+                continue;
+            }
+            JsonObject c = new JsonObject();
+            c.addProperty("name", e.getKey());
+            c.addProperty("missing", have - own);
+            c.addProperty("owned", own);
+            c.addProperty("inDeck", have);
+            cards.add(c);
+            missing += have - own;
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("missing", missing);
+        o.add("cards", cards);
+        return o;
     }
 
     /** "You have 2" when the deck holds more copies of a card than the player has earned, else null. */

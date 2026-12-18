@@ -24,6 +24,9 @@ namespace Planes
         /// <summary>The selected deck when the place was taken, and where its tile stood.</summary>
         public string SelectedId;
         public int SelectedIndex = -1;
+        /// <summary>A deck the editor saved under a new id (a copy, a rename, a new deck), and when the editor closed.</summary>
+        public string SavedId;
+        public float Since;
     }
 
     public static class DeckLibraryRules

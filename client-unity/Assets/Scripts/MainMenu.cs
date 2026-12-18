@@ -577,6 +577,8 @@ namespace Planes
         void LibraryTick()
         {
             if (pendingPlace == null || grid == null || BuilderOpen || Time.frameCount <= gridBuiltFrame) return;
+            // a deck just saved under a new id comes in the engine's next deck list: wait for it (a moment at most)
+            if (pendingPlace.SavedId != null && Find(pendingPlace.SavedId) == null && Time.unscaledTime - pendingPlace.Since < 3f) return;
             var place = pendingPlace;
             pendingPlace = null;
             RestorePlace(place);
@@ -607,10 +609,18 @@ namespace Planes
                 }
             }
 
-            // the focus: the same deck; else the same control if it still works; else the nearest deck on show
+            // the focus: a deck saved under a new id if it is on show; else the same deck; else the same control if
+            // it still works; else the nearest deck on show
             if (EventSystem.current == null) return;
             GameObject target = null;
-            if (place.FocusId != null)
+            if (place.SavedId != null)
+            {
+                var saved = TileRect(place.SavedId);
+                if (saved != null) target = saved.gameObject;
+                else if (Find(place.SavedId) != null)
+                    toast("Saved \"" + DisplayName(Find(place.SavedId).Value<string>("name")) + "\". Your search or filters hide it.", Theme.Aether);
+            }
+            if (target == null && place.FocusId != null)
             {
                 var r = TileRect(place.FocusId);
                 if (r == null)
@@ -620,7 +630,7 @@ namespace Planes
                 }
                 if (r != null) target = r.gameObject;
             }
-            else if (place.FocusControl != null)
+            else if (target == null && place.FocusControl != null)
             {
                 var c = Control(place.FocusControl);
                 if (c != null && c.IsInteractable()) target = c.gameObject;
@@ -711,7 +721,30 @@ namespace Planes
             ClearOverlay();
             builder = new DeckBuilder(overlay, send, toast, OnBuilderClosed);
             builder.SetFormats(formats);
+            builder.Renamed = RemapDeckId;
             return builder;
+        }
+
+        /// <summary>A save renamed a deck, so its id changed: the deck Play uses, the AI's chosen deck, the recent
+        /// decks and Recently Played follow it. Only that same deck's old id is moved; a copy saved under another
+        /// name changes nothing.</summary>
+        void RemapDeckId(string oldId, string newId)
+        {
+            if (string.IsNullOrEmpty(oldId) || string.IsNullOrEmpty(newId) || oldId == newId) return;
+            foreach (var key in new[] { PrefPlayDeck, PrefOppDeck })
+                if (PlayerPrefs.GetString(key, "") == oldId) PlayerPrefs.SetString(key, newId);
+            var recent = Profile.Data.RecentDecks;
+            for (int i = 0; i < recent.Count; i++) if (recent[i] == oldId) recent[i] = newId;
+            try
+            {
+                var plays = JArray.Parse(PlayerPrefs.GetString(PrefRecentPlay, "[]"));
+                foreach (var r in plays.OfType<JObject>()) if (r.Value<string>("deck") == oldId) r["deck"] = newId;
+                PlayerPrefs.SetString(PrefRecentPlay, plays.ToString(Newtonsoft.Json.Formatting.None));
+            }
+            catch (Exception) { }
+            if (selectedId == oldId) selectedId = newId;
+            PlayerPrefs.Save();
+            Profile.Save();
         }
 
         /// <summary>Opens a deck in the editor. One of your decks is edited in place; a ready-made deck opens as your own copy.</summary>
@@ -736,8 +769,13 @@ namespace Planes
             editorReturn = null;
             ShowPage(page == Page.Opponent ? Page.Opponent : Page.Decks);   // back where the editor was opened from
             // saved, discarded or cancelled: the same tiles in view and the focus where it was, once the page is laid
-            // out (and again by id if the engine's new deck list rebuilds it)
-            if (page == Page.Decks && place != null) pendingPlace = place;
+            // out (and again by id if the engine's new deck list rebuilds it). A deck saved under a new id (a copy,
+            // a rename, a new deck) takes the focus if the filters show it; if they hide it, a note says it was saved.
+            if (page == Page.Decks && place != null)
+            {
+                if (!string.IsNullOrEmpty(savedId) && savedId != place.SelectedId) { place.SavedId = savedId; place.Since = Time.unscaledTime; }
+                pendingPlace = place;
+            }
         }
 
         /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>

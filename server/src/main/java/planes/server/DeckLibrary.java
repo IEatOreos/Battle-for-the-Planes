@@ -11,8 +11,10 @@ import forge.deck.Deck;
 import forge.deck.DeckFormat;
 import forge.deck.DeckSection;
 import forge.item.PaperCard;
+import forge.localinstance.properties.ForgeConstants;
 import forge.model.FModel;
 import forge.util.storage.IStorage;
+import java.io.File;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -662,7 +664,45 @@ final class DeckLibrary {
     }
 
     static void save(Deck d, String kind) {
+        if (failWrites > 0) {
+            failWrites--;
+            throw new IllegalStateException("Simulated write failure (test hook)");
+        }
         storage(kind).add(d);
+    }
+
+    /**
+     * Test hook: the next n deck writes fail, as a full or locked disk would. Only the "debug_fail_writes"
+     * message sets it, and only when the engine runs with -Dplanes.testHooks=true.
+     */
+    static int failWrites;
+
+    static boolean testHooks() {
+        return Boolean.getBoolean("planes.testHooks");
+    }
+
+    /** The folder one kind of the player's decks is kept in. */
+    static File folder(String kind) {
+        return new File(CONSTRUCTED.equals(kind) ? ForgeConstants.DECK_CONSTRUCTED_DIR : ForgeConstants.DECK_COMMANDER_DIR);
+    }
+
+    /** Whether a deck of this name is on disk now (read from the folder itself, not the storage's memory). */
+    static boolean onDisk(String name, String kind) {
+        File f = new File(folder(kind), new Deck(name).getBestFileName() + ".dck");
+        return f.isFile() && f.length() > 0;
+    }
+
+    /** The deck files of one kind on disk, by file name (tests check them apart from the storage's memory). */
+    static List<String> filesOnDisk(String kind) {
+        List<String> l = new ArrayList<>();
+        String[] names = folder(kind).list((dir, n) -> n.toLowerCase(Locale.ROOT).endsWith(".dck"));
+        if (names != null) {
+            for (String n : names) {
+                l.add(n.substring(0, n.length() - 4));
+            }
+        }
+        l.sort(String.CASE_INSENSITIVE_ORDER);
+        return l;
     }
 
     /** Deletes one of my Commander decks by name. */

@@ -264,7 +264,7 @@ namespace Planes
         {
             var items = new List<KeyValuePair<string, Action>>
             {
-                Item("Save now", () => send(new JObject { ["type"] = "editor_save" })),
+                Item("Save now", () => SendSave()),
                 Item("Save a copy under another name", SaveAsPopup),
                 Item("Rename the deck", RenamePopup),
                 Item("Deck statistics", StatsPopup),
@@ -336,7 +336,7 @@ namespace Planes
         void SaveAsPopup()
         {
             if (deck == null) return;
-            NamePopup("Save a copy", deck.Value<string>("name") + " (copy)", "Save the copy", v => send(new JObject { ["type"] = "editor_save", ["as"] = v }));
+            NamePopup("Save a copy", deck.Value<string>("name") + " (copy)", "Save the copy", v => SendSave(v));
         }
 
         /// <summary>The Done button: saves the deck (when something changed) and goes back to the decks.</summary>
@@ -349,8 +349,8 @@ namespace Planes
                 Close();
                 return;
             }
-            closeWhenSaved = true;
-            send(new JObject { ["type"] = "editor_save" });
+            if (closeOnSave >= 0) return;          // Done was pressed already: its save is on its way
+            SendSave(close: true);
         }
 
         /// <summary>The Back button and Esc: asks first when there are changes that are not saved.</summary>

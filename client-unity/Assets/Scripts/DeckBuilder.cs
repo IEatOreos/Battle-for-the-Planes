@@ -66,7 +66,12 @@ namespace Planes
         // the deck, as the engine last described it
         JObject deck;
         string savedId;
-        bool closeWhenSaved, opened, pasted, pasteOnOpen;
+        bool opened, pasted, pasteOnOpen;
+        /// <summary>Saves are numbered; Done closes the editor on the answer to its own save (closeOnSave), never
+        /// on an earlier "Save now" still on its way. -1: nothing to close on.</summary>
+        int saveSeq, closeOnSave = -1;
+        /// <summary>A save renamed the deck: (old id, new id). The menu moves the deck Play uses along with it.</summary>
+        public Action<string, string> Renamed;
         string tab = "main";
         bool tableView;
         float listScrollY;
@@ -155,7 +160,7 @@ namespace Planes
             if (root != null) UnityEngine.Object.Destroy(root.gameObject);
             deck = null;
             savedId = null;
-            closeWhenSaved = false;
+            closeOnSave = -1;
             opened = false;
             pasted = false;
             pasteOnOpen = false;
@@ -227,9 +232,14 @@ namespace Planes
                     GUIUtility.systemCopyBuffer = msg.Value<string>("text") ?? "";
                     Notice("Decklist copied. Paste it anywhere with Ctrl+V.", Theme.Aether);
                     return true;
+                case "editor_save_failed":
+                    // nothing was written and nothing was lost: stay, with the draft and its id as they were
+                    if (msg.Value<int?>("request") == closeOnSave) closeOnSave = -1;
+                    Notice(msg.Value<string>("message") ?? "Couldn't save the deck. Try again.", Theme.Danger);
+                    return true;
                 case "deck_error":
                 case "error":
-                    closeWhenSaved = false;
+                    closeOnSave = -1;
                     if (opened) Notice(msg.Value<string>("message"), Theme.Danger);
                     else toast(msg.Value<string>("message"), Theme.Danger);
                     if (!opened) Close();                                       // the deck could not be opened
@@ -272,7 +282,9 @@ namespace Planes
             if (saved != null)
             {
                 savedId = saved;
-                if (closeWhenSaved) { Close(); return; }
+                string renamedFrom = msg.Value<string>("renamedFrom");
+                if (!string.IsNullOrEmpty(renamedFrom) && Renamed != null) Renamed(renamedFrom, saved);
+                if (ClosesOn(msg.Value<int?>("request"), closeOnSave, deck.Value<bool?>("dirty") == true)) { Close(); return; }
                 Notice("Saved \"" + deck.Value<string>("name") + "\"", Theme.Aether);
             }
 
@@ -282,6 +294,23 @@ namespace Planes
             if (tableView) BuildTable();
             Search();                // the collection marks what is in the deck: ask again
             if (first && pasteOnOpen) ImportPopup();
+        }
+
+        /// <summary>Sends a save, numbered. asName: save a copy under that name. close: Done, leave on its answer.</summary>
+        void SendSave(string asName = null, bool close = false)
+        {
+            saveSeq++;
+            var m = new JObject { ["type"] = "editor_save", ["request"] = saveSeq };
+            if (asName != null) m["as"] = asName;
+            if (close) closeOnSave = saveSeq;
+            send(m);
+        }
+
+        /// <summary>Whether a save's answer is the one Done waits for: the same request, and the deck it reports is
+        /// clean (nothing changed after that save was asked for).</summary>
+        public static bool ClosesOn(int? answered, int waitingFor, bool dirty)
+        {
+            return waitingFor >= 0 && answered == waitingFor && !dirty;
         }
 
         // ================================================================== deck facts

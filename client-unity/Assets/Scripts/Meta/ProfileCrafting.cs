@@ -133,33 +133,36 @@ namespace Planes
             return true;
         }
 
-        /// <summary>Crafts a list of cards in one go, each entry n copies: all of them or, when the wildcards
-        /// don't stretch that far, none. Returns how many were crafted.</summary>
-        public static int CraftAll(List<KeyValuePair<JObject, int>> list)
+        /// <summary>Crafts what a confirmed quote lists, all of it or nothing, once. The quote is checked again
+        /// first: if the collection changed since it was shown (a card crafted elsewhere, a pack opened) the
+        /// missing copies are counted again and a quote that no longer matches is refused, so the player
+        /// reviews the new cost. A quote is spent by the craft it confirmed: a second press, or the same quote
+        /// passed again, crafts nothing and charges nothing. Returns how many copies were crafted; why says
+        /// why none were.</summary>
+        public static int CraftAll(CraftQuote quote, out string why)
         {
-            var need = new Dictionary<string, int>();
-            foreach (var e in list)
-            {
-                string r = CraftRarity(e.Key.Value<string>("rarity"));
-                if (r == null) continue;
-                need[r] = (need.TryGetValue(r, out var n) ? n : 0) + e.Value;
-            }
-            if (need.Any(kv => Wildcards(kv.Key) < kv.Value)) return 0;
+            why = null;
+            if (quote == null || quote.Lines.Count == 0) { why = "There is nothing to craft."; return 0; }
+            if (quote.Used) { why = "Those cards were already crafted."; return 0; }
+            string stale = quote.Stale(CopiesOf, CraftLimit);
+            if (stale != null) { quote.Used = true; why = stale; return 0; }
+            var need = quote.Cost();
+            if (need.Any(kv => Wildcards(kv.Key) < kv.Value)) { why = "Not enough wildcards."; return 0; }
+            quote.Used = true;                  // before anything is spent: whatever happens next, never twice
             int made = 0;
             var d = Data;
-            foreach (var e in list)
+            foreach (var line in quote.Lines)
             {
-                string r = CraftRarity(e.Key.Value<string>("rarity"));
-                if (r == null || e.Value <= 0) continue;
-                string name = e.Key.Value<string>("name"), set = (e.Key.Value<string>("set") ?? "").ToUpperInvariant();
+                if (line.Count <= 0) continue;
+                string name = line.Name, set = (line.Card.Value<string>("set") ?? "").ToUpperInvariant();
                 string key = set + "|" + name;
                 int had;
                 d.Collection.TryGetValue(key, out had);
-                d.Collection[key] = had + e.Value;
-                d.Rarity[key] = r;
-                Got(name, set, e.Key, false);
-                d.Wildcards[r] = Wildcards(r) - e.Value;
-                made += e.Value;
+                d.Collection[key] = had + line.Count;
+                d.Rarity[key] = line.Rarity;
+                Got(name, set, line.Card, false);
+                d.Wildcards[line.Rarity] = Wildcards(line.Rarity) - line.Count;
+                made += line.Count;
             }
             if (made == 0) return 0;
             Bump("cardsCrafted", made);
@@ -167,6 +170,13 @@ namespace Planes
             Changes();
             if (CollectionChanged != null) CollectionChanged();
             return made;
+        }
+
+        /// <summary>The quote for crafting what a deck is missing: demand is one card per name with the copies
+        /// the deck holds of it (deck, sideboard and the commander's seat together).</summary>
+        public static CraftQuote QuoteCrafts(IEnumerable<KeyValuePair<JObject, int>> demand)
+        {
+            return CraftQuote.Build(demand, CopiesOf, r => CraftRarity(r), IsBasicLand, CraftLimit);
         }
 
         // ------------------------------------------------------------------ wildcards from packs
@@ -293,6 +303,72 @@ namespace Planes
             if (rewards != null && rewards.Count > 0)
                 AddMessage(gift.Value<string>("title") ?? "Crafting", gift.Value<string>("body") ?? "", rewards);
             Save();
+        }
+    }
+
+    /// <summary>What crafting a deck's missing cards costs, as shown to the player before they confirm: for each
+    /// card name, how many copies the deck wants (up to the four crafting makes) and how many crafting adds. Copies
+    /// crafting can't make (a card with no rarity, or a fifth copy) are listed apart. A quote is confirmed once:
+    /// Profile.CraftAll spends it. Pure: the collection and the rules come in as functions, so tests can run it.</summary>
+    public sealed class CraftQuote
+    {
+        public sealed class Line
+        {
+            public JObject Card;
+            public string Name, Rarity;
+            /// <summary>Copies the deck holds (capped at the crafting limit) and copies to craft.</summary>
+            public int Want, Count;
+        }
+
+        public readonly string Id = Guid.NewGuid().ToString("N");
+        public readonly List<Line> Lines = new List<Line>();
+        /// <summary>Card name and copies the deck holds that crafting can't provide.</summary>
+        public readonly List<KeyValuePair<string, int>> Uncraftable = new List<KeyValuePair<string, int>>();
+        public bool Used;
+
+        public int Total { get { return Lines.Sum(l => l.Count); } }
+        public int UncraftableTotal { get { return Uncraftable.Sum(kv => kv.Value); } }
+
+        /// <summary>Wildcards needed, by rarity letter.</summary>
+        public Dictionary<string, int> Cost()
+        {
+            var need = new Dictionary<string, int>();
+            foreach (var l in Lines) need[l.Rarity] = (need.TryGetValue(l.Rarity, out var n) ? n : 0) + l.Count;
+            return need;
+        }
+
+        public static CraftQuote Build(IEnumerable<KeyValuePair<JObject, int>> demand, Func<string, int> copiesOf,
+                                       Func<string, string> craftRarity, Func<string, bool> isBasic, int limit)
+        {
+            var q = new CraftQuote();
+            var seen = new HashSet<string>();
+            foreach (var kv in demand)
+            {
+                var card = kv.Key;
+                string name = card != null ? card.Value<string>("name") : null;
+                if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;          // one line per card name
+                if (card.Value<bool?>("basic") == true || isBasic(name)) continue;
+                int owned = copiesOf(name), shortBy = kv.Value - owned;
+                if (shortBy <= 0) continue;
+                string r = craftRarity(card.Value<string>("rarity"));
+                int want = Math.Min(kv.Value, limit);
+                int craft = r == null ? 0 : Math.Max(0, want - owned);
+                if (craft > 0) q.Lines.Add(new Line { Card = card, Name = name, Rarity = r, Want = want, Count = craft });
+                if (shortBy - craft > 0) q.Uncraftable.Add(new KeyValuePair<string, int>(name, shortBy - craft));
+            }
+            return q;
+        }
+
+        /// <summary>Null while the quote still matches the collection; else why it no longer does.</summary>
+        public string Stale(Func<string, int> copiesOf, int limit)
+        {
+            foreach (var l in Lines)
+            {
+                int now = Math.Max(0, Math.Min(l.Want, limit) - copiesOf(l.Name));
+                if (now != l.Count)
+                    return "Your collection changed since the cost was shown (" + l.Name + "). Review the cost again.";
+            }
+            return null;
         }
     }
 }

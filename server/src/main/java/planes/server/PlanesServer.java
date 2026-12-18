@@ -1,6 +1,7 @@
 package planes.server;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import forge.LobbyPlayer;
 import forge.deck.Deck;
@@ -161,6 +162,27 @@ public final class PlanesServer {
                         case "editor_save" -> editorSave(msg);
                         case "editor_text" -> editorText();
                         case "editor_close" -> editor = null;
+                        case "debug_fail_writes" -> {
+                            if (DeckLibrary.testHooks()) {
+                                DeckLibrary.failWrites = msg.has("n") ? msg.get("n").getAsInt() : 1;
+                            } else {
+                                conn.send(Messages.error("Test hooks are off"));
+                            }
+                        }
+                        case "debug_deck_files" -> {
+                            if (DeckLibrary.testHooks()) {
+                                JsonObject o = Messages.of("deck_files");
+                                JsonArray c = new JsonArray();
+                                DeckLibrary.filesOnDisk(DeckLibrary.COMMANDER).forEach(c::add);
+                                JsonArray k = new JsonArray();
+                                DeckLibrary.filesOnDisk(DeckLibrary.CONSTRUCTED).forEach(k::add);
+                                o.add("commander", c);
+                                o.add("constructed", k);
+                                conn.send(o);
+                            } else {
+                                conn.send(Messages.error("Test hooks are off"));
+                            }
+                        }
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);
@@ -482,9 +504,25 @@ public final class PlanesServer {
                 return;
             }
             String as = str(msg, "as");
-            String id = as != null ? editor.saveAs(as) : editor.save();
+            // the client numbers its saves, so it can tell which one an answer is for (Done closes the editor on
+            // its own save's answer, not on an earlier "Save now" still on its way)
+            JsonElement request = msg.get("request");
+            String id;
+            try {
+                id = as != null ? editor.saveAs(as) : editor.save();
+            } catch (RuntimeException ex) {
+                // nothing was lost: the deck on disk, the editor's id and its draft are as they were
+                ex.printStackTrace();
+                JsonObject o = Messages.of("editor_save_failed");
+                o.addProperty("message", "Couldn't save the deck. Your changes are still here; try again. (" + ex.getMessage() + ")");
+                if (request != null) o.add("request", request);
+                conn.send(o);
+                return;
+            }
             JsonObject o = editor.state();
             o.addProperty("saved", id);
+            if (editor.renamedFrom != null) o.addProperty("renamedFrom", editor.renamedFrom);
+            if (request != null) o.add("request", request);
             conn.send(o);
             listDecks();
         }

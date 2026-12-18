@@ -348,31 +348,28 @@ namespace Planes
 
         // ================================================================== crafting what a deck is missing
 
-        /// <summary>The deck's cards the collection lacks, with how many copies of each (at most up to four
-        /// owned, as far as crafting goes). Basic lands are never missing.</summary>
-        List<KeyValuePair<JObject, int>> MissingCards()
+        /// <summary>Every card name the deck holds, once, with its copies across the commander's seat, the deck and
+        /// the sideboard together (a card split between the deck and the sideboard is one demand).</summary>
+        List<KeyValuePair<JObject, int>> Demand()
         {
             var need = new Dictionary<string, int>();
             var any = new Dictionary<string, JObject>();
+            var order = new List<string>();
             foreach (var sec in new[] { "commander", "main", "sideboard" })
                 foreach (var e in Section(sec))
                 {
                     string name = e.Value<string>("name");
-                    if (e.Value<bool?>("basic") == true || Profile.IsBasicLand(name)) continue;
+                    if (string.IsNullOrEmpty(name)) continue;
+                    if (!any.ContainsKey(name)) { any[name] = e; order.Add(name); }
                     need[name] = (need.TryGetValue(name, out var n) ? n : 0) + (e.Value<int?>("count") ?? 1);
-                    if (!any.ContainsKey(name)) any[name] = e;
                 }
-            var list = new List<KeyValuePair<JObject, int>>();
-            foreach (var kv in need)
-            {
-                int have = Profile.CopiesOf(kv.Key);
-                int miss = Mathf.Min(kv.Value, Profile.CraftLimit) - have;
-                if (miss > 0 && Profile.CraftRarity(any[kv.Key].Value<string>("rarity")) != null) list.Add(new KeyValuePair<JObject, int>(any[kv.Key], miss));
-            }
-            return list;
+            return order.Select(n => new KeyValuePair<JObject, int>(any[n], need[n])).ToList();
         }
 
-        int MissingCount() { return deck == null ? 0 : MissingCards().Sum(kv => kv.Value); }
+        /// <summary>What crafting this deck's missing cards would cost now (counted again each time it is asked).</summary>
+        CraftQuote QuoteMissing() { return Profile.QuoteCrafts(deck == null ? new List<KeyValuePair<JObject, int>>() : Demand()); }
+
+        int MissingCount() { return deck == null ? 0 : QuoteMissing().Total; }
 
         /// <summary>The Craft button by the deck's status line, when it holds cards you don't have.</summary>
         void CraftMissingButton(float x, float y, int missing)
@@ -384,44 +381,55 @@ namespace Planes
             Tips.Attach(b, "Craft the cards this deck holds that you don't have");
         }
 
+        /// <summary>Review before spending: every card to craft (the whole list scrolls, nothing is hidden behind
+        /// "and N more"), the copies crafting can't make, the cost against your wildcards, then Craft all or
+        /// Cancel. Craft all spends this one quote once; if the collection changed meanwhile it asks again.</summary>
         void CraftMissingPopup()
         {
-            var list = MissingCards().OrderByDescending(kv => "CURM".IndexOf(Profile.CraftRarity(kv.Key.Value<string>("rarity")) ?? "C"))
-                .ThenBy(kv => kv.Key.Value<string>("name")).ToList();
-            if (list.Count == 0) { Notice("You have every card in this deck.", Theme.Aether); return; }
+            var quote = QuoteMissing();
+            var lines = quote.Lines.OrderByDescending(l => "CURM".IndexOf(l.Rarity)).ThenBy(l => l.Name).ToList();
+            if (lines.Count == 0 && quote.Uncraftable.Count == 0) { Notice("You have every card in this deck.", Theme.Aether); return; }
             const int shownRows = 10;
-            int rows = Mathf.Min(shownRows, list.Count);
-            float w = 760, h = 330 + rows * 34 + (list.Count > shownRows ? 28 : 0);
+            int rowCount = lines.Count + quote.Uncraftable.Count;
+            int rows = Mathf.Min(shownRows, rowCount);
+            float w = 760, h = 330 + rows * 34;
             var win = Popup("CraftMissing", 0, 0, w, h);
             Lintel(win, "Craft the missing cards", w, h, true);
             float top = h / 2 - 104;
-            for (int i = 0; i < rows; i++)
+
+            // the list: all of it, scrolling past ten rows
+            ScrollRect scroll;
+            var list = Scroller("Quote", win, 0, top + 17 - rows * 17, w - 60, rows * 34, out scroll);
+            float lx = -(w - 60) / 2;
+            for (int i = 0; i < lines.Count; i++)
             {
-                var e = list[i].Key;
-                string r = Profile.CraftRarity(e.Value<string>("rarity"));
-                float y = top - i * 34;
-                var ic = WildcardArt.Icon("Wild" + i, win, r, 24);
-                ic.rectTransform.anchoredPosition = new Vector2(-w / 2 + 56, y);
-                var t = UIKit.Label("Row" + i, win, list[i].Value + "x  " + e.Value<string>("name"), 18, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-                t.rectTransform.Place(-40, y, w - 220, 28);
-                var rn = UIKit.Label("Rarity" + i, win, Profile.RarityName(r), 16, Profile.RarityColor(r), TextAnchor.MiddleRight);
-                rn.rectTransform.Place(w / 2 - 110, y, 140, 28);
+                var l = lines[i];
+                float y = 17 + i * 34;
+                var ic = WildcardArt.Icon("Wild" + i, list, l.Rarity, 24);
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 1);
+                ic.rectTransform.anchoredPosition = new Vector2(lx + 26, -y);
+                var t = UIKit.Label("Row" + i, list, l.Count + "x  " + l.Name, 18, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                t.rectTransform.PlaceTop(-10, y - 14, w - 220, 28);
+                var rn = UIKit.Label("Rarity" + i, list, Profile.RarityName(l.Rarity), 16, Profile.RarityColor(l.Rarity), TextAnchor.MiddleRight);
+                rn.rectTransform.PlaceTop((w - 60) / 2 - 80, y - 14, 140, 28);
+            }
+            for (int j = 0; j < quote.Uncraftable.Count; j++)
+            {
+                var u = quote.Uncraftable[j];
+                float y = 17 + (lines.Count + j) * 34;
+                var t = UIKit.Label("Uncraftable" + j, list, u.Value + "x  " + u.Key + "  ·  can't be crafted", 16, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
+                t.rectTransform.PlaceTop(-10, y - 14, w - 120, 28);
+            }
+            list.sizeDelta = new Vector2(0, rowCount * 34 + 4);
+            if (rowCount > shownRows)
+            {
+                var more = UIKit.Label("Scroll", win, "Scroll for all " + rowCount + " cards", 13, Theme.TextDim, TextAnchor.MiddleRight, FontStyle.Italic);
+                more.rectTransform.Place(w / 2 - 150, top + 30, 240, 18);
             }
             float y2 = top - rows * 34 - 4;
-            if (list.Count > shownRows)
-            {
-                var more = UIKit.Label("More", win, "and " + (list.Count - shownRows) + " more", 15, Theme.TextDim, TextAnchor.MiddleLeft, FontStyle.Italic);
-                more.rectTransform.Place(-40, y2, w - 220, 24);
-                y2 -= 28;
-            }
 
             // what it costs, by rarity, against what you have
-            var need = new Dictionary<string, int>();
-            foreach (var kv in list)
-            {
-                string r = Profile.CraftRarity(kv.Key.Value<string>("rarity"));
-                need[r] = (need.TryGetValue(r, out var n) ? n : 0) + kv.Value;
-            }
+            var need = quote.Cost();
             var shortBy = new List<string>();
             float cx = -w / 2 + 60;
             y2 -= 34;
@@ -437,18 +445,24 @@ namespace Planes
                 if (have < need[r]) shortBy.Add((need[r] - have) + " more " + Profile.RarityName(r).ToLowerInvariant());
                 cx += 170;
             }
-            bool enough = shortBy.Count == 0;
-            var note = UIKit.Label("Note", win, enough ? "Each card costs one wildcard of its rarity." : "You need " + string.Join(", ", shortBy) + " wildcard" + (shortBy.Count == 1 && shortBy[0].StartsWith("1 ") ? "" : "s") + ".",
-                16, enough ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleCenter, FontStyle.Italic);
+            bool enough = shortBy.Count == 0 && quote.Total > 0;
+            string noteText = quote.Total == 0 ? "None of these can be crafted: open packs to find them."
+                : shortBy.Count == 0 ? "Each card costs one wildcard of its rarity." + (quote.UncraftableTotal > 0 ? " The greyed ones can't be crafted." : "")
+                : "You need " + string.Join(", ", shortBy) + " wildcard" + (shortBy.Count == 1 && shortBy[0].StartsWith("1 ") ? "" : "s") + ".";
+            var note = UIKit.Label("Note", win, noteText, 16, enough ? Theme.TextDim : Theme.Ember, TextAnchor.MiddleCenter, FontStyle.Italic);
             note.rectTransform.Place(0, -h / 2 + 110, w - 80, 26);
 
-            int total = list.Sum(kv => kv.Value);
-            var all = MenuKit.Btn("CraftAll", win, "CRAFT ALL " + total, () =>
+            Button all = null;
+            all = MenuKit.Btn("CraftAll", win, "CRAFT ALL " + quote.Total, () =>
             {
-                int made = Profile.CraftAll(list);
+                if (all != null) all.interactable = false;          // one press, one craft
+                string why;
+                int made = Profile.CraftAll(quote, out why);
                 ClosePopups();
                 RefreshWallet();
-                Notice(made > 0 ? "Crafted " + made + (made == 1 ? " card." : " cards.") : "Not enough wildcards.", made > 0 ? Theme.Aether : Theme.Ember);
+                if (made > 0) Notice("Crafted " + made + (made == 1 ? " card." : " cards."), Theme.Aether);
+                else if (why != null && why.Contains("Review")) { Notice(why, Theme.Ember); CraftMissingPopup(); }
+                else Notice(why ?? "Nothing was crafted.", Theme.Ember);
             }, 22, null, true);
             all.GetComponent<RectTransform>().Place(-140, -h / 2 + 56, 260, 58);
             all.interactable = enough;
@@ -466,15 +480,8 @@ namespace Planes
             int inDeck = Section("main").Concat(Section("sideboard")).Concat(Section("commander"))
                 .Where(o => o.Value<string>("name") == name).Sum(o => o.Value<int?>("count") ?? 1);
             if (Profile.CopiesOf(name) >= Mathf.Min(inDeck, Profile.CraftLimit)) return;
-            items.Add(Item("Craft a copy  (" + Profile.RarityName(r).ToLowerInvariant() + " wildcard)", () =>
-            {
-                if (Profile.Craft(e))
-                {
-                    RefreshWallet();
-                    Notice("Crafted " + name + ".", Profile.RarityColor(r));
-                }
-                else Notice(Profile.CraftBlocker(e) ?? "That card can't be crafted.", Theme.Ember);
-            }));
+            // through the Redeem Wildcards window, which shows the cost and lets the player cancel before spending
+            items.Add(Item("Craft a copy...  (" + Profile.RarityName(r).ToLowerInvariant() + " wildcard)", () => CraftPopup(e)));
         }
     }
 }

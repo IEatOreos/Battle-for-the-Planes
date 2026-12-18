@@ -49,6 +49,8 @@ namespace Planes.EditorTools
             RulesStuds();
             RulesEmptyStates();
             RulesCrown();
+            RulesCraftQuote();
+            RulesSaveAnswers();
             bool ok = Report("CheckDeckLibrary rules");
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
@@ -155,6 +157,50 @@ namespace Planes.EditorTools
             Check("5. an older engine without the field falls back to the plain action", DeckBuilder.CrownLabel(Card("{canCommand:true}")) == "Make this your commander");
         }
 
+        // ----- review 3.6
+
+        static CraftQuote Quote(Dictionary<string, int> owned, params object[] demand)
+        {
+            // demand: name, rarity, copies the deck holds, ...
+            var list = new List<KeyValuePair<JObject, int>>();
+            for (int i = 0; i + 2 < demand.Length; i += 3)
+                list.Add(new KeyValuePair<JObject, int>(new JObject { ["name"] = (string)demand[i], ["rarity"] = (string)demand[i + 1], ["set"] = "TST" }, (int)demand[i + 2]));
+            return CraftQuote.Build(list, n => owned.TryGetValue(n, out var c) ? c : 0, r => string.IsNullOrEmpty(r) ? null : r,
+                                    n => n == "Forest", 4);
+        }
+
+        static void RulesCraftQuote()
+        {
+            var owned = new Dictionary<string, int>();
+            var one = Quote(owned, "Rare Thing", "R", 1);
+            Check("2. one rare missing: a quote of one rare", one.Total == 1 && one.Cost()["R"] == 1 && one.Lines.Count == 1);
+            Check("2. the quote still holds while nothing changed", one.Stale(n => owned.TryGetValue(n, out var c) ? c : 0, 4) == null);
+            owned["Rare Thing"] = 1;
+            Check("2. once the card is owned the same quote is stale (a replay would be refused)", one.Stale(n => owned.TryGetValue(n, out var c) ? c : 0, 4) != null);
+            owned.Clear();
+
+            var split = Quote(owned, "Split Rare", "R", 2);
+            Check("3. a card split over deck and sideboard is one line of two copies", split.Lines.Count == 1 && split.Total == 2);
+            var eleven = new List<object>();
+            for (int i = 0; i < 11; i++) { eleven.Add("Card " + i); eleven.Add("U"); eleven.Add(1); }
+            var big = Quote(owned, eleven.ToArray());
+            Check("2. eleven different cards: all eleven are in the quote it charges for", big.Lines.Count == 11 && big.Total == 11);
+            owned["Rats"] = 4;
+            var odd = Quote(owned, "Rats", "C", 6, "Promo Thing", "", 1, "Forest", "", 20);
+            Check("3. copies crafting can't make are listed apart (a fifth+ copy, a card without a rarity), basics never",
+                  odd.Total == 0 && odd.UncraftableTotal == 3 && odd.Uncraftable.Any(kv => kv.Key == "Rats" && kv.Value == 2)
+                  && odd.Uncraftable.Any(kv => kv.Key == "Promo Thing" && kv.Value == 1) && odd.Uncraftable.All(kv => kv.Key != "Forest"));
+        }
+
+        static void RulesSaveAnswers()
+        {
+            Check("4. Done closes on its own save's answer", DeckBuilder.ClosesOn(2, 2, false));
+            Check("4. not on an earlier Save now still on its way", !DeckBuilder.ClosesOn(1, 2, false));
+            Check("4. not on an answer that carries no number", !DeckBuilder.ClosesOn(null, 2, false));
+            Check("4. not when nothing waits to close", !DeckBuilder.ClosesOn(2, -1, false));
+            Check("4. not when the answer reports changes still unsaved", !DeckBuilder.ClosesOn(2, 2, true));
+        }
+
         // ================================================================== the Decks page in Play
 
         static readonly List<KeyValuePair<Func<bool>, Action>> steps = new List<KeyValuePair<Func<bool>, Action>>();
@@ -203,6 +249,10 @@ namespace Planes.EditorTools
             EditAndReturn("discard", false, false);
             EditAndReturn("cancel", false, false);
             EditAndReturn("save, renamed out of the filter", true, true);
+            Do(CraftTwice);
+            SavedCopyFocus("Stompy 2", true);
+            SavedCopyFocus("Elsewhere copy", false);
+            Do(PlayDeckRename);
             Do(Finish);
             stepFrames = 0;
             EditorApplication.update -= Tick;
@@ -405,6 +455,114 @@ namespace Planes.EditorTools
                           top >= y - 1 && top + r.rect.height <= y + scroll.viewport.rect.height + 1, top + " in " + y);
                 }
             });
+        }
+
+        /// <summary>Review 3.6, 2: one rare missing, three rare wildcards, the same confirmed quote passed twice.
+        /// Runs on a scratch profile in memory (written to a temporary file) and puts the real one back.</summary>
+        static void CraftTwice()
+        {
+            var bf = BindingFlags.NonPublic | BindingFlags.Static;
+            var dataField = typeof(Profile).GetField("data", bf);
+            var collectionEvent = typeof(Profile).GetField("CollectionChanged", bf);
+            var changedEvent = typeof(Profile).GetField("Changed", bf);
+            var realData = dataField.GetValue(null);
+            var realPath = Profile.PathOverride;
+            var realCollection = collectionEvent != null ? collectionEvent.GetValue(null) : null;
+            var realChanged = changedEvent != null ? changedEvent.GetValue(null) : null;
+            var realNotify = Profile.Notify;
+            string scratch = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "planes-check-profile.json");
+            int collectionSends = 0;
+            try
+            {
+                Profile.PathOverride = scratch;
+                Profile.Notify = null;
+                var d = new ProfileData();
+                d.Wildcards["R"] = 3;
+                dataField.SetValue(null, d);
+                if (collectionEvent != null) collectionEvent.SetValue(null, (Action)(() => collectionSends++));   // instead of telling the engine
+                if (changedEvent != null) changedEvent.SetValue(null, null);
+                var demand = new List<KeyValuePair<JObject, int>>
+                    { new KeyValuePair<JObject, int>(new JObject { ["name"] = "Check Rare", ["rarity"] = "rare", ["set"] = "TST" }, 1) };
+                var quote = Profile.QuoteCrafts(demand);
+                string why1, why2;
+                int first = Profile.CraftAll(quote, out why1);
+                int second = Profile.CraftAll(quote, out why2);
+                Check("2. CraftAll twice with one confirmed quote: one craft", first == 1 && second == 0, first + " then " + second + " (" + why2 + ")");
+                Check("2. ...one debit: 3 rare wildcards become 2", Profile.Wildcards("R") == 2, Profile.Wildcards("R"));
+                Check("2. ...one grant: one copy owned", Profile.CopiesOf("Check Rare") == 1, Profile.CopiesOf("Check Rare"));
+                Check("2. ...the engine is told once", collectionSends == 1, collectionSends);
+                var replay = Profile.QuoteCrafts(demand);
+                Check("2. a fresh quote after crafting asks for nothing more", replay.Total == 0);
+            }
+            finally
+            {
+                dataField.SetValue(null, realData);
+                Profile.PathOverride = realPath;
+                Profile.Notify = realNotify;
+                if (collectionEvent != null) collectionEvent.SetValue(null, realCollection);
+                if (changedEvent != null) changedEvent.SetValue(null, realChanged);
+                try { System.IO.File.Delete(scratch); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>Review 3.6, 4: a filtered library, a deck focused, a copy saved under another name, the
+        /// editor closed. inFilter: the copy's name matches the search (focus moves to it) or not (a note, and no
+        /// hidden selection). The deck Play uses never changes.</summary>
+        static void SavedCopyFocus(string copyName, bool inFilter)
+        {
+            const string id = "fixture:09";
+            string copyId = "fixture:copy";
+            string play = null;
+            Do(() =>
+            {
+                PlayerPrefs.SetString("planes.playDeck", "fixture:02");
+                play = PlayerPrefs.GetString("planes.playDeck", "");
+                ((InputField)Get(menu, "deckSearchBox")).text = inFilter ? "Stomp" : "Fixture";
+                var list = Fixture();
+                ((JObject)list[8])["name"] = inFilter ? "Stompy" : "Fixture deck 09";
+                menu.SetDecks(list);
+            });
+            Settle();
+            Do(() =>
+            {
+                EventSystem.current.SetSelectedGameObject(TileOf(id).gameObject);
+                Call(menu, "Select", id);
+                Call(menu, "EditSelected");
+                CloseEditor(copyId);                     // the editor saved a copy and closed
+                var list = Fixture();
+                ((JObject)list[8])["name"] = inFilter ? "Stompy" : "Fixture deck 09";
+                list.Add(new JObject { ["id"] = copyId, ["source"] = "custom", ["name"] = copyName, ["kind"] = "constructed", ["format"] = "Modern", ["colors"] = "G", ["missing"] = 0 });
+                menu.SetDecks(list);                     // the engine's list after the save
+            });
+            Settle();
+            Do(() =>
+            {
+                var focused = EventSystem.current.currentSelectedGameObject;
+                var copy = TileOf(copyId);
+                string search = ((InputField)Get(menu, "deckSearchBox")).text;
+                if (inFilter)
+                {
+                    Check("4. Save As in the filter: the focus is on the copy", copy != null && focused == copy.gameObject, focused);
+                    Check("4. ...the copy is selected", (string)Get(menu, "selectedId") == copyId);
+                }
+                else
+                {
+                    Check("4. Save As outside the filter: no tile for the copy and nothing hidden selected", copy == null && Get(menu, "selectedId") == null);
+                    Check("4. ...the focus stays on a deck on show", focused != null && focused.transform.parent == (RectTransform)Get(menu, "grid"));
+                }
+                Check("4. ...the search is kept", search == (inFilter ? "Stomp" : "Fixture"));
+                Check("4. ...the deck Play uses is unchanged", PlayerPrefs.GetString("planes.playDeck", "") == play);
+            });
+        }
+
+        /// <summary>Review 3.6, 4: renaming the deck Play uses moves Play along; a copy does not.</summary>
+        static void PlayDeckRename()
+        {
+            PlayerPrefs.SetString("planes.playDeck", "con:Riverlight");
+            Call(menu, "RemapDeckId", "con:Something else", "con:Other");
+            Check("4. another deck's rename leaves Play alone", PlayerPrefs.GetString("planes.playDeck", "") == "con:Riverlight");
+            Call(menu, "RemapDeckId", "con:Riverlight", "con:Riverlight 2");
+            Check("4. renaming the Play deck moves Play to its new id", PlayerPrefs.GetString("planes.playDeck", "") == "con:Riverlight 2");
         }
 
         static void Finish()

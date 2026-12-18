@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Planes
@@ -43,6 +44,22 @@ namespace Planes
         RectTransform grid;
         Text countLabel, selectedLabel;
         Button useBtn, viewBtn, cloneBtn, deleteBtn, exportBtn;
+        InputField deckSearchBox;
+        // the tiles on show, in order (the New deck tile first), so a change of selection can restyle two tiles
+        // instead of building the grid again (which would throw away the keyboard focus)
+        readonly List<KeyValuePair<string, RectTransform>> tileOrder = new List<KeyValuePair<string, RectTransform>>();
+        readonly Dictionary<string, DeckTile> tiles = new Dictionary<string, DeckTile>();
+        LibraryPlace pendingPlace;      // where to put the scroll and the focus once the grid has been laid out
+        LibraryPlace editorReturn;      // where the player was when the deck editor opened from this page
+        int gridBuiltFrame;
+
+        sealed class DeckTile
+        {
+            public Image Panel, Frame;
+            public DeckBoxView Box;
+            public Color Base;
+            public bool Selected;
+        }
 
         // the deck editor (DeckBuilder.cs), opened over the whole menu
         DeckBuilder builder;
@@ -73,7 +90,7 @@ namespace Planes
             if (selectedId != null && Find(selectedId) == null) selectedId = null;
             if (first || pageHolder == null) Show();
             else if (page == Page.Decks && grid == null) ShowPage(Page.Decks);    // the starter picker gives way to the grid
-            else if (page == Page.Decks) { RebuildGrid(); UpdateActions(); }
+            else if (page == Page.Decks) RebuildGrid(true);      // the same place, by id: a rename or a new deck can move tiles
             else if (page == Page.Home && !BuilderOpen) ShowPage(Page.Home);
         }
 
@@ -267,6 +284,7 @@ namespace Planes
             searchBox.GetComponent<RectTransform>().Place(-380, 468, 400, 52);
             searchBox.text = search;
             searchBox.onValueChanged.AddListener(v => { search = v ?? ""; RebuildGrid(); });
+            deckSearchBox = searchBox;
             var glass = UIKit.Icon("SearchIcon", searchBox.transform, "search", Theme.TextDim, 24);
             glass.rectTransform.Place(176, 0, 24, 24);
 
@@ -309,15 +327,14 @@ namespace Planes
             bar.Place(0, -428, 1660, 96);
             selectedLabel = UIKit.Label("Selected", bar, "", 22, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             selectedLabel.rectTransform.Place(-540, 0, 520, 60);
-            ActionButton(bar, "Import", () => NewDeckDialog(), -130, 130, false);
+            ActionButton(bar, "Import", () => { RememberLibraryPlace(); NewDeckDialog(); }, -130, 130, false);
             exportBtn = ActionButton(bar, "Export", ExportSelected, 15, 130, false);
             cloneBtn = ActionButton(bar, "Clone", CloneSelected, 160, 130, false);
             deleteBtn = ActionButton(bar, "Delete", ConfirmDelete, 305, 130, false);
-            viewBtn = ActionButton(bar, "Edit deck", () => OpenBuilder(selectedId), 470, 170, false);
+            viewBtn = ActionButton(bar, "Edit deck", EditSelected, 470, 170, false);
             useBtn = ActionButton(bar, "Use this deck", UseSelected, 690, 230, true);
 
             RebuildGrid();
-            UpdateActions();
         }
 
         static Button ActionButton(Transform bar, string text, Action a, float x, float w, bool primary)
@@ -362,18 +379,49 @@ namespace Planes
             }
         }
 
-        void RebuildGrid()
+        /// <summary>The ids of the decks on show, as the search and the color filter leave them.</summary>
+        List<string> VisibleIds() { return FilteredDecks().Select(d => d.Value<string>("id")).ToList(); }
+
+        /// <summary>The deck the action bar works on: the selection, while it is on show. Asked again on every press,
+        /// so a deck the filters hide can't be used, edited, cloned, exported or deleted.</summary>
+        JObject Target()
+        {
+            return Find(DeckLibraryRules.ActionTarget(selectedId, VisibleIds()));
+        }
+
+        /// <summary>Builds the tiles again. keepPlace: come back to the same tile at the top of the view (after the
+        /// engine sends the list again, say); the keyboard focus always stays on the same deck.</summary>
+        void RebuildGrid(bool keepPlace = false)
         {
             if (grid == null) return;
-            UIKit.Clear(grid);
             var scroll = grid.GetComponentInParent<ScrollRect>();
+            if (pendingPlace == null && tileOrder.Count > 0)
+            {
+                var here = CapturePlace();
+                if (!keepPlace) { here.TopId = null; here.TopIndex = -1; }
+                if (here.TopId != null || here.FocusId != null) pendingPlace = here;
+            }
+
+            var shown = FilteredDecks().ToList();
+            // a deck the filters hide is no longer the action bar's target (the deck Play uses is kept)
+            if (DeckLibraryRules.ActionTarget(selectedId, shown.Select(d => d.Value<string>("id"))) == null) selectedId = null;
+
+            // out of the layout at once (Destroy waits for the end of the frame), so the new tiles lay out alone
+            for (int i = grid.childCount - 1; i >= 0; i--)
+            {
+                var old = grid.GetChild(i).gameObject;
+                old.SetActive(false);
+                UnityEngine.Object.Destroy(old);
+            }
+            tiles.Clear();
+            tileOrder.Clear();
 
             // First tile: make a new deck.
             var idle = new Color32(14, 17, 38, 225);
             var add = MenuKit.RoundPanel("NewDeck", grid, idle);
             var addBtn = add.gameObject.AddComponent<Button>();
             addBtn.transition = Selectable.Transition.None;
-            addBtn.onClick.AddListener(() => NewDeckDialog());
+            addBtn.onClick.AddListener(() => { RememberLibraryPlace(); NewDeckDialog(); });
             var plus = UIKit.Title("Plus", add.transform, "+", 110, Theme.Aether);
             plus.rectTransform.Place(0, 34, 200, 130);
             var addText = UIKit.Label("Text", add.transform, "New deck\n<size=16><color=#A0A2C0>build one or paste a list</color></size>", 22, Theme.Text);
@@ -382,44 +430,51 @@ namespace Planes
             MenuKit.OnHover(add, () => { if (add != null) add.color = MenuKit.CardHover; }, () => { if (add != null) add.color = idle; });
             MenuKit.PassScroll(add, scroll);
             LidSound(add, 0, "deck:new");
+            add.gameObject.AddComponent<ScrollFollow>().Scroll = scroll;
+            tileOrder.Add(new KeyValuePair<string, RectTransform>(DeckLibraryRules.NewTile, add.rectTransform));
 
             int n = 0;
-            foreach (var d in FilteredDecks())
+            foreach (var d in shown)
             {
                 n++;
                 Tile(d, scroll, n);
             }
             if (countLabel != null) countLabel.text = n + (n == 1 ? " deck" : " decks");
+            gridBuiltFrame = Time.frameCount;
+            UpdateActions();
         }
 
         void Tile(JObject d, ScrollRect scroll, int index)
         {
             string id = d.Value<string>("id");
-            bool selected = id == selectedId;
             bool inPlay = id == PlayDeckId;
-            Color baseColor = selected ? (Color)new Color32(74, 62, 32, 255) : MenuKit.Card;
-            var tile = MenuKit.RoundPanel("Deck", grid, baseColor);
+            var t = new DeckTile();
+            var tile = MenuKit.RoundPanel("Deck", grid, MenuKit.Card);
+            t.Panel = tile;
+            tiles[id] = t;
+            tileOrder.Add(new KeyValuePair<string, RectTransform>(id, tile.rectTransform));
             var btn = tile.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() =>
             {
-                if (selectedId == id) { OpenBuilder(id); return; } // second click opens the deck editor
-                selectedId = id;
-                RebuildGrid();
-                UpdateActions();
+                if (selectedId == id && Target() != null) { OpenBuilder(id); return; } // second click opens the deck editor
+                Select(id);
             });
-            MenuKit.OnHover(tile, () => { if (tile != null) tile.color = selected ? baseColor : MenuKit.CardHover; },
-                                  () => { if (tile != null) tile.color = baseColor; });
+            MenuKit.OnHover(tile, () => { if (tile != null) tile.color = t.Selected ? t.Base : MenuKit.CardHover; },
+                                  () => { if (tile != null) tile.color = t.Base; });
             LidSound(tile, index, "deck:" + id);
             MenuKit.PassScroll(tile, scroll);
+            tile.gameObject.AddComponent<ScrollFollow>().Scroll = scroll;
 
             DeckBoxView.Attach(tile, tile.transform, 0, 32, 267,
-                d.Value<string>("artCard"), d.Value<string>("artSet"), selected, Missing(d) > 0);
+                d.Value<string>("artCard"), d.Value<string>("artSet"), false, Missing(d) > 0);
+            t.Box = tile.GetComponent<DeckBoxView>();
             MenuKit.Gems(tile.transform, d.Value<string>("colors"), 0, -78, 26);
             var plate = MenuKit.RoundPanel("NamePlate", tile.transform, new Color32(8, 9, 18, 240));
             plate.rectTransform.Place(0, -126, 300, 68);
             plate.raycastTarget = false;
-            if (selected) MenuKit.Frame(plate.transform, 1f).color = Theme.Brass;
+            t.Frame = MenuKit.Frame(plate.transform, 1f);
+            t.Frame.color = Theme.Brass;
 
             if (inPlay) MenuKit.Badge(tile.transform, "PLAYING", Theme.Brass, new Color32(30, 22, 10, 255), -94, 143, 96);
             if (Missing(d) > 0) MenuKit.Badge(tile.transform, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 143, 150);
@@ -432,11 +487,163 @@ namespace Planes
             name.resizeTextMaxSize = 20;
             var cmd = UIKit.Label("Commander", tile.transform, Subtitle(d), 15, Theme.TextDim);
             cmd.rectTransform.Place(0, -140, 284, 22);
+            StyleTile(t, id == selectedId);
+        }
+
+        /// <summary>Selected or not: the tile's color, the brass frame on its name plate and its open lid.</summary>
+        static void StyleTile(DeckTile t, bool selected)
+        {
+            if (t == null || t.Panel == null) return;
+            t.Selected = selected;
+            t.Base = selected ? (Color)new Color32(74, 62, 32, 255) : MenuKit.Card;
+            t.Panel.color = t.Base;
+            if (t.Frame != null) t.Frame.gameObject.SetActive(selected);
+            if (t.Box != null) t.Box.Selected = selected;
+        }
+
+        /// <summary>Selects a deck on show. The tiles stay where they are (only two change their look), so the
+        /// keyboard focus stays on the tile and a second press opens the deck.</summary>
+        void Select(string id)
+        {
+            DeckTile t;
+            if (selectedId != null && tiles.TryGetValue(selectedId, out t)) StyleTile(t, false);
+            selectedId = id;
+            if (id != null && tiles.TryGetValue(id, out t)) StyleTile(t, true);
+            UpdateActions();
+        }
+
+        // ------------------------------------------------------------------ keeping the player's place
+
+        /// <summary>Where the player is now: the tile at the top of the view, the focus and the selection, by id.</summary>
+        LibraryPlace CapturePlace()
+        {
+            var place = new LibraryPlace { SelectedId = selectedId };
+            if (grid == null || tileOrder.Count == 0) return place;
+            var tops = new List<float>();
+            var heights = new List<float>();
+            foreach (var kv in tileOrder)
+            {
+                tops.Add(kv.Value != null ? DeckLibraryRules.TopOf(kv.Value) : 0);
+                heights.Add(kv.Value != null ? kv.Value.rect.height : 0);
+            }
+            float offset;
+            int top = DeckLibraryRules.TopAnchor(tops, heights, grid.anchoredPosition.y, out offset);
+            if (top >= 0) { place.TopId = tileOrder[top].Key; place.TopIndex = top; place.TopOffset = offset; }
+            place.SelectedIndex = tileOrder.FindIndex(kv => kv.Key == selectedId);
+
+            var focused = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (focused != null)
+            {
+                int i = tileOrder.FindIndex(kv => kv.Value != null && kv.Value.gameObject == focused);
+                if (i >= 0) { place.FocusId = tileOrder[i].Key; place.FocusIndex = i; }
+                else place.FocusControl = ControlKey(focused);
+            }
+            return place;
+        }
+
+        string ControlKey(GameObject go)
+        {
+            if (useBtn != null && go == useBtn.gameObject) return "use";
+            if (viewBtn != null && go == viewBtn.gameObject) return "edit";
+            if (cloneBtn != null && go == cloneBtn.gameObject) return "clone";
+            if (deleteBtn != null && go == deleteBtn.gameObject) return "delete";
+            if (exportBtn != null && go == exportBtn.gameObject) return "export";
+            if (deckSearchBox != null && go == deckSearchBox.gameObject) return "search";
+            return null;
+        }
+
+        Selectable Control(string key)
+        {
+            switch (key)
+            {
+                case "use": return useBtn;
+                case "edit": return viewBtn;
+                case "clone": return cloneBtn;
+                case "delete": return deleteBtn;
+                case "export": return exportBtn;
+                case "search": return deckSearchBox;
+            }
+            return null;
+        }
+
+        RectTransform TileRect(string id)
+        {
+            foreach (var kv in tileOrder) if (kv.Key == id) return kv.Value;
+            return null;
+        }
+
+        /// <summary>Per frame on the Decks page: once the grid built last frame has been laid out, put the scroll
+        /// and the focus back where the player left them (once).</summary>
+        void LibraryTick()
+        {
+            if (pendingPlace == null || grid == null || BuilderOpen || Time.frameCount <= gridBuiltFrame) return;
+            var place = pendingPlace;
+            pendingPlace = null;
+            RestorePlace(place);
+        }
+
+        void RestorePlace(LibraryPlace place)
+        {
+            Canvas.ForceUpdateCanvases();
+            var scroll = grid.GetComponentInParent<ScrollRect>();
+            if (scroll == null || tileOrder.Count == 0) return;
+
+            // the same tile at the top of the view, as far down it as before; a tile that went away gives way to
+            // the one now in its place
+            if (place.TopId != null)
+            {
+                var anchor = TileRect(place.TopId);
+                float offset = place.TopOffset;
+                if (anchor == null)
+                {
+                    int i = DeckLibraryRules.Nearest(place.TopIndex, tileOrder.Count);
+                    anchor = i >= 0 ? tileOrder[i].Value : null;
+                }
+                if (anchor != null)
+                {
+                    float y = DeckLibraryRules.ScrollFor(DeckLibraryRules.TopOf(anchor), offset, grid.rect.height, scroll.viewport.rect.height);
+                    grid.anchoredPosition = new Vector2(grid.anchoredPosition.x, y);
+                    scroll.StopMovement();
+                }
+            }
+
+            // the focus: the same deck; else the same control if it still works; else the nearest deck on show
+            if (EventSystem.current == null) return;
+            GameObject target = null;
+            if (place.FocusId != null)
+            {
+                var r = TileRect(place.FocusId);
+                if (r == null)
+                {
+                    int i = DeckLibraryRules.Nearest(place.FocusIndex, tileOrder.Count);
+                    r = i >= 0 ? tileOrder[i].Value : null;
+                }
+                if (r != null) target = r.gameObject;
+            }
+            else if (place.FocusControl != null)
+            {
+                var c = Control(place.FocusControl);
+                if (c != null && c.IsInteractable()) target = c.gameObject;
+                else
+                {
+                    // the control has nothing to act on (the deck it was for is filtered out): the nearest tile
+                    var r = TileRect(place.SelectedId);
+                    if (r == null)
+                    {
+                        int i = DeckLibraryRules.Nearest(place.SelectedIndex, tileOrder.Count);
+                        r = i >= 0 ? tileOrder[i].Value : null;
+                    }
+                    if (r != null) target = r.gameObject;
+                }
+            }
+            if (target == null) return;
+            EventSystem.current.SetSelectedGameObject(target);
+            if (target.transform.parent == grid) DeckLibraryRules.Reveal(scroll, (RectTransform)target.transform);
         }
 
         void UpdateActions()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (selectedLabel != null)
                 selectedLabel.text = d == null ? "Select a deck (click it again to open it)" : DisplayName(d.Value<string>("name"));
             if (useBtn == null) return;
@@ -453,25 +660,30 @@ namespace Planes
 
         void UseSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null || Missing(d) > 0) return;
             PlayerPrefs.SetString(PrefPlayDeck, d.Value<string>("id"));
             PlayerPrefs.Save();
             toast("Play will use \"" + DisplayName(d.Value<string>("name")) + "\"", Theme.Aether);
-            RebuildGrid();
-            UpdateActions();
+            RebuildGrid(true);      // the PLAYING badge moves; the view stays put
+        }
+
+        void EditSelected()
+        {
+            var d = Target();
+            if (d != null) OpenBuilder(d.Value<string>("id"));
         }
 
         void CloneSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null) return;
             send(new { type = "clone_deck", id = d.Value<string>("id"), name = DisplayName(d.Value<string>("name")) + " (my copy)" });
         }
 
         void ExportSelected()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (d == null) return;
             pendingClipboardDeck = d.Value<string>("id");
             send(new { type = "get_deck", id = pendingClipboardDeck });
@@ -479,11 +691,12 @@ namespace Planes
 
         void ConfirmDelete()
         {
-            var d = Find(selectedId);
+            var d = Target();
             if (!IsMine(d)) return;
             string id = d.Value<string>("id");
             Dialog("Delete \"" + d.Value<string>("name") + "\"?\nThis can't be undone.", "Delete", () =>
             {
+                if (DeckLibraryRules.ActionTarget(id, VisibleIds()) == null) return;     // filtered out meanwhile
                 if (id == PlayDeckId) PlayerPrefs.DeleteKey(PrefPlayDeck);
                 selectedId = null;
                 send(new { type = "delete_deck", id });
@@ -505,14 +718,26 @@ namespace Planes
         void OpenBuilder(string id)
         {
             if (string.IsNullOrEmpty(id)) return;
+            RememberLibraryPlace();
             NewBuilder().Open(id);
+        }
+
+        /// <summary>Notes where the player is on the Decks page before the editor covers it, to come back there.</summary>
+        void RememberLibraryPlace()
+        {
+            editorReturn = page == Page.Decks && grid != null ? CapturePlace() : null;
         }
 
         void OnBuilderClosed(string savedId)
         {
             builder = null;
             if (!string.IsNullOrEmpty(savedId)) selectedId = savedId;
+            var place = editorReturn;
+            editorReturn = null;
             ShowPage(page == Page.Opponent ? Page.Opponent : Page.Decks);   // back where the editor was opened from
+            // saved, discarded or cancelled: the same tiles in view and the focus where it was, once the page is laid
+            // out (and again by id if the engine's new deck list rebuilds it)
+            if (page == Page.Decks && place != null) pendingPlace = place;
         }
 
         /// <summary>Asks what kind of deck to start: Commander or a 60-card deck (and its format), then opens the editor.</summary>

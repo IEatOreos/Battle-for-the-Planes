@@ -161,7 +161,7 @@ namespace Planes
                 var stud = WildcardArt.Diamond(i < have ? "Got" : "Stud", cell.Studs, i < have ? "owned" : "empty", i < have ? Making : (Color)new Color32(44, 49, 92, 255), 15);
                 stud.rectTransform.anchoredPosition = new Vector2(x0 + i * step, 0);
             }
-            int inDeck = (card.Value<int?>("inMain") ?? 0) + (card.Value<int?>("inSide") ?? 0);
+            int inDeck = InDeck(card);                     // the commander's seat counts too
             cell.CountText.text = have == 0 ? "Not collected  ·  click to craft" : "Owned " + Mathf.Min(have, 99) + (inDeck > 0 ? "  ·  " + inDeck + " in the deck" : "");
             cell.CountText.color = have == 0 ? Profile.RarityColor(r) : Theme.Text;
         }
@@ -297,7 +297,7 @@ namespace Planes
                 why.rectTransform.Place(0, wy, 1000, 26);
                 wy -= 28;
             }
-            int inDeck = (card.Value<int?>("inMain") ?? 0) + (card.Value<int?>("inSide") ?? 0);
+            int inDeck = InDeck(card);
             var foot = UIKit.Label("Foot", win, (inDeck > 0 ? inDeck + " in this deck.  " : "") + "Crafted cards stay in your collection for every deck.", 14, Theme.TextDim, TextAnchor.MiddleCenter, FontStyle.Italic);
             foot.rectTransform.Place(0, -500, 1000, 22);
         }
@@ -314,6 +314,7 @@ namespace Planes
             int owns = (card.Value<int?>("owned") ?? 0) + n;
             card["owned"] = owns;
             if (card["limit"] != null) card["max"] = Mathf.Min(card.Value<int>("limit"), owns);
+            foreach (var c in cells) if (c.Card == card && c.Root != null) Mark(c);     // its diamonds and count at once
             RefreshWallet();
             craftQty = 1;
             CraftPopup(card, false);

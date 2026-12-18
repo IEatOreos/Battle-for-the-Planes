@@ -77,6 +77,7 @@ namespace Planes
             // the page's own motion (Home's carousel) rests while battle setup hides the page, and while the Play menu
             // covers Home: it carries on from where it was, never restarted
             if (pageTick != null && pageHolder.gameObject.activeSelf && !(bladeAtRest && bladeOpen)) pageTick();
+            if (page == Page.Decks) LibraryTick();
             BladeTick(Time.unscaledDeltaTime);
             SetupTick(Time.unscaledDeltaTime);
         }
@@ -424,6 +425,9 @@ namespace Planes
             AiSetup.TrimPortraits();
             builder = null;
             grid = null;
+            tiles.Clear();
+            tileOrder.Clear();
+            pendingPlace = null;
             setGrid = null;
             useBtn = null;
             startBtn = null;

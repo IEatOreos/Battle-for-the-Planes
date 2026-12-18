@@ -348,11 +348,12 @@ namespace Planes
                 text.rectTransform.Fill(4);
             }
             text.text = label;
-            float w = Mathf.Clamp(label.Length * 8.2f + 26, 70, 460);
+            float wide = label.Length * 8.2f + 26;
+            float w = Mathf.Clamp(wide, 70, 460), h = wide > 460 ? 50 : 30;     // a long tip takes two lines
             Vector3 p = layer.InverseTransformPoint(over.position);
             float y = p.y - over.rect.height * (over.pivot.y) - 20;
             if (y < -510) y = p.y + over.rect.height * (1 - over.pivot.y) + 20;
-            tip.Place(Mathf.Clamp(p.x, -950 + w / 2, 950 - w / 2), y, w, 30);
+            tip.Place(Mathf.Clamp(p.x, -950 + w / 2, 950 - w / 2), y, w, h);
             tip.gameObject.SetActive(true);
             tip.SetAsLastSibling();
         }

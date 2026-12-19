@@ -136,6 +136,7 @@ public final class PlanesServer {
             JsonObject msg;
             while ((msg = conn.read()) != null) {
                 String type = msg.has("type") ? msg.get("type").getAsString() : "";
+                final JsonObject cur = msg;
                 try {
                     switch (type) {
                         case "hello" -> welcome();
@@ -186,6 +187,28 @@ public final class PlanesServer {
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);
+                        case "limited_options" -> conn.send(LimitedEvents.options());
+                        case "limited_list" -> conn.send(LimitedEvents.list());
+                        case "limited_new" -> limited(() -> LimitedEvents.create(str(cur, "kind"), str(cur, "set"), str(cur, "cube")));
+                        case "limited_get" -> limited(() -> {
+                            LimitedEvents.Run r = LimitedEvents.load(str(cur, "id"));
+                            if (r == null) throw new IllegalArgumentException("That event couldn't be found.");
+                            return r;
+                        });
+                        case "limited_pick" -> limited(() -> LimitedEvents.pick(str(cur, "id"), cur.has("index") ? cur.get("index").getAsInt() : -1));
+                        case "limited_deck" -> limited(() -> LimitedEvents.setDeck(str(cur, "id"),
+                                cur.has("main") && cur.get("main").isJsonArray() ? cur.getAsJsonArray("main") : null,
+                                cur.has("lands") && cur.get("lands").isJsonObject() ? cur.getAsJsonObject("lands") : null));
+                        case "limited_autobuild" -> limited(() -> LimitedEvents.autoBuild(str(cur, "id")));
+                        case "limited_result" -> limited(() -> LimitedEvents.result(str(cur, "id"),
+                                cur.has("game") ? cur.get("game").getAsInt() : -1, cur.has("won") && cur.get("won").getAsBoolean()));
+                        case "limited_finish" -> limited(() -> LimitedEvents.finish(str(cur, "id")));
+                        case "limited_drop" -> {
+                            LimitedEvents.drop(str(msg, "id"));
+                            JsonObject o = Messages.of("limited_dropped");
+                            o.addProperty("id", str(msg, "id"));
+                            conn.send(o);
+                        }
                         case "watch_game" -> watchGame(msg);
                         case "watch_stop" -> {
                             if (gui != null && gui.isWatching()) {
@@ -216,6 +239,17 @@ public final class PlanesServer {
                 }
             }
             endGame();
+        }
+
+        /** A limited event step: answers "limited" with the run, or "limited_error" saying what went wrong. */
+        private void limited(java.util.function.Supplier<LimitedEvents.Run> step) {
+            try {
+                conn.send(LimitedEvents.message(step.get()));
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                JsonObject o = Messages.of("limited_error");
+                o.addProperty("message", ex.getMessage());
+                conn.send(o);
+            }
         }
 
         private void welcome() {
@@ -311,6 +345,7 @@ public final class PlanesServer {
         private void resetAccount() {
             editor = null;
             int n = DeckLibrary.deleteAllMine();
+            LimitedEvents.dropAll();
             log("Account reset: deleted " + n + " of the player's decks.");
             JsonObject o = Messages.of("account_reset");
             o.addProperty("decksDeleted", n);
@@ -696,6 +731,10 @@ public final class PlanesServer {
                 startMultiplayer(msg);
                 return;
             }
+            if (str(msg, "limited") != null) {
+                startLimited(msg);
+                return;
+            }
             endGame();
             Random rnd = new Random();
             String yourDeckName = msg.has("deck") && !msg.get("deck").isJsonNull() ? msg.get("deck").getAsString() : null;
@@ -750,6 +789,60 @@ public final class PlanesServer {
                     // The variant must be listed as "applied" too: Forge only runs the Commander-specific rules
                     // (a commander that died or was exiled may go to the command zone, and others) when it is.
                     m.startMatch(gameType, gameType == GameType.Commander ? java.util.EnumSet.of(GameType.Commander) : null, players, h, g);
+                } catch (RuntimeException ex) {
+                    ex.printStackTrace();
+                    conn.send(Messages.error("Could not start the game: " + ex));
+                }
+            }, "planes-match-start");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        /**
+         * A game of a limited event (Quick Draft, Sealed, Cube Draft): "limited" is the run's id. You play the deck
+         * you built from your pool against the next of the event's seven AI players, with the AI's skill and style
+         * from "opponent" as in any duel. 20 life, 40-card decks.
+         */
+        private void startLimited(JsonObject msg) {
+            LimitedEvents.Run run = LimitedEvents.load(str(msg, "limited"));
+            String problem = run == null ? "That event couldn't be found." : LimitedEvents.deckProblem(run);
+            if (problem != null) {
+                log("Not starting: " + problem);
+                conn.send(Messages.error(problem));
+                return;
+            }
+            endGame();
+            int index = LimitedEvents.opponentIndex(run, run.wins + run.losses);
+            Deck yours = LimitedEvents.yourDeck(run);
+            Deck theirs = LimitedEvents.aiDeck(run, index);
+            AiOpponent.Choice opp = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
+                    ? msg.getAsJsonObject("opponent") : null);
+            String name = run.aiNames.get(index);
+            RegisteredPlayer human = new RegisteredPlayer(yours);
+            RegisteredPlayer ai = new RegisteredPlayer(theirs);
+            human.setPlayer(GamePlayerUtil.getGuiPlayer());
+            ai.setPlayer(opp.player(name, theirs));
+            gui = new BridgeGuiGame(conn);
+            match = GuiBase.getInterface().hostMatch();
+            log("Starting " + run.name + " game " + (run.wins + run.losses + 1) + ": you vs " + name + " (" + opp.summary() + ")");
+            JsonObject starting = Messages.of("game_starting");
+            starting.addProperty("yourDeck", yours.getName());
+            starting.addProperty("opponentDeck", theirs.getName());
+            starting.addProperty("gameType", GameType.Constructed.toString());
+            starting.addProperty("opponentName", name);
+            opp.describe(starting, "opponent", theirs);
+            starting.addProperty("opponentAvatar", opp.avatar);
+            starting.addProperty("limited", run.id);
+            starting.addProperty("limitedGame", run.wins + run.losses);
+            starting.add("yourCards", cardList(yours));
+            starting.add("opponentCards", cardList(theirs));
+            conn.send(starting);
+            final BridgeGuiGame g = gui;
+            final HostedMatch m = match;
+            final List<RegisteredPlayer> players = List.of(human, ai);
+            Thread t = new Thread(() -> {
+                try {
+                    m.startMatch(GameType.Constructed, null, players, human, g);
                 } catch (RuntimeException ex) {
                     ex.printStackTrace();
                     conn.send(Messages.error("Could not start the game: " + ex));

@@ -39,9 +39,27 @@ namespace Planes
         bool watchOpen;
 
         /// <summary>Forgets what the battle setup was opened for: not ranked, two players.</summary>
+        /// <summary>Battle setup was opened from a format queue (Standard Play...): its format ("Standard", ...,
+        /// "Commander") and the queue's id, for Recently Played. Null otherwise.</summary>
+        static string playFormat, playFormatQueue;
+
+        /// <summary>Why a deck can't play in a format queue, or null. A 60-card deck's legality comes with it in the
+        /// deck list (per queue format); Commander Play goes by the deck's own Commander problem.</summary>
+        static string FormatProblem(JObject d, string format)
+        {
+            if (d == null || format == null) return null;
+            if (format == "Commander") return IsConstructed(d) ? "it's a 60-card deck." : Problem(d);
+            if (!IsConstructed(d)) return "it's a Commander deck.";
+            var legality = d["legality"] as JObject;
+            if (legality == null) return null;          // not told: the engine checks at the start
+            string p = legality.Value<string>(format);
+            return string.IsNullOrEmpty(p) ? null : p.Replace("\n\n", " ").Replace("\n", ", ");
+        }
+
         static void ForgetSetup()
         {
             Ranked.Pending = null;
+            playFormat = playFormatQueue = null;
             fourPlayer = false;
         }
 
@@ -221,6 +239,9 @@ namespace Planes
             if (Ranked.Pending != null && RankedLadderFor(yours) == null)
                 return Ranked.LadderName(Ranked.Pending) + " Ranked needs " + (Ranked.Pending == Ranked.Constructed ? "a 60-card deck." : "a Commander deck.") + " Change Deck to pick one.";
             if (RankedLadderFor(yours) != null && Problem(yours) != null) return "Ranked needs a deck that follows its format's rules: " + Problem(yours);
+            if (playFormat != null && Ranked.Pending == null && FormatProblem(yours, playFormat) != null)
+                return (playFormat == "Commander" ? "Commander Play needs a deck that follows Commander's rules: " : "This deck isn't legal in " + playFormat + ": ")
+                       + FormatProblem(yours, playFormat) + " Change Deck to pick another.";
             if (fourPlayer && Ranked.Pending == null)
                 for (int seat = 0; seat < AiSetup.FourSeats; seat++)
                 {

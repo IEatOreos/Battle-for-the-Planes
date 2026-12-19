@@ -595,7 +595,13 @@ public final class PlanesServer {
         /** A deck for the AI in a 60-card game: a random two- or three-color deck Forge builds from the
          *  cards of your deck's format. */
         private Deck randomConstructed(Deck yours) {
-            forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+            return randomConstructed(yours, null);
+        }
+
+        /** The same, in <code>forced</code> (a Play queue's format) when it is given. */
+        private Deck randomConstructed(Deck yours, forge.game.GameFormat forced) {
+            forge.game.GameFormat gf = forced != null ? forced
+                    : yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
             Deck d = null;
             try {
                 d = forge.deck.DeckgenUtil.getRandomColorDeck(gf == null ? null : gf.getFilterPrinted(), true);
@@ -653,10 +659,16 @@ public final class PlanesServer {
          * a few decks in the format and the one whose power suits the level best is kept.
          */
         private Deck matchedConstructed(Deck yours, AiOpponent.Choice who, Random rnd) {
+            return matchedConstructed(yours, who, rnd, null);
+        }
+
+        /** The same, legal in <code>forced</code> (a Play queue's format) when it is given. */
+        private Deck matchedConstructed(Deck yours, AiOpponent.Choice who, Random rnd, forge.game.GameFormat forced) {
             if (who.hasOwnDeck()) {
                 // a ranked bot: the deck of its own for your deck's format, the same each game
                 try {
-                    forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+                    forge.game.GameFormat gf = forced != null ? forced
+                            : yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
                     Deck own = DeckPower.pickFor(false, who.deckTier, who.seed, gf,
                             yours == null ? java.util.Set.of() : java.util.Set.of(yours.getName()));
                     if (own != null) {
@@ -667,25 +679,30 @@ public final class PlanesServer {
                 }
                 // no quest deck at all is legal in the format (Standard, say): Forge builds one, as for any AI
             }
-            return matchedConstructed(yours, who.level.level, rnd);
+            return matchedConstructed(yours, who.level.level, rnd, forced);
         }
 
         private Deck matchedConstructed(Deck yours, int level, Random rnd) {
-            forge.game.GameFormat gf = yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
+            return matchedConstructed(yours, level, rnd, null);
+        }
+
+        private Deck matchedConstructed(Deck yours, int level, Random rnd, forge.game.GameFormat forced) {
+            forge.game.GameFormat gf = forced != null ? forced
+                    : yours == null ? null : DeckLibrary.gameFormat(DeckLibrary.formatOf(yours, DeckLibrary.CONSTRUCTED));
             Deck d = null;
             try {
                 d = DeckPower.pick(false, level, gf, yours == null ? java.util.Set.of() : java.util.Set.of(yours.getName()), rnd);
                 if (d == null) {
                     List<Deck> built = new ArrayList<>();
                     for (int i = 0; i < 4; i++) {
-                        built.add(randomConstructed(yours));
+                        built.add(randomConstructed(yours, forced));
                     }
                     d = DeckPower.closest(built, level);
                 }
             } catch (RuntimeException ex) {
                 ex.printStackTrace();
             }
-            return d != null ? d : randomConstructed(yours);
+            return d != null ? d : randomConstructed(yours, forced);
         }
 
         /** "Strong (tier 3, score 55)" for the log. */
@@ -719,6 +736,30 @@ public final class PlanesServer {
             return null;
         }
 
+        /** Why your deck can't play in a Play queue's format ("Standard", ..., "Commander"), or null when it can. */
+        static String playFormatProblem(String id, String format) {
+            if (format == null) {
+                return null;
+            }
+            boolean commander = PlayFormats.COMMANDER.equals(format);
+            if (!commander && !PlayFormats.CONSTRUCTED.contains(format)) {
+                return format + " Play isn't a queue this engine knows.";
+            }
+            if (!commander && PlayFormats.of(format) == null) {
+                return format + " Play isn't available: the engine has no " + format + " format.";
+            }
+            Deck d = id == null ? null : DeckLibrary.find(id);
+            if (d == null) {
+                return format + " Play needs a deck of your own.";
+            }
+            boolean sixty = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(id));
+            if (commander == sixty) {
+                return format + " Play needs " + (commander ? "a Commander deck." : "a 60-card deck.");
+            }
+            String p = PlayFormats.problem(d, format);
+            return p == null ? null : "Your deck isn't legal in " + format + ": " + p;
+        }
+
         private void startGame(JsonObject msg) {
             boolean multiplayer = msg.has("opponents") && msg.get("opponents").isJsonArray() && msg.getAsJsonArray("opponents").size() >= 2;
             String problem = yourDeckProblem(str(msg, "deck"), multiplayer);
@@ -735,6 +776,15 @@ public final class PlanesServer {
                 startLimited(msg);
                 return;
             }
+            // a Play queue (Standard Play, Commander Play...): your deck must follow the format's rules
+            final String playFormat = str(msg, "format");
+            String formatProblem = playFormatProblem(str(msg, "deck"), playFormat);
+            if (formatProblem != null) {
+                log("Not starting: " + formatProblem);
+                conn.send(Messages.error(formatProblem));
+                return;
+            }
+            final forge.game.GameFormat forced = PlayFormats.of(playFormat);
             endGame();
             Random rnd = new Random();
             String yourDeckName = msg.has("deck") && !msg.get("deck").isJsonNull() ? msg.get("deck").getAsString() : null;
@@ -750,8 +800,12 @@ public final class PlanesServer {
             if (constructed) {
                 yours = DeckLibrary.find(yourDeckName);
                 Deck picked = DeckLibrary.CONSTRUCTED.equals(DeckLibrary.kindOf(aiDeckName)) ? DeckLibrary.find(aiDeckName) : null;
-                // no deck picked for the AI: one that suits its skill (see DeckPower)
-                theirs = picked != null ? picked : matchedConstructed(yours, opp, rnd);
+                if (picked != null && playFormat != null && PlayFormats.problem(picked, playFormat) != null) {
+                    log("The AI's picked deck " + picked.getName() + " isn't legal in " + playFormat + ": matching one instead");
+                    picked = null;
+                }
+                // no deck picked for the AI: one that suits its skill (see DeckPower), in the queue's format if any
+                theirs = picked != null ? picked : matchedConstructed(yours, opp, rnd, forced);
                 human = new RegisteredPlayer(yours);
                 ai = new RegisteredPlayer(theirs);
             } else {
@@ -773,6 +827,9 @@ public final class PlanesServer {
             starting.addProperty("yourDeck", yours.getName());
             starting.addProperty("opponentDeck", theirs.getName());
             starting.addProperty("gameType", gameType.toString());
+            if (playFormat != null) {
+                starting.addProperty("format", playFormat);
+            }
             starting.addProperty("opponentName", opp.name);
             opp.describe(starting, "opponent", theirs);
             starting.addProperty("opponentAvatar", opp.avatar);

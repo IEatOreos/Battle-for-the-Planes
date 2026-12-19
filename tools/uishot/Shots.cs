@@ -1949,9 +1949,9 @@ static class Shots
         Check("tabs at (8 + 130i, 8), modes at (8 + 130i, 154), the current ones on their active layers",
             leftOf("Tabevents") == 8 && leftOf("Tabrecent") == 268 && topOf("Tabfind") == 8 && leftOf("Modecommander") == 268 && topOf("Modeplay") == 154
             && All(One("Tabfind"), "Active").Any() && All(One("Modeplay"), "Active").Any() && !All(One("Moderanked"), "Active").Any());
-        Check("Play's queues: Bot Match and Watch available, then the five coming, 58 tall from y 350",
+        Check("Play's queues: Bot Match and Watch available, then the five by format, 58 tall from y 350",
             topOf("Queuebot-match") == 350 && topOf("Queuewatch-ai") == 412 && topOf("Queuestandard-play") == 500 && topOf("Queuetimeless-play") == 748
-            && leftOf("Queuebot-match") == 16 && ((RectTransform)One("Queuebot-match")).sizeDelta.y == 58 && Exists("AvailableNow") && Exists("ComingSoon"));
+            && leftOf("Queuebot-match") == 16 && ((RectTransform)One("Queuebot-match")).sizeDelta.y == 58 && Exists("AvailableNow") && Exists("ByFormat") && !Exists("ComingSoon"));
         Check("the chosen queue has the warm inlay and the filled diamond; the others a hollow one",
             All(One("Queuebot-match"), "Active").Any() && All(One("Queuebot-match"), "Diamond").First().GetComponent<Image>().sprite != null
             && !All(One("Queuewatch-ai"), "Active").Any() && All(One("Queuewatch-ai"), "Diamond").Any());
@@ -1967,13 +1967,27 @@ static class Shots
             Exists("Shelf") && Exists("Chosen") && Exists("Dock") && Exists("EditDeck") && TextOf("DockName") == "Sunfire Charge"
             && TextOf("QueueTitle") == "Bot Match" && TextOf("Breadcrumb") == "FIND MATCH  /  PLAY");
 
-        // ---- SOON only says so
-        string savedQueue = PlayerPrefs.GetString("planes.playQueue", "");
-        string line = TextOf("PlayQueueLine"), status = TextOf("PlayStatus");
-        lastToast = "";
+        // ---- the format queues: the deck must be legal in the queue's format (the engine says which, per deck)
+        var sunfire = flowDecks.OfType<JObject>().First(d => d.Value<string>("name") == "Sunfire Charge");
+        var hadLegality = sunfire["legality"];
+        sunfire["legality"] = new JObject { ["Standard"] = "", ["Alchemy"] = "", ["Historic"] = "", ["Timeless"] = "",
+                                            ["Pioneer"] = "contains the following illegal cards:\n\nSome Banned Card" };
+        Click("Queuestandard-play");
+        Check("Standard Play is open: the deck legal in Standard is ready, both decks on Standard's rules",
+            TextOf("PlayQueueLine").StartsWith("Standard Play") && TextOf("PlayStatus").EndsWith("Setup next") && TextOf("DockLine").Contains("Standard rules for both decks")
+            && !All(canvas, "BadgeNOT LEGAL").Any(), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus") + " / " + TextOf("DockLine"));
+        Shot("57b-standard-play");
         Click("Queuepioneer-play");
-        Check("a SOON queue never takes the pick, the status, PLAY or the saved queue", TextOf("PlayQueueLine") == line && TextOf("PlayStatus") == status
-            && PlayerPrefs.GetString("planes.playQueue", "") == savedQueue && !All(One("Queuepioneer-play"), "Active").Any() && lastToast.Contains("isn't open yet"));
+        Check("Pioneer Play: the same deck isn't legal there, so PLAY says why and offers Edit Deck, and its box says NOT LEGAL",
+            TextOf("PlayQueueLine").StartsWith("Pioneer Play") && TextOf("DockLine").StartsWith("This deck isn't legal in Pioneer") && Exists("EditDeck")
+            && All(canvas, "BadgeNOT LEGAL").Any(), TextOf("PlayStatus") + " / " + TextOf("DockLine"));
+        Shot("57c-pioneer-not-legal");
+        Click("BladePlay");
+        Check("PLAY on a deck that isn't legal only says why", !Exists("BattleSetup") && lastToast.StartsWith("This deck isn't legal in Pioneer"), lastToast);
+        if (hadLegality == null) sunfire.Remove("legality"); else sunfire["legality"] = hadLegality;
+        Click("Queuebot-match");
+        string savedQueue = PlayerPrefs.GetString("planes.playQueue", "");
+        Check("back on Bot Match, it is the saved pick again", savedQueue == "bot-match", savedQueue);
 
         // ---- Events and Recently Played wait for a row
         Click("Tabevents");
@@ -2846,9 +2860,9 @@ static class Shots
         Stage.Advance(1f);
         Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
         Check("Find Match shows Ranked, Play and Commander", Exists("Moderanked") && Exists("Modeplay") && Exists("Modecommander"));
-        Check("a new player starts on Commander Bot Match, with Commander Play coming and Four-Player Commander open",
+        Check("a new player starts on Commander Bot Match, with Commander Play and Four-Player Commander open",
             Exists("Queuecommander-bot") && Exists("Queuecommander-play") && Exists("Queuecommander-four")
-            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any()
+            && !All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any()
             && !All(One("Queuecommander-four"), "BadgeSOON").Any());
         string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
         Check("My Decks and Starter Decks fold, and the five starters are free to pick",
@@ -2858,13 +2872,14 @@ static class Shots
         Shot("45-play-menu");
 
         Click("Modeplay");
-        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play (coming) and Bot Match (open)",
+        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play and Bot Match, all open",
             new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.All(q => Exists("Queue" + q))
-            && All(One("Queuebot-match"), "BadgeSOON").Count() == 0 && All(One("Queuepioneer-play"), "BadgeSOON").Any());
+            && !new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.Any(q => All(One("Queue" + q), "BadgeSOON").Any()));
         Check("for 60-card queues the Standard starter shows, coming with the Commander starter", All(One("Starterstandard"), "BadgeWITH STARTER").Any());
         string before = TextOf("PlayQueueLine");
         Click("Queuestandard-play");
-        Check("a queue that isn't open only says so: the pick stays", TextOf("PlayQueueLine") == before && lastToast.StartsWith("Standard Play isn't open yet"));
+        Check("Standard Play takes the pick; with no 60-card deck yet it says so", TextOf("PlayQueueLine").StartsWith("Standard Play") && TextOf("PlayQueueLine") != before,
+            TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
         Click("Moderanked");
         Check("Ranked lists Constructed Ranked and Commander Ranked, both open, with the rank under them",
             Exists("Queueconstructed-ranked") && Exists("Queuecommander-ranked") && !All(One("Queueconstructed-ranked"), "BadgeSOON").Any() && Exists("RankStrip"));

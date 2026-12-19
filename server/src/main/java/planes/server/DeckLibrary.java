@@ -221,6 +221,10 @@ final class DeckLibrary {
         if ("custom".equals(source) && PlayerCollection.active()) {
             e.addProperty("missing", PlayerCollection.missing(d));
         }
+        if ("custom".equals(source) && CONSTRUCTED.equals(kind)) {
+            // the Play queues' formats this deck can play (Standard Play and the rest)
+            e.add("legality", PlayFormats.legality(d));
+        }
         return e;
     }
 

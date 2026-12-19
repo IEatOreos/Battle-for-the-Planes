@@ -984,7 +984,7 @@ namespace Planes
             }
             // Recently Played and the deck's place among your recent decks follow the game once the engine has really
             // started it (OnGameStarted): a start that fails, or a window closed before Start, leaves no history
-            startingPlay = new[] { PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
+            startingPlay = new[] { Ranked.Current == null && !fourPlayer && playFormatQueue != null ? playFormatQueue : PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
             if (fourPlayer)
             {
                 // four-player Commander: three AIs, each with its own difficulty and deck (ranked: three bots)
@@ -1017,7 +1017,10 @@ namespace Planes
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
             StartAccepted();            // the start is committed: on to the match
-            send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
+            if (playFormat != null)
+                send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart(), format = playFormat });
+            else
+                send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
         /// <summary>The Play menu queue a game counts as in Recently Played: its ranked ladder's queue, Four-Player

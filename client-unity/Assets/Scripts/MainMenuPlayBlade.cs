@@ -47,11 +47,12 @@ namespace Planes
             public bool Watch;
             /// <summary>A ranked queue: the ladder its games count toward (Ranked.Constructed, Commander or FourPlayer).</summary>
             public string Ladder;
+            /// <summary>A format queue (Standard Play...): your deck must be legal in this format, and the AI brings a
+            /// deck of it too ("Standard", "Alchemy", "Historic", "Pioneer", "Timeless" or "Commander").</summary>
+            public string Format;
         }
 
         static readonly string[][] PlayModes = { new[] { "ranked", "Ranked" }, new[] { "play", "Play" }, new[] { "commander", "Commander" } };
-
-        const string Online = "Games against other players are coming. Bot Match plays the same decks against the AI today.";
 
         static readonly PlayQueue[] PlayQueues =
         {
@@ -64,20 +65,26 @@ namespace Planes
             new PlayQueue { Id = "bot-match", Mode = "play", Name = "Bot Match", Works = true, Blurb = "A 60-card game against your AI opponent." },
             new PlayQueue { Id = "watch-ai", Mode = "play", Name = "Watch AI vs AI", Works = true, Watch = true,
                             Blurb = "Two AIs play 60-card decks while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
-            new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Blurb = Online },
-            new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Blurb = Online },
-            new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Blurb = Online },
-            new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Blurb = Online },
-            new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Blurb = Online },
+            new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Works = true, Format = "Standard",
+                            Blurb = "A 60-card game where your deck and the AI's both follow Standard's rules: the newest sets only. Games against other players come later." },
+            new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Works = true, Format = "Alchemy",
+                            Blurb = "A 60-card game where your deck and the AI's both follow Alchemy's rules: Standard's sets plus the digital-only cards. Games against other players come later." },
+            new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Works = true, Format = "Historic",
+                            Blurb = "A 60-card game where your deck and the AI's both follow Historic's rules: the digital game's sets since 2017, with its ban list. Games against other players come later." },
+            new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Works = true, Format = "Pioneer",
+                            Blurb = "A 60-card game where your deck and the AI's both follow Pioneer's rules: sets since Return to Ravnica, with its ban list. Games against other players come later." },
+            new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Works = true, Format = "Timeless",
+                            Blurb = "A 60-card game where your deck and the AI's both follow Timeless's rules: every digital card, a short ban list, a few cards restricted to one copy. Games against other players come later." },
             new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Works = true, Commander = true,
                             Blurb = "You and three AI opponents in a Commander free-for-all: 40 life, 21 commander damage knocks a player out, last one standing wins." },
             new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
             new PlayQueue { Id = "watch-ai-commander", Mode = "commander", Name = "Watch AI vs AI", Works = true, Commander = true, Watch = true,
                             Blurb = "Two AIs play Commander while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
-            new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Commander = true, Blurb = Online },
+            new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Works = true, Commander = true, Format = "Commander",
+                            Blurb = "A Commander game against your AI opponent where your deck must follow Commander's rules: 100 cards, one of each, your commander's colors, the ban list. Games against other players come later." },
         };
 
-        // events beyond the three on Home (catalog home.events): listed, not open yet
+        // events beyond the three on Home (catalog home.events): Quick Draft, Sealed and Cube (MainMenuEvents.cs) and the Gauntlet
         static readonly string[][] SoonEvents =
         {
             new[] { "quick-draft", "Quick Draft", "Draft against AI drafters, then play your deck" },
@@ -539,6 +546,12 @@ namespace Planes
             }
             if (Missing(d) > 0) { action = "Edit Deck"; act = edit; return "This deck has cards you haven't earned"; }
             if (q.Ladder != null && Problem(d) != null) { action = "Edit Deck"; act = edit; return "Ranked needs a deck that follows its format's rules"; }
+            if (q.Format != null && FormatProblem(d, q.Format) != null)
+            {
+                action = "Edit Deck";
+                act = edit;
+                return q.Format == "Commander" ? "Commander Play needs a deck that follows Commander's rules" : "This deck isn't legal in " + q.Format;
+            }
             return null;
         }
 
@@ -775,9 +788,10 @@ namespace Planes
             {
                 int seats = AiSeatsOf(q);
                 var parts = new List<string> { IsStarterCopy(d) ? "Owned starter" : "Your deck", q.Commander ? "100 cards" : "60 cards",
+                    q.Format != null ? q.Format + " rules for both decks" : null,
                     q.Ladder != null ? (seats == 1 ? "1 ranked opponent" : seats + " ranked opponents") : seats == 1 ? "1 AI opponent" : seats + " AI opponents",
                     "PLAY opens match setup." };
-                line = string.Join("  ·  ", parts.ToArray());
+                line = string.Join("  ·  ", parts.Where(x => x != null).ToArray());
                 if (Problem(d) != null) line = "Breaks its format's rules: " + Problem(d) + " Casual games still start.";
             }
             var l = UIKit.Label("DockLine", dock.transform, line, 20, blocker != null ? Theme.Ember : Problem(d) != null && q != null && !q.Watch ? Theme.Ember : Theme.Text, TextAnchor.MiddleLeft);
@@ -904,7 +918,9 @@ namespace Planes
             string id = d.Value<string>("id");
             var b = DeckBoxShell(cell, "Deck" + id, d.Value<string>("artCard"), d.Value<string>("artSet"), d.Value<string>("colors"),
                 DisplayName(d.Value<string>("name")), id == bladeDeck, Missing(d) > 0);
+            var fq = BladeQueue();
             if (Missing(d) > 0) MenuKit.Badge(cell, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 130, 140);
+            else if (fq != null && fq.Format != null && FormatProblem(d, fq.Format) != null) MenuKit.Badge(cell, "NOT LEGAL", new Color32(120, 60, 40, 255), Color.white, 0, 130, 120);
             else if (IsStarterCopy(d)) MenuKit.Badge(cell, "STARTER", new Color32(16, 70, 78, 255), Color.white, 0, 130, 100);
             b.onClick.AddListener(() =>
             {
@@ -1101,12 +1117,20 @@ namespace Planes
             }
 
             var queues = PlayQueues.Where(q => q.Mode == bladeMode).ToList();
-            var open = queues.Where(q => q.Works).ToList();
+            // the open queues, then the format queues (Standard Play...) under their own band, then any still coming
+            var open = queues.Where(q => q.Works && q.Format == null).ToList();
+            var byFormat = queues.Where(q => q.Works && q.Format != null).ToList();
             var soon = queues.Where(q => !q.Works).ToList();
             float top = 324;
             BandLabel(side, "AvailableNow", "AVAILABLE NOW", top);
             top += 26;
             foreach (var q in open) { QueueRow(side, q, top); top += 62; }
+            if (byFormat.Count > 0)
+            {
+                BandLabel(side, "ByFormat", "BY FORMAT  ·  VS AI", top);
+                top += 26;
+                foreach (var q in byFormat) { QueueRow(side, q, top); top += 62; }
+            }
             if (soon.Count > 0)
             {
                 BandLabel(side, "ComingSoon", "COMING SOON", top);
@@ -1418,6 +1442,8 @@ namespace Planes
                 return;
             }
             Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
+            playFormat = q.Format;          // a format queue: both decks follow its rules
+            playFormatQueue = q.Format != null ? q.Id : null;
             fourPlayer = q.Id == "commander-four" || q.Ladder == Ranked.FourPlayer;
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();

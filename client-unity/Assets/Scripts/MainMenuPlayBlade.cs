@@ -605,7 +605,7 @@ namespace Planes
             if (limitedEv)
             {
                 BladeEventInfo(list, bladeEvent);
-                top += 300;
+                top += 200;
             }
             else if (q != null && q.Watch)
             {
@@ -754,7 +754,8 @@ namespace Planes
             Action act;
             string blocker = BladeBlocker(out action, out act);
             var d = Find(bladeDeck);
-            string name = random ? "Random Duel" : q != null && q.Watch ? q.Name : d != null ? DisplayName(d.Value<string>("name"))
+            string name = random ? "Random Duel" : q != null && q.Watch ? q.Name : bladeTab == "events" && IsLimitedEvent(bladeEvent) ? EventTitle(bladeEvent)
+                        : d != null ? DisplayName(d.Value<string>("name"))
                         : q != null ? q.Name : bladeTab == "events" ? "Events" : "Recently Played";
             var n = UIKit.Title("DockName", dock.transform, name, 26, Color.white, TextAnchor.MiddleLeft);
             n.raycastTarget = false;
@@ -768,6 +769,8 @@ namespace Planes
             if (blocker != null) line = blocker + (blocker.Length > 0 && !blocker.EndsWith(".") ? "." : "");
             else if (random) line = "Any ready deck of yours  ·  1 AI opponent  ·  PLAY draws one and opens match setup.";
             else if (q != null && q.Watch) line = "Two AI seats  ·  no deck of yours  ·  PLAY opens the watch setup.";
+            else if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) line = "40-card decks from the packs you open  ·  AI opponents  ·  PLAY opens the event.";
+            else if (q == null) line = "";
             else
             {
                 int seats = AiSeatsOf(q);

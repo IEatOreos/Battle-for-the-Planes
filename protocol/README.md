@@ -392,6 +392,31 @@ collection limits `max`; lets the client update `max` right after crafting), `is
 }
 ```
 
+## Limited events (0.3)
+
+Quick Draft, Sealed and Cube Draft runs live in the engine, saved in Forge's user folder under `planes-limited/`, so a
+run survives closing the game. Coins, prizes and the collection stay the client's own: the engine never charges or pays.
+Every answer that carries a run is `{ "type": "limited", "event": run }`; a refused request answers
+`{ "type": "limited_error", "message": ... }`.
+
+| message | fields | what it does |
+|---------|--------|--------------|
+| `limited_options` | none | Answers `limited_options`: `sets` (code and name of each set with packs, newest first) and `cubes`, with `weeklyCube` (the cube of the week, changing each Monday). |
+| `limited_list` | none | Answers `limited_list`: `events`, every saved run (summaries). |
+| `limited_new` | `kind` (`draft`, `sealed` or `cube`), `set` (draft and sealed), `cube` (cube) | Starts a run. A draft (and a cube) seats the player with seven AI drafters, three packs each, passed left, right, left; sealed opens six packs at once. |
+| `limited_get` | `id` | The run in full: its `pack` (the player's pack to pick from, while drafting), `pool` (the player's cards, each with `key`), `main` and `lands`. |
+| `limited_pick` | `id`, `index` (in `pack`) | Picks a card; the AI drafters pick theirs at the same time. After the last pick the run moves to `build` and the AI decks are built. |
+| `limited_deck` | `id`, `main` (card keys from the pool), `lands` (`{ "W": n, ... }`, basic lands are free) | Saves the deck. Cards not in the pool are left out. `deckProblem` says what stops it (fewer than 40 cards). |
+| `limited_autobuild` | `id` | Forge's limited deck builder makes a deck from the pool and saves it. |
+| `start_game` | `limited` (a run id), `opponent` (optional AI choice) | Plays the run's next game: the player's 40-card deck against the next AI drafter's, 20 life, best of one. `game_starting` echoes `limited` and `limitedGame` (wins + losses so far). |
+| `limited_result` | `id`, `game`, `won` | Counts a game once (a repeat of the same `game` is ignored). |
+| `limited_finish` | `id` | Ends a run early (Retire); its record stays for the prizes. |
+| `limited_drop` | `id` | Forgets a run (after the client has paid its prizes). Answers `limited_dropped`. |
+
+A run: `id`, `kind`, `name`, `source` (set code or cube name), `stage` (`draft`, `build` or `done`), `wins`, `losses`,
+`deckSize`, `deckSaved`, `deckProblem`, `nextOpponent` (`name`, `colors`), and while drafting `round`, `rounds`, `pick`,
+`picksPerRound`. A card key is `Name|SET|collector number`.
+
 ## Versioning
 
 `protocol` in `hello`/`welcome` is `MAJOR.MINOR`. Adding fields or message kinds bumps MINOR and must not

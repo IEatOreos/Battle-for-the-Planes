@@ -61,7 +61,7 @@ namespace Planes
                     return true;
                 case "limited_list":
                     limitedRuns = (msg["events"] as JArray ?? new JArray()).OfType<JObject>().ToList();
-                    // a run the engine made after an entry was paid, then the game closed before it heard: the entry is used
+                    // an entry paid that the engine never answered (the game closed first): the coins come back
                     if (Profile.Data.EventEntryPending > 0 && !eventCreating) Profile.RefundEntry();
                     RefreshEventWindow();
                     if (bladeOpen && bladeRoot != null && bladeTab == "events" && IsLimitedEvent(bladeEvent)) BuildPlayBlade();
@@ -164,9 +164,12 @@ namespace Planes
                                : "Entry: " + Profile.EntryOf(ev).ToString("N0") + " coins (you have " + Profile.Data.Coins.ToString("N0") + ").  "
                                  + "Prizes: up to " + string.Join(", ", Profile.PrizesFor(ev, Profile.MaxWins(ev), null).OfType<JObject>().Select(PrizeShort).ToArray())
                                  + " for " + Profile.MaxWins(ev) + " wins.  PLAY opens the event.");
-            var t = UIKit.Label("EventInfo", list, text, 22, Theme.Text, TextAnchor.UpperLeft);
+            var card = MenuKit.RoundPanel("EventInfoCard", list, new Color32(8, 11, 24, 230));
+            card.raycastTarget = false;
+            card.rectTransform.PlaceTop(0, 10, 1340, 170);
+            var t = UIKit.Label("EventInfo", card.transform, text, 22, Theme.Text, TextAnchor.UpperLeft);
             t.raycastTarget = false;
-            t.rectTransform.PlaceTop(0, 10, 1300, 280);
+            t.rectTransform.Fill(28);
         }
 
         // ------------------------------------------------------------------ opening

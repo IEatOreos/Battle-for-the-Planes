@@ -44,6 +44,13 @@ namespace Planes
             draftView = buildView = eventPreview = null;
             draftHalos.Clear();
             draftBusy = buildClosing = false;
+            if (eventWin != null) eventWin.gameObject.SetActive(true);
+        }
+
+        /// <summary>The lobby hides while a full-screen view is over it.</summary>
+        void HideLobby()
+        {
+            if (eventWin != null) eventWin.gameObject.SetActive(false);
         }
 
         /// <summary>A card: its picture (the exact printing), with its name under it until the picture comes.</summary>
@@ -100,6 +107,7 @@ namespace Planes
             CloseEventViews();
             draftShowPool = false;
             draftSelected = -1;
+            HideLobby();
             draftView = ViewRoot("DraftView", overlay);
             BuildDraftView();
             MenuKit.FadeIn(draftView, 0.18f, 0f);
@@ -235,6 +243,7 @@ namespace Planes
             var lands = eventRun["lands"] as JObject;
             foreach (var l in LandLetters) buildLands[l] = lands != null ? lands.Value<int?>(l) ?? 0 : 0;
             buildPoolScroll = buildDeckScroll = 1f;
+            HideLobby();
             buildView = ViewRoot("BuildView", overlay);
             BuildBuildView();
             MenuKit.FadeIn(buildView, 0.18f, 0f);

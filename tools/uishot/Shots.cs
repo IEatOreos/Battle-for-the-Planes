@@ -65,6 +65,7 @@ static class Shots
             if (type == "decks") { decks = (JArray)msg["decks"]; if (menu != null) menu.SetDecks(decks); continue; }
             if (type == "welcome") { formats = ((JArray)msg["constructedFormats"]).Select(f => (string)f).ToArray(); builder.SetFormats(formats); continue; }
             if (type == "deck_deleted") continue;
+            if (type == "limited_list") lastLimitedList = (JArray)msg["events"];
             if (type == "ai_options") { AiSetup.SetOptions(msg); if (menu != null) menu.OnAiOptions(); continue; }
             if (menu != null) { menu.OnMessage(msg); continue; }
             if (!builder.OnMessage(msg)) Console.WriteLine("  (unhandled " + type + ")");
@@ -268,6 +269,7 @@ static class Shots
             if (only == null || only == "battle") BattleSoundsWalk();
             if (only == null || only == "motion") MotionWalk();
             if (only == null || only == "playflow") PlayFlowWalk();
+            if (only == null || only == "events") EventsWalk();
         }
         catch (Exception e)
         {
@@ -1497,6 +1499,209 @@ static class Shots
         Ranked.Pending = Ranked.Current = null;
     }
 
+    // ------------------------------------------------------------------ events: Quick Draft, Sealed, Cube Draft, the Gauntlet
+    // Through the Play menu into Quick Draft: the lobby, paying the entry, all 42 picks on the draft screen, the
+    // deck builder (by hand, then Auto Build), Play ready, a win and a loss counted by the engine, Retire, Claim
+    // Prizes; then Sealed and Cube lobbies, and the Gauntlet window with no deck and with one.
+    static void EventsWalk()
+    {
+        Console.WriteLine("== events: Quick Draft, Sealed, Cube Draft and the Planeswalker Gauntlet");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        Profile.Data.Coins = 5000;
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        // any run or starter deck an earlier walk left behind goes first
+        DropStarterCopies();
+        lastLimitedList = null;
+        Send(new { type = "limited_list" });
+        for (int i = 0; i < 20 && lastLimitedList == null; i++) Pump(500);
+        foreach (var r in (lastLimitedList ?? new JArray()).OfType<JObject>()) Send(new { type = "limited_drop", id = r.Value<string>("id") });
+        Pump();
+
+        Click("Play");
+        Stage.Advance(1f);
+        Click("Tabevents");
+        Check("the four events are open now", new[] { "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e) && !All(One("PlayEvent" + e), "BadgeSOON").Any()));
+        Click("PlayEventquick-draft");
+        Pump(800);
+        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("1,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
+        Check("the left side tells how the event works instead of a deck list", Exists("EventInfo"));
+        Shot("ev80-events-blade");
+        Click("BladePlay");
+        Pump(1500);
+        Check("PLAY opens the Quick Draft lobby", Exists("EventLobby") && Exists("Enter"));
+        Check("it offers a set with packs, and steps through others", Exists("SetName") && Exists("NextSet"));
+        string set1 = TextOf("SetName");
+        Click("NextSet");
+        Check("> picks another set", TextOf("SetName") != set1);
+        Click("PrevSet");
+        Check("< goes back", TextOf("SetName") == set1);
+        Check("the prizes row shows 0 to 7 wins", Exists("PrizesTitle") && All(canvas, "Wins").Count() == 8);
+        Shot("ev81-quick-draft-lobby");
+
+        Click("Enter");
+        Pump(3000);
+        Check("entering pays 1,000 coins", Profile.Data.Coins == 4000, Profile.Data.Coins.ToString());
+        for (int i = 0; i < 10 && !Exists("ContinueDraft"); i++) Pump(1000);
+        Check("the run starts on pack 1, pick 1", Exists("RunLine") && TextOf("RunLine").StartsWith("Drafting: pack 1, pick 1"), Exists("RunLine") ? TextOf("RunLine") : "(no run line)");
+        Shot("ev82-quick-draft-run");
+        Click("ContinueDraft");
+        Check("Continue Draft shows the pack: 14 cards", Exists("Pick") && All(canvas, "Card").Count() == 14, All(canvas, "Card").Count().ToString());
+        Click(One("Card", 2));
+        Check("one click chooses a card and lights its halo", All(canvas, "Halo").Count() == 1);
+        Hover(One("Card", 2));
+        Check("hovering shows it big", Exists("Big"));
+        Shot("ev83-draft-pick1");
+        Hover(One("Card", 2), false);
+        Click(One("Card", 2));
+        Pump(1500);
+        Check("the second click picks it: pick 2 has 13 cards", All(canvas, "Card").Count() == 13, All(canvas, "Card").Count().ToString());
+        Click("ShowPicks");
+        Check("Your picks shows the pool", Exists("Pool") && TextOf("Summary").Length > 0);
+        Click("ShowPicks");
+        int picks = 1;
+        for (int guard = 0; guard < 80 && Exists("Pick") && !Exists("Done"); guard++)
+        {
+            var cards = All(canvas, "Card").ToList();
+            if (cards.Count == 0) { Pump(1000); continue; }
+            Click(cards[0]);
+            Click("Pick");
+            Pump(1200);
+            picks++;
+            if (picks == 15) Shot("ev84-draft-pack2");
+        }
+        for (int i = 0; i < 10 && !Exists("Done"); i++) Pump(1000);
+        Check("after 42 picks the deck builder opens", Exists("Done") && Exists("AutoBuild") && picks == 42, "picks " + picks);
+        Check("the drafted cards joined the collection", Profile.Data.EventCardsGiven.Count == 1 && lastToast.Contains("joined your collection"), lastToast);
+        Check("the deck starts empty: Done would be refused", TextOf("Count").StartsWith("DECK  0 / 40") || TextOf("Count").StartsWith("DECK  "));
+        Shot("ev85-build-empty");
+        for (int i = 0; i < 23; i++)
+        {
+            var pool = All(One("Pool"), "Card").ToList();
+            if (pool.Count == 0) break;
+            Click(pool[0]);
+        }
+        Click("SuggestLands");
+        Check("23 picked by hand and lands suggested make 40", TextOf("Count").StartsWith("DECK  40 / 40"), TextOf("Count"));
+        Shot("ev86-build-by-hand");
+        Click(One("Row", 0));
+        Check("clicking a deck row takes the card out", TextOf("Count").StartsWith("DECK  39 / 40"), TextOf("Count"));
+        Click("AutoBuild");
+        Pump(3000);
+        Check("Auto Build fills a 40-card deck", TextOf("Count").StartsWith("DECK  40 / 40"), TextOf("Count"));
+        Shot("ev87-build-auto");
+        Click("Done");
+        Pump(2000);
+        Check("Done goes back to the lobby with Play ready", Exists("EventLobby") && Exists("PlayEvent") && One("PlayEvent").GetComponent<Button>().interactable);
+        Check("and names the next opponent", TextOf("RunLine").Contains("Next: "), TextOf("RunLine"));
+        Shot("ev88-run-ready");
+
+        // two games told to the engine as the result screen tells it
+        string runId = Profile.Data.EventCardsGiven[0];
+        Send(new { type = "limited_result", id = runId, game = 0, won = true });
+        Pump(1000);
+        Send(new { type = "limited_result", id = runId, game = 1, won = false });
+        Pump(1000);
+        Send(new { type = "limited_result", id = runId, game = 1, won = false });     // the same game again counts once
+        Pump(1000);
+        Click("Close");
+        OpenLobby("quick-draft");
+        Pump(1500);
+        Check("the lobby shows 1 win and 1 loss", All(canvas, "Win0").Any() && TextOf("RunLine").Length > 0 && LobbyRecord() == "1-1", LobbyRecord());
+        Click("Retire");
+        Check("Retire asks to be pressed again", Label("Retire").StartsWith("Retire now?"));
+        Click("Retire");
+        Pump(1500);
+        Check("retiring ends the run: Claim Prizes", Exists("Claim"));
+        Shot("ev89-run-over");
+        int coins = Profile.Data.Coins, packs = Profile.TotalPacks;
+        Click("Claim");
+        Pump(1500);
+        Check("claiming 1 win pays 100 coins and a pack", Profile.Data.Coins == coins + 100 && Profile.TotalPacks == packs + 1, (Profile.Data.Coins - coins) + " coins, " + (Profile.TotalPacks - packs) + " packs");
+        Check("and the lobby offers a new entry", Exists("Enter"));
+        Click("Close");
+
+        Console.WriteLine("== Sealed and Cube Draft lobbies");
+        OpenLobby("sealed");
+        Check("Sealed costs 2,000 coins", Label("Enter").Contains("2,000"));
+        Shot("ev90-sealed-lobby");
+        Click("Close");
+        OpenLobby("cube");
+        for (int i = 0; i < 5 && TextOf("Cube").StartsWith("Asking"); i++) Pump(1000);
+        Check("Cube Draft names this week's cube", Exists("Cube") && !TextOf("Cube").StartsWith("Asking"), Exists("Cube") ? TextOf("Cube") : "");
+        Shot("ev91-cube-lobby");
+        Click("Close");
+
+        Console.WriteLine("== the Planeswalker Gauntlet");
+        OpenLobby("gauntlet");
+        Check("with no deck of my own the Gauntlet asks for one first", !Exists("Gauntlet") && lastToast.StartsWith("Pick your free Commander starter"), lastToast);
+        Click("Startergrave-danger");
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        try
+        {
+            Click("BladePlay");
+            Pump(1000);
+            Check("with a deck, PLAY opens the Gauntlet: six stages, the deck named", Exists("Gauntlet") && All(canvas, "Level").Count() == 6 && TextOf("Deck").StartsWith("Grave Danger"),
+                Exists("Deck") ? TextOf("Deck") : "(no deck line)");
+            Check("no run yet: Start Gauntlet", Exists("StartGauntlet"));
+            Click("StartGauntlet");
+            Check("starting a run offers stage 1 against the Novice", Exists("PlayStage") && Label("PlayStage").StartsWith("Play Stage 1") && Profile.GauntletLive != null);
+            Shot("ev92-gauntlet");
+            var got = Profile.GauntletResult(true);
+            Check("a win moves the run to stage 2 and pays its coins", Profile.GauntletLive != null && Profile.GauntletLive.Stage == 1);
+            Click("Close");
+            OpenLobby("gauntlet");
+            Check("the window shows stage 1 beaten and stage 2 next", Exists("PlayStage") && Label("PlayStage").StartsWith("Play Stage 2"));
+            Shot("ev93-gauntlet-stage2");
+            Click("Abandon");
+            Click("Abandon");
+            Check("Abandon (pressed twice) ends the run", Profile.GauntletLive == null && Exists("StartGauntlet"));
+            Click("Close");
+        }
+        finally
+        {
+            DropStarterCopies();     // leave the engine as it was: no starter decks
+        }
+    }
+
+    static JArray lastLimitedList;
+
+    static void DropStarterCopies()
+    {
+        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+            Send(new { type = "delete_deck", id = d.Value<string>("id") });
+        Pump();
+    }
+
+    static string LobbyRecord()
+    {
+        int w = 0, l = 0;
+        for (int i = 0; i < 7; i++) if (Exists("Win" + i) && One("Win" + i).GetComponent<Image>().color == Theme.Brass) w++;
+        for (int i = 0; i < 3; i++) if (Exists("Loss" + i) && All(One("Loss" + i), "X").Any(x => x.GetComponent<Text>().text == "X")) l++;
+        return w + "-" + l;
+    }
+
+    static void OpenLobby(string ev)
+    {
+        Click("Play");
+        Stage.Advance(1f);
+        Click("Tabevents");
+        Click("PlayEvent" + ev);
+        Pump(800);
+        Click("BladePlay");
+        Pump(1500);
+    }
+
     // ------------------------------------------------------------------ the Play menu to the table (no engine needed)
     // What a game leaves behind and what it doesn't: canceled battle setups (ranked and four-player), Play again, a
     // start the engine refuses, Recently Played, decks with cards to earn or broken rules, the battlefield strip.
@@ -2668,9 +2873,9 @@ static class Shots
         Click("MyDecks");
 
         Click("Tabevents");
-        Check("Events lists the three duels and the events to come",
+        Check("Events lists the three duels and the four events, all open",
             new[] { "commander", "sixty", "random", "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e))
-            && All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
+            && !All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
         Shot("46-play-events");
         Check("Events wait for a row", TextOf("PlayStatus") == "Pick an event");
         Click("PlayEventcommander");

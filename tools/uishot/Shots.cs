@@ -1514,6 +1514,7 @@ static class Shots
         PlayerPrefs.DeleteAll();
         Profile.Reset();
         Profile.Data.Coins = 5000;
+        RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");     // the drafters are ranked bots
         menu = new MainMenu(layer, Send, Toast);
         menu.SetFormats(formats);
         menu.SetDecks(decks);

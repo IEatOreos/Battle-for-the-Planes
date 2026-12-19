@@ -33,6 +33,8 @@ static class Shots
 
     /// <summary>The last message sent to the engine (the ranked walk reads its start_game).</summary>
     static string lastSent;
+    /// <summary>Every message sent to the engine, in order.</summary>
+    static readonly List<string> sentLog = new List<string>();
     /// <summary>start_game stays here instead of going to the engine (a walk that only checks what Start leaves behind).</summary>
     static bool holdStarts;
 
@@ -40,6 +42,7 @@ static class Shots
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
         lastSent = line;
+        sentLog.Add(line);
         if (holdStarts && line.Contains("\"type\":\"start_game\"")) return;     // the walk plays the engine's answer itself
         if (fakePacks != null && line.Contains("\"type\":\"open_pack\""))
         {
@@ -1362,7 +1365,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("Play goes to battle setup as a ranked game, the opponent found at Start", Exists("BattleSetup") && Ranked.Pending == Ranked.Commander
-            && TextOf("Facts") == "Commander Ranked  ·  100 cards  ·  40 life  ·  1 AI opponent" && TextOf("OpponentName") == "Ranked AI"
+            && TextOf("Facts") == "Commander Ranked  ·  100 cards  ·  40 life  ·  1 opponent" && TextOf("OpponentName") == "Ranked Player"
             && TextOf("StartStatus") == "Win +20 BP, a loss costs nothing" && TextOf("RankTitle") == "Unranked"
             && TextOf("RankedWhen") == "Your opponent is revealed when the game starts." && Exists("Helmet") && !Exists("EditOpponent"));
         Shot("87-battle-setup-ranked");
@@ -1396,9 +1399,9 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Commander  ·  100 cards  ·  40 life  ·  3 AI opponents"
-            && TextOf("StartStatus") == "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP" && TextOf("OpponentSummaryLine") == "Start Game assigns all three AI seats."
-            && TextOf("Seat0Name") == "Ranked AI" && TextOf("Seat2Place") == "ON YOUR RIGHT" && Exists("Diagram") && !Exists("Seat0Level") && !Exists("Seat0DeckButton"));
+            && TextOf("Facts") == "Four-Player Ranked  ·  Commander  ·  100 cards  ·  40 life  ·  3 opponents"
+            && TextOf("StartStatus") == "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP" && TextOf("OpponentSummaryLine") == "Start Game finds all three opponents."
+            && TextOf("Seat0Name") == "Ranked Player" && TextOf("Seat2Place") == "ON YOUR RIGHT" && Exists("Diagram") && !Exists("Seat0Level") && !Exists("Seat0DeckButton"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");
         sent = JObject.Parse(lastSent);
@@ -1549,6 +1552,8 @@ static class Shots
         Click("Enter");
         Pump(3000);
         Check("entering pays 1,000 coins", Profile.Data.Coins == 4000, Profile.Data.Coins.ToString());
+        Check("the other seven drafters are players (the ranked bots' names), not named AIs",
+            LastSentOf("limited_new") is JObject ln && ln["players"] is JArray pl && pl.Count == 7 && RankedBots.ByName((string)pl[0]) != null, "" + LastSentOf("limited_new"));
         for (int i = 0; i < 10 && !Exists("ContinueDraft"); i++) Pump(1000);
         Check("the run starts on pack 1, pick 1", Exists("RunLine") && TextOf("RunLine").StartsWith("Drafting: pack 1, pick 1"), Exists("RunLine") ? TextOf("RunLine") : "(no run line)");
         Shot("ev82-quick-draft-run");
@@ -1674,6 +1679,14 @@ static class Shots
     }
 
     static JArray lastLimitedList;
+
+    /// <summary>The last message of this type sent to the engine (null if none).</summary>
+    static JObject LastSentOf(string type)
+    {
+        for (int i = sentLog.Count - 1; i >= 0; i--)
+            if (sentLog[i].Contains("\"type\":\"" + type + "\"")) return JObject.Parse(sentLog[i]);
+        return null;
+    }
 
     static void DropStarterCopies()
     {
@@ -1977,6 +1990,16 @@ static class Shots
             TextOf("PlayQueueLine").StartsWith("Standard Play") && TextOf("PlayStatus").EndsWith("Setup next") && TextOf("DockLine").Contains("Standard rules for both decks")
             && !All(canvas, "BadgeNOT LEGAL").Any(), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus") + " / " + TextOf("DockLine"));
         Shot("57b-standard-play");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("Standard Play's battle setup matches you with a player: no AI named, the opponent found at Start",
+            Exists("BattleSetup") && TextOf("Facts").StartsWith("Standard Play") && TextOf("Facts").EndsWith("1 opponent") && TextOf("OpponentName") == "Player"
+            && TextOf("OpponentSummaryLine") == "Start Game finds your opponent." && TextOf("StartStatus") == "Both decks follow Standard's rules." && !Exists("EditOpponent"),
+            Exists("BattleSetup") ? TextOf("Facts") + " / " + TextOf("StartStatus") : "(no setup)");
+        Shot("57d-standard-setup");
+        Click("Cancel");
+        Stage.Advance(1f);
+        Check("Cancel goes back to the Play menu on Standard Play", Exists("PlayBlade") && TextOf("PlayQueueLine").StartsWith("Standard Play"));
         Click("Queuepioneer-play");
         Check("Pioneer Play: the same deck isn't legal there, so PLAY says why and offers Edit Deck, and its box says NOT LEGAL",
             TextOf("PlayQueueLine").StartsWith("Pioneer Play") && TextOf("DockLine").StartsWith("This deck isn't legal in Pioneer") && Exists("EditDeck")

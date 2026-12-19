@@ -1,7 +1,7 @@
 // Battle for the Planes - the full-screen views of the limited events (MainMenuEvents.cs opens them):
 //
 //   the draft      the pack in front of you, card by card. Click a card to choose it and again (or Pick) to take
-//                  it; the seven AI drafters pick at the same time and the packs move on. "Your picks" shows what
+//                  it; the seven other drafters (bots shown as players) pick at the same time and the packs move on. "Your picks" shows what
 //                  you have so far. Hovering a card shows it large on the right.
 //   the deck       your pool on the left (click a card to put it in your deck), your deck on the right (click a
 //                  row to take it out), the basic lands (free, any number) under it. Auto Build has the engine

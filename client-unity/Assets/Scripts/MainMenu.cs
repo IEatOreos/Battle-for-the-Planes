@@ -997,6 +997,24 @@ namespace Planes
                 return;
             }
             var mode = OppMode;
+            // a format queue (Standard Play...): the opponent is one of the player-like bots near your level, who
+            // brings a deck of the format; shown like a ranked player, counted on no ladder
+            if (bots == null && playFormat != null)
+            {
+                string shownOn = IsConstructed(yours) ? Ranked.Constructed : Ranked.Commander;
+                var found = RankedBots.FindOpponents(shownOn, 1);
+                if (found.Count > 0)
+                {
+                    RankedBots.BeginCasual(shownOn, found);
+                    StartingGame = true;
+                    if (startBtn != null) startBtn.interactable = false;
+                    SetStartStatus("Found " + found[0].Name + ". Shuffling up...");
+                    StartAccepted();
+                    AiSetup.GameAvatar = RankedBots.AvatarOf(found[0]);
+                    send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(found[0], shownOn), format = playFormat });
+                    return;
+                }
+            }
             if (bots != null)
             {
                 // a ranked bot: it brings its own deck (the engine picks it from the bot's deck tier and seed)

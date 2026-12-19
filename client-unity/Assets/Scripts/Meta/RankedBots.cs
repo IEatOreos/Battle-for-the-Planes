@@ -147,6 +147,9 @@ namespace Planes
         public bool Recorded;
         /// <summary>Its bots were marked as recent opponents (the engine started the game).</summary>
         public bool Noted;
+        /// <summary>Not a ranked game: a format queue (Standard Play...) or a draft event, where the opponents are
+        /// these player-like bots too. Shown like ranked players (name, rank, border); no ladder moves.</summary>
+        public bool Casual;
         public RankedBot ByName(string name) { return Bots.FirstOrDefault(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)); }
     }
 
@@ -712,6 +715,23 @@ namespace Planes
                 pool.RemoveAt(k);
             }
             return picked;
+        }
+
+        /// <summary>A bot by its name (null if there is none).</summary>
+        public static RankedBot ByName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            var w = World;
+            for (int i = 0; i < w.Count; i++)
+                if (string.Equals(w.Names[i], name, StringComparison.OrdinalIgnoreCase)) return new RankedBot(w, i);
+            return null;
+        }
+
+        /// <summary>A casual game against bots (a format queue or a draft event) is starting: shown like a ranked
+        /// game's players, counted on no ladder. <paramref name="ladder"/> picks their rank to show and their deck.</summary>
+        public static void BeginCasual(string ladder, List<RankedBot> bots)
+        {
+            Match = new RankedMatch { Ladder = ladder, Bots = bots.ToList(), Casual = true };
         }
 
         /// <summary>The game against these bots is starting: remembered for its result, the table's borders and

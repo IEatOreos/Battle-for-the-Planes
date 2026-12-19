@@ -238,14 +238,30 @@ final class LimitedEvents {
 
     /** A new run: kind "draft", "sealed" or "cube"; "set" (a set code) for the first two, "cube" (optional) for a cube. */
     static Run create(String kind, String set, String cubeName) {
+        return create(kind, set, cubeName, null);
+    }
+
+    /** The same, with the other seven seats' names given by the client (the players it shows them as); names
+     *  missing or repeated are filled from the engine's own list. */
+    static Run create(String kind, String set, String cubeName, List<String> players) {
         Random rnd = new Random();
         Run r = new Run();
         r.id = UUID.randomUUID().toString();
         r.kind = kind;
         r.created = System.currentTimeMillis();
+        if (players != null) {
+            for (String p : players) {
+                if (p != null && !p.isBlank() && !r.aiNames.contains(p.trim()) && r.aiNames.size() < SEATS - 1) {
+                    r.aiNames.add(p.trim());
+                }
+            }
+        }
         List<String> names = new ArrayList<>(List.of(DRAFTER_NAMES));
         Collections.shuffle(names, rnd);
-        r.aiNames.addAll(names.subList(0, SEATS - 1));
+        for (String n : names) {
+            if (r.aiNames.size() >= SEATS - 1) break;
+            if (!r.aiNames.contains(n)) r.aiNames.add(n);
+        }
 
         UnOpenedProduct product;
         int rounds;

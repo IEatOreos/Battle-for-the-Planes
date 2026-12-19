@@ -339,8 +339,10 @@ namespace Planes
             string kind = ev.Value<string>("kind");
             eventCreating = true;
             eventRun = null;
-            if (kind == "cube") send(new { type = "limited_new", kind, cube = limitedOptions != null ? limitedOptions.Value<string>("weeklyCube") : null });
-            else send(new { type = "limited_new", kind, set = EventSet(kind) });
+            // the other seven seats are players (the same player-like bots as Ranked): their names go to the engine
+            string[] players = RankedBots.FindOpponents(Ranked.Constructed, 7).Select(b => b.Name).ToArray();
+            if (kind == "cube") send(new { type = "limited_new", kind, cube = limitedOptions != null ? limitedOptions.Value<string>("weeklyCube") : null, players });
+            else send(new { type = "limited_new", kind, set = EventSet(kind), players });
             BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
             BuildEventLobby();
         }
@@ -497,7 +499,19 @@ namespace Planes
             EventGame.ReturnTo = "limited:" + eventId;
             if (eventStatus != null) eventStatus.text = "Shuffling up...";
             BattleAudio.Play("Entry/QueueStart", BattleAudio.Ui);
-            send(new { type = "start_game", limited = run.Value<string>("id"), opponent = AiSetup.ForStart() });
+            // the next opponent is one of the event's players: shown like a ranked player (name, rank, border, portrait)
+            Ranked.Current = null;
+            RankedBots.Match = null;
+            var next = run["nextOpponent"] as JObject;
+            var bot = next != null ? RankedBots.ByName(next.Value<string>("name")) : null;
+            if (bot != null)
+            {
+                RankedBots.BeginCasual(Ranked.Constructed, new List<RankedBot> { bot });
+                AiSetup.GameAvatar = RankedBots.AvatarOf(bot);
+                send(new { type = "start_game", limited = run.Value<string>("id"),
+                           opponent = new { name = bot.Name, skill = bot.Skill, style = bot.Style, avatar = RankedBots.AvatarOf(bot) } });
+            }
+            else send(new { type = "start_game", limited = run.Value<string>("id"), opponent = AiSetup.ForStart() });
             BuildEventLobby();
         }
 
@@ -642,6 +656,8 @@ namespace Planes
             EventGame.Clear();
             EventGame.GauntletPending = true;
             EventGame.ReturnTo = "gauntlet";
+            Ranked.Current = null;
+            RankedBots.Match = null;        // the Gauntlet's foes are AIs, and say so
             string skill = Profile.GauntletStages[live.Stage];
             int avatar = AiSetup.AvatarCount > 0 ? (live.Stage * 7 + 3) % AiSetup.AvatarCount : AiSetup.Avatar;
             AiSetup.GameAvatar = avatar;

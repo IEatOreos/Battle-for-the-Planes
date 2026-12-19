@@ -126,7 +126,9 @@ namespace Planes
             string game = sixty ? "60 cards  ·  20 life" : "100 cards  ·  40 life";
             string head = pending != null ? Ranked.LadderName(pending) + " Ranked" + (sixty || pending == Ranked.Commander ? "" : "  ·  Commander")
                         : setupQueueName ?? (fourPlayer ? "Commander Free-for-All" : sixty ? "60-card Duel" : "Commander Duel");
-            SetupText(text, "Facts", head + "  ·  " + game + "  ·  " + ais + (ais == 1 ? " AI opponent" : " AI opponents"),
+            // ranked and the format queues match you with players (the player-like bots): no AI is named
+            bool matched = pending != null || (playFormat != null && !fourPlayer);
+            SetupText(text, "Facts", head + "  ·  " + game + "  ·  " + ais + (matched ? (ais == 1 ? " opponent" : " opponents") : ais == 1 ? " AI opponent" : " AI opponents"),
                 25, SetupGold, Theme.Font, 960, 117, 1180, 36, 0.9f);
             var close = SetupControl(controls, "Close", null, 1844 - 28, 64 - 28, 56, 56, CancelSetup);
             var x = ArtSlots.Icon("Icon", close.transform.Find("Art"), "close", SetupCream, 30);
@@ -135,14 +137,15 @@ namespace Planes
 
             // ---- ranked: your rank (top left) and how the opponents are found (top right)
             if (pending != null) RankGroup(art, text, pending);
-            if (pending != null) OpponentSummary(text, "Automatic Matching",
-                ais == 1 ? "Start Game assigns one AI opponent." : "Start Game assigns all three AI seats.");
+            if (matched) OpponentSummary(text, "Automatic Matching",
+                ais == 1 ? "Start Game finds your opponent." : "Start Game finds all three opponents.");
             else if (fourPlayer) OpponentSummary(text, "Choose Your Opponents", "Set each AI's difficulty and deck.");
 
             // ---- the two banners
             DeckBanner(art, text, controls, yours);
             if (ladder != null) RankedOpponents(art, text, controls, ladder);
             else if (pending != null) RankedOpponents(art, text, controls, pending);    // blocked below: the deck doesn't fit
+            else if (playFormat != null && !fourPlayer) RankedOpponents(art, text, controls, sixty ? Ranked.Constructed : Ranked.Commander, true);
             else if (fourPlayer) FourSeatPanel(art, text, controls);
             else OpponentBanner(art, text, controls, yours, sixty);
 
@@ -174,6 +177,11 @@ namespace Planes
             {
                 string rule = Ranked.RulesLine(ladder);
                 startStatus.text = char.ToUpperInvariant(rule[0]) + rule.Substring(1);
+                startStatus.color = SetupGold;
+            }
+            else if (playFormat != null)
+            {
+                startStatus.text = "Both decks follow " + playFormat + "'s rules.";
                 startStatus.color = SetupGold;
             }
             // the start veil (190 ms when a start is accepted): freezes every control under it until the engine answers
@@ -251,7 +259,7 @@ namespace Planes
                         return "The deck picked for the AI " + AiSetup.SeatPlaces[seat].ToLowerInvariant() + " is gone. Pick another, or a random one.";
                 }
             if (fourPlayer) return sixty ? "Four-Player Commander needs a Commander deck. Pick one on the Decks page." : null;
-            if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null) return "Pick a deck for the AI to start.";
+            if (OppMode == Opponent.Chosen && OppDeck(sixty) == null && RankedLadderFor(yours) == null && playFormat == null) return "Pick a deck for the AI to start.";
             return null;
         }
 
@@ -341,7 +349,7 @@ namespace Planes
         /// <summary>A ranked game: the opponents are found when Start is pressed, among the ranked players near your
         /// rank (RankedBots). Until then each is a silver helmet in an orbit: one banner with the sky for a duel, three
         /// ranked seats for Four-Player with the table diagram of where each sits. Nothing to set up, no tab stops.</summary>
-        void RankedOpponents(RectTransform art, RectTransform text, RectTransform controls, string ladder)
+        void RankedOpponents(RectTransform art, RectTransform text, RectTransform controls, string ladder, bool casual = false)
         {
             int seats = Ranked.SeatsOf(ladder) - 1;
             if (seats <= 1)
@@ -354,9 +362,9 @@ namespace Planes
                 Orbit(window, "Medallion", 240, 0, 14);     // local (60, 155) in the banner
                 SetupText(text, "OpponentLabel", "Opponent", 24, SetupTeal, CinzelMedium, 1670, 222, 312, 34, 0f);
                 var name = SetupText(text, "OpponentName", "", 30, SetupCream, CinzelMedium, 1670, 693, 312, 42, 0.9f);
-                FitLine(name, "Ranked AI", 30, 16, 312, controls);
+                FitLine(name, casual ? "Player" : "Ranked Player", 30, 16, 312, controls);
                 var line = SetupText(text, "RankedMatch", "", 21, SetupTeal, Theme.Font, 1670, 740, 312, 30, 0.9f);
-                FitLine(line, Ranked.IsUnranked(ladder) ? "Matching favors players starting the season" : "Matching favors a similar rank", 21, 14, 312, controls);
+                FitLine(line, casual ? "Matching favors players near your level" : Ranked.IsUnranked(ladder) ? "Matching favors players starting the season" : "Matching favors a similar rank", 21, 14, 312, controls);
                 var when = SetupText(text, "RankedWhen", "Your opponent is revealed when the game starts.", 19, Theme.Text, Theme.Font, 1670, 793, 312, 56, 0.9f);
                 when.horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
@@ -371,7 +379,7 @@ namespace Planes
                 MenuEase.Art("Diagram", seat.Visual, diagrams[i], Color.white, 179 + 63 - 180, 110 - (114 + 38), 126, 76);
                 var place = SetupText(seat.Visual, "Seat" + i + "Place", AiSetup.SeatPlaces[i].ToUpperInvariant(), 17, SetupCream, Theme.FontMedium, 0, 0, 200, 24, 0.8f);
                 place.rectTransform.Place(242 - 180, 110 - 47, 200, 24);
-                var name = SetupText(seat.Visual, "Seat" + i + "Name", "Ranked AI", 26, SetupCream, CinzelMedium, 0, 0, 200, 34, 0.9f);
+                var name = SetupText(seat.Visual, "Seat" + i + "Name", "Ranked Player", 26, SetupCream, CinzelMedium, 0, 0, 200, 34, 0.9f);
                 name.rectTransform.Place(242 - 180, 110 - 85, 200, 34);
             }
         }

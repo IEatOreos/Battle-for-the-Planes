@@ -403,7 +403,7 @@ Every answer that carries a run is `{ "type": "limited", "event": run }`; a refu
 |---------|--------|--------------|
 | `limited_options` | none | Answers `limited_options`: `sets` (code and name of each set with packs, newest first) and `cubes`, with `weeklyCube` (the cube of the week, changing each Monday). |
 | `limited_list` | none | Answers `limited_list`: `events`, every saved run (summaries). |
-| `limited_new` | `kind` (`draft`, `sealed` or `cube`), `set` (draft and sealed), `cube` (cube) | Starts a run. A draft (and a cube) seats the player with seven AI drafters, three packs each, passed left, right, left; sealed opens six packs at once. |
+| `limited_new` | `kind` (`draft`, `sealed` or `cube`), `set` (draft and sealed), `cube` (cube), `players` (optional: the other seven seats' names, as the client shows them; missing ones are filled in) | Starts a run. A draft (and a cube) seats the player with seven AI drafters, three packs each, passed left, right, left; sealed opens six packs at once. |
 | `limited_get` | `id` | The run in full: its `pack` (the player's pack to pick from, while drafting), `pool` (the player's cards, each with `key`), `main` and `lands`. |
 | `limited_pick` | `id`, `index` (in `pack`) | Picks a card; the AI drafters pick theirs at the same time. After the last pick the run moves to `build` and the AI decks are built. |
 | `limited_deck` | `id`, `main` (card keys from the pool), `lands` (`{ "W": n, ... }`, basic lands are free) | Saves the deck. Cards not in the pool are left out. `deckProblem` says what stops it (fewer than 40 cards). |

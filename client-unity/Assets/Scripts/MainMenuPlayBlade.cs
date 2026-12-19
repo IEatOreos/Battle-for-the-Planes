@@ -66,28 +66,28 @@ namespace Planes
             new PlayQueue { Id = "watch-ai", Mode = "play", Name = "Watch AI vs AI", Works = true, Watch = true,
                             Blurb = "Two AIs play 60-card decks while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
             new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Works = true, Format = "Standard",
-                            Blurb = "A 60-card game where your deck and the AI's both follow Standard's rules: the newest sets only. Games against other players come later." },
+                            Blurb = "A 60-card game against a player near your level, both decks following Standard's rules: the newest sets only." },
             new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Works = true, Format = "Alchemy",
-                            Blurb = "A 60-card game where your deck and the AI's both follow Alchemy's rules: Standard's sets plus the digital-only cards. Games against other players come later." },
+                            Blurb = "A 60-card game against a player near your level, both decks following Alchemy's rules: Standard's sets plus the digital-only cards." },
             new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Works = true, Format = "Historic",
-                            Blurb = "A 60-card game where your deck and the AI's both follow Historic's rules: the digital game's sets since 2017, with its ban list. Games against other players come later." },
+                            Blurb = "A 60-card game against a player near your level, both decks following Historic's rules: the digital game's sets since 2017, with its ban list." },
             new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Works = true, Format = "Pioneer",
-                            Blurb = "A 60-card game where your deck and the AI's both follow Pioneer's rules: sets since Return to Ravnica, with its ban list. Games against other players come later." },
+                            Blurb = "A 60-card game against a player near your level, both decks following Pioneer's rules: sets since Return to Ravnica, with its ban list." },
             new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Works = true, Format = "Timeless",
-                            Blurb = "A 60-card game where your deck and the AI's both follow Timeless's rules: every digital card, a short ban list, a few cards restricted to one copy. Games against other players come later." },
+                            Blurb = "A 60-card game against a player near your level, both decks following Timeless's rules: every digital card, a short ban list, a few cards restricted to one copy." },
             new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Works = true, Commander = true,
                             Blurb = "You and three AI opponents in a Commander free-for-all: 40 life, 21 commander damage knocks a player out, last one standing wins." },
             new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
             new PlayQueue { Id = "watch-ai-commander", Mode = "commander", Name = "Watch AI vs AI", Works = true, Commander = true, Watch = true,
                             Blurb = "Two AIs play Commander while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
             new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Works = true, Commander = true, Format = "Commander",
-                            Blurb = "A Commander game against your AI opponent where your deck must follow Commander's rules: 100 cards, one of each, your commander's colors, the ban list. Games against other players come later." },
+                            Blurb = "A Commander game against a player near your level. Your deck must follow Commander's rules: 100 cards, one of each, your commander's colors, the ban list." },
         };
 
         // events beyond the three on Home (catalog home.events): Quick Draft, Sealed and Cube (MainMenuEvents.cs) and the Gauntlet
         static readonly string[][] SoonEvents =
         {
-            new[] { "quick-draft", "Quick Draft", "Draft against AI drafters, then play your deck" },
+            new[] { "quick-draft", "Quick Draft", "Draft a set, then play your deck" },
             new[] { "sealed", "Sealed", "Build a deck from six packs" },
             new[] { "cube", "Cube Draft", "Draft from a hand-picked cube of cards" },
             new[] { "gauntlet", "Planeswalker Gauntlet", "Beat every AI difficulty in a row" },
@@ -590,6 +590,7 @@ namespace Planes
                 : q.Watch ? "Two AI seats play while you watch. No deck of yours is needed."
                 : (q.Commander ? "100-card Commander deck" : "60-card deck") + "  ·  "
                   + (q.Ladder != null ? (seats == 1 ? "1 ranked opponent, found at Start" : seats + " ranked opponents, found at Start")
+                     : q.Format != null ? q.Format + " rules  ·  1 opponent, found at Start"
                                       : seats == 1 ? "1 AI opponent" : seats + " AI opponents");
             var askLine = UIKit.Label("QueueAsk", area, ask, 21, Theme.Text, TextAnchor.MiddleLeft);
             askLine.raycastTarget = false;
@@ -782,14 +783,14 @@ namespace Planes
             if (blocker != null) line = blocker + (blocker.Length > 0 && !blocker.EndsWith(".") ? "." : "");
             else if (random) line = "Any ready deck of yours  ·  1 AI opponent  ·  PLAY draws one and opens match setup.";
             else if (q != null && q.Watch) line = "Two AI seats  ·  no deck of yours  ·  PLAY opens the watch setup.";
-            else if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) line = "40-card decks from the packs you open  ·  AI opponents  ·  PLAY opens the event.";
+            else if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) line = "40-card decks from the packs you open  ·  best of one  ·  PLAY opens the event.";
             else if (q == null) line = "";
             else
             {
                 int seats = AiSeatsOf(q);
                 var parts = new List<string> { IsStarterCopy(d) ? "Owned starter" : "Your deck", q.Commander ? "100 cards" : "60 cards",
                     q.Format != null ? q.Format + " rules for both decks" : null,
-                    q.Ladder != null ? (seats == 1 ? "1 ranked opponent" : seats + " ranked opponents") : seats == 1 ? "1 AI opponent" : seats + " AI opponents",
+                    q.Ladder != null ? (seats == 1 ? "1 ranked opponent" : seats + " ranked opponents") : q.Format != null ? "1 opponent" : seats == 1 ? "1 AI opponent" : seats + " AI opponents",
                     "PLAY opens match setup." };
                 line = string.Join("  ·  ", parts.Where(x => x != null).ToArray());
                 if (Problem(d) != null) line = "Breaks its format's rules: " + Problem(d) + " Casual games still start.";
@@ -1153,7 +1154,7 @@ namespace Planes
             float h = Mathf.Min(150, 804 - top);
             SideAt(box.rectTransform, 16, top, 368, h);
             string seats = q.Id == "commander-four" ? "Four seats" : "Two seats";
-            string ask = q.Id == "commander-four" ? "Choose three AI opponents in setup." : q.Watch ? "Two AIs play while you watch." : "Set your AI opponent in setup.";
+            string ask = q.Id == "commander-four" ? "Choose three AI opponents in setup." : q.Watch ? "Two AIs play while you watch." : q.Format != null ? "Your opponent is found when the game starts." : "Set your AI opponent in setup.";
             var a = UIKit.Label("Caption", box.transform, "COMMANDER", 14, MetaUI.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             a.rectTransform.Place(0, h / 2 - 26, 340, 20);
             var b = UIKit.Title("Seats", box.transform, seats, 22, MetaUI.Gold);

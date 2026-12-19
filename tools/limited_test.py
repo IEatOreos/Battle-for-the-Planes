@@ -171,10 +171,12 @@ ev = limited({"type": "limited_finish", "id": run_id})
 check("a finished run is over", ev.get("stage") == "done" and ev.get("deckProblem") == "This event is over.", ev.get("stage"))
 
 t0 = time.time()
-sealed = limited({"type": "limited_new", "kind": "sealed", "set": sets[0]})
+players = ["Ashfall Rook", "Mira Quell", "Tobin Vane", "Sela Marsh", "Corin Pike", "Ilya Brand", "Dov Hale"]
+sealed = limited({"type": "limited_new", "kind": "sealed", "set": sets[0], "players": players})
 check("Sealed opens six packs at once", sealed.get("stage") == "build" and len(sealed.get("pool", [])) >= 6 * 12, (sealed.get("stage"), len(sealed.get("pool", [])), sealed.get("error")))
 sealed = limited({"type": "limited_autobuild", "id": sealed["id"]})
 check("a Sealed pool builds a deck", "deckProblem" not in sealed, sealed.get("deckProblem"))
+check("the other seats take the players' names the client gave", (sealed.get("nextOpponent") or {}).get("name") in players, sealed.get("nextOpponent"))
 print("  sealed in %.1f s:" % (time.time() - t0), len(sealed["pool"]), "cards; next opponent", sealed.get("nextOpponent"))
 
 cube = limited({"type": "limited_new", "kind": "cube"})

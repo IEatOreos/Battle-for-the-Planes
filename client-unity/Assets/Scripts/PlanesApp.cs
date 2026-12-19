@@ -250,9 +250,10 @@ namespace Planes
                     menu?.SetStartStatus("Shuffling up...");
                     string who = msg.Value<string>("opponentName");
                     // ranked: the opponents are ranked players, shown with their rank (their skill stays hidden)
-                    if (Watch.Active || Ranked.Current == null) RankedBots.Match = null;
+                    // a format queue's or a draft event's opponent is one of the same player-like bots (Casual)
+                    if (Watch.Active || (Ranked.Current == null && (RankedBots.Match == null || !RankedBots.Match.Casual))) RankedBots.Match = null;
                     bool rankedBots = !Watch.Active && RankedBots.Match != null && !RankedBots.Match.Recorded;
-                    if (rankedBots) RankedBots.NoteDecks(msg);
+                    if (rankedBots && !RankedBots.Match.Casual) RankedBots.NoteDecks(msg);
                     if (rankedBots && !string.IsNullOrEmpty(who)) who = RankedBots.Describe(who);
                     else if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
                         who += "   ·   " + AiSetup.LabelOf(msg, "opponent") + " difficulty";

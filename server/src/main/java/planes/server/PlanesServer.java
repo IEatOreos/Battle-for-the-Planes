@@ -189,7 +189,7 @@ public final class PlanesServer {
                         case "start_game" -> startGame(msg);
                         case "limited_options" -> conn.send(LimitedEvents.options());
                         case "limited_list" -> conn.send(LimitedEvents.list());
-                        case "limited_new" -> limited(() -> LimitedEvents.create(str(cur, "kind"), str(cur, "set"), str(cur, "cube")));
+                        case "limited_new" -> limited(() -> LimitedEvents.create(str(cur, "kind"), str(cur, "set"), str(cur, "cube"), strings(cur, "players")));
                         case "limited_get" -> limited(() -> {
                             LimitedEvents.Run r = LimitedEvents.load(str(cur, "id"));
                             if (r == null) throw new IllegalArgumentException("That event couldn't be found.");
@@ -267,6 +267,20 @@ public final class PlanesServer {
             JsonObject o = Messages.of("decks");
             o.add("decks", DeckLibrary.listAll());
             conn.send(o);
+        }
+
+        /** A list of strings (null when the field isn't an array). */
+        private static List<String> strings(JsonObject msg, String key) {
+            if (!msg.has(key) || !msg.get(key).isJsonArray()) {
+                return null;
+            }
+            List<String> l = new ArrayList<>();
+            for (com.google.gson.JsonElement e : msg.getAsJsonArray(key)) {
+                if (e != null && e.isJsonPrimitive()) {
+                    l.add(e.getAsString());
+                }
+            }
+            return l;
         }
 
         private static String str(JsonObject msg, String key) {

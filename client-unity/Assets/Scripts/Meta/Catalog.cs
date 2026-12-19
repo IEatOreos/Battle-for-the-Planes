@@ -96,6 +96,7 @@ namespace Planes
             if (unlock == "store") return (item.Value<int?>("price") ?? 0).ToString("N0") + " coins in the Store";
             if (unlock == "achievement") return "An achievement reward";
             if (unlock == "bundle") return "A Store bundle";
+            if (unlock == "event") return "An event reward";
             return "Earned in game";
         }
 

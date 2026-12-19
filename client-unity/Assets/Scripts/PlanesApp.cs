@@ -222,6 +222,11 @@ namespace Planes
                 case "pack_sets":       // packs: the sets, an opened pack, a set's size for the collection book
                 case "pack":
                 case "set_info":
+                case "limited":         // the limited events: a run, the list of runs, what can be played, a refusal
+                case "limited_list":
+                case "limited_options":
+                case "limited_error":
+                case "limited_dropped":
                     menu?.OnMessage(msg);
                     break;
                 case "card_pictures":   // every card, for "download all card pictures"
@@ -229,6 +234,16 @@ namespace Planes
                     break;
                 case "game_starting":
                     yourDeckName = msg.Value<string>("yourDeck");
+                    // an event's game: the result goes back to the event (EventGame)
+                    EventGame.Clear();
+                    if (!string.IsNullOrEmpty(msg.Value<string>("limited")))
+                    {
+                        EventGame.RunId = msg.Value<string>("limited");
+                        EventGame.Game = msg.Value<int?>("limitedGame") ?? -1;
+                    }
+                    else if (EventGame.GauntletPending && msg.Value<bool?>("watching") != true) EventGame.Gauntlet = true;
+                    else EventGame.ReturnTo = null;
+                    EventGame.GauntletPending = false;
                     AiSetup.GameAvatar = msg.Value<int?>("opponentAvatar") ?? AiSetup.GameAvatar;
                     Watch.Active = msg.Value<bool?>("watching") == true;
                     Watch.SeatAvatar = msg.Value<int?>("playerAvatar") ?? -1;
@@ -333,6 +348,21 @@ namespace Planes
                     int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
                     var rewards = tracker != null ? tracker.End(won, place, seats) : new GameRewards();
                     tracker = null;
+                    // an event's game: its run counts the result (the engine keeps a limited run's record; the Gauntlet's is the profile's)
+                    if (EventGame.RunId != null)
+                    {
+                        engine.Send(new { type = "limited_result", id = EventGame.RunId, game = EventGame.Game, won });
+                    }
+                    else if (EventGame.Gauntlet)
+                    {
+                        int stage = Profile.GauntletLive != null ? Profile.GauntletLive.Stage : 0;
+                        var lines = Profile.GauntletResult(won);
+                        if (rewards == null) rewards = new GameRewards();
+                        rewards.Lines.AddRange(lines);
+                        resultLine = won ? (stage + 1 >= Profile.GauntletStages.Length ? "You beat the whole Gauntlet!" : "Stage " + (stage + 1) + " beaten: " + Profile.GauntletStageName(stage + 1) + " is next")
+                                         : "The Gauntlet run ends at stage " + (stage + 1);
+                    }
+                    EventGame.Clear();
                     // on a win the last blow lands and the opponent's portrait bursts before the title comes up
                     if (wait > 0f)
                     {
@@ -543,6 +573,10 @@ namespace Planes
             screen = AppScreen.Menu;
             if (menu == null) return;
             menu.Show();
+            // an event's game: back to the event's window, whichever button was pressed
+            string backTo = EventGame.ReturnTo;
+            EventGame.ReturnTo = null;
+            if (!string.IsNullOrEmpty(backTo)) { menu.ReopenEvent(backTo); return; }
             if (playAgain) menu.OpenPlay();
         }
 

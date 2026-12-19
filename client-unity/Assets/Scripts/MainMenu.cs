@@ -110,6 +110,8 @@ namespace Planes
             StartingGame = false;
             setupOpen = false;          // the menu is built again: no battle setup window is open
             watchOpen = false;
+            eventOpen = false;
+            ForgetEventViews();
             setupFromBlade = false;
             pickerBack = null;
             layer.gameObject.SetActive(true);
@@ -124,6 +126,7 @@ namespace Planes
         public void OnMessage(JObject msg)
         {
             if (OnMetaMessage(msg)) return;
+            if (OnEventMessage(msg)) return;
             if (BuilderOpen && builder.OnMessage(msg)) return;
             switch (msg.Value<string>("type"))
             {
@@ -922,8 +925,10 @@ namespace Planes
         void CloseOverlay()
         {
             // a start on its way: battle setup stays until the engine answers (no second launch, nothing stranded)
-            if ((setupOpen || watchOpen) && StartingGame) return;
-            bool backToBlade = (setupOpen || watchOpen) && setupFromBlade;
+            if ((setupOpen || watchOpen || eventOpen) && StartingGame) return;
+            bool backToBlade = (setupOpen || watchOpen || eventOpen) && setupFromBlade;
+            eventOpen = false;
+            eventRetireArmed = false;
             setupFromBlade = false;
             pickerBack = null;
             setupQueueName = null;
@@ -1092,6 +1097,7 @@ namespace Planes
             if (startBtn != null) startBtn.interactable = false;
             retryAt = Time.unscaledTime + 0.17f;
             SetStartStatus("");
+            EventStartFailed();
         }
 
         // ================================================================== small dialogs

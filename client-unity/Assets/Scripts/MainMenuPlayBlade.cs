@@ -367,12 +367,14 @@ namespace Planes
                 var c = overlay.GetChild(i);
                 if (c != bladeRoot) UnityEngine.Object.Destroy(c.gameObject);
             }
+            ForgetEventViews();
         }
 
         /// <summary>Clears the overlay (pop-up windows, the deck editor, the Play menu) and forgets the Play menu.</summary>
         void ClearOverlay()
         {
             UIKit.Clear(overlay);
+            ForgetEventViews();
             DropBlade();
         }
 
@@ -420,7 +422,11 @@ namespace Planes
         /// (null with no row picked, and for Random Duel, which draws its deck on PLAY).</summary>
         PlayQueue BladeQueue()
         {
-            if (bladeTab == "events") return bladeEvent == "sixty" ? QueueById("bot-match") : bladeEvent == "commander" ? QueueById("commander-bot") : null;
+            if (bladeTab == "events")
+            {
+                if (bladeEvent == "gauntlet") return QueueById(bladeQueue);
+                return bladeEvent == "sixty" ? QueueById("bot-match") : bladeEvent == "commander" ? QueueById("commander-bot") : null;
+            }
             if (bladeTab == "recent")
             {
                 var r = BladeRecentRow();
@@ -450,6 +456,8 @@ namespace Planes
             {
                 if (bladeEvent == null) return "Events";
                 if (bladeEvent == "random") return "Random Duel  ·  any ready deck";
+                if (IsLimitedEvent(bladeEvent)) return EventTitle(bladeEvent) + "  ·  40-card decks";
+                if (bladeEvent == "gauntlet") return EventTitle(bladeEvent) + "  ·  " + FormatOf(BladeQueue());
             }
             if (bladeTab == "recent" && bladeRecent < 0) return "Recently Played";
             var q = BladeQueue();
@@ -460,6 +468,18 @@ namespace Planes
         string BladeNextLine()
         {
             if (bladeTab == "events" && bladeEvent == "random") return "A ready deck is drawn on PLAY  ·  Setup next";
+            if (bladeTab == "events" && IsLimitedEvent(bladeEvent))
+            {
+                var run = LiveRun(bladeEvent);
+                return run != null ? "Your run: " + (run.Value<int?>("wins") ?? 0) + "-" + (run.Value<int?>("losses") ?? 0) + "  ·  Event next"
+                                   : "Entry " + Profile.EntryOf(Profile.LimitedEvent(bladeEvent)).ToString("N0") + " coins  ·  Event next";
+            }
+            if (bladeTab == "events" && bladeEvent == "gauntlet")
+            {
+                var dg = Find(bladeDeck);
+                var live = Profile.GauntletLive;
+                return (live != null ? "Stage " + (live.Stage + 1) + " of 6" : dg != null ? DisplayName(dg.Value<string>("name")) : "") + "  ·  Gauntlet next";
+            }
             var q = BladeQueue();
             if (q != null && q.Watch) return "Two AI seats  ·  Setup next";
             var d = Find(bladeDeck);
@@ -478,6 +498,7 @@ namespace Planes
             action = null;
             act = null;
             if (bladeTab == "events" && bladeEvent == null) return "Pick an event";
+            if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) return null;
             if (bladeTab == "events" && bladeEvent == "random")
             {
                 if (ReadyDecks().Count > 0) return null;
@@ -537,16 +558,21 @@ namespace Planes
             string where = bladeTab == "events" ? "EVENTS" : bladeTab == "recent" ? "RECENTLY PLAYED" : "FIND MATCH";
             string sub = bladeTab == "find" ? (PlayModes.FirstOrDefault(m => m[0] == bladeMode) ?? new[] { "", "" })[1].ToUpperInvariant()
                        : bladeTab == "events" && bladeEvent != null ? (random ? "RANDOM DUEL" : q != null ? q.Name.ToUpperInvariant() : "") : "";
+            bool limitedEv = bladeTab == "events" && IsLimitedEvent(bladeEvent);
+            bool gauntletEv = bladeTab == "events" && bladeEvent == "gauntlet";
+            if (limitedEv || gauntletEv) sub = EventTitle(bladeEvent).ToUpperInvariant();
             var crumb = UIKit.Label("Breadcrumb", area, where + (sub.Length > 0 ? "  /  " + sub : ""), 17, MetaUI.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             crumb.raycastTarget = false;
             DeckAreaAt(crumb.rectTransform, 52, 86, 1200, 26);
-            string title = random ? "Random Duel" : q != null ? q.Name : bladeTab == "events" ? "Pick an event" : bladeTab == "recent" ? "Pick a recent game" : "";
+            string title = random ? "Random Duel" : limitedEv || gauntletEv ? EventTitle(bladeEvent) : q != null ? q.Name : bladeTab == "events" ? "Pick an event" : bladeTab == "recent" ? "Pick a recent game" : "";
             var head = UIKit.Title("QueueTitle", area, title, 46, Color.white, TextAnchor.MiddleLeft);
             head.raycastTarget = false;
             DeckAreaAt(head.rectTransform, 52, 108, 1300, 60);
             MenuKit.Shadowed(head, 0.9f);
             int seats = AiSeatsOf(q);
-            string ask = random ? "One of your ready decks, either kind, drawn when you press PLAY"
+            string ask = limitedEv ? "Draft or open packs, build a 40-card deck from them, and play until 7 wins or 3 losses"
+                : gauntletEv ? "One of your decks against all six AI difficulties in a row  ·  a loss ends the run"
+                : random ? "One of your ready decks, either kind, drawn when you press PLAY"
                 : q == null ? (bladeTab == "events" ? "Choose an event on the right." : bladeTab == "recent" ? "Choose one of your recent games on the right." : "")
                 : q.Watch ? "Two AI seats play while you watch. No deck of yours is needed."
                 : (q.Commander ? "100-card Commander deck" : "60-card deck") + "  ·  "
@@ -576,7 +602,12 @@ namespace Planes
             bladeScroll.content = list;
             float top = 0;
 
-            if (q != null && q.Watch)
+            if (limitedEv)
+            {
+                BladeEventInfo(list, bladeEvent);
+                top += 300;
+            }
+            else if (q != null && q.Watch)
             {
                 var none = UIKit.Label("WatchNote", list, "Watch AI vs AI picks both AI decks in its own setup. PLAY opens it.", 21, Theme.TextDim, TextAnchor.MiddleLeft);
                 none.rectTransform.PlaceTop(0, top + 10, 1380, 50);
@@ -1196,7 +1227,7 @@ namespace Planes
             var rows = new List<string[]>();
             foreach (var e in Catalog.List("home.events"))
                 rows.Add(new[] { e.Value<string>("id"), e.Value<string>("title"), e.Value<string>("text"), "open" });
-            rows.AddRange(SoonEvents.Select(e => new[] { e[0], e[1], e[2], "soon" }));
+            rows.AddRange(SoonEvents.Select(e => new[] { e[0], e[1], e[2], SpecialEvents.Contains(e[0]) ? "open" : "soon" }));
             for (int i = 0; i < rows.Count && i < 7; i++)
             {
                 string id = rows[i][0], title = rows[i][1];
@@ -1240,7 +1271,19 @@ namespace Planes
             if (bladeEvent == id) return;
             EventDetailSound();
             bladeEvent = id;
-            if (id != "random")
+            if (IsLimitedEvent(id))
+            {
+                send(new { type = "limited_list" });       // the run in progress, for the status lines
+            }
+            else if (id == "gauntlet")
+            {
+                // the Gauntlet plays one of your decks, of either kind: the deck list follows the deck you play with
+                var live = Profile.GauntletLive;
+                var d = Find(live != null ? live.Deck : bladeDeck ?? PlayDeckId);
+                bladeQueue = d != null && IsConstructed(d) ? "bot-match" : "commander-bot";
+                if (live != null && d != null) bladeDeck = live.Deck;
+            }
+            else if (id != "random")
             {
                 var q = QueueById(id == "sixty" ? "bot-match" : "commander-bot");
                 var d = Find(bladeDeck);
@@ -1353,6 +1396,14 @@ namespace Planes
                 bladeOpen = false;
                 setupFromBlade = true;
                 PlayMode("random");         // draws one ready deck, once, and opens setup on it
+                return;
+            }
+            if (bladeTab == "events" && (IsLimitedEvent(bladeEvent) || bladeEvent == "gauntlet"))
+            {
+                string ev = bladeEvent;
+                if (ev == "gauntlet" && Profile.GauntletLive == null) { PlayerPrefs.SetString(PrefPlayDeck, bladeDeck); PlayerPrefs.Save(); }
+                OpenEvent(ev);
+                setupFromBlade = true;      // Close goes back to the Play menu
                 return;
             }
             var q = BladeQueue();

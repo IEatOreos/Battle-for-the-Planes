@@ -491,6 +491,11 @@
    "id": "legend",
    "name": "Legend",
    "unlock": "achievement"
+  },
+  {
+   "id": "gauntlet-champion",
+   "name": "Gauntlet Champion",
+   "unlock": "event"
   }
  ],
  "bordersNote": "Avatar borders. Unlocks are the art handoff's proposal, pending creative director approval: change price or amount here. unlock: free (everyone has it), store (price in coins), wins (lifetime match wins), mastery (Mastery level). The first free border is the default.",
@@ -2359,6 +2364,313 @@
    "artSet": "FDN",
    "blurb": "A red and white Foundations deck: fast creatures, angels and burn. Standard legal.",
    "text": "Deck\n2 Healer's Hawk (FDN)\n2 Fanatical Firebrand (FDN)\n2 Bishop's Soldier (FDN)\n2 Viashino Pyromancer (FDN)\n2 Inspiring Overseer (FDN)\n2 Dazzling Angel (FDN)\n2 Brazen Scourge (FDN)\n2 Inspiring Paladin (FDN)\n2 Battlesong Berserker (FDN)\n2 Serra Angel (FDN)\n2 Gorehorn Raider (FDN)\n2 Burst Lightning (FDN)\n2 Scorching Dragonfire (FDN)\n2 Pacifism (FDN)\n2 Joust Through (FDN)\n2 Dragon Fodder (FDN)\n2 Goblin Surprise (FDN)\n2 Sure Strike (FDN)\n12 Plains (FDN)\n12 Mountain (FDN)\n"
+  }
+ },
+ "events": {
+  "limited": [
+   {
+    "id": "quick-draft",
+    "kind": "draft",
+    "title": "Quick Draft",
+    "text": "Draft against AI drafters, then play your deck",
+    "about": "Draft three packs of one set with seven AI drafters, build a 40-card deck from your picks, and play best-of-one games until you reach 7 wins or 3 losses. You keep every card you draft.",
+    "entry": 1000,
+    "maxWins": 7,
+    "maxLosses": 3,
+    "keepCards": true,
+    "prizes": [
+     [
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 100
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 200
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 400
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 600
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 800
+      },
+      {
+       "kind": "pack",
+       "n": 2
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1000
+      },
+      {
+       "kind": "pack",
+       "n": 2
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1200
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ]
+    ]
+   },
+   {
+    "id": "sealed",
+    "kind": "sealed",
+    "title": "Sealed",
+    "text": "Build a deck from six packs",
+    "about": "Open six packs of one set, build a 40-card deck from what you opened, and play best-of-one games until you reach 7 wins or 3 losses. You keep every card you open.",
+    "entry": 2000,
+    "maxWins": 7,
+    "maxLosses": 3,
+    "keepCards": true,
+    "prizes": [
+     [
+      {
+       "kind": "coins",
+       "n": 400
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 600
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 800
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1000
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1400
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1800
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 2200
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 2600
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ]
+    ]
+   },
+   {
+    "id": "cube",
+    "kind": "cube",
+    "title": "Cube Draft",
+    "text": "Draft from a hand-picked cube of cards",
+    "about": "Draft three 15-card packs from this week's cube with seven AI drafters: one copy of each card, strong picks in every pack. Build a 40-card deck and play to 7 wins or 3 losses. Cube cards stay in the event.",
+    "entry": 1000,
+    "maxWins": 7,
+    "maxLosses": 3,
+    "keepCards": false,
+    "prizes": [
+     [
+      {
+       "kind": "coins",
+       "n": 300
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 500
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 700
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 900
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1100
+      },
+      {
+       "kind": "pack",
+       "n": 1
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1300
+      },
+      {
+       "kind": "pack",
+       "n": 2
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1500
+      },
+      {
+       "kind": "pack",
+       "n": 2
+      }
+     ],
+     [
+      {
+       "kind": "coins",
+       "n": 1800
+      },
+      {
+       "kind": "pack",
+       "n": 3
+      }
+     ]
+    ]
+   }
+  ],
+  "gauntlet": {
+   "id": "gauntlet",
+   "title": "Planeswalker Gauntlet",
+   "text": "Beat every AI difficulty in a row",
+   "about": "Take one of your decks through all six AI difficulties in a row, from Novice to Master. Each win pays coins and moves you up; one loss ends the run. Entry is free, and you can start again any time.",
+   "stages": [
+    "novice",
+    "apprentice",
+    "adept",
+    "veteran",
+    "expert",
+    "master"
+   ],
+   "stageNames": [
+    "Novice",
+    "Apprentice",
+    "Adept",
+    "Veteran",
+    "Expert",
+    "Master"
+   ],
+   "stageCoins": [
+    100,
+    150,
+    200,
+    300,
+    400,
+    600
+   ],
+   "finish": [
+    {
+     "kind": "pack",
+     "n": 3
+    },
+    {
+     "kind": "title",
+     "id": "gauntlet-champion"
+    }
+   ]
   }
  }
 }

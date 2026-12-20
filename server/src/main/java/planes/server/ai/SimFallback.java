@@ -13,8 +13,6 @@ import forge.game.Game;
 import forge.game.GameEntity;
 import forge.game.card.Card;
 import forge.game.cost.Cost;
-import forge.game.cost.CostPart;
-import forge.game.cost.CostPartMana;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.AbilitySub;
@@ -162,18 +160,14 @@ public final class SimFallback {
         }
     }
 
-    /** Paid with mana alone, at most one target in all, no X: the kind of spell one simulation can judge. */
+    /**
+     * No X, at most one target needed, no targets in its later parts: the kind of spell one simulation can judge. Other
+     * costs (a sacrifice, a discard, life) are paid in the copy as the bot would pay them, so the score counts them.
+     */
     private static boolean fits(final SpellAbility sa) {
         final Cost cost = sa.getPayCosts();
-        if (cost != null) {
-            for (CostPart part : cost.getCostParts()) {
-                if (!(part instanceof CostPartMana)) {
-                    return false;
-                }
-            }
-            if (cost.getTotalMana().countX() > 0) {
-                return false;
-            }
+        if (cost != null && cost.getTotalMana().countX() > 0) {
+            return false;
         }
         if (sa.usesTargeting() && sa.getTargetRestrictions().getMinTargets(sa.getHostCard(), sa) > 1) {
             return false;

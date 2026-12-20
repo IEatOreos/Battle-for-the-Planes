@@ -13255,3 +13255,29 @@ humangraveyard=Craw Wurm;Hypnotic Specter;Divination
 until=ai:END_OF_TURN:2
 expect=cast Silumgar Sorcerer
 expect=improves 30
+
+[Devout Decree: plays it on a full board and is better off two turns later]
+cards=Devout Decree
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Devout Decree
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Devout Decree
+expect=improves 30
+
+[Phyrexian Purge: plays it on a full board and is better off two turns later]
+cards=Phyrexian Purge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Mountain;Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Phyrexian Purge
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Phyrexian Purge
+expect=improves 30

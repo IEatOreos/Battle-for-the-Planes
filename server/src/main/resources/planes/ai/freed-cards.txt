@@ -1529,3 +1529,22 @@ Repentance
 Soul's Might
 Wake of Destruction
 Wrack with Madness
+
+# Wave 25: the simulation now also pays sacrifice, discard and life costs (bench: sim-combat.txt, general.txt)
+Burn at the Stake
+Call for Blood
+Carrion
+Charge of the Forever-Beast
+Contraband Livestock
+Corpse Lunge
+Crush of Tentacles
+Descent of the Dragons
+Devout Decree
+Disaster Radius
+Echoing Decay
+Exert Influence
+Firestorm
+Hour of Need
+Make It So
+Monstrous Emergence
+Phyrexian Purge

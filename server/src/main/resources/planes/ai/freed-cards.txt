@@ -1548,3 +1548,46 @@ Hour of Need
 Make It So
 Monstrous Emergence
 Phyrexian Purge
+
+# Wave 26: the simulation also tries X spells and spells with several targets (bench: general.txt)
+Azorius Ploy
+Biomass Mutation
+Call for Aid
+Captain's Maneuver
+Command the Dreadhorde
+Coordinated Barrage
+Cultural Exchange
+Death Cloud
+Divine Deflection
+Dregs of Sorrow
+Erratic Mutation
+Feral Contest
+Funeral Pyre
+Ghostly Flicker
+Hour of Eternity
+Hunter's Ambush
+Induce Despair
+Midnight Ritual
+Mizzix's Mastery
+Order of Succession
+Outmaneuver
+Polymorphous Rush
+Proclamation of Rebirth
+Psionic Ritual
+Rally the Ancestors
+Reign of Terror
+Reverse the Sands
+Rite of Ruin
+Ruthless Disposal
+Serene Sunset
+Skyscribing
+Solar Blaze
+Song of Blood
+Steadfastness
+Sudden Disappearance
+Sylvan Awakening
+Tribal Unity
+Twist Allegiance
+Wake to Slaughter
+Wave of Reckoning
+Wrath of the Skies

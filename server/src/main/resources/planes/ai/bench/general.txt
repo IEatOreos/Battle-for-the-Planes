@@ -13281,3 +13281,1180 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Phyrexian Purge
 expect=improves 30
+
+[Azorius Ploy: plays it when the opponent attacks first and is better off a turn later]
+cards=Azorius Ploy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Azorius Ploy
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Azorius Ploy
+expect=improves 30
+
+[Midnight Ritual: plays it when the opponent attacks first and is better off a turn later]
+cards=Midnight Ritual
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Midnight Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Midnight Ritual
+expect=improves 30
+
+[Death Cloud: plays it when far behind and is better off two turns later]
+cards=Death Cloud
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Death Cloud;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Death Cloud
+expect=improves 30
+
+[Reign of Terror: plays it when far behind and is better off two turns later]
+cards=Reign of Terror
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Reign of Terror;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Reign of Terror
+expect=improves 30
+
+[Erratic Mutation: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Erratic Mutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Erratic Mutation
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Erratic Mutation
+expect=improves 30
+
+[Polymorphous Rush: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Polymorphous Rush
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Polymorphous Rush
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Polymorphous Rush
+expect=improves 30
+
+[Cultural Exchange: plays it on a full board and is better off two turns later]
+cards=Cultural Exchange
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Cultural Exchange
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Cultural Exchange
+expect=improves 30
+
+[Hour of Eternity: plays it on a board with combat and is better off two turns later]
+cards=Hour of Eternity
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Hour of Eternity
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Hour of Eternity
+expect=improves 30
+
+[Psionic Ritual: plays it on a board with combat and is better off two turns later]
+cards=Psionic Ritual
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Psionic Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Psionic Ritual
+expect=improves 30
+
+[Funeral Pyre: plays it when the opponent attacks first and is better off a turn later]
+cards=Funeral Pyre
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Funeral Pyre
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Funeral Pyre
+expect=improves 30
+
+[Rally the Ancestors: plays it when the opponent attacks first and is better off a turn later]
+cards=Rally the Ancestors
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Rally the Ancestors
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Rally the Ancestors
+expect=improves 30
+
+[Wave of Reckoning: plays it when the opponent attacks first and is better off a turn later]
+cards=Wave of Reckoning
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Wave of Reckoning
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Wave of Reckoning
+expect=improves 30
+
+[Hunter's Ambush: plays it when far behind and is better off two turns later]
+cards=Hunter's Ambush
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Hunter's Ambush;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Hunter's Ambush
+expect=improves 30
+
+[Coordinated Barrage: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Coordinated Barrage
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Coordinated Barrage
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Coordinated Barrage
+expect=improves 30
+
+[Rite of Ruin: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Rite of Ruin
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Rite of Ruin
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Rite of Ruin
+expect=improves 30
+
+[Outmaneuver: plays it when the opponent attacks first and is better off a turn later]
+cards=Outmaneuver
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Outmaneuver
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Outmaneuver
+expect=improves 30
+
+[Cultural Exchange: plays it when far behind and is better off two turns later]
+cards=Cultural Exchange
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Cultural Exchange;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Cultural Exchange
+expect=improves 30
+
+[Call for Aid: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Call for Aid
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Call for Aid
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Call for Aid
+expect=improves 30
+
+[Command the Dreadhorde: plays it on a full board and is better off two turns later]
+cards=Command the Dreadhorde
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Command the Dreadhorde
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Command the Dreadhorde
+expect=improves 30
+
+[Cultural Exchange: plays it when the opponent attacks first and is better off a turn later]
+cards=Cultural Exchange
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Cultural Exchange
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Cultural Exchange
+expect=improves 30
+
+[Death Cloud: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Death Cloud
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Death Cloud
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Death Cloud
+expect=improves 30
+
+[Serene Sunset: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Serene Sunset
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Serene Sunset
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Serene Sunset
+expect=improves 30
+
+[Dregs of Sorrow: plays it on a board with combat and is better off two turns later]
+cards=Dregs of Sorrow
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Dregs of Sorrow
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Dregs of Sorrow
+expect=improves 30
+
+[Call for Aid: plays it when the opponent attacks first and is better off a turn later]
+cards=Call for Aid
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Call for Aid
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Call for Aid
+expect=improves 30
+
+[Funeral Pyre: plays it when far behind and is better off two turns later]
+cards=Funeral Pyre
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Memnite
+aihand=Funeral Pyre;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Funeral Pyre
+expect=improves 30
+
+[Skyscribing: plays it when far behind and is better off two turns later]
+cards=Skyscribing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Skyscribing;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Skyscribing
+expect=improves 30
+
+[Dregs of Sorrow: plays it on a full board and is better off two turns later]
+cards=Dregs of Sorrow
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Dregs of Sorrow
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Dregs of Sorrow
+expect=improves 30
+
+[Midnight Ritual: plays it on a board with combat and is better off two turns later]
+cards=Midnight Ritual
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Midnight Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Midnight Ritual
+expect=improves 30
+
+[Serene Sunset: plays it when the opponent attacks first and is better off a turn later]
+cards=Serene Sunset
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Serene Sunset
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Serene Sunset
+expect=improves 30
+
+[Captain's Maneuver: plays it when far behind and is better off two turns later]
+cards=Captain's Maneuver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Captain's Maneuver;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Captain's Maneuver
+expect=improves 30
+
+[Dregs of Sorrow: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Dregs of Sorrow
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Dregs of Sorrow
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Dregs of Sorrow
+expect=improves 30
+
+[Tribal Unity: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Tribal Unity
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Tribal Unity
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Tribal Unity
+expect=improves 30
+
+[Solar Blaze: plays it on a full board and is better off two turns later]
+cards=Solar Blaze
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Solar Blaze
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Solar Blaze
+expect=improves 30
+
+[Captain's Maneuver: plays it when the opponent attacks first and is better off a turn later]
+cards=Captain's Maneuver
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Captain's Maneuver
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Captain's Maneuver
+expect=improves 30
+
+[Dregs of Sorrow: plays it when far behind and is better off two turns later]
+cards=Dregs of Sorrow
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Dregs of Sorrow;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Dregs of Sorrow
+expect=improves 30
+
+[Hour of Eternity: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Hour of Eternity
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Hour of Eternity
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Hour of Eternity
+expect=improves 30
+
+[Psionic Ritual: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Psionic Ritual
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Psionic Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Psionic Ritual
+expect=improves 30
+
+[Order of Succession: plays it on a full board and is better off two turns later]
+cards=Order of Succession
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Order of Succession
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Order of Succession
+expect=improves 30
+
+[Dregs of Sorrow: plays it when the opponent attacks first and is better off a turn later]
+cards=Dregs of Sorrow
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Dregs of Sorrow
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Dregs of Sorrow
+expect=improves 30
+
+[Hour of Eternity: plays it when far behind and is better off two turns later]
+cards=Hour of Eternity
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Hour of Eternity;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Hour of Eternity
+expect=improves 30
+
+[Solar Blaze: plays it when far behind and is better off two turns later]
+cards=Solar Blaze
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Solar Blaze;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Solar Blaze
+expect=improves 30
+
+[Sudden Disappearance: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Sudden Disappearance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Sudden Disappearance
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sudden Disappearance
+expect=improves 30
+
+[Ruthless Disposal: plays it on a board with combat and is better off two turns later]
+cards=Ruthless Disposal
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Ruthless Disposal
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Ruthless Disposal
+expect=improves 30
+
+[Hour of Eternity: plays it when the opponent attacks first and is better off a turn later]
+cards=Hour of Eternity
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Hour of Eternity
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Hour of Eternity
+expect=improves 30
+
+[Solar Blaze: plays it when the opponent attacks first and is better off a turn later]
+cards=Solar Blaze
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Solar Blaze
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Solar Blaze
+expect=improves 30
+
+[Order of Succession: plays it when far behind and is better off two turns later]
+cards=Order of Succession
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Order of Succession;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Order of Succession
+expect=improves 30
+
+[Wave of Reckoning: plays it when far behind and is better off two turns later]
+cards=Wave of Reckoning
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Wave of Reckoning;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Wave of Reckoning
+expect=improves 30
+
+[Ghostly Flicker: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Ghostly Flicker
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Ghostly Flicker
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Ghostly Flicker
+expect=improves 30
+
+[Sylvan Awakening: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Sylvan Awakening
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Sylvan Awakening
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sylvan Awakening
+expect=improves 30
+
+[Ruthless Disposal: plays it on a full board and is better off two turns later]
+cards=Ruthless Disposal
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Ruthless Disposal
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Ruthless Disposal
+expect=improves 30
+
+[Mizzix's Mastery: plays it on a board with combat and is better off two turns later]
+cards=Mizzix's Mastery
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Mizzix's Mastery
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Mizzix's Mastery
+expect=improves 30
+
+[Command the Dreadhorde: plays it when the opponent attacks first and is better off a turn later]
+cards=Command the Dreadhorde
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Command the Dreadhorde
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Command the Dreadhorde
+expect=improves 30
+
+[Song of Blood: plays it when the opponent attacks first and is better off a turn later]
+cards=Song of Blood
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Song of Blood
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Song of Blood
+expect=improves 30
+
+[Divine Deflection: plays it when far behind and is better off two turns later]
+cards=Divine Deflection
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Divine Deflection;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Divine Deflection
+expect=improves 30
+
+[Proclamation of Rebirth: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Proclamation of Rebirth
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Proclamation of Rebirth
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Proclamation of Rebirth
+expect=improves 30
+
+[Hour of Eternity: plays it on a full board and is better off two turns later]
+cards=Hour of Eternity
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Hour of Eternity
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Hour of Eternity
+expect=improves 30
+
+[Wrath of the Skies: plays it on a full board and is better off two turns later]
+cards=Wrath of the Skies
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Wrath of the Skies
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wrath of the Skies
+expect=improves 30
+
+[Sylvan Awakening: plays it when the opponent attacks first and is better off a turn later]
+cards=Sylvan Awakening
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sylvan Awakening
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sylvan Awakening
+expect=improves 30
+
+[Ruthless Disposal: plays it when far behind and is better off two turns later]
+cards=Ruthless Disposal
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Ruthless Disposal;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Ruthless Disposal
+expect=improves 30
+
+[Midnight Ritual: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Midnight Ritual
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Midnight Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Midnight Ritual
+expect=improves 30
+
+[Solar Blaze: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Solar Blaze
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Solar Blaze
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Solar Blaze
+expect=improves 30
+
+[Wave of Reckoning: plays it on a full board and is better off two turns later]
+cards=Wave of Reckoning
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Wave of Reckoning
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wave of Reckoning
+expect=improves 30
+
+[Midnight Ritual: plays it when far behind and is better off two turns later]
+cards=Midnight Ritual
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Midnight Ritual;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Midnight Ritual
+expect=improves 30
+
+[Wrath of the Skies: plays it when far behind and is better off two turns later]
+cards=Wrath of the Skies
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Wrath of the Skies;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Wrath of the Skies
+expect=improves 30
+
+[Funeral Pyre: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Funeral Pyre
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Funeral Pyre
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Funeral Pyre
+expect=improves 30
+
+[Wave of Reckoning: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Wave of Reckoning
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Wave of Reckoning
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Wave of Reckoning
+expect=improves 30
+
+[Induce Despair: plays it when the opponent attacks first and is better off a turn later]
+cards=Induce Despair
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Induce Despair
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Induce Despair
+expect=improves 30
+
+[Steadfastness: plays it when the opponent attacks first and is better off a turn later]
+cards=Steadfastness
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Steadfastness
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Steadfastness
+expect=improves 30
+
+[Captain's Maneuver: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Captain's Maneuver
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Captain's Maneuver
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Captain's Maneuver
+expect=improves 30
+
+[Outmaneuver: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Outmaneuver
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Outmaneuver
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Outmaneuver
+expect=improves 30
+
+[Twist Allegiance: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Twist Allegiance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Twist Allegiance
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Twist Allegiance
+expect=improves 30
+
+[Feral Contest: plays it on a board with combat and is better off two turns later]
+cards=Feral Contest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Feral Contest
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Feral Contest
+expect=improves 30
+
+[Order of Succession: plays it when the opponent attacks first and is better off a turn later]
+cards=Order of Succession
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Order of Succession
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Order of Succession
+expect=improves 30
+
+[Sudden Disappearance: plays it when the opponent attacks first and is better off a turn later]
+cards=Sudden Disappearance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sudden Disappearance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sudden Disappearance
+expect=improves 30
+
+[Erratic Mutation: plays it when far behind and is better off two turns later]
+cards=Erratic Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Erratic Mutation;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Erratic Mutation
+expect=improves 30
+
+[Biomass Mutation: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Biomass Mutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Biomass Mutation
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Biomass Mutation
+expect=improves 30
+
+[Reverse the Sands: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Reverse the Sands
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Reverse the Sands
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Reverse the Sands
+expect=improves 30
+
+[Midnight Ritual: plays it on a full board and is better off two turns later]
+cards=Midnight Ritual
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Midnight Ritual
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Midnight Ritual
+expect=improves 30
+
+[Command the Dreadhorde: plays it on a board with combat and is better off two turns later]
+cards=Command the Dreadhorde
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Command the Dreadhorde
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Command the Dreadhorde
+expect=improves 30
+
+[Erratic Mutation: plays it when the opponent attacks first and is better off a turn later]
+cards=Erratic Mutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Erratic Mutation
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Erratic Mutation
+expect=improves 30
+
+[Twist Allegiance: plays it when the opponent attacks first and is better off a turn later]
+cards=Twist Allegiance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Twist Allegiance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Twist Allegiance
+expect=improves 30
+
+[Azorius Ploy: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Azorius Ploy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Azorius Ploy
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Azorius Ploy
+expect=improves 30
+
+[Mizzix's Mastery: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Mizzix's Mastery
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Mizzix's Mastery
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Mizzix's Mastery
+expect=improves 30
+
+[Wake to Slaughter: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Wake to Slaughter
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Wake to Slaughter
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Wake to Slaughter
+expect=improves 30
+
+[Ruthless Disposal: plays it when the opponent attacks first and is better off a turn later]
+cards=Ruthless Disposal
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Ruthless Disposal
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Ruthless Disposal
+expect=improves 30
+
+[Command the Dreadhorde: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Command the Dreadhorde
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Command the Dreadhorde
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Command the Dreadhorde
+expect=improves 30
+
+[Order of Succession: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Order of Succession
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Order of Succession
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Order of Succession
+expect=improves 30

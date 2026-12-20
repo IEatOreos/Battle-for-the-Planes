@@ -9,13 +9,12 @@ import java.util.WeakHashMap;
 import forge.ai.ComputerUtilMana;
 import forge.ai.simulation.GameSimulator;
 import forge.ai.simulation.GameStateEvaluator;
+import forge.ai.simulation.MultiTargetSelector;
 import forge.game.Game;
 import forge.game.GameEntity;
 import forge.game.card.Card;
-import forge.game.cost.Cost;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
-import forge.game.spellability.AbilitySub;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
@@ -80,51 +79,186 @@ public final class SimFallback {
             return null;
         }
         SpellAbility best = null;
-        GameEntity bestTarget = null;
+        int bestIndex = -1;
+        Integer bestX = null;
+        GameEntity bestSingle = null;
         int bestScore = base + MARGIN;
+        int budget = BUDGET;
         for (SpellAbility sa : candidates) {
-            final List<GameEntity> targets = new ArrayList<>();
-            if (sa.usesTargeting()) {
-                for (Card t : game.getCardsIn(ZoneType.Battlefield)) {
-                    if (sa.canTarget(t)) {
-                        targets.add(t);
-                    }
-                }
-                for (Player p : game.getPlayers()) {
-                    if (sa.canTarget(p)) {
-                        targets.add(p);
-                    }
-                }
-            } else {
-                targets.add(null);
-            }
-            for (GameEntity t : targets) {
-                sa.resetTargets();
-                if (t != null) {
-                    sa.getTargets().add(t);
-                    if (!sa.isTargetNumberValid()) {
+            for (Integer x : xValues(sa, ai)) {
+                // an X that is not mana is left as Forge's own logic set it
+                if (x != null) {
+                    sa.setXManaCostPaid(x);
+                    if (!ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         continue;
                     }
                 }
-                final int score = playOut(game, ai, sa);
-                if (DEBUG) {
-                    System.out.println("[sim] " + sa.getHostCard() + (t != null ? " -> " + t : "") + ": " + score + " vs " + base);
+                // one target: every permanent, player or card it may target; several, or targets in later parts:
+                // Forge's selector, a few groups of them
+                final List<GameEntity> singles = single(sa) ? singleTargets(game, sa) : null;
+                final MultiTargetSelector selector = singles == null && targeting(sa) ? new MultiTargetSelector(sa, null) : null;
+                if (selector != null && (!selector.hasPossibleTargets() || divided(sa))) {
+                    break;
                 }
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = sa;
-                    bestTarget = t;
+                for (int i = 0; budget > 0; i++) {
+                    if (singles != null) {
+                        if (i >= singles.size()) {
+                            break;
+                        }
+                        sa.resetTargets();
+                        sa.getTargets().add(singles.get(i));
+                        if (!sa.isTargetNumberValid()) {
+                            continue;
+                        }
+                    } else if (selector != null && !selector.selectNextTargets()) {
+                        break;
+                    }
+                    if (selector != null && !targetsValid(sa)) {
+                        continue;
+                    }
+                    budget--;
+                    final int score = playOut(game, ai, sa);
+                    if (DEBUG) {
+                        System.out.println("[sim] " + sa.getHostCard() + (x != null ? " X=" + x : "")
+                                + (singles != null ? " -> " + singles.get(i) : selector != null ? " -> " + selector.getLastSelectedTargets() : "")
+                                + ": " + score + " vs " + base);
+                    }
+                    // every point of X is mana spent: it has to buy something (Blazing Shoal pumped for +2 when +0 did)
+                    final int worth = score - (x != null ? 10 * x : 0);
+                    if (worth > bestScore) {
+                        bestScore = worth;
+                        best = sa;
+                        bestIndex = selector != null ? i : -1;
+                        bestSingle = singles != null ? singles.get(i) : null;
+                        bestX = x;
+                    }
+                    if (selector == null && singles == null) {
+                        break;
+                    }
                 }
             }
-            sa.resetTargets();
+            if (manaX(sa)) {
+                sa.setXManaCostPaid(null);
+            }
+            resetAllTargets(sa);
         }
-        if (best != null && bestTarget != null) {
-            best.getTargets().add(bestTarget);
+        if (best != null) {
+            if (bestX != null) {
+                best.setXManaCostPaid(bestX);
+            }
+            if (bestSingle != null) {
+                best.resetTargets();
+                best.getTargets().add(bestSingle);
+            }
+            if (bestIndex >= 0 && !new MultiTargetSelector(best, null).selectTargetsByIndex(bestIndex)) {
+                resetAllTargets(best);
+                return null;
+            }
         }
         if (DEBUG && best != null) {
-            System.out.println("[sim] casts " + best.getHostCard() + (bestTarget != null ? " -> " + bestTarget : ""));
+            System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
         return best;
+    }
+
+    /** At most this many copies of the game are played out per decision: a real game must not wait on the bot. */
+    private static final int BUDGET = 48;
+
+    /** Only the spell itself targets, one thing. */
+    private static boolean single(final SpellAbility sa) {
+        if (!sa.usesTargeting() || sa.getTargetRestrictions().getMaxTargets(sa.getHostCard(), sa) != 1) {
+            return false;
+        }
+        for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * What the spell may target, asked of each card and player: Forge's own candidate list is drawn up with X still 0,
+     * and leaves out every creature a "power X or less" (Exert Influence) could take.
+     */
+    private static List<GameEntity> singleTargets(final Game game, final SpellAbility sa) {
+        final List<GameEntity> out = new ArrayList<>();
+        final List<ZoneType> zones = sa.getTargetRestrictions().getZone();
+        for (ZoneType z : zones == null || zones.isEmpty() ? List.of(ZoneType.Battlefield) : zones) {
+            if (z == ZoneType.Stack) {
+                continue;
+            }
+            for (Card t : game.getCardsIn(z)) {
+                if (sa.canTarget(t)) {
+                    out.add(t);
+                }
+            }
+        }
+        for (Player p : game.getPlayers()) {
+            if (sa.canTarget(p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** Damage or counters divided as the bot chooses: Forge's selector splits them evenly, rarely the right play. */
+    private static boolean divided(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.isDividedAsYouChoose()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean targeting(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean targetsValid(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting() && !s.isTargetNumberValid()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void resetAllTargets(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                s.resetTargets();
+            }
+        }
+    }
+
+    private static boolean manaX(final SpellAbility sa) {
+        return sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().countX() > 0;
+    }
+
+    /** No X: just the spell. With X: the most the bot can pay, and a smaller X or two (burn beyond lethal is waste). */
+    private static List<Integer> xValues(final SpellAbility sa, final Player ai) {
+        final List<Integer> out = new ArrayList<>();
+        if (!manaX(sa)) {
+            // an X that is not mana (Burn at the Stake taps X creatures) is the bot's to choose as it pays
+            out.add(null);
+            return out;
+        }
+        final int count = sa.getPayCosts().getTotalMana().countX();
+        sa.setXManaCostPaid(null);
+        final int max = ComputerUtilMana.determineLeftoverMana(sa, ai, false) / count;
+        for (int x : new int[] {max, (max + 1) / 2, 1}) {
+            if (x >= 1 && !out.contains(x)) {
+                out.add(x);
+            }
+        }
+        return out;
     }
 
     /**
@@ -161,22 +295,10 @@ public final class SimFallback {
     }
 
     /**
-     * No X, at most one target needed, no targets in its later parts: the kind of spell one simulation can judge. Other
-     * costs (a sacrifice, a discard, life) are paid in the copy as the bot would pay them, so the score counts them.
+     * Any spell one simulation can judge. Other costs (a sacrifice, a discard, life) are paid in the copy as the bot
+     * would pay them, so the score counts them; X is tried at a few values and targets in a few groups.
      */
     private static boolean fits(final SpellAbility sa) {
-        final Cost cost = sa.getPayCosts();
-        if (cost != null && cost.getTotalMana().countX() > 0) {
-            return false;
-        }
-        if (sa.usesTargeting() && sa.getTargetRestrictions().getMinTargets(sa.getHostCard(), sa) > 1) {
-            return false;
-        }
-        for (AbilitySub sub = sa.getSubAbility(); sub != null; sub = sub.getSubAbility()) {
-            if (sub.usesTargeting()) {
-                return false;
-            }
-        }
-        return true;
+        return sa.getApi() != null;
     }
 }

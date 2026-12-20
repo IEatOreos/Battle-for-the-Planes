@@ -2,7 +2,8 @@
 # given the card in hand; two turns later Forge's own board evaluation must have it at least 30 points better off than
 # the same game, same seed, without the card (the card itself counts at half its value). Made with
 # tools/bot_bench_gen.py general. The general-combat boards have no walls, so both players attack and block; lands
-# and planeswalkers get the walls board, and a land passes when the bot plays it and is better off for it.
+# and planeswalkers get the walls board, and a land passes when the bot plays it and is better off for it. The general-defense boards start on the
+# opponent's turn, with bigger creatures for it to attack with; the general-rich boards have the bot far behind.
 
 [Abundance: plays it on a full board and is better off two turns later]
 cards=Abundance
@@ -12565,4 +12566,705 @@ humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Xenagos, the Reveler
+expect=improves 30
+
+[Aeon Chronicler: plays it when the opponent attacks first and is better off a turn later]
+cards=Aeon Chronicler
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Aeon Chronicler
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Aeon Chronicler
+expect=improves 30
+
+[Aeon Engine: plays it when the opponent attacks first and is better off a turn later]
+cards=Aeon Engine
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Aeon Engine
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Aeon Engine
+expect=improves 30
+
+[Aethermage's Touch: plays it when the opponent attacks first and is better off a turn later]
+cards=Aethermage's Touch
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Aethermage's Touch
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Aethermage's Touch
+expect=improves 30
+
+[Blazing Shoal: plays it when the opponent attacks first and is better off a turn later]
+cards=Blazing Shoal
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Blazing Shoal
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Blazing Shoal
+expect=improves 30
+
+[Bounty of the Hunt: plays it when the opponent attacks first and is better off a turn later]
+cards=Bounty of the Hunt
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Bounty of the Hunt
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Bounty of the Hunt
+expect=improves 30
+
+[Canopy Claws: plays it when the opponent attacks first and is better off a turn later]
+cards=Canopy Claws
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Canopy Claws
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Canopy Claws
+expect=improves 30
+
+[Chimeric Coils: plays it when the opponent attacks first and is better off a turn later]
+cards=Chimeric Coils
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Chimeric Coils
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Chimeric Coils
+expect=improves 30
+
+[Darksteel Mutation: plays it when the opponent attacks first and is better off a turn later]
+cards=Darksteel Mutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Darksteel Mutation
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Darksteel Mutation
+expect=improves 30
+
+[Dead-Iron Sledge: plays it when the opponent attacks first and is better off a turn later]
+cards=Dead-Iron Sledge
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Dead-Iron Sledge
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Dead-Iron Sledge
+expect=improves 30
+
+[Diminish: plays it when the opponent attacks first and is better off a turn later]
+cards=Diminish
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Diminish
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Diminish
+expect=improves 30
+
+[Doomsday Confluence: plays it when the opponent attacks first and is better off a turn later]
+cards=Doomsday Confluence
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Doomsday Confluence
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Doomsday Confluence
+expect=improves 30
+
+[Essence Flare: plays it when the opponent attacks first and is better off a turn later]
+cards=Essence Flare
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Essence Flare
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Essence Flare
+expect=improves 30
+
+[Firecat Blitz: plays it when the opponent attacks first and is better off a turn later]
+cards=Firecat Blitz
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Firecat Blitz
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Firecat Blitz
+expect=improves 30
+
+[Flurry of Wings: plays it when the opponent attacks first and is better off a turn later]
+cards=Flurry of Wings
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Plains;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Flurry of Wings
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Flurry of Wings
+expect=improves 30
+
+[Fresh Meat: plays it when the opponent attacks first and is better off a turn later]
+cards=Fresh Meat
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Fresh Meat
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Fresh Meat
+expect=improves 30
+
+[Ib Halfheart, Goblin Tactician: plays it when the opponent attacks first and is better off a turn later]
+cards=Ib Halfheart, Goblin Tactician
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Ib Halfheart, Goblin Tactician
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Ib Halfheart, Goblin Tactician
+expect=improves 30
+
+[Incite War: plays it when the opponent attacks first and is better off a turn later]
+cards=Incite War
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Incite War
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Incite War
+expect=improves 30
+
+[Jester's Mask: plays it when the opponent attacks first and is better off a turn later]
+cards=Jester's Mask
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Jester's Mask
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Jester's Mask
+expect=improves 30
+
+[Judge Unworthy: plays it when the opponent attacks first and is better off a turn later]
+cards=Judge Unworthy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Judge Unworthy
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Judge Unworthy
+expect=improves 30
+
+[Kagemaro, First to Suffer: plays it when the opponent attacks first and is better off a turn later]
+cards=Kagemaro, First to Suffer
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Kagemaro, First to Suffer
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Kagemaro, First to Suffer
+expect=improves 30
+
+[Kill-Suit Cultist: plays it when the opponent attacks first and is better off a turn later]
+cards=Kill-Suit Cultist
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Kill-Suit Cultist
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Kill-Suit Cultist
+expect=improves 30
+
+[Kindle the Carnage: plays it when the opponent attacks first and is better off a turn later]
+cards=Kindle the Carnage
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Kindle the Carnage
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Kindle the Carnage
+expect=improves 30
+
+[Leaden Fists: plays it when the opponent attacks first and is better off a turn later]
+cards=Leaden Fists
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Leaden Fists
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Leaden Fists
+expect=improves 30
+
+[Lobelia Sackville-Baggins: plays it when the opponent attacks first and is better off a turn later]
+cards=Lobelia Sackville-Baggins
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Lobelia Sackville-Baggins
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Lobelia Sackville-Baggins
+expect=improves 30
+
+[Masumaro, First to Live: plays it when the opponent attacks first and is better off a turn later]
+cards=Masumaro, First to Live
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Masumaro, First to Live
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Masumaro, First to Live
+expect=improves 30
+
+[Mindlash Sliver: plays it when the opponent attacks first and is better off a turn later]
+cards=Mindlash Sliver
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Mindlash Sliver
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Mindlash Sliver
+expect=improves 30
+
+[Overwhelm: plays it when the opponent attacks first and is better off a turn later]
+cards=Overwhelm
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Overwhelm
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Overwhelm
+expect=improves 30
+
+[Peregrine Mask: plays it when the opponent attacks first and is better off a turn later]
+cards=Peregrine Mask
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Peregrine Mask
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Peregrine Mask
+expect=improves 30
+
+[Shields of Velis Vel: plays it when the opponent attacks first and is better off a turn later]
+cards=Shields of Velis Vel
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Shields of Velis Vel
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Shields of Velis Vel
+expect=improves 30
+
+[Siren Song Lyre: plays it when the opponent attacks first and is better off a turn later]
+cards=Siren Song Lyre
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Siren Song Lyre
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Siren Song Lyre
+expect=improves 30
+
+[Snakeform: plays it when the opponent attacks first and is better off a turn later]
+cards=Snakeform
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Snakeform
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Snakeform
+expect=improves 30
+
+[Sokenzan Renegade: plays it when the opponent attacks first and is better off a turn later]
+cards=Sokenzan Renegade
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sokenzan Renegade
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sokenzan Renegade
+expect=improves 30
+
+[Soldevi Sage: plays it when the opponent attacks first and is better off a turn later]
+cards=Soldevi Sage
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Soldevi Sage
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Soldevi Sage
+expect=improves 30
+
+[Thunderheads: plays it when the opponent attacks first and is better off a turn later]
+cards=Thunderheads
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Thunderheads
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Thunderheads
+expect=improves 30
+
+[Tidal Wave: plays it when the opponent attacks first and is better off a turn later]
+cards=Tidal Wave
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Tidal Wave
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Tidal Wave
+expect=improves 30
+
+[Tragic Arrogance: plays it when the opponent attacks first and is better off a turn later]
+cards=Tragic Arrogance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Tragic Arrogance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Tragic Arrogance
+expect=improves 30
+
+[Tropical Storm: plays it when the opponent attacks first and is better off a turn later]
+cards=Tropical Storm
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Tropical Storm
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Tropical Storm
+expect=improves 30
+
+[Turn to Frog: plays it when the opponent attacks first and is better off a turn later]
+cards=Turn to Frog
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Turn to Frog
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Turn to Frog
+expect=improves 30
+
+[Unnerving Assault: plays it when the opponent attacks first and is better off a turn later]
+cards=Unnerving Assault
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Unnerving Assault
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Unnerving Assault
+expect=improves 30
+
+[Voyager Staff: plays it when the opponent attacks first and is better off a turn later]
+cards=Voyager Staff
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Voyager Staff
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Voyager Staff
+expect=improves 30
+
+[Winnowing: plays it when the opponent attacks first and is better off a turn later]
+cards=Winnowing
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Winnowing
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Winnowing
+expect=improves 30
+
+[Devouring Hellion: plays it when far behind and is better off two turns later]
+cards=Devouring Hellion
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Devouring Hellion;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Devouring Hellion
+expect=improves 30
+
+[Dream Stalker: plays it when far behind and is better off two turns later]
+cards=Dream Stalker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Grizzly Bears;Memnite
+aihand=Dream Stalker;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Dream Stalker
+expect=improves 30
+
+[Dwarven Sea Clan: plays it when far behind and is better off two turns later]
+cards=Dwarven Sea Clan
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Dwarven Sea Clan;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Dwarven Sea Clan
+expect=improves 30
+
+[Fog Patch: plays it when far behind and is better off two turns later]
+cards=Fog Patch
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Fog Patch;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Fog Patch
+expect=improves 30
+
+[Harvest Pyre: plays it when far behind and is better off two turns later]
+cards=Harvest Pyre
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Harvest Pyre;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Harvest Pyre
+expect=improves 30
+
+[Immoral Bargain: plays it when far behind and is better off two turns later]
+cards=Immoral Bargain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Immoral Bargain;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Immoral Bargain
+expect=improves 30
+
+[Lifecraft Awakening: plays it when far behind and is better off two turns later]
+cards=Lifecraft Awakening
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Lifecraft Awakening;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Lifecraft Awakening
+expect=improves 30
+
+[Nightmare Unmaking: plays it when far behind and is better off two turns later]
+cards=Nightmare Unmaking
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Nightmare Unmaking;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Nightmare Unmaking
+expect=improves 30
+
+[Overcharged Amalgam: plays it when far behind and is better off two turns later]
+cards=Overcharged Amalgam
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Overcharged Amalgam;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Overcharged Amalgam
+expect=improves 30
+
+[Profaner of the Dead: plays it when far behind and is better off two turns later]
+cards=Profaner of the Dead
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Profaner of the Dead;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Profaner of the Dead
+expect=improves 30
+
+[Relic Ward: plays it when far behind and is better off two turns later]
+cards=Relic Ward
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Grizzly Bears;Memnite
+aihand=Relic Ward;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Relic Ward
+expect=improves 30
+
+[Silumgar Sorcerer: plays it when far behind and is better off two turns later]
+cards=Silumgar Sorcerer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Silumgar Sorcerer;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Silumgar Sorcerer
 expect=improves 30

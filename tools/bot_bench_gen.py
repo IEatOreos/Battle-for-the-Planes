@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False):
+def general(name, path, combat=False, defense=False, rich=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -641,7 +641,17 @@ def general(name, path, combat=False, defense=False):
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if defense:
+    if rich:
+        # the opponent far ahead, with flyers, an artifact, an enchantment, a planeswalker, a full hand and graveyard:
+        # hate cards, catch-up spells and cards that need targets of many kinds get something to work on
+        board = _base(aibattlefield=lands + ['Grizzly Bears', 'Memnite'], aihand=[name, 'Plains', 'Forest'],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt', 'Craw Wurm', 'Hill Giant', 'Divination'],
+                      humanbattlefield=['Serra Angel', 'Air Elemental', 'Sengir Vampire', 'Icy Manipulator',
+                                        'Glorious Anthem', 'Jace Beleren'] + ['Island'] * 5,
+                      humanhand=['Lightning Bolt', 'Divination', 'Murder', 'Hill Giant'],
+                      humangraveyard=['Craw Wurm', 'Hypnotic Specter', 'Divination'])
+        title = f'[{name}: plays it when far behind and is better off two turns later]'
+    elif defense:
         # the opponent's turn first, with bigger creatures to attack with: tricks, fogs and shields get a fight to win
         board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions'], aihand=[name],
                       aigraveyard=['Serra Angel', 'Lightning Bolt'],
@@ -662,8 +672,9 @@ def general(name, path, combat=False, defense=False):
         title = f'[{name}: plays it on a full board and is better off two turns later]'
     out = [title, f'cards={name}',
            'activeplayer=' + ('human' if defense else 'ai'), 'activephase=MAIN1']
-    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'humanbattlefield', 'humanhand'):
-        out.append(f'{k}=' + ';'.join(board[k]))
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'humanbattlefield', 'humanhand', 'humangraveyard'):
+        if board.get(k):
+            out.append(f'{k}=' + ';'.join(board[k]))
     out += ['until=ai:END_OF_TURN' + ('' if defense else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
 
@@ -788,7 +799,8 @@ def main():
            'discard': discard, 'loselife': loselife, 'sweep': sweep,
            'gainlife': gainlife, 'dig': dig, 'tap': tap, 'general': general,
            'general-combat': lambda n, p: general(n, p, combat=True),
-           'general-defense': lambda n, p: general(n, p, defense=True)}[template]
+           'general-defense': lambda n, p: general(n, p, defense=True),
+           'general-rich': lambda n, p: general(n, p, rich=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

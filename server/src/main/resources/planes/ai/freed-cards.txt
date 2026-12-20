@@ -1354,3 +1354,59 @@ Volrath's Stronghold
 Winding Canyons
 Wings of Hubris
 Xenagos, the Reveler
+
+# Wave 21: the same check on a board where the opponent attacks first (general-defense), and one where the bot is far
+# behind (general-rich). Symmetric wraths, random swaps and cards that cost you a permanent each turn stay flagged.
+Aeon Chronicler
+Aeon Engine
+Aethermage's Touch
+Blazing Shoal
+Bounty of the Hunt
+Canopy Claws
+Chimeric Coils
+Darksteel Mutation
+Dead-Iron Sledge
+Diminish
+Doomsday Confluence
+Essence Flare
+Firecat Blitz
+Flurry of Wings
+Fresh Meat
+Ib Halfheart, Goblin Tactician
+Incite War
+Jester's Mask
+Judge Unworthy
+Kagemaro, First to Suffer
+Kill-Suit Cultist
+Kindle the Carnage
+Leaden Fists
+Lobelia Sackville-Baggins
+Masumaro, First to Live
+Mindlash Sliver
+Overwhelm
+Peregrine Mask
+Shields of Velis Vel
+Siren Song Lyre
+Snakeform
+Sokenzan Renegade
+Soldevi Sage
+Thunderheads
+Tidal Wave
+Tragic Arrogance
+Tropical Storm
+Turn to Frog
+Unnerving Assault
+Voyager Staff
+Winnowing
+Devouring Hellion
+Dream Stalker
+Dwarven Sea Clan
+Fog Patch
+Harvest Pyre
+Immoral Bargain
+Lifecraft Awakening
+Nightmare Unmaking
+Overcharged Amalgam
+Profaner of the Dead
+Relic Ward
+Silumgar Sorcerer

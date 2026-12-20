@@ -72,3 +72,26 @@ Rune of Protection: White
 Sanctum Guardian
 Shaman en-Kor
 Shining Shoal
+
+# Choose a card name (planes.server.ai.NameCardLogic, BotPlayers; bench: name-card.txt)
+Brain Pry
+Cheering Fanatic
+Dementia Sliver
+Desperate Research
+Dispossess
+Diviner's Lockbox
+Divining Witch
+Foreshadow
+Infinite Obliteration
+Lammastide Weave
+Lost Legacy
+Memoricide
+Mindblaze
+Nebuchadnezzar
+Predict
+Runed Halo
+Slaughter Games
+Stain the Mind
+Tamiyo, Collector of Tales
+Thought Hemorrhage
+Wood Sage

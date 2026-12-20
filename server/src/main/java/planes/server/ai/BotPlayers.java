@@ -3,6 +3,7 @@ package planes.server.ai;
 import java.util.function.Predicate;
 
 import forge.LobbyPlayer;
+import forge.card.ICardFace;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
 import forge.game.Game;
@@ -64,6 +65,32 @@ public final class BotPlayers {
             } catch (RuntimeException ex) {
                 return null; // as Forge's AI: the targets stay as they were
             }
+        }
+
+        @Override
+        public String chooseCardName(final SpellAbility sa, final Predicate<ICardFace> cpp, final String valid, final String message) {
+            try {
+                final String name = NameCardLogic.chooseName(player, sa, cpp, valid);
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseCardName(sa, cpp, valid, message);
+        }
+
+        @Override
+        public int chooseNumber(final SpellAbility sa, final String title, final int min, final int max) {
+            try {
+                final Integer n = NameCardLogic.chooseNumber(sa);
+                if (n != null && n >= min && n <= max) {
+                    return n;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseNumber(sa, title, min, max);
         }
     }
 }

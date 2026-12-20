@@ -72,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -526,6 +526,37 @@ public final class BotBench {
                         }
                     }
                     return name + " is not in " + z;
+                }
+                case "named": {
+                    // named CARD: the bot chose that card name
+                    final String needle = ai.getName() + " names " + arg + " (";
+                    for (forge.game.GameLogEntry le : game.getGameLog().getLogEntries(null)) {
+                        if (le.message().contains(needle)) {
+                            return null;
+                        }
+                    }
+                    for (forge.game.GameLogEntry le : game.getGameLog().getLogEntries(null)) {
+                        if (le.message().contains(ai.getName() + " names ")) {
+                            return "it named something else (" + le.message() + ")";
+                        }
+                    }
+                    return "the bot named nothing";
+                }
+                case "hand": {
+                    // hand human|ai op N
+                    final String[] p = arg.split("\\s+");
+                    final Player who = p[0].equalsIgnoreCase("human") || p[0].equalsIgnoreCase("opponent") ? opp : ai;
+                    final int n = Integer.parseInt(p[2]);
+                    final int size = who.getCardsIn(ZoneType.Hand).size();
+                    final boolean ok = switch (p[1]) {
+                        case "<=" -> size <= n;
+                        case ">=" -> size >= n;
+                        case "<" -> size < n;
+                        case ">" -> size > n;
+                        case "=", "==" -> size == n;
+                        default -> throw new IllegalArgumentException("bad comparison in " + e);
+                    };
+                    return ok ? null : (who == ai ? "the bot" : "the opponent") + " has " + size + " cards in hand";
                 }
                 default:
                     throw new IllegalArgumentException("Unknown expectation: " + e);

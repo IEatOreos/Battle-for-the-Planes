@@ -29,6 +29,7 @@ public final class BotLogic {
         LOGIC.put(ApiType.ChangeTargets, new ChangeTargetsLogic());
         LOGIC.put(ApiType.ChooseSource, new ChooseSourceLogic());
         LOGIC.put(ApiType.Effect, new EffectLogic());
+        LOGIC.put(ApiType.NameCard, new NameCardLogic());
     }
 
     private static boolean installed;

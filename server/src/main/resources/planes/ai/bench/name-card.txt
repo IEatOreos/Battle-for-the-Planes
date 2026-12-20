@@ -1,0 +1,374 @@
+# Bot card bench: "choose a card name" (ApiType NameCard). Format: see tap-or-untap.txt.
+# expect=named CARD checks the name the bot chose; expect=hand ai >= 2 checks a hand size.
+# The bot knows what a library holds but not its order, and of the opponent's hand only what it has seen, so the
+# boards make the right name the card the opponent's unseen cards are full of.
+
+# ------------------------------------------------------------------------- hand attacks: name it, they discard it
+
+[Brain Pry: names the card the opponent's deck is full of, and it gets discarded]
+cards=Brain Pry
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Brain Pry
+humanhand=Grave Titan;Grave Titan;Island
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Brain Pry
+expect=named Grave Titan
+expect=zone Grave Titan Graveyard
+
+[Brain Pry: holds it when the opponent has no cards in hand]
+cards=Brain Pry
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Brain Pry
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=nocast Brain Pry
+
+[Nebuchadnezzar: on its own turn, X = their hand, names the big creature]
+cards=Nebuchadnezzar
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Island;Island;Nebuchadnezzar
+humanhand=Grave Titan;Grave Titan;Grave Titan
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Nebuchadnezzar
+expect=named Grave Titan
+expect=zone Grave Titan Graveyard
+
+[Dementia Sliver: on its own turn, with nothing to fear, names the big creature]
+cards=Dementia Sliver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Island;Island;Dementia Sliver
+humanhand=Grave Titan;Grave Titan
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Dementia Sliver
+expect=named Grave Titan
+expect=zone Grave Titan Graveyard
+
+[Dementia Sliver: stays untapped to block when the opponent's army could kill it]
+cards=Dementia Sliver
+activeplayer=ai
+activephase=MAIN1
+ailife=6
+aibattlefield=Swamp;Swamp;Island;Island;Dementia Sliver
+humanbattlefield=Hill Giant;Grizzly Bears
+humanhand=Grave Titan;Grave Titan
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=nocast Dementia Sliver
+
+[Thought Hemorrhage: names the creature in their hand, 3 damage each, exiles the rest]
+cards=Thought Hemorrhage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Mountain;Mountain
+aihand=Thought Hemorrhage
+humanhand=Grave Titan;Grave Titan;Island
+humanlibrary=Grave Titan;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Thought Hemorrhage
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+# ------------------------------------------------------------- exile every copy from graveyard, hand and library
+
+[Memoricide: exiles every Grave Titan]
+cards=Memoricide
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Memoricide
+humanhand=Grave Titan;Island
+humanlibrary=Island;Island;Grave Titan;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Memoricide
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+[Memoricide: not on a deck of lands and nothing else]
+cards=Memoricide
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Memoricide
+humanhand=Island
+humanlibrary=Island;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=nocast Memoricide
+
+[Slaughter Games: exiles every Grave Titan]
+cards=Slaughter Games
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Mountain;Mountain
+aihand=Slaughter Games
+humanhand=Grave Titan;Island
+humanlibrary=Island;Island;Grave Titan;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Slaughter Games
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+[Lost Legacy: exiles every Grave Titan]
+cards=Lost Legacy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Lost Legacy
+humanhand=Grave Titan;Island
+humanlibrary=Island;Island;Grave Titan;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Lost Legacy
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+[Infinite Obliteration: exiles every Grave Titan]
+cards=Infinite Obliteration
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Infinite Obliteration
+humanhand=Grave Titan;Island
+humanlibrary=Island;Island;Grave Titan;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Infinite Obliteration
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+[Stain the Mind: exiles every Grave Titan]
+cards=Stain the Mind
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Stain the Mind
+humanhand=Grave Titan;Island
+humanlibrary=Island;Island;Grave Titan;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Stain the Mind
+expect=named Grave Titan
+expect=zone Grave Titan Exile
+
+[Dispossess: exiles every Wurmcoil Engine]
+cards=Dispossess
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Dispossess
+humanhand=Wurmcoil Engine;Island
+humanlibrary=Island;Island;Wurmcoil Engine;Island;Island;Grave Titan;Island;Island
+until=ai:END_OF_TURN
+expect=cast Dispossess
+expect=named Wurmcoil Engine
+expect=zone Wurmcoil Engine Exile
+
+# --------------------------------------------------------------------------------- guess the top of a library
+
+[Predict: at the opponent's end step, names what their library is full of and draws two]
+cards=Predict
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island
+aihand=Predict
+ailibrary=Island;Grizzly Bears;Swamp;Mountain;Forest;Plains;Shock;Opt
+until=ai:UPKEEP
+expect=cast Predict
+expect=named Darksteel Colossus
+expect=hand ai >= 2
+
+[Predict: not on its own main phase]
+cards=Predict
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island
+aihand=Predict
+until=ai:MAIN2
+expect=nocast Predict
+
+[Foreshadow: at the opponent's end step, names what their library is full of]
+cards=Foreshadow
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island
+aihand=Foreshadow
+until=ai:MAIN1
+expect=cast Foreshadow
+expect=named Darksteel Colossus
+expect=hand ai >= 3
+
+[Lammastide Weave: names the expensive card on top, gains its mana value]
+cards=Lammastide Weave
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Forest;Forest;Forest
+aihand=Lammastide Weave
+until=ai:UPKEEP
+expect=cast Lammastide Weave
+expect=named Darksteel Colossus
+expect=life ai >= 28
+
+[Diviner's Lockbox: in its second main phase, names the card its library is full of]
+cards=Diviner's Lockbox
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Diviner's Lockbox
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Diviner's Lockbox
+expect=named Island
+expect=zone Diviner's Lockbox Graveyard
+
+# ------------------------------------------------------------------------------------- dig your own library
+
+[Demonic Consultation: at the opponent's end step, with an empty hand, digs up the best card it can cast]
+cards=Demonic Consultation
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Demonic Consultation
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hypnotic Specter;Serra Angel;Serra Angel;Swamp
+until=ai:UPKEEP
+expect=cast Demonic Consultation
+expect=named Serra Angel
+expect=zone Serra Angel Hand
+
+[Demonic Consultation: not with a small library]
+cards=Demonic Consultation
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Demonic Consultation
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Serra Angel;Swamp
+until=ai:UPKEEP
+expect=nocast Demonic Consultation
+
+[Divining Witch: at the opponent's end step, pitches a spare land to dig up the best card]
+cards=Divining Witch
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Divining Witch
+aihand=Swamp
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hypnotic Specter;Serra Angel;Serra Angel;Swamp
+until=ai:UPKEEP
+expect=cast Divining Witch
+expect=named Serra Angel
+expect=zone Serra Angel Hand
+
+[Spoils of the Vault: digs for the card with four copies in a short library]
+cards=Spoils of the Vault
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Spoils of the Vault
+ailibrary=Swamp;Serra Angel;Swamp;Serra Angel;Swamp;Serra Angel;Swamp;Serra Angel
+until=ai:UPKEEP
+expect=cast Spoils of the Vault
+expect=named Serra Angel
+expect=zone Serra Angel Hand
+expect=life ai >= 17
+
+[Spoils of the Vault: not when the dig would cost half its life]
+cards=Spoils of the Vault
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp
+aihand=Spoils of the Vault
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Swamp
+until=ai:UPKEEP
+expect=nocast Spoils of the Vault
+
+[Desperate Research: names the card that fills its library, keeps every copy in the top seven]
+cards=Desperate Research
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Desperate Research
+ailibrary=Lightning Bolt;Swamp;Lightning Bolt;Swamp;Lightning Bolt;Swamp;Lightning Bolt;Swamp;Lightning Bolt;Swamp;Lightning Bolt;Swamp;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Desperate Research
+expect=named Lightning Bolt
+expect=zone Lightning Bolt Hand
+
+[Desperate Research: not on a library of different cards]
+cards=Desperate Research
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Desperate Research
+ailibrary=Lightning Bolt;Shock;Opt;Duress;Grizzly Bears;Hill Giant;Serra Angel;Craw Wurm;Island;Swamp;Mountain;Forest;Plains;Wastes;Giant Growth;Counterspell;Disenchant;Terror;Divination;Ponder
+until=ai:END_OF_TURN
+expect=nocast Desperate Research
+
+[Wood Sage: at the opponent's end step, names the creature its library is full of]
+cards=Wood Sage
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Forest;Island;Wood Sage
+ailibrary=Grizzly Bears;Forest;Grizzly Bears;Forest;Grizzly Bears;Forest;Grizzly Bears;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+until=ai:UPKEEP
+expect=cast Wood Sage
+expect=named Grizzly Bears
+expect=zone Grizzly Bears Hand
+
+[Tamiyo, Collector of Tales: +1 names the card its library is full of]
+cards=Tamiyo, Collector of Tales
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Island;Tamiyo, Collector of Tales|Counters:LOYALTY=5
+ailibrary=Lightning Bolt;Forest;Lightning Bolt;Forest;Lightning Bolt;Forest;Lightning Bolt;Forest;Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Tamiyo, Collector of Tales
+expect=named Lightning Bolt
+
+# ----------------------------------------------------------------------------------------------- the rest
+
+[Tunnel Vision: names the opponent's one Grave Titan and mills down to it]
+cards=Tunnel Vision
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island
+aihand=Tunnel Vision
+humanlibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grave Titan
+until=ai:END_OF_TURN
+expect=cast Tunnel Vision
+expect=named Grave Titan
+expect=zone Swamp Graveyard
+
+[Mindblaze: names the opponent's one Grave Titan and counts it right: 8 damage]
+cards=Mindblaze
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Mindblaze
+humanlibrary=Swamp;Swamp;Swamp;Swamp;Grave Titan;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Mindblaze
+expect=named Grave Titan
+expect=life human <= 12
+
+[Runed Halo: protection from the opponent's biggest creature]
+cards=Runed Halo
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains
+aihand=Runed Halo
+humanbattlefield=Craw Wurm;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Runed Halo
+expect=named Craw Wurm
+
+[Cheering Fanatic: attacks and names the dragon it can then cast for one less]
+cards=Cheering Fanatic
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Cheering Fanatic
+aihand=Shivan Dragon
+until=ai:END_OF_TURN
+expect=named Shivan Dragon
+expect=cast Shivan Dragon

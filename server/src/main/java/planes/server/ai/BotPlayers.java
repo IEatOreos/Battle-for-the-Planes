@@ -34,7 +34,7 @@ public final class BotPlayers {
     }
 
     /** A Forge AI lobby player that makes {@link Controller}s. */
-    public static final class Bot extends LobbyPlayerAi {
+    public static class Bot extends LobbyPlayerAi {
         public Bot(final String name) {
             super(name, null);
         }
@@ -53,7 +53,7 @@ public final class BotPlayers {
     }
 
     /** Forge's AI controller, with the choices it doesn't make filled in. */
-    public static final class Controller extends PlayerControllerAi {
+    public static class Controller extends PlayerControllerAi {
         public Controller(final Game game, final Player p, final LobbyPlayer lp) {
             super(game, p, lp);
         }

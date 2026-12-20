@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes bot bench scenarios for flagged cards from templates, by reading each card's script.
 
-Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw|pump|counter|edict|discard|loselife|sweep|gainlife|dig|tap CARDS.txt OUT.txt
+Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw|pump|counter|edict|discard|loselife|sweep|gainlife|dig|tap|general CARDS.txt OUT.txt
   CARDS.txt: one card name per line (the flagged cards to try).
 Each card gets one board on which its effect is the right play (the opponent's Serra Angel to bounce or exile, a
 Serra Angel in its graveyard to bring back, one in its library to fetch), with the lands its cost needs. Cards the
@@ -178,6 +178,8 @@ def unfit(txt):
         return 'planeswalker, land or avatar'
     if 'lose the game' in txt:
         return 'can lose the game'
+    if 'Subgame' in txt:
+        return 'plays a subgame'
     oracle = (re.search(r'^Oracle:(.*)$', txt, re.M) or [None, ''])[1]
     # a drawback a single board doesn't test: the bot would cast it and suffer it every turn
     if re.search(r"can't play lands|unless you sacrifice|Whenever you lose life|it deals \d+ damage to you|"
@@ -607,6 +609,52 @@ def tap(name, path):
     return block, why
 
 
+def general(name, path, combat=False):
+    """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
+    and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
+    combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    why = unfit(txt)
+    if why:
+        return None, why
+    types = re.search(r'^Types:(.*)$', txt, re.M).group(1)
+    if any(t in types for t in ('Scheme', 'Plane ', 'Phenomenon', 'Conspiracy', 'Dungeon', 'Attraction', 'Contraption')) \
+            or types.strip() == 'Plane' or 'ALTERNATE' in txt or 'AlternateMode' in txt:
+        return None, 'not a card for a normal deck'
+    mana_cost = (re.search(r'^ManaCost:(.*)$', txt, re.M) or [None, ''])[1].strip()
+    if not mana_cost or mana_cost == 'no cost':
+        return None, 'no mana cost'
+    color = main_color(mana_cost)
+    lands = lands_for(mana_cost, color)
+    # and mana for one activation of its first ability
+    ab = re.search(r'^A:AB\$ \w+ \| Cost\$ ([^|]+)', txt, re.M)
+    if ab:
+        lands += lands_for(mana_of(ab.group(1))[0], color)[:-1]
+    if len(lands) > 16:
+        return None, 'too expensive'
+    # walls on both sides, so neither player attacks and the only change between the two games is what the card does
+    if combat:
+        board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions'], aihand=[name],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Hill Giant', 'Grizzly Bears', 'Goblin Piker'] + ['Mountain'] * 4,
+                      humanhand=['Grizzly Bears'])
+        title = f'[{name}: plays it on a board with combat and is better off two turns later]'
+    else:
+        board = _base(aibattlefield=lands + ['Wall of Stone', 'Grizzly Bears'], aihand=[name],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Wall of Stone', 'Hill Giant', 'Icy Manipulator', 'Glorious Anthem'] + ['Plains'] * 4,
+                      humanhand=['Grizzly Bears'])
+        title = f'[{name}: plays it on a full board and is better off two turns later]'
+    out = [title, f'cards={name}',
+           'activeplayer=ai', 'activephase=MAIN1']
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'humanbattlefield', 'humanhand'):
+        out.append(f'{k}=' + ';'.join(board[k]))
+    out += ['until=ai:END_OF_TURN:2', f'expect=cast {name}', 'expect=improves 30']
+    return '\n'.join(out) + '\n', None
+
+
 def zone_moves(name, path):
     txt = open(path, errors='ignore').read()
     if 'AI:RemoveDeck:All' not in txt:
@@ -725,7 +773,8 @@ def main():
     template, cards_file, out_file = sys.argv[1:4]
     gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw, 'pump': pump, 'counter': counter, 'edict': edict,
            'discard': discard, 'loselife': loselife, 'sweep': sweep,
-           'gainlife': gainlife, 'dig': dig, 'tap': tap}[template]
+           'gainlife': gainlife, 'dig': dig, 'tap': tap, 'general': general,
+           'general-combat': lambda n, p: general(n, p, combat=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

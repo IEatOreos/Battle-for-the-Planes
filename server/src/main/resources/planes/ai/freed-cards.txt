@@ -1672,3 +1672,19 @@ Twisted Image
 Valor Made Real
 Vine Snare
 Worthy Cause
+
+# Wave 30: spells that win when the attack is one step short (bench: general.txt)
+Acidic Soil
+Awe for the Guilds
+Bond of Agony
+Borrowing the East Wind
+Charge Across the Araba
+Choice of Damnations
+Cleansing
+Curse of the Swine
+Devouring Greed
+Goblin Game
+Liquid Fire
+Mind Bomb
+Profane Transfusion
+Treacherous Terrain

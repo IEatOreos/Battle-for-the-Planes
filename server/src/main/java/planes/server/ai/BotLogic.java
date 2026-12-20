@@ -32,6 +32,7 @@ public final class BotLogic {
         LOGIC.put(ApiType.NameCard, new NameCardLogic());
         LOGIC.put(ApiType.ExchangeControl, new ExchangeLogic());
         LOGIC.put(ApiType.TargetOnly, new TargetOnlyLogic());
+        LOGIC.put(ApiType.PreventDamage, new PreventLogic());
     }
 
     private static boolean installed;

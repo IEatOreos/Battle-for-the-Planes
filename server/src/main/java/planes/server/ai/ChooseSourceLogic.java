@@ -243,6 +243,11 @@ public class ChooseSourceLogic extends ChooseSourceAi {
         final Game game = ai.getGame();
         for (SpellAbilityStackInstance si : game.getStack()) {
             for (SpellAbility s = si.getSpellAbility(); s != null; s = s.getSubAbility()) {
+                if (s.getApi() == ApiType.DamageAll && s.getActivatingPlayer() != null && s.getActivatingPlayer().isOpponentOf(ai)
+                        && !s.hasParam("NoPrevention")) {
+                    addDamageAll(list, ai, s); // Pyroclasm and the like
+                    continue;
+                }
                 if (s.getApi() != ApiType.DealDamage || s.getActivatingPlayer() == null || !s.getActivatingPlayer().isOpponentOf(ai)
                         || s.hasParam("NoPrevention")) {
                     continue;
@@ -295,6 +300,33 @@ public class ChooseSourceLogic extends ChooseSourceAi {
             }
         }
         return list;
+    }
+
+    /** "N damage to each creature (and each player)": every creature of the bot's it reaches, and the bot. */
+    private static void addDamageAll(final List<Threat> list, final Player ai, final SpellAbility s) {
+        final Card source = s.hasParam("DamageSource")
+                ? AbilityUtils.getDefinedCards(s.getHostCard(), s.getParam("DamageSource"), s).stream().findFirst().orElse(s.getHostCard())
+                : s.getHostCard();
+        final int dmg;
+        try {
+            dmg = AbilityUtils.calculateAmount(s.getHostCard(), s.getParamOrDefault("NumDmg", "0"), s);
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (s.hasParam("ValidCards")) {
+            for (Card c : CardLists.getValidCards(ai.getCardsIn(ZoneType.Battlefield), s.getParam("ValidCards"), s.getActivatingPlayer(), s.getHostCard(), s)) {
+                add(list, ai, source, c, ComputerUtilCombat.predictDamageTo(c, dmg, source, false), 0);
+            }
+        }
+        if (s.hasParam("ValidPlayers")) {
+            try {
+                if (ai.isValid(s.getParam("ValidPlayers"), s.getActivatingPlayer(), s.getHostCard(), s)) {
+                    add(list, ai, source, ai, ComputerUtilCombat.predictDamageTo(ai, dmg, source, false), 0);
+                }
+            } catch (RuntimeException ex) {
+                // not a player it can read
+            }
+        }
     }
 
     /** totalToPlayer: all the damage coming at the bot at once (combat), to tell which part is the lethal one. */

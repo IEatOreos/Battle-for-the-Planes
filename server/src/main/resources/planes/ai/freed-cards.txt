@@ -111,3 +111,23 @@ Shifting Loyalties
 Shrewd Negotiation
 Spawnbroker
 Vedalken Plotter
+
+# Prevent the next N damage (planes.server.ai.PreventLogic; bench: prevent-damage.txt)
+Aurora Eidolon
+Barrenton Medic
+Caregiver
+Embolden
+Ethereal Champion
+Festival of the Guildpact
+Goblin Legionnaire
+Hypochondria
+Martyrs' Tomb
+Panacea
+Pollen Remedy
+Rakalite
+Remedy
+Samite Censer-Bearer
+Serra's Hymn
+Thought Lash
+Troubled Healer
+Wojek Apothecary

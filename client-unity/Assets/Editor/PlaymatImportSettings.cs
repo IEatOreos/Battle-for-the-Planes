@@ -33,7 +33,9 @@ namespace Planes.EditorTools
                     ti.sRGBTexture = true;
                 }
                 if (assetPath.EndsWith("/blind-eternities.png") ||
-                    assetPath.EndsWith("/canopy-vista.png"))
+                    assetPath.EndsWith("/canopy-vista.png") ||
+                    assetPath.EndsWith("/izzet-stormcoil.png") ||
+                    assetPath.EndsWith("/azorius-highcourt.png"))
                 {
                     ti.npotScale = TextureImporterNPOTScale.None;
                     ti.textureCompression = TextureImporterCompression.Uncompressed;

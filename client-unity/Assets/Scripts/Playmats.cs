@@ -155,6 +155,16 @@ namespace Planes
                 SkyShader = "CanopyVista",
                 Motes = Motes.None,
             },
+            new Option("izzet-stormcoil", "Izzet Stormcoil Foundry", Kind.Image, "Blue lightning dances between the coils as a dragon furnace casts sparks over the work floor.")
+            {
+                SkyShader = "IzzetStormcoil",
+                Motes = Motes.None,
+            },
+            new Option("azorius-highcourt", "Azorius Highcourt", Kind.Image, "A turquoise watercourse encircles the marble court seal.")
+            {
+                SkyShader = "AzoriusHighcourt",
+                Motes = Motes.None,
+            },
         };
 
         static GameObject board, sun, flat, extras, surround;

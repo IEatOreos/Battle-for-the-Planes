@@ -498,7 +498,7 @@
    "unlock": "event"
   }
  ],
- "bordersNote": "Avatar borders. Unlocks are the art handoff's proposal, pending creative director approval: change price or amount here. unlock: free (everyone has it), store (price in coins), wins (lifetime match wins), mastery (Mastery level). The first free border is the default.",
+ "bordersNote": "Avatar borders. Unlocks are the art handoffs' proposals, pending creative director approval: change price or amount here. unlock: free (everyone has it), store (price in coins), wins (lifetime match wins), mastery (Mastery level), colors (match wins casting spells of every color in \"colors\": W for white, WU for white and blue, WUBRG for all five). opening: the round opening in pixels of the 1024 art (620 when left out; the borders from Portrait borders II and the Ravnica guilds have 640). The first free border is the default.",
  "borders": [
   {
    "id": "copper-oath",
@@ -540,6 +540,222 @@
    "tier": "Mythic",
    "unlock": "mastery",
    "amount": 80
+  },
+  {
+   "id": "ironbound",
+   "name": "Ironbound",
+   "tier": "Common",
+   "unlock": "wins",
+   "amount": 5,
+   "opening": 640
+  },
+  {
+   "id": "briarwood",
+   "name": "Briarwood",
+   "tier": "Uncommon",
+   "unlock": "store",
+   "price": 500,
+   "opening": 640
+  },
+  {
+   "id": "sporelight",
+   "name": "Sporelight",
+   "tier": "Uncommon",
+   "unlock": "wins",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "clockwork-vault",
+   "name": "Clockwork Vault",
+   "tier": "Rare",
+   "unlock": "store",
+   "price": 800,
+   "opening": 640
+  },
+  {
+   "id": "blood-rose",
+   "name": "Blood Rose",
+   "tier": "Rare",
+   "unlock": "wins",
+   "amount": 50,
+   "opening": 640
+  },
+  {
+   "id": "first-light",
+   "name": "First Light",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "W",
+   "amount": 25,
+   "opening": 640
+  },
+  {
+   "id": "riptide",
+   "name": "Riptide",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "U",
+   "amount": 25,
+   "opening": 640
+  },
+  {
+   "id": "grave-pact",
+   "name": "Grave Pact",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "B",
+   "amount": 25,
+   "opening": 640
+  },
+  {
+   "id": "furnace-heart",
+   "name": "Furnace Heart",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "R",
+   "amount": 25,
+   "opening": 640
+  },
+  {
+   "id": "wildheart",
+   "name": "Wildheart",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "G",
+   "amount": 25,
+   "opening": 640
+  },
+  {
+   "id": "hedron-lock",
+   "name": "Hedron Lock",
+   "tier": "Legendary",
+   "unlock": "store",
+   "price": 2000,
+   "opening": 640
+  },
+  {
+   "id": "porcelain-host",
+   "name": "Porcelain Host",
+   "tier": "Legendary",
+   "unlock": "wins",
+   "amount": 150,
+   "opening": 640
+  },
+  {
+   "id": "dragonstorm",
+   "name": "Dragonstorm",
+   "tier": "Legendary",
+   "unlock": "mastery",
+   "amount": 60,
+   "opening": 640
+  },
+  {
+   "id": "blind-eternities",
+   "name": "Blind Eternities",
+   "tier": "Mythic",
+   "unlock": "mastery",
+   "amount": 70,
+   "opening": 640
+  },
+  {
+   "id": "lotus-of-five",
+   "name": "Lotus of Five",
+   "tier": "Mythic",
+   "unlock": "colors",
+   "colors": "WUBRG",
+   "amount": 5,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-azorius",
+   "name": "Azorius Senate",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "WU",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-dimir",
+   "name": "House Dimir",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "UB",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-rakdos",
+   "name": "Cult of Rakdos",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "BR",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-gruul",
+   "name": "Gruul Clans",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "RG",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-selesnya",
+   "name": "Selesnya Conclave",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "GW",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-orzhov",
+   "name": "Orzhov Syndicate",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "WB",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-izzet",
+   "name": "Izzet League",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "UR",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-golgari",
+   "name": "Golgari Swarm",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "BG",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-boros",
+   "name": "Boros Legion",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "RW",
+   "amount": 10,
+   "opening": 640
+  },
+  {
+   "id": "ravnica-simic",
+   "name": "Simic Combine",
+   "tier": "Epic",
+   "unlock": "colors",
+   "colors": "GU",
+   "amount": 10,
+   "opening": 640
   }
  ],
  "mastery": {

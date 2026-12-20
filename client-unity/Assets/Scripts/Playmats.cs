@@ -165,6 +165,11 @@ namespace Planes
                 SkyShader = "AzoriusHighcourt",
                 Motes = Motes.None,
             },
+            new Option("rakdos-gorge", "Rakdos Gorge", Kind.Image, "A basalt causeway spans a volcanic rift above the spires of Ravnica.")
+            {
+                SkyShader = "RakdosGorge",
+                Motes = Motes.None,
+            },
         };
 
         static GameObject board, sun, flat, extras, surround;

@@ -35,7 +35,8 @@ namespace Planes.EditorTools
                 if (assetPath.EndsWith("/blind-eternities.png") ||
                     assetPath.EndsWith("/canopy-vista.png") ||
                     assetPath.EndsWith("/izzet-stormcoil.png") ||
-                    assetPath.EndsWith("/azorius-highcourt.png"))
+                    assetPath.EndsWith("/azorius-highcourt.png") ||
+                    assetPath.EndsWith("/rakdos-gorge.png"))
                 {
                     ti.npotScale = TextureImporterNPOTScale.None;
                     ti.textureCompression = TextureImporterCompression.Uncompressed;

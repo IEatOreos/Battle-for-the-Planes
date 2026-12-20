@@ -1,0 +1,28 @@
+# Cards whose "AI:RemoveDeck:All" flag the server clears at start up, because the bots now play them.
+# A card is only listed here once every bench scenario for it passes (planes.server.BotBench), with the plain
+# heuristics and with Flat Monte Carlo on. Grouped by the effect type whose bot logic freed them.
+
+# Tap or untap target permanent (planes.server.ai.TapOrUntapLogic; bench: tap-or-untap.txt)
+Captain of the Mists
+Coral Trickster
+Elder Druid
+Fatestitcher
+Ghostly Touch
+Hidden Strings
+Hyperion Blacksmith
+Jolt
+Mind Over Matter
+Niblis of the Breath
+Psychic Puppetry
+Puppet Strings
+Puppeteer
+Rimewind Taskmage
+Stonybrook Angler
+Teardrop Kami
+Thassa's Ire
+Tidal Bore
+Tideforce Elemental
+Toils of Night and Day
+Trickster Mage
+Twiddle
+Twitch

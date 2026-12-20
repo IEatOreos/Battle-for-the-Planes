@@ -210,6 +210,14 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
 - Test the deck editor's engine side: `python tools/deck_editor_test.py` (search, filters, every edit,
   saving) and `python tools/constructed_game_test.py` (builds a 60-card deck and plays a few turns with it).
 - See the deck editor without Unity: [tools/uishot](tools/uishot/README.md).
+- Teach the bots a card that Forge marks "AI:RemoveDeck:All" (the AI can't play it): bot logic per effect type
+  lives in `server/src/main/java/planes/server/ai/` and replaces Forge's at start up, without changing the
+  submodule. The bench checks it: `java -cp server/target/planes-server.jar planes.server.BotBench` sets up a
+  board where each card is the right play (scenarios in `server/src/main/resources/planes/ai/bench/`), lets two
+  bots play it out and checks what they did. `--flatmc` runs it as in a real game, `--forge-logic` shows what
+  Forge's own logic does with the flag cleared, `--verbose` prints the game log and the AI's decisions of a
+  failed run. Cards that pass go in `server/src/main/resources/planes/ai/freed-cards.txt`, which the server
+  unflags at start up.
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule
   commit.

@@ -1,0 +1,592 @@
+# Bot card bench: "you may tap or untap target permanent" (ApiType TapOrUntap).
+#
+# Each [scenario] is a board on which the card is the right play. Two bots play on from it (the "human" side is
+# a bot too, so it attacks and blocks normally), then the expectations are checked.
+#
+# Board keys are Forge's puzzle keys (forge.game.GameState):
+#   activeplayer=ai|human   activephase=MAIN1|UPKEEP|...   turn=3   ailife=20   humanlife=20
+#   aibattlefield=, aihand=, aigraveyard=, ailibrary=, and the same with human...
+#   cards are separated by ";", a card's options by "|":  Grizzly Bears|Tapped|SummonSick|FaceDown|Id:1
+#   "Ghostly Touch|AttachedTo:1" attaches to the card with Id:1. Ids only link cards; checks use names.
+# Bench keys:
+#   cards=Twiddle        the flagged card(s) this scenario covers (unflagged while it runs)
+#   until=ai:MAIN2       play until this step of that player's turn (the next one after the start)
+#   expect=cast Twiddle -> Wall of Wood   the bot cast or activated it (on that target)
+#   expect=nocast Twiddle                 the bot did not use it
+#   expect=tapped Wall of Wood / untapped Hill Giant
+#   expect=life human <= 18 / life ai >= 5
+#   expect=zone Hidden Strings Exile
+# Libraries get eight Darksteel Colossus each unless given, so drawing changes nothing.
+
+# ---------------------------------------------------------------------------------------------- Twiddle (U, instant)
+
+[Twiddle: on its own turn, taps the wall that stops its attack]
+cards=Twiddle
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Wall of Wood
+aibattlefield=Island;Grizzly Bears
+aihand=Twiddle
+until=ai:MAIN2
+expect=cast Twiddle -> Wall of Wood
+expect=life human <= 18
+
+[Twiddle: taps the only blocker for a lethal attack]
+cards=Twiddle
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Hill Giant
+aihand=Twiddle
+until=ai:MAIN2
+expect=cast Twiddle -> Grizzly Bears
+expect=life human <= 0
+
+[Twiddle: on the opponent's turn, taps the attacker that would kill it]
+cards=Twiddle
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island
+aihand=Twiddle
+until=human:MAIN2
+expect=cast Twiddle -> Craw Wurm
+expect=life ai >= 5
+
+[Twiddle: keeps it when there is nothing worth tapping]
+cards=Twiddle
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Forest
+aibattlefield=Island;Island
+aihand=Twiddle
+until=ai:CLEANUP
+expect=nocast Twiddle
+
+[Twiddle: does not waste it on a small attacker when its life is high]
+cards=Twiddle
+activeplayer=human
+activephase=UPKEEP
+ailife=20
+humanbattlefield=Savannah Lions
+aibattlefield=Island
+aihand=Twiddle
+until=human:MAIN2
+expect=nocast Twiddle
+
+# ---------------------------------------------------------------------------------------------- other spells
+
+[Twitch: taps the attacker that would kill it]
+cards=Twitch
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Island;Island
+aihand=Twitch
+until=human:MAIN2
+expect=cast Twitch -> Craw Wurm
+expect=life ai >= 5
+
+[Twitch: taps the wall that stops its attack]
+cards=Twitch
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Wall of Wood
+aibattlefield=Island;Island;Island;Grizzly Bears
+aihand=Twitch
+until=ai:MAIN2
+expect=cast Twitch -> Wall of Wood
+expect=life human <= 18
+
+[Jolt: taps the attacker that would kill it]
+cards=Jolt
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Island;Island
+aihand=Jolt
+until=human:MAIN2
+expect=cast Jolt -> Craw Wurm
+expect=life ai >= 5
+
+[Psychic Puppetry: taps the attacker that would kill it]
+cards=Psychic Puppetry
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Island
+aihand=Psychic Puppetry
+until=human:MAIN2
+expect=cast Psychic Puppetry -> Craw Wurm
+expect=life ai >= 5
+
+[Tidal Bore: taps the attacker that would kill it]
+cards=Tidal Bore
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Island
+aihand=Tidal Bore
+until=human:MAIN2
+expect=cast Tidal Bore -> Craw Wurm
+expect=life ai >= 5
+
+[Chain Stasis: taps the attacker that would kill it]
+cards=Chain Stasis
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island
+aihand=Chain Stasis
+until=human:MAIN2
+expect=cast Chain Stasis -> Craw Wurm
+expect=life ai >= 5
+
+[Toils of Night and Day: taps both attackers that would kill it]
+cards=Toils of Night and Day
+activeplayer=human
+activephase=UPKEEP
+ailife=6
+humanbattlefield=Hill Giant;Grizzly Bears;Grizzly Bears
+aibattlefield=Island;Island;Island
+aihand=Toils of Night and Day
+until=human:MAIN2
+expect=cast Toils of Night and Day -> Hill Giant
+expect=life ai >= 4
+
+[Hidden Strings: taps both walls that stop its attack]
+cards=Hidden Strings
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Wall of Wood;Wall of Stone
+aibattlefield=Island;Island;Grizzly Bears;Hill Giant
+aihand=Hidden Strings
+until=ai:MAIN2
+expect=cast Hidden Strings -> Wall of Wood
+expect=cast Hidden Strings -> Wall of Stone
+expect=life human <= 15
+
+# ---------------------------------------------------------------------------------------------- creatures with a tap ability
+
+[Puppeteer: taps the opponent's attacker]
+cards=Puppeteer
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Puppeteer
+until=human:MAIN2
+expect=cast Puppeteer -> Hill Giant
+expect=life ai >= 10
+
+[Puppeteer: taps the wall that stops its attack]
+cards=Puppeteer
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Wall of Wood
+aibattlefield=Island;Puppeteer;Grizzly Bears
+until=ai:MAIN2
+expect=cast Puppeteer -> Wall of Wood
+expect=life human <= 18
+
+[Fatestitcher: taps the opponent's attacker]
+cards=Fatestitcher
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Fatestitcher
+until=human:MAIN2
+expect=cast Fatestitcher -> Hill Giant
+expect=life ai >= 10
+
+[Fatestitcher: taps the wall that stops its attack]
+cards=Fatestitcher
+activeplayer=ai
+activephase=MAIN1
+humanbattlefield=Wall of Wood
+aibattlefield=Fatestitcher;Grizzly Bears
+until=ai:MAIN2
+expect=cast Fatestitcher -> Wall of Wood
+expect=life human <= 18
+
+[Captain of the Mists: taps the opponent's attacker]
+cards=Captain of the Mists
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Captain of the Mists
+until=human:MAIN2
+expect=cast Captain of the Mists -> Hill Giant
+expect=life ai >= 10
+
+[Elder Druid: taps the opponent's attacker]
+cards=Elder Druid
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Forest;Forest;Forest;Forest;Elder Druid
+until=human:MAIN2
+expect=cast Elder Druid -> Hill Giant
+expect=life ai >= 10
+
+[Niblis of the Breath: taps the opponent's attacker]
+cards=Niblis of the Breath
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Niblis of the Breath
+until=human:MAIN2
+expect=cast Niblis of the Breath -> Hill Giant
+expect=life ai >= 10
+
+[Stonybrook Angler: taps the opponent's attacker]
+cards=Stonybrook Angler
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Stonybrook Angler
+until=human:MAIN2
+expect=cast Stonybrook Angler -> Hill Giant
+expect=life ai >= 10
+
+[Tideforce Elemental: taps the opponent's attacker]
+cards=Tideforce Elemental
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Tideforce Elemental
+until=human:MAIN2
+expect=cast Tideforce Elemental -> Hill Giant
+expect=life ai >= 10
+
+[Rimewind Taskmage: taps the opponent's attacker]
+cards=Rimewind Taskmage
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Snow-Covered Island;Snow-Covered Island;Snow-Covered Island;Snow-Covered Island;Rimewind Taskmage
+until=human:MAIN2
+expect=cast Rimewind Taskmage -> Hill Giant
+expect=life ai >= 10
+
+[Hyperion Blacksmith: taps the opponent's artifact attacker]
+cards=Hyperion Blacksmith
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Juggernaut
+aibattlefield=Hyperion Blacksmith
+until=human:MAIN2
+expect=cast Hyperion Blacksmith -> Juggernaut
+expect=life ai >= 10
+
+[Trickster Mage: taps the attacker that would kill it]
+cards=Trickster Mage
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Trickster Mage
+aihand=Darksteel Colossus
+until=human:MAIN2
+expect=cast Trickster Mage -> Craw Wurm
+expect=life ai >= 5
+
+[Teardrop Kami: taps the attacker that would kill it]
+cards=Teardrop Kami
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Teardrop Kami
+until=human:MAIN2
+expect=cast Teardrop Kami -> Craw Wurm
+expect=life ai >= 5
+
+[Coral Trickster: turned face up, taps the wall that stops its attack]
+cards=Coral Trickster
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+humanbattlefield=Wall of Wood
+aibattlefield=Island;Coral Trickster|FaceDown;Hill Giant
+until=ai:MAIN2
+expect=cast Coral Trickster -> Wall of Wood
+expect=life human <= 0
+
+[Esper Sojourners: cycled, taps the attacker that would kill it]
+cards=Esper Sojourners
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Island;Island;Island
+aihand=Esper Sojourners
+until=human:MAIN2
+expect=cast Esper Sojourners -> Craw Wurm
+expect=life ai >= 5
+
+# ---------------------------------------------------------------------------------------------- artifacts and enchantments
+
+[Puppet Strings: taps the opponent's attacker]
+cards=Puppet Strings
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Puppet Strings
+until=human:MAIN2
+expect=cast Puppet Strings -> Hill Giant
+expect=life ai >= 10
+
+[Thassa's Ire: taps the opponent's attacker]
+cards=Thassa's Ire
+activeplayer=human
+activephase=UPKEEP
+ailife=10
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Island;Island;Thassa's Ire
+until=human:MAIN2
+expect=cast Thassa's Ire -> Hill Giant
+expect=life ai >= 10
+
+[Mind Over Matter: taps the attacker that would kill it]
+cards=Mind Over Matter
+activeplayer=human
+activephase=UPKEEP
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Mind Over Matter
+aihand=Darksteel Colossus
+until=human:MAIN2
+expect=cast Mind Over Matter -> Craw Wurm
+expect=life ai >= 5
+
+[Ghostly Touch: the enchanted attacker taps the wall for a lethal attack]
+cards=Ghostly Touch
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+humanbattlefield=Wall of Wood
+aibattlefield=Hill Giant|Id:1;Ghostly Touch|AttachedTo:1;Grizzly Bears
+until=ai:MAIN2
+expect=cast Hill Giant -> Wall of Wood
+expect=life human <= 0
+
+# ---------------------------------------------------------------------------------------------- not wasting it
+# Forge's own logic uses these at any moment, for example on a creature in its own second main phase, which
+# untaps a moment later. A reusable ability should be kept for the opponent's turn; a one-shot card for a threat.
+
+[Twiddle: does not throw it away after its own combat]
+cards=Twiddle
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island
+aihand=Twiddle
+until=human:MAIN2
+expect=nocast Twiddle
+
+[Twitch: does not throw it away after its own combat]
+cards=Twitch
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island;Island
+aihand=Twitch
+until=human:MAIN2
+expect=nocast Twitch
+
+[Jolt: does not throw it away after its own combat]
+cards=Jolt
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island;Island
+aihand=Jolt
+until=human:MAIN2
+expect=nocast Jolt
+
+[Psychic Puppetry: does not throw it away after its own combat]
+cards=Psychic Puppetry
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island
+aihand=Psychic Puppetry
+until=human:MAIN2
+expect=nocast Psychic Puppetry
+
+[Tidal Bore: does not throw it away after its own combat]
+cards=Tidal Bore
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island
+aihand=Tidal Bore
+until=human:MAIN2
+expect=nocast Tidal Bore
+
+[Toils of Night and Day: does not throw it away after its own combat]
+cards=Toils of Night and Day
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island;Island
+aihand=Toils of Night and Day
+until=human:MAIN2
+expect=nocast Toils of Night and Day
+
+[Hidden Strings: does not throw it away after its own combat]
+cards=Hidden Strings
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Island
+aihand=Hidden Strings
+until=human:MAIN2
+expect=nocast Hidden Strings
+
+[Puppeteer: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Puppeteer
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Puppeteer
+until=human:MAIN2
+expect=cast Puppeteer -> Hill Giant
+expect=life ai >= 20
+
+[Fatestitcher: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Fatestitcher
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Fatestitcher
+until=human:MAIN2
+expect=cast Fatestitcher -> Hill Giant
+expect=life ai >= 20
+
+[Captain of the Mists: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Captain of the Mists
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Captain of the Mists
+until=human:MAIN2
+expect=cast Captain of the Mists -> Hill Giant
+expect=life ai >= 20
+
+[Elder Druid: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Elder Druid
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Forest;Forest;Forest;Forest;Elder Druid
+until=human:MAIN2
+expect=cast Elder Druid -> Hill Giant
+expect=life ai >= 20
+
+[Niblis of the Breath: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Niblis of the Breath
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Niblis of the Breath
+until=human:MAIN2
+expect=cast Niblis of the Breath -> Hill Giant
+expect=life ai >= 20
+
+[Stonybrook Angler: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Stonybrook Angler
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Stonybrook Angler
+until=human:MAIN2
+expect=cast Stonybrook Angler -> Hill Giant
+expect=life ai >= 20
+
+[Tideforce Elemental: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Tideforce Elemental
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Tideforce Elemental
+until=human:MAIN2
+expect=cast Tideforce Elemental -> Hill Giant
+expect=life ai >= 20
+
+[Rimewind Taskmage: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Rimewind Taskmage
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Snow-Covered Island;Snow-Covered Island;Snow-Covered Island;Snow-Covered Island;Rimewind Taskmage
+until=human:MAIN2
+expect=cast Rimewind Taskmage -> Hill Giant
+expect=life ai >= 20
+
+[Puppet Strings: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Puppet Strings
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Puppet Strings
+until=human:MAIN2
+expect=cast Puppet Strings -> Hill Giant
+expect=life ai >= 20
+
+[Thassa's Ire: keeps the ability for the opponent's attack instead of using it in its own second main phase]
+cards=Thassa's Ire
+activeplayer=ai
+activephase=MAIN2
+humanbattlefield=Hill Giant
+aibattlefield=Island;Island;Island;Island;Thassa's Ire
+until=human:MAIN2
+expect=cast Thassa's Ire -> Hill Giant
+expect=life ai >= 20
+
+[Trickster Mage: does not pay its discard or sacrifice for a small attacker]
+cards=Trickster Mage
+activeplayer=human
+activephase=UPKEEP
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Trickster Mage
+aihand=Darksteel Colossus
+until=human:MAIN2
+expect=nocast Trickster Mage
+
+[Mind Over Matter: does not pay its discard or sacrifice for a small attacker]
+cards=Mind Over Matter
+activeplayer=human
+activephase=UPKEEP
+humanbattlefield=Grizzly Bears
+aibattlefield=Mind Over Matter
+aihand=Darksteel Colossus
+until=human:MAIN2
+expect=nocast Mind Over Matter
+
+[Teardrop Kami: does not pay its discard or sacrifice for a small attacker]
+cards=Teardrop Kami
+activeplayer=human
+activephase=UPKEEP
+humanbattlefield=Grizzly Bears
+aibattlefield=Teardrop Kami
+
+until=human:MAIN2
+expect=nocast Teardrop Kami

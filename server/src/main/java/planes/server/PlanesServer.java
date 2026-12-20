@@ -68,6 +68,8 @@ public final class PlanesServer {
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");
+        // our bot logic for effect types Forge plays badly, and the cards it frees (server/.../planes/server/ai)
+        planes.server.ai.BotLogic.install();
 
         try (ServerSocket server = new ServerSocket(port, 1, InetAddress.getLoopbackAddress())) {
             // The Unity client waits for this exact line when it starts the server itself.

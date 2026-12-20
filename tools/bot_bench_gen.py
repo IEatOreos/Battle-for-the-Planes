@@ -337,9 +337,24 @@ def draw(name, path):
     num = (re.search(r'NumCards\$ (\w+)', line) or [None, '1'])[1]
     if not num.isdigit():
         return None, 'draws ' + num
-    board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [], 'aigraveyard': [], 'ailibrary': ['Serra Angel'] * 20}
     n = int(num)
-    block, why = finish(name, txt, line, kind, board, [f'hand ai >= {n}'], f'draws {n} with an empty hand')
+    sub = (re.search(r'SubAbility\$ (\w+)', line) or [None, ''])[1]
+    sub_line = (re.search(r'^SVar:' + sub + r':(.*)$', txt, re.M) or [None, ''])[1] if sub else ''
+    loot = 'Discard<' in line or 'DB$ Discard' in sub_line or ('Origin$ Hand' in sub_line and 'DB$ ChangeZone' in sub_line)
+    if loot:
+        # looting or rummaging: spare lands to throw away, plenty of lands in play, and a library of big spells it
+        # keeps (a 10-drop it can't cast yet, so it stays in hand); a wall, so a looter has no reason to attack instead
+        m = re.search(r'NumCards\$ (\d+)', sub_line)
+        throw = int(m.group(1)) if m and 'DB$ Discard' in sub_line else 1
+        board = {'aibattlefield': ['Swamp'] * 4, 'aihand': ['Plains'] * (throw + 1), 'humanbattlefield': ['Wall of Stone'],
+                 'aigraveyard': [], 'ailibrary': ['Impervious Greatwurm'] * 20}
+        expects = ['zone Impervious Greatwurm Hand', 'zone Plains Graveyard']
+        title = f'draws {n} and throws away a spare land'
+    else:
+        board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [], 'aigraveyard': [], 'ailibrary': ['Serra Angel'] * 20}
+        expects = [f'hand ai >= {n}']
+        title = f'draws {n} with an empty hand'
+    block, why = finish(name, txt, line, kind, board, expects, title)
     return keep_angel(name, block, line), why
 
 

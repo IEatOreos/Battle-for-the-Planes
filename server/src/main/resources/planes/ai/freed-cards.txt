@@ -296,3 +296,17 @@ Tornado
 Wild Guess
 Wild Magic Surge
 Wisedrafter's Will
+
+# Looting and rummaging (Forge's logic, on boards with a spare land to throw away; bench generated: draw.txt)
+Bazaar Trademage
+Civilized Scholar
+Faithless Looting
+Improbable Alliance
+Krovikan Sorcerer
+Mad Prophet
+Magmatic Insight
+Magus of the Bazaar
+Mesmeric Trance
+Thought Courier
+Unfulfilled Desires
+Zephyr Scribe

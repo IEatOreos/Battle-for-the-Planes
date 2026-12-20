@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -641,7 +641,14 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if tutor:
+    if graveyard:
+        # an empty hand and a graveyard full of good cards: reanimation, regrowth and graveyard engines get to work
+        board = _base(aibattlefield=lands + ['Forest', 'Plains', 'Swamp', 'Grizzly Bears'], aihand=[name],
+                      aigraveyard=['Craw Wurm', 'Serra Angel', 'Sengir Vampire', 'Hill Giant', 'Lightning Bolt',
+                                   'Divination', 'Murder'],
+                      humanbattlefield=['Wall of Stone', 'Hill Giant'] + ['Plains'] * 4, humanhand=['Grizzly Bears'])
+        title = f'[{name}: makes use of a full graveyard and is better off two turns later]'
+    elif tutor:
         # nothing in hand but the card, and a library of lands with a Serra Angel and a Craw Wurm under them: a tutor or
         # card selection that finds the creature shows next turn, when the bot casts it
         basic = {'W': 'Plains', 'U': 'Island', 'B': 'Swamp', 'R': 'Mountain', 'G': 'Forest'}.get(color, 'Plains')
@@ -905,7 +912,8 @@ def main():
            'general-swarm': lambda n, p: general(n, p, swarm=True),
            'general-lethal': lambda n, p: general(n, p, lethal=True),
            'cantrip': lambda n, p: general(n, p, cantrip=True),
-           'tutor': lambda n, p: general(n, p, tutor=True)}[template]
+           'tutor': lambda n, p: general(n, p, tutor=True),
+           'general-graveyard': lambda n, p: general(n, p, graveyard=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

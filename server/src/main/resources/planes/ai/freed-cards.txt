@@ -1748,3 +1748,11 @@ Temporary Truce
 Truce
 Whispering Madness
 Windfall
+
+# Wave 35: an empty hand and a full graveyard (bench: general.txt)
+Footbottom Feast
+Gravepurge
+Ill-Gotten Gains
+Shrouded Lore
+Sins of the Past
+Squealing Devil

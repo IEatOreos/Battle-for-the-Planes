@@ -17267,3 +17267,81 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Windfall
 expect=improves 30
+
+[Squealing Devil: makes use of a full graveyard and is better off two turns later]
+cards=Squealing Devil
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Forest;Plains;Swamp;Grizzly Bears
+aihand=Squealing Devil
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Squealing Devil
+expect=improves 30
+
+[Shrouded Lore: makes use of a full graveyard and is better off two turns later]
+cards=Shrouded Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Forest;Plains;Swamp;Grizzly Bears
+aihand=Shrouded Lore
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Shrouded Lore
+expect=improves 30
+
+[Sins of the Past: makes use of a full graveyard and is better off two turns later]
+cards=Sins of the Past
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Plains;Swamp;Grizzly Bears
+aihand=Sins of the Past
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Sins of the Past
+expect=improves 30
+
+[Footbottom Feast: makes use of a full graveyard and is better off two turns later]
+cards=Footbottom Feast
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Forest;Plains;Swamp;Grizzly Bears
+aihand=Footbottom Feast
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Footbottom Feast
+expect=improves 30
+
+[Gravepurge: makes use of a full graveyard and is better off two turns later]
+cards=Gravepurge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Forest;Plains;Swamp;Grizzly Bears
+aihand=Gravepurge
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Gravepurge
+expect=improves 30
+
+[Ill-Gotten Gains: makes use of a full graveyard and is better off two turns later]
+cards=Ill-Gotten Gains
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Plains;Swamp;Grizzly Bears
+aihand=Ill-Gotten Gains
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Ill-Gotten Gains
+expect=improves 30

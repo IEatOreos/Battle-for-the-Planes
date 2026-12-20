@@ -105,14 +105,17 @@ namespace Planes
         }
 
         /// <summary>The pack offers of a set: 1, 3, 6 and 10 packs of each of its products (PackProducts), each
-        /// product with its own wrapper and full name. Every product of a set costs the same.</summary>
+        /// product with its own wrapper and full name. Collector Boosters have their own prices
+        /// (store.collectorPackQuantities); every other pack costs store.packQuantities.</summary>
         IEnumerable<Offer> PackOffers(string set)
         {
             if (string.IsNullOrEmpty(set)) yield break;
-            var one = Catalog.List("store.packQuantities").FirstOrDefault(x => x.Value<int>("n") == 1);
-            int single = one != null ? one.Value<int>("price") : 200;
             foreach (string product in PackProducts.Of(set))
-            foreach (var q in Catalog.List("store.packQuantities"))
+            {
+            var prices = PackPrices(product);
+            var one = prices.FirstOrDefault(x => x.Value<int>("n") == 1);
+            int single = one != null ? one.Value<int>("price") : 1000;
+            foreach (var q in prices)
             {
                 int n = q.Value<int>("n");
                 string s = product;
@@ -132,6 +135,14 @@ namespace Planes
                     },
                 };
             }
+            }
+        }
+
+        /// <summary>A product's quantities and prices: its own list for a Collector Booster, when the catalog has one.</summary>
+        static List<JObject> PackPrices(string product)
+        {
+            var own = PackProducts.IsCollector(product) ? Catalog.List("store.collectorPackQuantities").ToList() : null;
+            return own != null && own.Count > 0 ? own : Catalog.List("store.packQuantities").ToList();
         }
 
         IEnumerable<Offer> Bundles(bool featuredOnly)

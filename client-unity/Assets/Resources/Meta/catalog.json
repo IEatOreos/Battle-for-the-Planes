@@ -1699,19 +1699,37 @@
   "packQuantities": [
    {
     "n": 1,
-    "price": 200
+    "price": 1000
    },
    {
     "n": 3,
-    "price": 550
+    "price": 2750
    },
    {
     "n": 6,
-    "price": 1050
+    "price": 5250
    },
    {
     "n": 10,
-    "price": 1700
+    "price": 8500
+   }
+  ],
+  "collectorPackQuantities": [
+   {
+    "n": 1,
+    "price": 2500
+   },
+   {
+    "n": 3,
+    "price": 7000
+   },
+   {
+    "n": 6,
+    "price": 13000
+   },
+   {
+    "n": 10,
+    "price": 21000
    }
   ],
   "bundles": [
@@ -1719,7 +1737,7 @@
     "id": "starter",
     "name": "Starter Bundle",
     "text": "5 packs and the Ember Weave sleeve",
-    "price": 1100,
+    "price": 5000,
     "items": [
      {
       "kind": "pack",
@@ -1736,7 +1754,7 @@
     "id": "explorer",
     "name": "Explorer Bundle",
     "text": "10 packs, the Wanderer title and 500 bonus coins back",
-    "price": 2200,
+    "price": 9000,
     "items": [
      {
       "kind": "pack",

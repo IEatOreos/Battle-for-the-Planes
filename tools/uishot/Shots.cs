@@ -2751,13 +2751,18 @@ static class Shots
         Click("StoreSetDFT");
         Check("the Store sells the Play Booster", Exists("Offerpacks-DFT-1") && All(One("Offerpacks-DFT-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Play Booster"));
         Shot("83-aetherdrift-store-play");
-        int coins = Profile.Coins;
+        Check("a Play Booster costs 1,000 coins", All(One("Offerpacks-DFT-1"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "1,000"));
+        Profile.Data.Coins = 3000;
+        Click("NavStore");
+        int spent = Profile.Stat("coinsSpent");
         while (!Exists("Offerpacks-DFT_COLLECTOR-1") && Exists("StoreNext")) Click("StoreNext");
-        Check("and the Collector Booster", Exists("Offerpacks-DFT_COLLECTOR-1") && All(One("Offerpacks-DFT_COLLECTOR-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Collector Booster"));
+        Check("and the Collector Booster, at 2,500 coins", Exists("Offerpacks-DFT_COLLECTOR-1") && All(One("Offerpacks-DFT_COLLECTOR-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Collector Booster")
+            && All(One("Offerpacks-DFT_COLLECTOR-1"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "2,500"));
         Shot("84-aetherdrift-store-collector");
         Click(All(One("Offerpacks-DFT_COLLECTOR-1"), "Buy").First());
         Click("Yes");
-        Check("buying one Collector Booster adds to the Collector count only", Profile.PackCount("DFT_COLLECTOR") == 2 && Profile.PackCount("DFT") == 0 && Profile.Coins < coins);
+        Check("buying one Collector Booster takes 2,500 coins and adds to the Collector count only", Profile.PackCount("DFT_COLLECTOR") == 2 && Profile.PackCount("DFT") == 0 && Profile.Stat("coinsSpent") == spent + 2500,
+            Profile.PackCount("DFT_COLLECTOR") + " collector, " + Profile.PackCount("DFT") + " play, " + (Profile.Stat("coinsSpent") - spent) + " coins spent");
         fakePacks = null;
         menu = null;
     }

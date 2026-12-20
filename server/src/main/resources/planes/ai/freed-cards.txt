@@ -26,3 +26,21 @@ Toils of Night and Day
 Trickster Mage
 Twiddle
 Twitch
+
+# Change the target of target spell (planes.server.ai.ChangeTargetsLogic, RetargetLogic, BotPlayers; bench: change-targets.txt)
+Bolt Bend
+Deflection
+Divert
+Goblin Flectomancer
+Imp's Mischief
+Meddle
+Misdirection
+Quicksilver Dragon
+Rebound
+Redirect
+Reflecting Mirror
+Shunt
+Sideswipe
+Silver Wyvern
+Swerve
+Torchling

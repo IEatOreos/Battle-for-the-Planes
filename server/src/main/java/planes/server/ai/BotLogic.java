@@ -26,6 +26,7 @@ public final class BotLogic {
     static final Map<ApiType, SpellAbilityAi> LOGIC = new LinkedHashMap<>();
     static {
         LOGIC.put(ApiType.TapOrUntap, new TapOrUntapLogic());
+        LOGIC.put(ApiType.ChangeTargets, new ChangeTargetsLogic());
     }
 
     private static boolean installed;

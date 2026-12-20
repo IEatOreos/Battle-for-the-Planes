@@ -1,0 +1,69 @@
+package planes.server.ai;
+
+import java.util.function.Predicate;
+
+import forge.LobbyPlayer;
+import forge.ai.LobbyPlayerAi;
+import forge.ai.PlayerControllerAi;
+import forge.game.Game;
+import forge.game.GameObject;
+import forge.game.player.Player;
+import forge.game.player.PlayerController;
+import forge.game.spellability.SpellAbility;
+import forge.game.spellability.TargetChoices;
+
+/**
+ * Bot players whose controller answers the questions Forge's AI leaves unanswered while an effect resolves (new
+ * targets for a redirected spell, for now). Some effect types need this as well as their {@link BotLogic} class:
+ * the class decides whether to cast, the controller makes the choices at resolution.
+ */
+public final class BotPlayers {
+    private BotPlayers() { }
+
+    /** The same bot (name, portrait, sleeve, AI profile), with our controller. Anything else is returned as it is. */
+    public static LobbyPlayer wrap(final LobbyPlayer player) {
+        if (!(player instanceof LobbyPlayerAi ai) || player instanceof Bot) {
+            return player;
+        }
+        final Bot bot = new Bot(ai.getName());
+        bot.setAvatarIndex(ai.getAvatarIndex());
+        bot.setSleeveIndex(ai.getSleeveIndex());
+        bot.setAiProfile(ai.getAiProfile());
+        return bot;
+    }
+
+    /** A Forge AI lobby player that makes {@link Controller}s. */
+    public static final class Bot extends LobbyPlayerAi {
+        public Bot(final String name) {
+            super(name, null);
+        }
+
+        @Override
+        public Player createIngamePlayer(final Game game, final int id) {
+            final Player p = new Player(getName(), game, id);
+            p.setFirstController(new Controller(game, p, this));
+            return p;
+        }
+
+        @Override
+        public PlayerController createMindSlaveController(final Player master, final Player slave) {
+            return new Controller(slave.getGame(), slave, this);
+        }
+    }
+
+    /** Forge's AI controller, with the choices it doesn't make filled in. */
+    public static final class Controller extends PlayerControllerAi {
+        public Controller(final Game game, final Player p, final LobbyPlayer lp) {
+            super(game, p, lp);
+        }
+
+        @Override
+        public TargetChoices chooseNewTargetsFor(final SpellAbility ability, final Predicate<GameObject> filter, final boolean optional) {
+            try {
+                return RetargetLogic.chooseNewTargets(player, ability, filter);
+            } catch (RuntimeException ex) {
+                return null; // as Forge's AI: the targets stay as they were
+            }
+        }
+    }
+}

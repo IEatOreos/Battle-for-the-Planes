@@ -44,6 +44,7 @@ import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.util.MyRandom;
 import planes.server.ai.BotLogic;
+import planes.server.ai.BotPlayers;
 import planes.server.ai.FreedCards;
 
 /**
@@ -71,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -240,6 +241,13 @@ public final class BotBench {
             p.player = si.getActivatingPlayer() == null ? "?" : si.getActivatingPlayer().getName();
             p.card = si.getSourceCard() == null ? "?" : si.getSourceCard().getName();
             for (StackItemView s = si; s != null; s = s.getSubInstance()) {
+                if (s.getTargetStackItems() != null) {
+                    for (StackItemView t : s.getTargetStackItems()) {
+                        if (t.getSourceCard() != null) {
+                            p.targets.add(t.getSourceCard().getName());
+                        }
+                    }
+                }
                 if (s.getTargetCards() != null) {
                     for (CardView c : s.getTargetCards()) {
                         p.targets.add(c.getName());
@@ -274,8 +282,11 @@ public final class BotBench {
             final GameState state = new GameState();
             state.parse(s.boardLines());
             state.applyToGame(game);
-            // the active player gets priority in the starting step, as after any step begins
-            game.getPhaseHandler().resetPriority();
+            // the active player gets priority in the starting step, as after any step begins (with a spell put on
+            // the stack, its caster has it already)
+            if (game.getStack().isEmpty()) {
+                game.getPhaseHandler().resetPriority();
+            }
             game.getPhaseHandler().onStackResolved();
             game.subscribeToEvents(rec);
             if (verbose) {
@@ -344,8 +355,8 @@ public final class BotBench {
 
     private Game newGame() {
         final List<RegisteredPlayer> players = Lists.newArrayList();
-        players.add(new RegisteredPlayer(new Deck()).setPlayer(new LobbyPlayerAi("Opponent", null)));
-        players.add(new RegisteredPlayer(new Deck()).setPlayer(new LobbyPlayerAi("Bot", null)));
+        players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Opponent", null) : new BotPlayers.Bot("Opponent")));
+        players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Bot", null) : new BotPlayers.Bot("Bot")));
         final GameRules rules = new GameRules(GameType.Constructed);
         final Match match = new Match(rules, players, "Bench");
         final Game game = new Game(players, rules, match);

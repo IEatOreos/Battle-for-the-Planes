@@ -1698,3 +1698,10 @@ Shadowblood Egg
 Skycloud Egg
 Sungrass Egg
 Urza's Bauble
+
+# Wave 32: permanents that win when the attack is one step short (bench: general.txt)
+Aether Storm
+Crown of Awe
+Krasis Incubation
+Roiling Horror
+Skirk Volcanist

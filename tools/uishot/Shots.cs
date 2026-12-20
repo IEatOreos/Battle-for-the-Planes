@@ -215,7 +215,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle" || only == "motion" || only == "playflow";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "aetherdrift" || only == "ranked" || only == "battle" || only == "motion" || only == "playflow";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -266,6 +266,7 @@ static class Shots
             if (only == null || only == "watch") WatchWalk();
             if (only == null || only == "packs") PacksWalk();
             if (only == null || only == "packs" || only == "packsrec") RecordedPacksWalk();
+            if (only == null || only == "packs" || only == "aetherdrift") AetherdriftPacksWalk();
             if (only == null || only == "craft") CraftWalk();
             if (only == null || only == "ranked") RankedWalk();
             if (only == null || only == "reset") ResetWalk();
@@ -1513,7 +1514,7 @@ static class Shots
         builder = null;
         PlayerPrefs.DeleteAll();
         Profile.Reset();
-        Profile.Data.Coins = 5000;
+        Profile.Data.Coins = 8000;
         RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");     // the drafters are ranked bots
         menu = new MainMenu(layer, Send, Toast);
         menu.SetFormats(formats);
@@ -1535,7 +1536,7 @@ static class Shots
         Check("the four events are open now", new[] { "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e) && !All(One("PlayEvent" + e), "BadgeSOON").Any()));
         Click("PlayEventquick-draft");
         Pump(800);
-        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("1,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
+        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("5,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
         Check("the left side tells how the event works instead of a deck list", Exists("EventInfo"));
         Shot("ev80-events-blade");
         Click("BladePlay");
@@ -1552,7 +1553,7 @@ static class Shots
 
         Click("Enter");
         Pump(3000);
-        Check("entering pays 1,000 coins", Profile.Data.Coins == 4000, Profile.Data.Coins.ToString());
+        Check("entering pays 5,000 coins", Profile.Data.Coins == 3000, Profile.Data.Coins.ToString());
         Check("the other seven drafters are players (the ranked bots' names), not named AIs",
             LastSentOf("limited_new") is JObject ln && ln["players"] is JArray pl && pl.Count == 7 && RankedBots.ByName((string)pl[0]) != null, "" + LastSentOf("limited_new"));
         for (int i = 0; i < 10 && !Exists("ContinueDraft"); i++) Pump(1000);
@@ -1636,7 +1637,7 @@ static class Shots
 
         Console.WriteLine("== Sealed and Cube Draft lobbies");
         OpenLobby("sealed");
-        Check("Sealed costs 2,000 coins", Label("Enter").Contains("2,000"));
+        Check("Sealed costs 10,000 coins", Label("Enter").Contains("10,000"));
         Shot("ev90-sealed-lobby");
         Click("Close");
         OpenLobby("cube");
@@ -2653,6 +2654,115 @@ static class Shots
         Stage.Advance(1.2f);
         Collect();
         Check("after the last pack, the page says there are none", Exists("NoPacks") && Clean());
+        fakePacks = null;
+        menu = null;
+    }
+
+    /// <summary>Aetherdrift's two products (PackProducts): DFT, the Play Booster (and every DFT pack saved before),
+    /// and DFT_COLLECTOR. Each has its own count, wrapper and name in the Store and on the Packs page; both open as
+    /// packs of the card set DFT (the Collector Booster with kind "collector"), and an answer uses up and adds to the
+    /// product it was asked for only.</summary>
+    static void AetherdriftPacksWalk()
+    {
+        Console.WriteLine("== Aetherdrift Play and Collector Boosters (this walk answers for the engine)");
+        UIKit.Clear(layer);
+        builder = null;
+        fakePacks = new List<JObject>();
+        Application.dataPath = Path.GetFullPath("client-unity/Assets");
+        Profile.Reset();
+        Profile.SetKnownSets(new[] { "TRK", "DFT", "FDN" });
+        Profile.Data.Packs.Clear();
+        Profile.Data.Packs["DFT"] = 1;               // saved before the Collector Booster existed: a Play Booster
+        Profile.Data.Packs["DFT_COLLECTOR"] = 1;
+        Profile.Save();
+        Settings.ReducedMotion = false;
+        Settings.QuickPacks = false;
+        Settings.RecordedPackAudio = false;
+        menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
+        menu.SetFormats(formats ?? new[] { "Commander" });
+        menu.SetDecks(decks ?? new JArray());
+        menu.OnMessage(new JObject { ["type"] = "pack_sets", ["sets"] = new JArray(
+            new JObject { ["code"] = "TRK", ["name"] = "Star Trek", ["year"] = 2026 },
+            new JObject { ["code"] = "DFT", ["name"] = "Aetherdrift", ["year"] = 2025 },
+            new JObject { ["code"] = "FDN", ["name"] = "Foundations", ["year"] = 2024 }) });
+        Stage.Advance(0.5f);
+
+        var play = PackFront.For("DFT");
+        var collector = PackFront.For("DFT_COLLECTOR");
+        Check("each product has its own menu picture, print and back", play.Menu != null && collector.Menu != null && play.Print != null && collector.Print != null
+            && play.Back != null && collector.Back != null && play.Menu != collector.Menu && play.Print != collector.Print);
+        Check("both print on the shaped pouch", play.Shaped && collector.Shaped);
+        Check("one front per product, every time (no alternating wrappers)", PackFront.For("DFT_COLLECTOR") == collector && PackFront.For("DFT") == play);
+
+        Click("NavPacks");
+        Check("the strip shows both boosters, Play in the middle", Exists("PackDFT") && Exists("PackDFT_COLLECTOR") && TextOf("SetName") == "Aetherdrift Play Booster");
+        Shot("80-aetherdrift-play");
+        Click("PackNext");
+        Check("next: the Collector Booster, by its full name", TextOf("SetName") == "Aetherdrift Collector Booster" && TextOf("PacksLeft").StartsWith("1 of this booster"));
+        Click("PackPrev");
+        Check("back: the Play Booster", TextOf("SetName") == "Aetherdrift Play Booster");
+        Click("PackNext");
+        Check("and the Collector Booster again", TextOf("SetName") == "Aetherdrift Collector Booster");
+        Shot("81-aetherdrift-collector");
+
+        // the Collector Booster first
+        Press("OpenPack");
+        Check("Open asks the engine for a Collector pack of the card set DFT", fakePacks.Count == 1 && (string)fakePacks.Last()["set"] == "DFT"
+            && (string)fakePacks.Last()["kind"] == "collector");
+        Check("it takes the Collector Booster only", Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.PackCount("DFT") == 1);
+        Check("the pouch is printed with the Collector Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == collector.Print));
+        Stage.Advance(0.6f, 1f / 60f);
+        Snap("82-aetherdrift-collector-tear");
+        Answer(FakePack(8));
+        Stage.Advance(3f);
+        Check("eight cards, counted under DFT", Profile.Data.Collection.Keys.Count(k => k.StartsWith("DFT|")) > 0
+            && !Profile.Data.Collection.Keys.Any(k => k.StartsWith("DFT_COLLECTOR")) && Profile.Data.Collection.Values.Sum() == 8 - All(canvas, "Wildcard").Count());
+        Click("RevealAll");
+        Stage.Advance(1.2f);
+        Collect();
+        Check("the Play count is unchanged", Profile.PackCount("DFT") == 1 && Profile.PackCount("DFT_COLLECTOR") == 0);
+        Profile.Load();
+        Check("and so it stays after a relaunch", Profile.PackCount("DFT") == 1 && Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.Stat("packsOpened") == 1);
+
+        // then the Play Booster
+        Click("NavPacks");
+        Check("only the Play Booster is left", Exists("PackDFT") && !Exists("PackDFT_COLLECTOR") && TextOf("SetName") == "Aetherdrift Play Booster");
+        Press("OpenPack");
+        Check("the Play Booster asks for an ordinary pack of DFT", fakePacks.Count == 2 && (string)fakePacks.Last()["set"] == "DFT" && fakePacks.Last()["kind"] == null);
+        Check("its pouch is printed with the Play Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == play.Print));
+        Answer(FakePack(8));
+        Stage.Advance(3f);
+        Click("RevealAll");
+        Stage.Advance(1.2f);
+        Collect();
+        Check("it used up the Play Booster", Profile.PackCount("DFT") == 0 && Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.Stat("packsOpened") == 2);
+
+        // a refused Collector Booster comes back as a Collector Booster
+        Profile.Data.Packs["DFT_COLLECTOR"] = 1;
+        Click("NavPacks");
+        Press("OpenPack");
+        Answer(new JArray(), "No packs for set DFT");
+        Stage.Advance(0.5f);
+        Check("a failed opening gives the Collector Booster back, and nothing else", Profile.PackCount("DFT_COLLECTOR") == 1 && Profile.PackCount("DFT") == 0);
+
+        // the Store: both boosters, each with its own wrapper and name
+        Click("NavStore");
+        Click("Catpacks");
+        Click("StoreSetDFT");
+        Check("the Store sells the Play Booster", Exists("Offerpacks-DFT-1") && All(One("Offerpacks-DFT-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Play Booster"));
+        Shot("83-aetherdrift-store-play");
+        Check("a Play Booster costs 1,000 coins", All(One("Offerpacks-DFT-1"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "1,000"));
+        Profile.Data.Coins = 3000;
+        Click("NavStore");
+        int spent = Profile.Stat("coinsSpent");
+        while (!Exists("Offerpacks-DFT_COLLECTOR-1") && Exists("StoreNext")) Click("StoreNext");
+        Check("and the Collector Booster, at 2,500 coins", Exists("Offerpacks-DFT_COLLECTOR-1") && All(One("Offerpacks-DFT_COLLECTOR-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Collector Booster")
+            && All(One("Offerpacks-DFT_COLLECTOR-1"), "Buy").Any(t => t.GetComponentInChildren<Text>().text == "2,500"));
+        Shot("84-aetherdrift-store-collector");
+        Click(All(One("Offerpacks-DFT_COLLECTOR-1"), "Buy").First());
+        Click("Yes");
+        Check("buying one Collector Booster takes 2,500 coins and adds to the Collector count only", Profile.PackCount("DFT_COLLECTOR") == 2 && Profile.PackCount("DFT") == 0 && Profile.Stat("coinsSpent") == spent + 2500,
+            Profile.PackCount("DFT_COLLECTOR") + " collector, " + Profile.PackCount("DFT") + " play, " + (Profile.Stat("coinsSpent") - spent) + " coins spent");
         fakePacks = null;
         menu = null;
     }

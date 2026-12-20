@@ -1699,19 +1699,37 @@
   "packQuantities": [
    {
     "n": 1,
-    "price": 200
+    "price": 1000
    },
    {
     "n": 3,
-    "price": 550
+    "price": 2750
    },
    {
     "n": 6,
-    "price": 1050
+    "price": 5250
    },
    {
     "n": 10,
-    "price": 1700
+    "price": 8500
+   }
+  ],
+  "collectorPackQuantities": [
+   {
+    "n": 1,
+    "price": 2500
+   },
+   {
+    "n": 3,
+    "price": 7000
+   },
+   {
+    "n": 6,
+    "price": 13000
+   },
+   {
+    "n": 10,
+    "price": 21000
    }
   ],
   "bundles": [
@@ -1719,7 +1737,7 @@
     "id": "starter",
     "name": "Starter Bundle",
     "text": "5 packs and the Ember Weave sleeve",
-    "price": 1100,
+    "price": 5000,
     "items": [
      {
       "kind": "pack",
@@ -1736,7 +1754,7 @@
     "id": "explorer",
     "name": "Explorer Bundle",
     "text": "10 packs, the Wanderer title and 500 bonus coins back",
-    "price": 2200,
+    "price": 9000,
     "items": [
      {
       "kind": "pack",
@@ -2590,7 +2608,7 @@
     "title": "Quick Draft",
     "text": "Draft a set, then play your deck",
     "about": "Draft three packs of one set with seven other players, build a 40-card deck from your picks, and play best-of-one games until you reach 7 wins or 3 losses. You keep every card you draft.",
-    "entry": 1000,
+    "entry": 5000,
     "maxWins": 7,
     "maxLosses": 3,
     "keepCards": true,
@@ -2679,7 +2697,7 @@
     "title": "Sealed",
     "text": "Build a deck from six packs",
     "about": "Open six packs of one set, build a 40-card deck from what you opened, and play best-of-one games until you reach 7 wins or 3 losses. You keep every card you open.",
-    "entry": 2000,
+    "entry": 10000,
     "maxWins": 7,
     "maxLosses": 3,
     "keepCards": true,
@@ -2772,7 +2790,7 @@
     "title": "Cube Draft",
     "text": "Draft from a hand-picked cube of cards",
     "about": "Draft three 15-card packs from this week's cube with seven other players: one copy of each card, strong picks in every pack. Build a 40-card deck and play to 7 wins or 3 losses. Cube cards stay in the event.",
-    "entry": 1000,
+    "entry": 4000,
     "maxWins": 7,
     "maxLosses": 3,
     "keepCards": false,

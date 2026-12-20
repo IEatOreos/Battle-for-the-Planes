@@ -87,6 +87,7 @@ them.
 | Key | Size | Notes |
 |---|---|---|
 | `pack/<SET>` | 300 x 520 | A booster wrapper for one set, by set code: `pack/FDN`, `pack/DSK`. |
+| `pack/<PRODUCT>` | 300 x 520 | A second booster of a set, by its product key (see `Meta/PackProducts.cs`): `pack/DFT_COLLECTOR` is Aetherdrift's Collector Booster, next to `pack/DFT`, its Play Booster. It has its own `/print` and `/back` too, and opens as a pack of the set. |
 | `pack/wrapper` | 300 x 520 | The wrapper used for any set that has no `pack/<SET>` yet. |
 | `pack/burst` | 1400 x 1100 | The flash when a pack opens. Light on transparent; drawn additively over the table. |
 | `pack/<SET>/print` | 320 x 624 | Front print mapped on the 3D wrapper (top crimp 0-9% of the height, gold band 9-14.5%, bottom crimp 91-100%; the tear runs down the centre). Opaque. |

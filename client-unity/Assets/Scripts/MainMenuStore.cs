@@ -1,5 +1,6 @@
 // Battle for the Planes - the Store: everything costs coins earned by playing, and nothing costs real money.
-// Categories along the bottom: Featured, Packs (choose a set, then 1, 3, 6 or 10 packs), Bundles, Cosmetics
+// Categories along the bottom: Featured, Packs (choose a set, then 1, 3, 6 or 10 packs of each of its products,
+// such as Aetherdrift's Play and Collector Boosters; see PackProducts), Bundles, Cosmetics
 // (sleeves, titles, avatar borders, avatars) and Daily Deals (three cosmetics at a discount, new each day). Ready-made decks
 // are not sold: they belong to the AI opponents, and the player builds from the cards they earn. Offers sit in a strip that pages left and right and
 // remembers where it was when a details window closes. Prices and bundles come from Catalog (store.*).
@@ -79,7 +80,7 @@ namespace Planes
                 MenuKit.Flat(b);
                 b.GetComponent<RectTransform>().Place(-(sets.Count - 1) * 55 + i * 110, 372, 100, 42);
                 var name = sets[i].Value<string>("name");
-                tip.Attach(b, () => name, () => sets.First(s => s.Value<string>("code") == code).Value<string>("year") + "  ·  " + Profile.PackCount(code) + " unopened");
+                tip.Attach(b, () => name, () => sets.First(s => s.Value<string>("code") == code).Value<string>("year") + "  ·  " + PackProducts.CountOfSet(code) + " unopened");
             }
         }
 
@@ -103,20 +104,26 @@ namespace Planes
             return list;
         }
 
+        /// <summary>The pack offers of a set: 1, 3, 6 and 10 packs of each of its products (PackProducts), each
+        /// product with its own wrapper and full name. Collector Boosters have their own prices
+        /// (store.collectorPackQuantities); every other pack costs store.packQuantities.</summary>
         IEnumerable<Offer> PackOffers(string set)
         {
             if (string.IsNullOrEmpty(set)) yield break;
-            var one = Catalog.List("store.packQuantities").FirstOrDefault(x => x.Value<int>("n") == 1);
-            int single = one != null ? one.Value<int>("price") : 200;
-            foreach (var q in Catalog.List("store.packQuantities"))
+            foreach (string product in PackProducts.Of(set))
+            {
+            var prices = PackPrices(product);
+            var one = prices.FirstOrDefault(x => x.Value<int>("n") == 1);
+            int single = one != null ? one.Value<int>("price") : 1000;
+            foreach (var q in prices)
             {
                 int n = q.Value<int>("n");
-                string s = set;
+                string s = product;
                 yield return new Offer
                 {
-                    Id = "packs-" + set + "-" + n, Title = n + (n == 1 ? " pack" : " packs"), Text = SetName(set),
+                    Id = "packs-" + product + "-" + n, Title = n + (n == 1 ? " pack" : " packs"), Text = PackName(product),
                     Price = q.Value<int>("price"), FullPrice = n * single,
-                    Items = new JArray(new JObject { ["kind"] = "pack", ["n"] = n, ["set"] = set }),
+                    Items = new JArray(new JObject { ["kind"] = "pack", ["n"] = n, ["set"] = product }),
                     Art = t =>
                     {
                         for (int i = Mathf.Min(n, 3) - 1; i >= 0; i--)
@@ -128,6 +135,14 @@ namespace Planes
                     },
                 };
             }
+            }
+        }
+
+        /// <summary>A product's quantities and prices: its own list for a Collector Booster, when the catalog has one.</summary>
+        static List<JObject> PackPrices(string product)
+        {
+            var own = PackProducts.IsCollector(product) ? Catalog.List("store.collectorPackQuantities").ToList() : null;
+            return own != null && own.Count > 0 ? own : Catalog.List("store.packQuantities").ToList();
         }
 
         IEnumerable<Offer> Bundles(bool featuredOnly)

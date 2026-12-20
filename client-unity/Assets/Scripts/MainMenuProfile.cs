@@ -525,8 +525,10 @@ namespace Planes
                 tb.Place(90, -140, 260, 22);
             }
             string set = collectionSet;
-            int packs = Profile.PackCount(set);
-            var open = MenuKit.Btn("OpenSetPacks", panel, packs > 0 ? "Open packs (" + packs + ")" : "No packs", () => { packSet = set; ShowPage(Page.Packs); }, 20, null, packs > 0);
+            int packs = PackProducts.CountOfSet(set);
+            // the set's first product you have packs of (Aetherdrift: Play, then Collector)
+            string product = PackProducts.Of(set).FirstOrDefault(k => Profile.PackCount(k) > 0) ?? set;
+            var open = MenuKit.Btn("OpenSetPacks", panel, packs > 0 ? "Open packs (" + packs + ")" : "No packs", () => { packSet = product; ShowPage(Page.Packs); }, 20, null, packs > 0);
             open.GetComponent<RectTransform>().Place(-130, -320, 230, 56);
             open.interactable = packs > 0;
             var buy = MenuKit.Btn("BuySetPacks", panel, "Buy packs", () => { storeCategory = "packs"; storeSet = set; ShowPage(Page.Store); }, 20);

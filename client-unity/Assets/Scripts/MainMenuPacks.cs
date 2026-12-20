@@ -28,7 +28,12 @@
 // One opening uses up exactly one pack: it is taken when you press Open and given back only if the engine
 // cannot make the pack. The cards join your collection as soon as they arrive, before the animation, so
 // skipping or leaving early never loses them, and nothing the animation does touches the inventory.
-// Art slots: "pack/<SET>" (falls back to the prepared local fronts, then "pack/wrapper"; see PackWrap.cs),
+// The strip, the counts and the opening go by pack product (PackProducts): usually a set's code, but a set can
+// have more than one product (Aetherdrift: DFT, its Play Booster, and DFT_COLLECTOR). Each product has its own
+// count, wrapper and full name; an opening asks the engine for a pack of the product's card set (a Collector
+// Booster with kind "collector": special versions and two rares), and the answer (matched by its tag) uses up and
+// adds to that product only.
+// Art slots: "pack/<PRODUCT>" (falls back to the prepared local fronts, then "pack/wrapper"; see PackWrap.cs),
 // "set/<SET>/logo", "pack/burst", "pack/foil_sheen", "pack/chamber", "card/flip_sheen", "card/edge", "card/shadow",
 // "fx/*", "track/*", "wildcard/<rarity>_glow" (all listed in docs/art-slots.md; each has a stand-in).
 using System;
@@ -45,16 +50,24 @@ namespace Planes
         /// <summary>How many cards one pack gives (the engine's packs, not the number printed on a wrapper).</summary>
         public const int CardsPerPack = 8;
 
-        string packSet;          // the set in the middle of the strip
+        string packSet;          // the pack product in the middle of the strip (PackProducts: usually a set code)
         PackOpening opening;
         int packTag;
-        readonly Dictionary<int, string> pendingPacks = new Dictionary<int, string>(); // asked for, not arrived yet
+        readonly Dictionary<int, string> pendingPacks = new Dictionary<int, string>(); // tag -> product asked for, not arrived yet
 
+        /// <summary>The products you have packs of, newest set first, and a set's products in their own order.</summary>
         List<string> OwnedPackSets()
         {
             var order = Profile.Data.KnownSets;
             return Profile.Data.Packs.Where(kv => kv.Value > 0).Select(kv => kv.Key)
-                .OrderBy(k => { int i = order.IndexOf(k); return i < 0 ? 9999 : i; }).ToList();
+                .OrderBy(k => { int i = order.IndexOf(PackProducts.SetOf(k)); return i < 0 ? 9999 : i; })
+                .ThenBy(k => PackProducts.Rank(k)).ToList();
+        }
+
+        /// <summary>A pack product's full name: "Aetherdrift Collector Booster", or the set's name.</summary>
+        string PackName(string product)
+        {
+            return PackProducts.Label(product, SetName(PackProducts.SetOf(product)));
         }
 
         string SetName(string code)
@@ -103,7 +116,7 @@ namespace Planes
                 string set = owned[i];
                 float scale = off == 0 ? 1f : Mathf.Abs(off) == 1 ? 0.66f : 0.5f;
                 float x = off == 0 ? 0 : Mathf.Sign(off) * (260 + (Mathf.Abs(off) - 1) * 200);
-                var pack = PackArt(strip, "Pack" + set, set, 300 * scale, 520 * scale);
+                var pack = PackArt(strip, "Pack" + set, set, 300 * scale, 520 * scale);   // set: the product
                 pack.Root.anchoredPosition = new Vector2(x, off == 0 ? 0 : -40);
                 var idle = pack.Root.gameObject.AddComponent<PackIdle>();     // floating, swaying, catching the light
                 idle.Hoverable = off == 0;
@@ -145,9 +158,10 @@ namespace Planes
                 next.GetComponent<RectTransform>().Place(860, 20, 56, 56);
             }
 
-            var logo = new ArtSlot("SetLogo", content, "set/" + packSet + "/logo", new Color(0, 0, 0, 0.35f), "set/" + packSet + "/logo");
+            string logoSet = PackProducts.SetOf(packSet);
+            var logo = new ArtSlot("SetLogo", content, "set/" + logoSet + "/logo", new Color(0, 0, 0, 0.35f), "set/" + logoSet + "/logo");
             logo.Root.Place(0, 410, 640, 110);
-            var ln = UIKit.Title("SetName", logo.TextLayer, SetName(packSet), 34, Theme.Text);
+            var ln = UIKit.Title("SetName", logo.TextLayer, PackName(packSet), 34, Theme.Text);
             ln.rectTransform.Fill(8);
             MenuKit.Shadowed(ln, 1f);
 
@@ -155,7 +169,7 @@ namespace Planes
             var open = MenuKit.Btn("OpenPack", content, "Open", () => OpenPack(chosen), 30, null, true);
             open.GetComponent<RectTransform>().Place(0, -350, 300, 80);
             open.GetComponentInChildren<Text>().font = Theme.FontTitle;
-            var left = UIKit.Label("PacksLeft", content, Profile.PackCount(chosen) + " of this set  ·  " + Profile.TotalPacks + " in all", 19, Theme.TextDim);
+            var left = UIKit.Label("PacksLeft", content, Profile.PackCount(chosen) + (PackProducts.HasSeveral(PackProducts.SetOf(chosen)) ? " of this booster  ·  " : " of this set  ·  ") + Profile.TotalPacks + " in all", 19, Theme.TextDim);
             left.rectTransform.Place(0, -416, 600, 28);
             // what a pack really gives here, apart from the count printed on a wrapper
             var reward = UIKit.Label("PackReward", content, "Each pack adds up to " + CardsPerPack + " cards to your collection", 18, Theme.Brass,
@@ -296,6 +310,7 @@ namespace Planes
 
         // ------------------------------------------------------------------ opening
 
+        /// <summary>Opens one pack of a product (PackProducts; "" = the newest set).</summary>
         void OpenPack(string set)
         {
             if (opening != null) return;
@@ -321,13 +336,15 @@ namespace Planes
             }, false);
             opening = new PackOpening(this, l, set, packTag);
             pendingPacks[packTag] = set;
-            send(new { type = "open_pack", set, tag = packTag });
+            // the engine makes packs of card sets: a Collector Booster of Aetherdrift is a Collector pack of DFT
+            if (PackProducts.IsCollector(set)) send(new { type = "open_pack", set = PackProducts.SetOf(set), kind = "collector", tag = packTag });
+            else send(new { type = "open_pack", set = PackProducts.SetOf(set), tag = packTag });
         }
 
         void OnPackOpened(JObject msg)
         {
             int tag = msg.Value<int?>("tag") ?? -1;
-            string set;
+            string set;     // the product asked for under this tag (the engine's answer names only the card set)
             if (!pendingPacks.TryGetValue(tag, out set)) return;   // each pack is counted once
             pendingPacks.Remove(tag);
             bool watching = opening != null && opening.Tag == tag;
@@ -345,7 +362,7 @@ namespace Planes
             track.R1 = Profile.Data.TrackRare;
             if (watching) opening.Deal(cards, first, track);
             RefreshPackMeters();
-            if (!watching) toast("Your " + set + " pack is in your collection: " + cards.Count + " cards.", Theme.Aether);
+            if (!watching) toast("Your " + PackName(set) + " pack is in your collection: " + cards.Count + " cards.", Theme.Aether);
         }
 
         /// <summary>One pack's step on the Wildcard Tracks, read from the profile around AddPack (the animation
@@ -421,7 +438,7 @@ namespace Planes
             const float FlashLife = 0.22f, BurstLife = 1.1f, MoteRise = 420f;
             static Sprite raySprite, sheenSprite;
 
-            public readonly string Set;
+            public readonly string Set;       // the pack product (PackProducts.SetOf gives its card set)
             public readonly int Tag;
             readonly MainMenu menu;
             readonly RectTransform layer, root, chamberLayer, raysLayer, backLayer, shadowLayer, glowLayer, cardsLayer, foilLayer,
@@ -802,7 +819,7 @@ namespace Planes
                 var pic = MenuKit.Art("Picture", face.transform);
                 pic.rectTransform.Fill();
                 if (!WildcardArt.Draw(face.transform, data))
-                    MenuKit.LoadArt(pic, data.Value<string>("name"), CardImages.SetOf(data) ?? Set, "normal", 1f, 1f, true);   // the exact version in the pack
+                    MenuKit.LoadArt(pic, data.Value<string>("name"), CardImages.SetOf(data) ?? PackProducts.SetOf(Set), "normal", 1f, 1f, true);   // the exact version in the pack
                 else
                 {
                     // the wildcard's lotus lights up as it turns ("wildcard/<rarity>_glow", else a soft light where it sits)
@@ -1894,7 +1911,7 @@ namespace Planes
                 var pic = MenuKit.Art("Picture", big.transform);
                 pic.rectTransform.Fill();
                 if (!WildcardArt.Draw(big.transform, c.Data))
-                    MenuKit.LoadArt(pic, name, CardImages.SetOf(c.Data) ?? Set, "normal", 1f, 1f, true);
+                    MenuKit.LoadArt(pic, name, CardImages.SetOf(c.Data) ?? PackProducts.SetOf(Set), "normal", 1f, 1f, true);
 
                 var info = MenuKit.RoundPanel("Info", preview, new Color32(8, 9, 22, 246));
                 info.raycastTarget = false;

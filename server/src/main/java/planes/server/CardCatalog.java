@@ -714,6 +714,94 @@ final class CardCatalog {
         return a;
     }
 
+    /** Sets with a Collector Booster here (the client's DFT_COLLECTOR product), and its special-version sections. */
+    static final Set<String> COLLECTOR_SETS = Set.of("DFT");
+    private static final Set<String> COLLECTOR_SECTIONS = Set.of("borderless", "showcase", "extended art", "etched", "full art");
+    private static final Set<String> HEADLINER_SECTIONS = Set.of("borderless", "showcase", "extended art");
+
+    /**
+     * One Collector Booster of a set, at this game's eight cards: mostly special versions (borderless, showcase,
+     * extended art and foil-etched printings) and two rares where a Play Booster has one.
+     * <ol>
+     * <li>a borderless, showcase or extended-art rare, a mythic about 1 in 4 (the headliner);</li>
+     * <li>a second rare in any special version (etched too), a mythic about 1 in 6;</li>
+     * <li>two uncommons in a special version, and one regular uncommon;</li>
+     * <li>a common in a special version, and two regular commons.</li>
+     * </ol>
+     * Where a set has no special version of a rarity, that slot takes a regular card of it from the set's packs.
+     * Duplicate protection: a rare or mythic the player has a playset of is swapped for another of the same
+     * rarity and kind that they have fewer of. Rarest first. Null when the set has no Collector Booster here.
+     */
+    static JsonArray openCollectorPack(String code) {
+        if (code == null || !COLLECTOR_SETS.contains(code)) return null;
+        CardEdition ed = FModel.getMagicDb().getEditions().get(code);
+        if (ed == null || !ed.hasBoosterTemplate()) return null;
+        java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+        PackSource src = new PackSource(ed);
+        Set<String> names = new HashSet<>();
+        JsonArray a = new JsonArray();
+
+        CardRarity first = rnd.nextInt(4) == 0 ? CardRarity.MythicRare : CardRarity.Rare;
+        PaperCard top = special(ed, HEADLINER_SECTIONS, first, names, rnd, true);
+        if (top == null) top = special(ed, HEADLINER_SECTIONS, other(first), names, rnd, true);
+        if (top == null) top = src.take(code, first, names);
+        CardRarity second = rnd.nextInt(6) == 0 ? CardRarity.MythicRare : CardRarity.Rare;
+        PaperCard next = special(ed, COLLECTOR_SECTIONS, second, names, rnd, true);
+        if (next == null) next = src.take(code, second, names);
+        if (next == null) next = src.take(code, other(second), names);
+        // mythics before rares
+        if (top != null && next != null && next.getRarity() == CardRarity.MythicRare && top.getRarity() != CardRarity.MythicRare) {
+            PaperCard t = top; top = next; next = t;
+        }
+        if (top != null) a.add(json(top));
+        if (next != null) a.add(json(next));
+        for (int i = 0; i < 3; i++) {
+            PaperCard u = i < 2 ? special(ed, COLLECTOR_SECTIONS, CardRarity.Uncommon, names, rnd, false) : null;
+            if (u == null) u = src.take(code, CardRarity.Uncommon, names);
+            if (u != null) a.add(json(u));
+        }
+        for (int i = 0; i < 3; i++) {
+            PaperCard c = i == 0 ? special(ed, COLLECTOR_SECTIONS, CardRarity.Common, names, rnd, false) : null;
+            if (c == null) c = src.take(code, CardRarity.Common, names);
+            if (c != null) a.add(json(c));
+        }
+        return a;
+    }
+
+    private static CardRarity other(CardRarity r) {
+        return r == CardRarity.MythicRare ? CardRarity.Rare : CardRarity.MythicRare;
+    }
+
+    /**
+     * A special version of a card of the set: a printing in one of these sections, of this rarity, whose card
+     * isn't in the pack yet and is one the game has. With protect, one the player has fewer than four of when
+     * there is any. Null when the set has none.
+     */
+    private static PaperCard special(CardEdition ed, Set<String> sections, CardRarity r, Set<String> inPack,
+                                     java.util.Random rnd, boolean protect) {
+        List<CardEdition.EditionEntry> all = ed.getAllCardsInSet();
+        if (all == null) return null;
+        CardDb db = FModel.getMagicDb().getCommonCards();
+        List<PaperCard> pool = new ArrayList<>();
+        for (CardEdition.EditionEntry e : all) {
+            if (e.rarity() != r || e.collectorNumber() == null || inPack.contains(e.name()) || item(e.name()) == null) continue;
+            String section = ed.getSectionForCollectorNumber(e.collectorNumber());
+            if (section == null || !sections.contains(section)) continue;
+            PaperCard pc = db.getCard(e.name(), ed.getCode(), e.collectorNumber());
+            if (pc == null || pc.isFoil() || !e.collectorNumber().equals(pc.getCollectorNumber())) continue;
+            pool.add(pc);
+        }
+        if (protect && PlayerCollection.active()) {
+            List<PaperCard> fewer = new ArrayList<>();
+            for (PaperCard pc : pool) if (PlayerCollection.allowed(pc) < PLAYSET) fewer.add(pc);
+            if (!fewer.isEmpty()) pool = fewer;
+        }
+        if (pool.isEmpty()) return null;
+        PaperCard pick = pool.get(rnd.nextInt(pool.size()));
+        inPack.add(pick.getName());
+        return pick;
+    }
+
     /** The bonus sheet whose one card stands in for a common in a set's packs (by set code). */
     static final Map<String, String> BONUS_SHEET = Map.of("STX", "STA", "BRO", "BRR", "WOE", "WOT", "OTJ", "OTP");
     /** Sets where a common turns into a Special Guest about 1 in 64. */

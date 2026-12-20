@@ -178,3 +178,16 @@ Ritual of the Machine
 Scarwood Bandits
 Simic Manipulator
 Welcome to the Fold
+
+# Choose a creature type or card type (planes.server.ai.TypeLogic; bench: choose-type.txt)
+Blood Oath
+Fertile Imagination
+Outbreak
+Pack's Disdain
+Pact of the Serpent
+Peer Pressure
+Riptide Shapeshifter
+Roar of the Crowd
+Tsabo's Decree
+Vigean Intuition
+Winding Way

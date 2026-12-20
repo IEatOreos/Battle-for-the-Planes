@@ -120,6 +120,20 @@ public final class BotPlayers {
         }
 
         @Override
+        public String chooseSomeType(final String kindOfType, final SpellAbility sa, final java.util.Collection<String> validTypes,
+                                     final boolean isOptional) {
+            try {
+                final String t = TypeLogic.chooseType(player, sa, validTypes);
+                if (t != null) {
+                    return t;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseSomeType(kindOfType, sa, validTypes, isOptional);
+        }
+
+        @Override
         public int chooseNumber(final SpellAbility sa, final String title, final int min, final int max) {
             try {
                 final Integer n = NameCardLogic.chooseNumber(sa);

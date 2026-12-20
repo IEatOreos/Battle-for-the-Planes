@@ -3316,10 +3316,14 @@ static class Shots
         Check("Use this puts it on", Profile.Data.Sleeve == "ember" && Exists("SleeveRegion"));
         Check("the default avatar border is on", Profile.EquippedBorder == "copper-oath" && Exists("BorderRegion"));
         Click("BorderRegion");
-        Check("the border picker lists the six borders, locked ones too", Exists("Pickcopper-oath") && Exists("Pickphoenix-ascendant") && All(canvas, "Lock").Count() == 5);
+        Check("the border picker lists all 31 borders, locked ones too", Exists("Pickcopper-oath") && Exists("Pickphoenix-ascendant") && Exists("Pickfirst-light") && Exists("Pickravnica-simic")
+            && All(canvas, "Lock").Count() == Borders.All.Count(b => !Profile.OwnsBorder(b.Value<string>("id"))));
         Click("Pickmoonleaf");
         Check("a Store border can be bought from the picker", Exists("Buy") && !Exists("UseThis"));
         Shot("40c-border-picker");
+        Click("Pickravnica-izzet");
+        Check("a guild border says how to earn it: wins casting its colors", Exists("Buy") == false && Borders.HowToUnlock("ravnica-izzet").StartsWith("Win 10 matches casting blue and red spells"));
+        Shot("40c2-border-picker-guild");
         Click("TryOnNext");
         Check("trying a border on another portrait changes only the preview", Exists("TryOn") && Profile.Data.Avatar == 20);
         Shot("40d-border-try-on");

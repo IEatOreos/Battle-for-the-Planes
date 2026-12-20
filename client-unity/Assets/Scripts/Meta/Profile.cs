@@ -377,8 +377,8 @@ namespace Planes
             }
         }
 
-        /// <summary>Gives every border whose goal is reached: lifetime match wins or a Mastery level. Free ones
-        /// need nothing. True when one was added.</summary>
+        /// <summary>Gives every border whose goal is reached: lifetime match wins, wins casting its colors or a
+        /// Mastery level. Free ones need nothing. True when one was added.</summary>
         static bool UnlockBorders(bool announce)
         {
             var d = Data;
@@ -389,7 +389,8 @@ namespace Planes
                 if (string.IsNullOrEmpty(id) || d.Borders.Contains(id)) continue;
                 int n = b.Value<int?>("amount") ?? 0;
                 string unlock = b.Value<string>("unlock");
-                bool earned = (unlock == "wins" && Stat("wins") >= n) || (unlock == "mastery" && Level >= n);
+                bool earned = (unlock == "wins" && Stat("wins") >= n) || (unlock == "mastery" && Level >= n)
+                    || (unlock == "colors" && Stat(Planes.Borders.WinsKey(Planes.Borders.Colors(id))) >= n);
                 if (!earned) continue;
                 d.Borders.Add(id);
                 added = true;
@@ -703,6 +704,7 @@ namespace Planes
                 Bump("wins", 1);
                 Bump(commander ? "winsCommander" : "winsSixty", 1);
                 foreach (char c in (deckColors ?? "").ToUpperInvariant().Distinct()) if ("WUBRG".IndexOf(c) >= 0) Bump("winsWith:" + c, 1);
+                BumpColorPairs(deckColors);
                 AdvanceQuests("wins", 1, deckColors);
                 if (d.DailyWins < Catalog.Eco("dailyWinCount", 15))
                 {
@@ -726,6 +728,18 @@ namespace Planes
             if (g.LevelsGained > 0) g.Lines.Add("Mastery level " + Level + "!");
             Changes();
             return g;
+        }
+
+        /// <summary>A win casting spells of two or more colors: counts it for the whole set (winsWith:WUB) and for each
+        /// pair in it (winsWith:WU, winsWith:WB, winsWith:UB), for the guild borders (Borders.cs, unlock "colors").</summary>
+        static void BumpColorPairs(string deckColors)
+        {
+            string c = Planes.Borders.Ordered(deckColors);
+            if (c.Length < 2) return;
+            Bump(Planes.Borders.WinsKey(c), 1);
+            if (c.Length == 2) return;
+            for (int i = 0; i < c.Length; i++)
+                for (int j = i + 1; j < c.Length; j++) Bump(Planes.Borders.WinsKey(c[i].ToString() + c[j]), 1);
         }
 
         public static void NoteDeckSaved() { Record("decksSaved", 1); }

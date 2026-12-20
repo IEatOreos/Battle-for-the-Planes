@@ -120,6 +120,36 @@ public final class BotPlayers {
         }
 
         @Override
+        public String chooseSomeType(final String kindOfType, final SpellAbility sa, final java.util.Collection<String> validTypes,
+                                     final boolean isOptional) {
+            try {
+                final String t = TypeLogic.chooseType(player, sa, validTypes);
+                if (t != null) {
+                    return t;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseSomeType(kindOfType, sa, validTypes, isOptional);
+        }
+
+        @Override
+        public java.util.List<forge.game.spellability.AbilitySub> chooseModeForAbility(final SpellAbility sa,
+                final java.util.List<forge.game.spellability.AbilitySub> possible, final int min, final int num, final boolean allowRepeat) {
+            try {
+                if (sa.getActivatingPlayer() == null || sa.isTrigger()) {
+                    final java.util.List<forge.game.spellability.AbilitySub> best = CharmLogic.chooseMode(player, sa, possible, min, num);
+                    if (best != null) {
+                        return best;
+                    }
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseModeForAbility(sa, possible, min, num, allowRepeat);
+        }
+
+        @Override
         public int chooseNumber(final SpellAbility sa, final String title, final int min, final int max) {
             try {
                 final Integer n = NameCardLogic.chooseNumber(sa);

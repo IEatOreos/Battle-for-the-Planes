@@ -37,6 +37,10 @@ public final class BotLogic {
         LOGIC.put(ApiType.ChooseColor, new ColorLogic());
         LOGIC.put(ApiType.Protection, new ProtectLogic());
         LOGIC.put(ApiType.GainControl, new StealLogic());
+        LOGIC.put(ApiType.ChooseType, new TypeLogic());
+        LOGIC.put(ApiType.Charm, new CharmLogic());
+        LOGIC.put(ApiType.ChangeZone, new ZoneLogic());
+        LOGIC.put(ApiType.DealDamage, new DamageLogic());
     }
 
     private static boolean installed;

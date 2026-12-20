@@ -16877,3 +16877,393 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Minions' Murmurs
 expect=improves 30
+
+[Black Sun's Zenith: finds the creature it needs and is better off two turns later]
+cards=Black Sun's Zenith
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Black Sun's Zenith
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Black Sun's Zenith
+expect=improves 30
+
+[Cerebral Vortex: finds the creature it needs and is better off two turns later]
+cards=Cerebral Vortex
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Mountain;Mountain;Mountain;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Cerebral Vortex
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Cerebral Vortex
+expect=improves 30
+
+[Intellectual Offering: finds the creature it needs and is better off two turns later]
+cards=Intellectual Offering
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Intellectual Offering
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Intellectual Offering
+expect=improves 30
+
+[Peek: finds the creature it needs and is better off two turns later]
+cards=Peek
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Peek
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Peek
+expect=improves 30
+
+[Infernal Tutor: finds the creature it needs and is better off two turns later]
+cards=Infernal Tutor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Infernal Tutor
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Infernal Tutor
+expect=improves 30
+
+[Minds Aglow: finds the creature it needs and is better off two turns later]
+cards=Minds Aglow
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Minds Aglow
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Minds Aglow
+expect=improves 30
+
+[Truce: finds the creature it needs and is better off two turns later]
+cards=Truce
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Truce
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Truce
+expect=improves 30
+
+[Drown in Filth: finds the creature it needs and is better off two turns later]
+cards=Drown in Filth
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Forest;Forest;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Drown in Filth
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Drown in Filth
+expect=improves 30
+
+[Gitaxian Probe: finds the creature it needs and is better off two turns later]
+cards=Gitaxian Probe
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Gitaxian Probe
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Gitaxian Probe
+expect=improves 30
+
+[Jeweled Bird: finds the creature it needs and is better off two turns later]
+cards=Jeweled Bird
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Jeweled Bird
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Jeweled Bird
+expect=improves 30
+
+[Collective Voyage: finds the creature it needs and is better off two turns later]
+cards=Collective Voyage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Collective Voyage
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Collective Voyage
+expect=improves 30
+
+[Grave Consequences: finds the creature it needs and is better off two turns later]
+cards=Grave Consequences
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Grave Consequences
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Grave Consequences
+expect=improves 30
+
+[Mitotic Manipulation: finds the creature it needs and is better off two turns later]
+cards=Mitotic Manipulation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Mitotic Manipulation
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Mitotic Manipulation
+expect=improves 30
+
+[Whispering Madness: finds the creature it needs and is better off two turns later]
+cards=Whispering Madness
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Whispering Madness
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Whispering Madness
+expect=improves 30
+
+[Brightflame: finds the creature it needs and is better off two turns later]
+cards=Brightflame
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Plains;Plains;Plains;Plains;Plains;Plains;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Brightflame
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Brightflame
+expect=improves 30
+
+[Flowstone Slide: finds the creature it needs and is better off two turns later]
+cards=Flowstone Slide
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Flowstone Slide
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Flowstone Slide
+expect=improves 30
+
+[Sisay's Ingenuity: finds the creature it needs and is better off two turns later]
+cards=Sisay's Ingenuity
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Sisay's Ingenuity
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Sisay's Ingenuity
+expect=improves 30
+
+[Flux: finds the creature it needs and is better off two turns later]
+cards=Flux
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Flux
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Flux
+expect=improves 30
+
+[Journey of Discovery: finds the creature it needs and is better off two turns later]
+cards=Journey of Discovery
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Journey of Discovery
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Journey of Discovery
+expect=improves 30
+
+[Putrid Cyclops: finds the creature it needs and is better off two turns later]
+cards=Putrid Cyclops
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Putrid Cyclops
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Putrid Cyclops
+expect=improves 30
+
+[Behold the Beyond: finds the creature it needs and is better off two turns later]
+cards=Behold the Beyond
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Behold the Beyond
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Behold the Beyond
+expect=improves 30
+
+[Fascination: finds the creature it needs and is better off two turns later]
+cards=Fascination
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Fascination
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Fascination
+expect=improves 30
+
+[Hard Cover: finds the creature it needs and is better off two turns later]
+cards=Hard Cover
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Hard Cover
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Hard Cover
+expect=improves 30
+
+[Champion of Stray Souls: finds the creature it needs and is better off two turns later]
+cards=Champion of Stray Souls
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Champion of Stray Souls
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Champion of Stray Souls
+expect=improves 30
+
+[Curfew: finds the creature it needs and is better off two turns later]
+cards=Curfew
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Curfew
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Curfew
+expect=improves 30
+
+[Fatal Lore: finds the creature it needs and is better off two turns later]
+cards=Fatal Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Fatal Lore
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Fatal Lore
+expect=improves 30
+
+[Memory Jar: finds the creature it needs and is better off two turns later]
+cards=Memory Jar
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Memory Jar
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Memory Jar
+expect=improves 30
+
+[New Frontiers: finds the creature it needs and is better off two turns later]
+cards=New Frontiers
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=New Frontiers
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast New Frontiers
+expect=improves 30
+
+[Temporary Truce: finds the creature it needs and is better off two turns later]
+cards=Temporary Truce
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Temporary Truce
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Temporary Truce
+expect=improves 30
+
+[Windfall: finds the creature it needs and is better off two turns later]
+cards=Windfall
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Windfall
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Windfall
+expect=improves 30

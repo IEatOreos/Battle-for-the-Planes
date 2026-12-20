@@ -1716,3 +1716,35 @@ Manipulate Fate
 Minions' Murmurs
 Signal the Clans
 Vampiric Tutor
+
+# Wave 34: the tutor board for every card left (bench: general.txt)
+Behold the Beyond
+Black Sun's Zenith
+Brightflame
+Cerebral Vortex
+Champion of Stray Souls
+Collective Voyage
+Curfew
+Drown in Filth
+Fascination
+Fatal Lore
+Flowstone Slide
+Flux
+Gitaxian Probe
+Grave Consequences
+Hard Cover
+Infernal Tutor
+Intellectual Offering
+Jeweled Bird
+Journey of Discovery
+Memory Jar
+Minds Aglow
+Mitotic Manipulation
+New Frontiers
+Peek
+Putrid Cyclops
+Sisay's Ingenuity
+Temporary Truce
+Truce
+Whispering Madness
+Windfall

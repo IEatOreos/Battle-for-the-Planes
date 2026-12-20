@@ -12776,19 +12776,6 @@ until=ai:END_OF_TURN
 expect=cast Ib Halfheart, Goblin Tactician
 expect=improves 30
 
-[Incite War: plays it when the opponent attacks first and is better off a turn later]
-cards=Incite War
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Incite War
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Incite War
-expect=improves 30
-
 [Jester's Mask: plays it when the opponent attacks first and is better off a turn later]
 cards=Jester's Mask
 activeplayer=human

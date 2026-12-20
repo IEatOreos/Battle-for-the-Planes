@@ -1,5 +1,6 @@
-# Combat instants judged by simulation (planes.server.ai.SimFallback): once blockers are declared and the bot's own
-# logic passes, each flagged instant in its hand is cast in a copy of the game, the combat played out there, and the
+# Spells judged by simulation (planes.server.ai.SimFallback): once blockers are declared (instants), or in the bot's
+# own main phases (sorceries), when its own logic passes, each flagged spell in its hand is cast in a copy
+# of the game, the combat played out there, and the
 # result scored with Forge's board evaluation. Boards from tools/bot_bench_gen.py general-siege (the opponent attacks
 # for more than the bot's life) and general-combat; the check is the same with-and-without one as general.txt.
 
@@ -1205,4 +1206,140 @@ humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mo
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN
 expect=cast Solidarity
+expect=improves 30
+
+[Wake of Destruction: plays it on a full board and is better off two turns later]
+cards=Wake of Destruction
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Wake of Destruction
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wake of Destruction
+expect=improves 30
+
+[Laquatus's Creativity: plays it when far behind and is better off two turns later]
+cards=Laquatus's Creativity
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Laquatus's Creativity;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Laquatus's Creativity
+expect=improves 30
+
+[Soul's Might: plays it when far behind and is better off two turns later]
+cards=Soul's Might
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Soul's Might;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Soul's Might
+expect=improves 30
+
+[Kiku's Shadow: plays it on a board with combat and is better off two turns later]
+cards=Kiku's Shadow
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Kiku's Shadow
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Kiku's Shadow
+expect=improves 30
+
+[Repentance: plays it on a board with combat and is better off two turns later]
+cards=Repentance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Repentance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Repentance
+expect=improves 30
+
+[Echoing Ruin: plays it when far behind and is better off two turns later]
+cards=Echoing Ruin
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Echoing Ruin;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Echoing Ruin
+expect=improves 30
+
+[Lithomantic Barrage: plays it when far behind and is better off two turns later]
+cards=Lithomantic Barrage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Lithomantic Barrage;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Lithomantic Barrage
+expect=improves 30
+
+[Wrack with Madness: plays it when far behind and is better off two turns later]
+cards=Wrack with Madness
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Wrack with Madness;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Wrack with Madness
+expect=improves 30
+
+[Infuse with the Elements: plays it when far behind and is better off two turns later]
+cards=Infuse with the Elements
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Infuse with the Elements;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Infuse with the Elements
+expect=improves 30
+
+[Flame Fusillade: plays it on a board with combat and is better off two turns later]
+cards=Flame Fusillade
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Flame Fusillade
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Flame Fusillade
 expect=improves 30

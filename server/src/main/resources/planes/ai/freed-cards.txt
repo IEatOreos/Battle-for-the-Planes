@@ -1373,7 +1373,6 @@ Firecat Blitz
 Flurry of Wings
 Fresh Meat
 Ib Halfheart, Goblin Tactician
-Incite War
 Jester's Mask
 Judge Unworthy
 Kagemaro, First to Suffer
@@ -1518,3 +1517,15 @@ Undying Evil
 Vanish into Memory
 Wings of Velis Vel
 Yare
+
+# Wave 24: the same simulation for sorceries in the bot's own main phases (bench: sim-combat.txt)
+Echoing Ruin
+Flame Fusillade
+Infuse with the Elements
+Kiku's Shadow
+Laquatus's Creativity
+Lithomantic Barrage
+Repentance
+Soul's Might
+Wake of Destruction
+Wrack with Madness

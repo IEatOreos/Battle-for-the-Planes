@@ -72,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -553,6 +553,18 @@ public final class BotBench {
                         return "no " + name + " on the battlefield";
                     }
                     return c.getController() == expected ? null : name + " is controlled by " + c.getController().getName();
+                }
+                case "color": {
+                    // color CARD Red: the color chosen for that permanent
+                    final int sp = arg.lastIndexOf(' ');
+                    final String name = arg.substring(0, sp).trim();
+                    final String color = arg.substring(sp + 1).trim();
+                    final Card c = find(game, name);
+                    if (c == null) {
+                        return "no " + name + " on the battlefield";
+                    }
+                    final String chosen = c.getChosenColor();
+                    return color.equalsIgnoreCase(chosen) ? null : name + " has " + chosen + " chosen";
                 }
                 case "hand": {
                     // hand human|ai op N

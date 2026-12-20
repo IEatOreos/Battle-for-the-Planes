@@ -131,3 +131,20 @@ Serra's Hymn
 Thought Lash
 Troubled Healer
 Wojek Apothecary
+
+# Regenerate (planes.server.ai.RegenLogic; bench: regenerate.txt)
+Debt of Loyalty
+Delif's Cube
+Eater of Hope
+Fanatical Devotion
+Fortitude
+Horror of Horrors
+Masticore
+Medicine Bag
+Nim Shambler
+Ragnar
+Rushwood Herbalist
+Soul Channeling
+Vampire Warlord
+Viashino Skeleton
+Vigilant Martyr

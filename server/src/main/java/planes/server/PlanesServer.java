@@ -447,7 +447,8 @@ public final class PlanesServer {
             conn.send(o);
         }
 
-        /** Opens one pack of "set" ("tag" is echoed). Answers "pack" with eight cards, rarest first. */
+        /** Opens one pack of "set" ("tag" is echoed; "kind": "collector" for a Collector Booster of a set that has
+         *  one). Answers "pack" with eight cards, rarest first. */
         private void openPack(JsonObject msg) {
             String set = str(msg, "set");
             if (set != null && set.isBlank()) {
@@ -455,12 +456,14 @@ public final class PlanesServer {
                 JsonArray newest = CardCatalog.packSets(1);
                 set = newest.size() > 0 ? newest.get(0).getAsJsonObject().get("code").getAsString() : null;
             }
-            JsonArray cards = set == null ? null : CardCatalog.openPack(set);
+            boolean collector = "collector".equals(str(msg, "kind"));
+            JsonArray cards = set == null ? null : collector ? CardCatalog.openCollectorPack(set) : CardCatalog.openPack(set);
             JsonObject o = Messages.of("pack");
             o.addProperty("set", set);
             if (msg.has("tag")) o.add("tag", msg.get("tag"));
             o.add("cards", cards == null ? new JsonArray() : cards);
-            if (cards == null) o.addProperty("error", "No packs for set " + set);
+            if (collector) o.addProperty("kind", "collector");
+            if (cards == null) o.addProperty("error", collector ? "No Collector Boosters for set " + set : "No packs for set " + set);
             conn.send(o);
         }
 

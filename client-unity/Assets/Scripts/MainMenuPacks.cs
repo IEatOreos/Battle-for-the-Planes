@@ -30,8 +30,9 @@
 // skipping or leaving early never loses them, and nothing the animation does touches the inventory.
 // The strip, the counts and the opening go by pack product (PackProducts): usually a set's code, but a set can
 // have more than one product (Aetherdrift: DFT, its Play Booster, and DFT_COLLECTOR). Each product has its own
-// count, wrapper and full name; an opening asks the engine for a pack of the product's card set, and the answer
-// (matched by its tag) uses up and adds to that product only.
+// count, wrapper and full name; an opening asks the engine for a pack of the product's card set (a Collector
+// Booster with kind "collector": special versions and two rares), and the answer (matched by its tag) uses up and
+// adds to that product only.
 // Art slots: "pack/<PRODUCT>" (falls back to the prepared local fronts, then "pack/wrapper"; see PackWrap.cs),
 // "set/<SET>/logo", "pack/burst", "pack/foil_sheen", "pack/chamber", "card/flip_sheen", "card/edge", "card/shadow",
 // "fx/*", "track/*", "wildcard/<rarity>_glow" (all listed in docs/art-slots.md; each has a stand-in).
@@ -335,8 +336,9 @@ namespace Planes
             }, false);
             opening = new PackOpening(this, l, set, packTag);
             pendingPacks[packTag] = set;
-            // the engine makes packs of card sets: a Collector Booster of Aetherdrift is a pack of DFT
-            send(new { type = "open_pack", set = PackProducts.SetOf(set), tag = packTag });
+            // the engine makes packs of card sets: a Collector Booster of Aetherdrift is a Collector pack of DFT
+            if (PackProducts.IsCollector(set)) send(new { type = "open_pack", set = PackProducts.SetOf(set), kind = "collector", tag = packTag });
+            else send(new { type = "open_pack", set = PackProducts.SetOf(set), tag = packTag });
         }
 
         void OnPackOpened(JObject msg)

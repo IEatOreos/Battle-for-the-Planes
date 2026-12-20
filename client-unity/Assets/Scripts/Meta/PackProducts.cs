@@ -2,8 +2,8 @@
 // Packs page; its key is also its art key ("pack/<KEY>", "pack/<KEY>/print", "pack/<KEY>/back"). Most sets have
 // one product whose key is the set code itself, so every pack already saved keeps its meaning. A set can have
 // more: Aetherdrift has its Play Booster (key DFT, the packs saved before the Collector Booster existed) and its
-// Collector Booster (key DFT_COLLECTOR). Both open as packs of the card set DFT, with the same eight cards and the
-// same rates; only the wrapper, the name and the count differ.
+// Collector Booster (key DFT_COLLECTOR). Both open as eight-card packs of the card set DFT; the engine makes a
+// Collector Booster from the set's special versions (borderless, showcase, extended art, etched) with two rares.
 using System.Collections.Generic;
 using System.Linq;
 

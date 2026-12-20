@@ -2660,7 +2660,8 @@ static class Shots
 
     /// <summary>Aetherdrift's two products (PackProducts): DFT, the Play Booster (and every DFT pack saved before),
     /// and DFT_COLLECTOR. Each has its own count, wrapper and name in the Store and on the Packs page; both open as
-    /// packs of the card set DFT, and an answer uses up and adds to the product it was asked for only.</summary>
+    /// packs of the card set DFT (the Collector Booster with kind "collector"), and an answer uses up and adds to the
+    /// product it was asked for only.</summary>
     static void AetherdriftPacksWalk()
     {
         Console.WriteLine("== Aetherdrift Play and Collector Boosters (this walk answers for the engine)");
@@ -2706,7 +2707,8 @@ static class Shots
 
         // the Collector Booster first
         Press("OpenPack");
-        Check("Open asks the engine for a pack of the card set DFT", fakePacks.Count == 1 && (string)fakePacks.Last()["set"] == "DFT");
+        Check("Open asks the engine for a Collector pack of the card set DFT", fakePacks.Count == 1 && (string)fakePacks.Last()["set"] == "DFT"
+            && (string)fakePacks.Last()["kind"] == "collector");
         Check("it takes the Collector Booster only", Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.PackCount("DFT") == 1);
         Check("the pouch is printed with the Collector Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == collector.Print));
         Stage.Advance(0.6f, 1f / 60f);
@@ -2726,7 +2728,7 @@ static class Shots
         Click("NavPacks");
         Check("only the Play Booster is left", Exists("PackDFT") && !Exists("PackDFT_COLLECTOR") && TextOf("SetName") == "Aetherdrift Play Booster");
         Press("OpenPack");
-        Check("the Play Booster asks for DFT too", fakePacks.Count == 2 && (string)fakePacks.Last()["set"] == "DFT");
+        Check("the Play Booster asks for an ordinary pack of DFT", fakePacks.Count == 2 && (string)fakePacks.Last()["set"] == "DFT" && fakePacks.Last()["kind"] == null);
         Check("its pouch is printed with the Play Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == play.Print));
         Answer(FakePack(8));
         Stage.Advance(3f);

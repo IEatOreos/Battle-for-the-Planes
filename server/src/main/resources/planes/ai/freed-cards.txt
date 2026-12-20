@@ -1705,3 +1705,14 @@ Crown of Awe
 Krasis Incubation
 Roiling Horror
 Skirk Volcanist
+
+# Wave 33: tutors and card selection (bench: general.txt)
+Act on Impulse
+Brilliant Spectrum
+Commune with Lava
+Epic Experiment
+Flash of Insight
+Manipulate Fate
+Minions' Murmurs
+Signal the Clans
+Vampiric Tutor

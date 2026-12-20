@@ -175,7 +175,7 @@ public final class SimFallback {
         if (DEBUG && best != null) {
             System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
-        return best;
+        return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
     }
 
     /**
@@ -208,7 +208,56 @@ public final class SimFallback {
                 }
             }
         }
+        // a tutor or card selection the evaluation can't see the worth of: with nothing else to cast in the second main
+        // phase and nothing in hand to cast next turn, it is the best use of the mana
+        if (!hasNextPlay(ai)) {
+            for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+                if (!FreedCards.forgeFlagged(c) || !(c.isSorcery() || c.isInstant()) || tried.contains(-c.getId())) {
+                    continue;
+                }
+                for (SpellAbility sa : c.getSpellAbilities()) {
+                    if (!sa.isSpell() || !tutor(sa)) {
+                        continue;
+                    }
+                    sa.setActivatingPlayer(ai);
+                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        tried.add(-c.getId());
+                        if (DEBUG) {
+                            System.out.println("[sim] tutors with " + c);
+                        }
+                        return sa;
+                    }
+                }
+            }
+        }
         return null;
+    }
+
+    /** Searches its owner's library for a card to hand or to the top, with no "pay later or lose" (Summoner's Pact). */
+    private static boolean tutor(final SpellAbility sa) {
+        if (sa.usesTargeting() || sa.costHasManaX()) {
+            return false;
+        }
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == forge.game.ability.ApiType.DelayedTrigger || s.getApi() == forge.game.ability.ApiType.LosesGame) {
+                return false;
+            }
+        }
+        final String origin = sa.getParamOrDefault("Origin", "");
+        final String dest = sa.getParamOrDefault("Destination", "");
+        return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")
+                && (dest.equals("Hand") || dest.equals("Library") || dest.equals("Exile"));
+    }
+
+    /** Something in hand the bot could cast next turn, with one more land. */
+    private static boolean hasNextPlay(final Player ai) {
+        final int mana = ai.getCardsIn(ZoneType.Battlefield).stream().filter(Card::isLand).mapToInt(c -> 1).sum() + 1;
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            if (!c.isLand() && c.getCMC() <= mana && !FreedCards.forgeFlagged(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** At most this many copies of the game are played out per decision: a real game must not wait on the bot. */

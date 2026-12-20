@@ -1514,7 +1514,7 @@ static class Shots
         builder = null;
         PlayerPrefs.DeleteAll();
         Profile.Reset();
-        Profile.Data.Coins = 5000;
+        Profile.Data.Coins = 8000;
         RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");     // the drafters are ranked bots
         menu = new MainMenu(layer, Send, Toast);
         menu.SetFormats(formats);
@@ -1536,7 +1536,7 @@ static class Shots
         Check("the four events are open now", new[] { "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e) && !All(One("PlayEvent" + e), "BadgeSOON").Any()));
         Click("PlayEventquick-draft");
         Pump(800);
-        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("1,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
+        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("5,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
         Check("the left side tells how the event works instead of a deck list", Exists("EventInfo"));
         Shot("ev80-events-blade");
         Click("BladePlay");
@@ -1553,7 +1553,7 @@ static class Shots
 
         Click("Enter");
         Pump(3000);
-        Check("entering pays 1,000 coins", Profile.Data.Coins == 4000, Profile.Data.Coins.ToString());
+        Check("entering pays 5,000 coins", Profile.Data.Coins == 3000, Profile.Data.Coins.ToString());
         Check("the other seven drafters are players (the ranked bots' names), not named AIs",
             LastSentOf("limited_new") is JObject ln && ln["players"] is JArray pl && pl.Count == 7 && RankedBots.ByName((string)pl[0]) != null, "" + LastSentOf("limited_new"));
         for (int i = 0; i < 10 && !Exists("ContinueDraft"); i++) Pump(1000);
@@ -1637,7 +1637,7 @@ static class Shots
 
         Console.WriteLine("== Sealed and Cube Draft lobbies");
         OpenLobby("sealed");
-        Check("Sealed costs 2,000 coins", Label("Enter").Contains("2,000"));
+        Check("Sealed costs 10,000 coins", Label("Enter").Contains("10,000"));
         Shot("ev90-sealed-lobby");
         Click("Close");
         OpenLobby("cube");

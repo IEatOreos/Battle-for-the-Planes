@@ -1640,3 +1640,35 @@ Ramosian Rally
 Setessan Tactics
 Steeling Stance
 Tortoise Formation
+
+# Wave 29: fogs and damage tricks, also once the opponent declares attackers (bench: sim-combat.txt)
+About Face
+Acolyte's Reward
+Barrel Down Sokenzan
+Battle Cry
+Blaze of Glory
+Crossbow Ambush
+Dazzling Reflection
+Defensive Maneuvers
+Demoralize
+Disharmony
+Dizzy Spell
+Equal Treatment
+Great Defender
+Heartwarming Redemption
+Inside Out
+Mirror Strike
+Momentous Fall
+Natural Affinity
+Nourishing Shoal
+Puppet's Verdict
+Rapid Fire
+Reaping the Rewards
+Roilmage's Trick
+Strange Inversion
+Timely Interference
+Transmutation
+Twisted Image
+Valor Made Real
+Vine Snare
+Worthy Cause

@@ -1795,3 +1795,681 @@ humanhand=Serra Angel;Lightning Bolt
 until=ai:END_OF_TURN
 expect=cast Tortoise Formation
 expect=improves 30
+
+[About Face: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=About Face
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Savannah Lions
+aihand=About Face
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast About Face
+expect=improves 30
+
+[Blaze of Glory: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Blaze of Glory
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Blaze of Glory
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Blaze of Glory
+expect=improves 30
+
+[Heartwarming Redemption: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Heartwarming Redemption
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Heartwarming Redemption
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Heartwarming Redemption
+expect=improves 30
+
+[Reaping the Rewards: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Reaping the Rewards
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Savannah Lions
+aihand=Reaping the Rewards
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Reaping the Rewards
+expect=improves 30
+
+[Inside Out: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Inside Out
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Inside Out
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Inside Out
+expect=improves 30
+
+[Rapid Fire: plays it when the opponent attacks first and is better off a turn later]
+cards=Rapid Fire
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Rapid Fire
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Rapid Fire
+expect=improves 30
+
+[Dizzy Spell: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Dizzy Spell
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Savannah Lions
+aihand=Dizzy Spell
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Dizzy Spell
+expect=improves 30
+
+[Great Defender: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Great Defender
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Great Defender
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Great Defender
+expect=improves 30
+
+[Roilmage's Trick: plays it when the opponent attacks first and is better off a turn later]
+cards=Roilmage's Trick
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Roilmage's Trick
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Roilmage's Trick
+expect=improves 30
+
+[Mirror Strike: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Mirror Strike
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Savannah Lions
+aihand=Mirror Strike
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Mirror Strike
+expect=improves 30
+
+[Battle Cry: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Battle Cry
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Battle Cry
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Battle Cry
+expect=improves 30
+
+[Disharmony: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Disharmony
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Savannah Lions
+aihand=Disharmony
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Disharmony
+expect=improves 30
+
+[Vine Snare: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Vine Snare
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Vine Snare
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Vine Snare
+expect=improves 30
+
+[Crossbow Ambush: plays it when the opponent attacks first and is better off a turn later]
+cards=Crossbow Ambush
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Crossbow Ambush
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Crossbow Ambush
+expect=improves 30
+
+[Twisted Image: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Twisted Image
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Savannah Lions
+aihand=Twisted Image
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Twisted Image
+expect=improves 30
+
+[Valor Made Real: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Valor Made Real
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Valor Made Real
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Valor Made Real
+expect=improves 30
+
+[Worthy Cause: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Worthy Cause
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Savannah Lions
+aihand=Worthy Cause
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Worthy Cause
+expect=improves 30
+
+[Rapid Fire: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Rapid Fire
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Rapid Fire
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Rapid Fire
+expect=improves 30
+
+[Battle Cry: plays it when the opponent attacks first and is better off a turn later]
+cards=Battle Cry
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Battle Cry
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Battle Cry
+expect=improves 30
+
+[Nourishing Shoal: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Nourishing Shoal
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Savannah Lions
+aihand=Nourishing Shoal
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Nourishing Shoal
+expect=improves 30
+
+[Vine Snare: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Vine Snare
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Savannah Lions
+aihand=Vine Snare
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Vine Snare
+expect=improves 30
+
+[Blaze of Glory: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Blaze of Glory
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Savannah Lions
+aihand=Blaze of Glory
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Blaze of Glory
+expect=improves 30
+
+[Disharmony: plays it when the opponent attacks first and is better off a turn later]
+cards=Disharmony
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Disharmony
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Disharmony
+expect=improves 30
+
+[Barrel Down Sokenzan: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Barrel Down Sokenzan
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Savannah Lions
+aihand=Barrel Down Sokenzan
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Barrel Down Sokenzan
+expect=improves 30
+
+[Defensive Maneuvers: plays it when the opponent attacks first and is better off a turn later]
+cards=Defensive Maneuvers
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Defensive Maneuvers
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Defensive Maneuvers
+expect=improves 30
+
+[Puppet's Verdict: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Puppet's Verdict
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Savannah Lions
+aihand=Puppet's Verdict
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Puppet's Verdict
+expect=improves 30
+
+[Great Defender: plays it when the opponent attacks first and is better off a turn later]
+cards=Great Defender
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Great Defender
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Great Defender
+expect=improves 30
+
+[Dazzling Reflection: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Dazzling Reflection
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Savannah Lions
+aihand=Dazzling Reflection
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Dazzling Reflection
+expect=improves 30
+
+[About Face: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=About Face
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=About Face
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast About Face
+expect=improves 30
+
+[Transmutation: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Transmutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Savannah Lions
+aihand=Transmutation
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Transmutation
+expect=improves 30
+
+[Twisted Image: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Twisted Image
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Grizzly Bears;Savannah Lions
+aihand=Twisted Image
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Twisted Image
+expect=improves 30
+
+[Acolyte's Reward: plays it when the opponent attacks first and is better off a turn later]
+cards=Acolyte's Reward
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Acolyte's Reward
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Acolyte's Reward
+expect=improves 30
+
+[Strange Inversion: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Strange Inversion
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Savannah Lions
+aihand=Strange Inversion
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Strange Inversion
+expect=improves 30
+
+[Transmutation: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Transmutation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Transmutation
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Transmutation
+expect=improves 30
+
+[Roilmage's Trick: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Roilmage's Trick
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Savannah Lions
+aihand=Roilmage's Trick
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Roilmage's Trick
+expect=improves 30
+
+[Nourishing Shoal: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Nourishing Shoal
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Savannah Lions
+aihand=Nourishing Shoal
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Nourishing Shoal
+expect=improves 30
+
+[Valor Made Real: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Valor Made Real
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Savannah Lions
+aihand=Valor Made Real
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Valor Made Real
+expect=improves 30
+
+[Inside Out: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Inside Out
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Savannah Lions
+aihand=Inside Out
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Inside Out
+expect=improves 30
+
+[Roilmage's Trick: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Roilmage's Trick
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Savannah Lions
+aihand=Roilmage's Trick
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Roilmage's Trick
+expect=improves 30
+
+[Demoralize: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Demoralize
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Demoralize
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Demoralize
+expect=improves 30
+
+[Momentous Fall: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Momentous Fall
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Savannah Lions
+aihand=Momentous Fall
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Momentous Fall
+expect=improves 30
+
+[Defensive Maneuvers: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Defensive Maneuvers
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Defensive Maneuvers
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Defensive Maneuvers
+expect=improves 30
+
+[Heartwarming Redemption: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Heartwarming Redemption
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Plains;Plains;Plains;Plains;Savannah Lions
+aihand=Heartwarming Redemption
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Heartwarming Redemption
+expect=improves 30
+
+[Acolyte's Reward: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Acolyte's Reward
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Acolyte's Reward
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Acolyte's Reward
+expect=improves 30
+
+[Equal Treatment: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Equal Treatment
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Savannah Lions
+aihand=Equal Treatment
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Equal Treatment
+expect=improves 30
+
+[Disharmony: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Disharmony
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Disharmony
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Disharmony
+expect=improves 30
+
+[Natural Affinity: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Natural Affinity
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Savannah Lions
+aihand=Natural Affinity
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Natural Affinity
+expect=improves 30
+
+[Timely Interference: plays it when a swarm attacks for lethal and is better off a turn later]
+cards=Timely Interference
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Savannah Lions
+aihand=Timely Interference
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=9
+humanbattlefield=Hill Giant;Hill Giant;Grizzly Bears;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Timely Interference
+expect=improves 30
+
+[Strange Inversion: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Strange Inversion
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Savannah Lions
+aihand=Strange Inversion
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Strange Inversion
+expect=improves 30

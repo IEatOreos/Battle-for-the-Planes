@@ -59,7 +59,9 @@ public final class SimFallback {
         // permanents. Not instants in the main phase or at the end step: the copy plays out a combat the bot would
         // never fight (Hunter's Ambush looked like it saved the bot's attackers) or stops before a drawback comes
         // (Rally the Ancestors' creatures are exiled at the next upkeep)
-        final boolean combat = phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null;
+        // (and on the opponent's turn once attackers are declared, for the spells that must come then: Harsh Justice)
+        final boolean combat = game.getCombat() != null && (phase == PhaseType.COMBAT_DECLARE_BLOCKERS
+                || phase == PhaseType.COMBAT_DECLARE_ATTACKERS && !game.getPhaseHandler().isPlayerTurn(ai));
         final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
         if (!combat && !main && !respond) {
             return null;

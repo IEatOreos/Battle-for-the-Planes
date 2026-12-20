@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -641,7 +641,23 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if respond:
+    if lethal:
+        # the bot's turn, the opponent at 6 life behind two blockers: an attack is lethal only if something gets the
+        # attackers past (evasion, a pump, removal, a tap): the spell that wins shows as a won game
+        board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions'], aihand=[name],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Wall of Stone', 'Hill Giant'] + ['Plains'] * 4, humanlife=['6'],
+                      humanhand=['Grizzly Bears'])
+        title = f'[{name}: wins the game when the attack is one step short]'
+    elif swarm:
+        # the opponent's turn, attacking with many mid-sized creatures for far more than the bot's life, and the bot
+        # with one small blocker: fogs, damage prevention and reflection decide whether the bot lives
+        board = _base(aibattlefield=lands + ['Savannah Lions'], aihand=[name], ailife=['9'],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Hill Giant', 'Hill Giant', 'Grizzly Bears', 'Grizzly Bears', 'Goblin Piker']
+                      + ['Mountain'] * 4, humanhand=['Grizzly Bears'])
+        title = f'[{name}: plays it when a swarm attacks for lethal and is better off a turn later]'
+    elif respond:
         # the opponent's turn, with a big flyer and a burn spell to cast: counters, redirects and answers in response
         board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears'], aihand=[name], ailife=['10'],
                       aigraveyard=['Serra Angel', 'Lightning Bolt'],
@@ -686,11 +702,12 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
                       humanhand=['Grizzly Bears'])
         title = f'[{name}: plays it on a full board and is better off two turns later]'
     out = [title, f'cards={name}',
-           'activeplayer=' + ('human' if defense or siege or respond else 'ai'), 'activephase=MAIN1']
-    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailife', 'humanbattlefield', 'humanhand', 'humangraveyard'):
+           'activeplayer=' + ('human' if defense or siege or respond or swarm else 'ai'), 'activephase=MAIN1']
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailife', 'humanbattlefield', 'humanhand', 'humangraveyard',
+              'humanlife'):
         if board.get(k):
             out.append(f'{k}=' + ';'.join(board[k]))
-    out += ['until=ai:END_OF_TURN' + ('' if defense or siege or respond else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
+    out += ['until=ai:END_OF_TURN' + ('' if defense or siege or respond or swarm else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
 
 
@@ -869,7 +886,9 @@ def main():
            'general-defense': lambda n, p: general(n, p, defense=True),
            'general-rich': lambda n, p: general(n, p, rich=True), 'breakthrough': breakthrough,
            'general-siege': lambda n, p: general(n, p, siege=True),
-           'general-respond': lambda n, p: general(n, p, respond=True)}[template]
+           'general-respond': lambda n, p: general(n, p, respond=True),
+           'general-swarm': lambda n, p: general(n, p, swarm=True),
+           'general-lethal': lambda n, p: general(n, p, lethal=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

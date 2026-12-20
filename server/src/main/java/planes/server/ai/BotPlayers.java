@@ -93,6 +93,33 @@ public final class BotPlayers {
         }
 
         @Override
+        public forge.card.ColorSet chooseColors(final String message, final SpellAbility sa, final int min, final int max,
+                                                final forge.card.ColorSet options) {
+            try {
+                final String color = min <= 1 && max >= 1 ? ColorLogic.chooseColor(player, sa) : null;
+                if (color != null && options.hasAnyColor(forge.card.MagicColor.fromName(color))) {
+                    return forge.card.ColorSet.fromNames(color);
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseColors(message, sa, min, max, options);
+        }
+
+        @Override
+        public String chooseProtectionType(final SpellAbility sa, final java.util.List<String> choices) {
+            try {
+                final String gain = ProtectLogic.chooseProtection(player, sa, choices);
+                if (gain != null) {
+                    return gain;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseProtectionType(sa, choices);
+        }
+
+        @Override
         public int chooseNumber(final SpellAbility sa, final String title, final int min, final int max) {
             try {
                 final Integer n = NameCardLogic.chooseNumber(sa);

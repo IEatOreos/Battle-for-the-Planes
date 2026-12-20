@@ -148,3 +148,24 @@ Soul Channeling
 Vampire Warlord
 Viashino Skeleton
 Vigilant Martyr
+
+# Choose a color, protection from a color (planes.server.ai.ColorLogic, ProtectLogic; bench: choose-color.txt, protection.txt)
+Akroma's Blessing
+Avacyn, Guardian Angel
+Bathe in Light
+Brave the Elements
+Cartel Aristocrat
+Chromatic Armor
+Eight-and-a-Half-Tails
+Faith's Shield
+Floating Shield
+Hell-Bent Raider
+Pale Wayfarer
+Prismatic Strands
+Resilient Wanderer
+Reverent Mantra
+Root Greevil
+Searing Rays
+Sudden Demise
+Ward of Lights
+Wishmonger

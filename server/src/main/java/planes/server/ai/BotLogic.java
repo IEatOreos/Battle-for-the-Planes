@@ -34,6 +34,8 @@ public final class BotLogic {
         LOGIC.put(ApiType.TargetOnly, new TargetOnlyLogic());
         LOGIC.put(ApiType.PreventDamage, new PreventLogic());
         LOGIC.put(ApiType.Regenerate, new RegenLogic());
+        LOGIC.put(ApiType.ChooseColor, new ColorLogic());
+        LOGIC.put(ApiType.Protection, new ProtectLogic());
     }
 
     private static boolean installed;

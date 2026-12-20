@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes bot bench scenarios for flagged cards from templates, by reading each card's script.
 
-Usage: python3 tools/bot_bench_gen.py zone-moves|damage CARDS.txt OUT.txt
+Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw CARDS.txt OUT.txt
   CARDS.txt: one card name per line (the flagged cards to try).
 Each card gets one board on which its effect is the right play (the opponent's Serra Angel to bounce or exile, a
 Serra Angel in its graveyard to bring back, one in its library to fetch), with the lands its cost needs. Cards the
@@ -178,6 +178,11 @@ def unfit(txt):
         return 'planeswalker, land or avatar'
     if 'lose the game' in txt:
         return 'can lose the game'
+    oracle = (re.search(r'^Oracle:(.*)$', txt, re.M) or [None, ''])[1]
+    # a drawback a single board doesn't test: the bot would cast it and suffer it every turn
+    if re.search(r"can't play lands|unless you sacrifice|Whenever you lose life|it deals \d+ damage to you|"
+                 r"leaves the battlefield, it deals \d+ damage to you", oracle):
+        return 'drawback the bench does not test'
     return None
 
 
@@ -271,6 +276,71 @@ def damage(name, path):
             keep.append(f'expect=nocast {name}')
             block += '\n' + '\n'.join(keep) + '\n'
     return block, why
+
+
+def keep_angel(name, block, line):
+    """For a cost that sacrifices another creature: a second board where nothing is worth it and the bot keeps its Serra Angel."""
+    if not block or not re.search(r'Sac<1/(?!CARDNAME|NICKNAME)', line):
+        return block
+    lines = block.splitlines()
+    sick = [c for c in [l for l in lines if l.startswith('aibattlefield=')][0][14:].split(';') if c.endswith('|SummonSick')]
+    if len(sick) != 1 or not pick(re.search(r'Sac<1/([^/>]+)', line).group(1).replace(';', ','), [CATALOG[0]]):
+        return block
+    keep = []
+    for l in lines:
+        if l.startswith('['):
+            l = f'[{name}: keeps its Serra Angel when nothing is worth it]'
+        elif l.startswith('aibattlefield='):
+            l = l.replace(sick[0], 'Serra Angel')
+        elif l.startswith(('humanbattlefield=', 'humanlife=', 'expect=')):
+            continue
+        keep.append(l)
+    keep.append(f'expect=nocast {name}')
+    return block + '\n' + '\n'.join(keep) + '\n'
+
+
+def destroy(name, path):
+    """Destroy one target: the opponent's best permanent the card may destroy."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    line, kind = find_line(txt, 'Destroy')
+    if line is None:
+        return None, 'no Destroy ability or enter trigger'
+    why = unfit(txt)
+    if why:
+        return None, why
+    valid = (re.search(r'ValidTgts\$ ([^|]+)', line) or [None, ''])[1].strip()
+    if not valid or 'YouCtrl' in valid or 'TargetMin$ X' in line or 'ConditionDefined' in line:
+        return None, 'not one plain target'
+    t = pick(valid)
+    if not t:
+        return None, 'no catalog card for ' + valid
+    board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [t], 'aigraveyard': [], 'ailibrary': []}
+    block, why = finish(name, txt, line, kind, board, [f'zone {t} Graveyard'], f"destroys the opponent's {t}")
+    return keep_angel(name, block, line), why
+
+
+def draw(name, path):
+    """Draw cards: the bot with an empty hand and a library of big spells."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    line, kind = find_line(txt, 'Draw')
+    if line is None:
+        return None, 'no Draw ability or enter trigger'
+    why = unfit(txt)
+    if why:
+        return None, why
+    if 'ValidTgts' in line or ('Defined$' in line and 'Defined$ You' not in line) or 'Condition' in line:
+        return None, 'draws for someone else or on a condition'
+    num = (re.search(r'NumCards\$ (\w+)', line) or [None, '1'])[1]
+    if not num.isdigit():
+        return None, 'draws ' + num
+    board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [], 'aigraveyard': [], 'ailibrary': ['Serra Angel'] * 20}
+    n = int(num)
+    block, why = finish(name, txt, line, kind, board, [f'hand ai >= {n}'], f'draws {n} with an empty hand')
+    return keep_angel(name, block, line), why
 
 
 def zone_moves(name, path):
@@ -388,7 +458,7 @@ def finish(name, txt, line, kind, board, expects, title, fodder=None):
 
 def main():
     template, cards_file, out_file = sys.argv[1:4]
-    gen = {'zone-moves': zone_moves, 'damage': damage}[template]
+    gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

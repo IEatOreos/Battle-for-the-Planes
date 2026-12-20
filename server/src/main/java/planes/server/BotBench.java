@@ -72,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt" };
 
     private int runs = 5;
     private boolean flatMc;

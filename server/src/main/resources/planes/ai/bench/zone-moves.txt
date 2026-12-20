@@ -120,16 +120,6 @@ until=human:END_OF_TURN
 expect=cast Tortured Existence
 expect=zone Serra Angel Hand
 
-[Time Elemental: returns the opponent's Serra Angel]
-cards=Time Elemental
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Island;Island;Island;Island;Island;Time Elemental
-humanbattlefield=Serra Angel
-until=human:END_OF_TURN
-expect=cast Time Elemental
-expect=zone Serra Angel Hand
-
 [Trading Post: gets its Icy Manipulator back from the graveyard]
 cards=Trading Post
 activeplayer=ai

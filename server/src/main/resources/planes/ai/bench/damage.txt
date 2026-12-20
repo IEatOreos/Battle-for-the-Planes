@@ -486,16 +486,6 @@ until=human:END_OF_TURN
 expect=cast Spinning Darkness
 expect=zone Hill Giant Graveyard
 
-[Splintering Wind: kills the opponent's Savannah Lions]
-cards=Splintering Wind
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Forest;Forest;Forest;Forest;Splintering Wind
-humanbattlefield=Savannah Lions
-until=human:END_OF_TURN
-expect=cast Splintering Wind
-expect=zone Savannah Lions Graveyard
-
 [Wojek Embermage: kills the opponent's Savannah Lions]
 cards=Wojek Embermage
 activeplayer=ai

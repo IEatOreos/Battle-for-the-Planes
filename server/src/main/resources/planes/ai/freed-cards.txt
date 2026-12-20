@@ -227,7 +227,6 @@ Phyrexian Reclamation
 Resounding Silence
 Shattered Crypt
 Shauku, Endbringer
-Time Elemental
 Tortured Existence
 Trash for Treasure
 Vengeful Dreams
@@ -267,5 +266,33 @@ Reckless Abandon
 Reckless Assault
 Redcap Melee
 Spinning Darkness
-Splintering Wind
 Wojek Embermage
+
+# Destroy one target, and draw cards (Forge's logic; benches generated: destroy.txt, draw.txt)
+Arcane Spyglass
+Bargaining Table
+Beast Within
+Bonds of Mortality
+Carnage Altar
+Compulsion
+Death Bomb
+Ideas Unbound
+Killing Glare
+Launch Party
+Leave No Trace
+Mental Discipline
+Merciless Resolve
+Murderous Betrayal
+Nihilistic Glee
+Oread of Mountain's Blaze
+Phyrexian Vault
+Quagmire Druid
+Raze
+Slingbow Trap
+Starke of Rath
+Stronghold Assassin
+Syr Elenora, the Discerning
+Tornado
+Wild Guess
+Wild Magic Surge
+Wisedrafter's Will

@@ -350,7 +350,7 @@ namespace Planes
         string PackTip()
         {
             if (Profile.TotalPacks == 0) return "No unopened packs. Packs come from Mastery levels, achievements and the Store.";
-            var sets = Profile.Data.Packs.Where(kv => kv.Value > 0).Select(kv => (kv.Key == "" ? "Newest set" : kv.Key) + ": " + kv.Value);
+            var sets = Profile.Data.Packs.Where(kv => kv.Value > 0).Select(kv => (kv.Key == "" ? "Newest set" : PackProducts.Label(kv.Key, kv.Key)) + ": " + kv.Value);
             return string.Join("\n", sets) + "\nClick to open them.";
         }
 

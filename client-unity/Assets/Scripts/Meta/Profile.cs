@@ -38,7 +38,7 @@ namespace Planes
         public int Xp;
         public int MasteryClaimed;      // the highest Mastery level whose rewards were given
         public int InfinityClaimed;     // repeat rewards given past the last level
-        public Dictionary<string, int> Packs = new Dictionary<string, int>();      // set code -> unopened ("" = newest set)
+        public Dictionary<string, int> Packs = new Dictionary<string, int>();      // pack product key (PackProducts: the set code, or e.g. DFT_COLLECTOR) -> unopened ("" = newest set)
         public Dictionary<string, int> Stats = new Dictionary<string, int>();
         public Dictionary<string, int> Collection = new Dictionary<string, int>(); // "SET|Card name" -> copies
         public Dictionary<string, string> Rarity = new Dictionary<string, string>();  // "SET|Card name" -> C U R M
@@ -463,9 +463,11 @@ namespace Planes
         public static int UniqueCards { get { return Data.Collection.Count; } }
 
         /// <summary>Adds an opened pack's cards. Some may turn into wildcards first (they are marked "wildcard" in
-        /// the list, for the opening to show). Returns, for each card, whether it is the first copy.</summary>
-        public static List<bool> AddPack(string set, JArray cards)
+        /// the list, for the opening to show). Returns, for each card, whether it is the first copy. product is the
+        /// pack's product key (PackProducts): the cards count under its card set.</summary>
+        public static List<bool> AddPack(string product, JArray cards)
         {
+            string set = PackProducts.SetOf(product);
             var first = new List<bool>();
             var d = Data;
             PackWildcards(cards);

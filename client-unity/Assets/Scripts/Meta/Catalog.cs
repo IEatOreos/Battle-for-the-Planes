@@ -112,7 +112,7 @@ namespace Planes
                 case "xp": return n.ToString("N0") + " Mastery XP";
                 case "pack":
                     string set = r.Value<string>("set");
-                    return n + (n == 1 ? " pack" : " packs") + (string.IsNullOrEmpty(set) ? "" : " (" + set + ")");
+                    return n + (n == 1 ? " pack" : " packs") + (string.IsNullOrEmpty(set) ? "" : " (" + PackProducts.Label(set, set) + ")");
                 case "sleeve": return "Sleeve: " + SleeveName(r.Value<string>("id"));
                 case "title": return "Title: " + TitleName(r.Value<string>("id"));
                 case "avatar": return "Avatar: portrait " + ((r.Value<int?>("id") ?? 0) + 1);

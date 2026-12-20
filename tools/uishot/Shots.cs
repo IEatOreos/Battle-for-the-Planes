@@ -215,7 +215,7 @@ static class Shots
         CardImages.Url = "/art/";
         Texture2D.LoadedDir = outDir;
 
-        bool offline = only == "packs" || only == "packsrec" || only == "ranked" || only == "battle" || only == "motion" || only == "playflow";      // these walks play the engine themselves
+        bool offline = only == "packs" || only == "packsrec" || only == "aetherdrift" || only == "ranked" || only == "battle" || only == "motion" || only == "playflow";      // these walks play the engine themselves
         if (offline) writer = new StreamWriter(Stream.Null);
         else
         {
@@ -266,6 +266,7 @@ static class Shots
             if (only == null || only == "watch") WatchWalk();
             if (only == null || only == "packs") PacksWalk();
             if (only == null || only == "packs" || only == "packsrec") RecordedPacksWalk();
+            if (only == null || only == "packs" || only == "aetherdrift") AetherdriftPacksWalk();
             if (only == null || only == "craft") CraftWalk();
             if (only == null || only == "ranked") RankedWalk();
             if (only == null || only == "reset") ResetWalk();
@@ -2653,6 +2654,108 @@ static class Shots
         Stage.Advance(1.2f);
         Collect();
         Check("after the last pack, the page says there are none", Exists("NoPacks") && Clean());
+        fakePacks = null;
+        menu = null;
+    }
+
+    /// <summary>Aetherdrift's two products (PackProducts): DFT, the Play Booster (and every DFT pack saved before),
+    /// and DFT_COLLECTOR. Each has its own count, wrapper and name in the Store and on the Packs page; both open as
+    /// packs of the card set DFT, and an answer uses up and adds to the product it was asked for only.</summary>
+    static void AetherdriftPacksWalk()
+    {
+        Console.WriteLine("== Aetherdrift Play and Collector Boosters (this walk answers for the engine)");
+        UIKit.Clear(layer);
+        builder = null;
+        fakePacks = new List<JObject>();
+        Application.dataPath = Path.GetFullPath("client-unity/Assets");
+        Profile.Reset();
+        Profile.SetKnownSets(new[] { "TRK", "DFT", "FDN" });
+        Profile.Data.Packs.Clear();
+        Profile.Data.Packs["DFT"] = 1;               // saved before the Collector Booster existed: a Play Booster
+        Profile.Data.Packs["DFT_COLLECTOR"] = 1;
+        Profile.Save();
+        Settings.ReducedMotion = false;
+        Settings.QuickPacks = false;
+        Settings.RecordedPackAudio = false;
+        menu = new MainMenu(layer, Send, (t, c) => { lastToast = t; Toast(t, c); });
+        menu.SetFormats(formats ?? new[] { "Commander" });
+        menu.SetDecks(decks ?? new JArray());
+        menu.OnMessage(new JObject { ["type"] = "pack_sets", ["sets"] = new JArray(
+            new JObject { ["code"] = "TRK", ["name"] = "Star Trek", ["year"] = 2026 },
+            new JObject { ["code"] = "DFT", ["name"] = "Aetherdrift", ["year"] = 2025 },
+            new JObject { ["code"] = "FDN", ["name"] = "Foundations", ["year"] = 2024 }) });
+        Stage.Advance(0.5f);
+
+        var play = PackFront.For("DFT");
+        var collector = PackFront.For("DFT_COLLECTOR");
+        Check("each product has its own menu picture, print and back", play.Menu != null && collector.Menu != null && play.Print != null && collector.Print != null
+            && play.Back != null && collector.Back != null && play.Menu != collector.Menu && play.Print != collector.Print);
+        Check("both print on the shaped pouch", play.Shaped && collector.Shaped);
+        Check("one front per product, every time (no alternating wrappers)", PackFront.For("DFT_COLLECTOR") == collector && PackFront.For("DFT") == play);
+
+        Click("NavPacks");
+        Check("the strip shows both boosters, Play in the middle", Exists("PackDFT") && Exists("PackDFT_COLLECTOR") && TextOf("SetName") == "Aetherdrift Play Booster");
+        Shot("80-aetherdrift-play");
+        Click("PackNext");
+        Check("next: the Collector Booster, by its full name", TextOf("SetName") == "Aetherdrift Collector Booster" && TextOf("PacksLeft").StartsWith("1 of this booster"));
+        Click("PackPrev");
+        Check("back: the Play Booster", TextOf("SetName") == "Aetherdrift Play Booster");
+        Click("PackNext");
+        Check("and the Collector Booster again", TextOf("SetName") == "Aetherdrift Collector Booster");
+        Shot("81-aetherdrift-collector");
+
+        // the Collector Booster first
+        Press("OpenPack");
+        Check("Open asks the engine for a pack of the card set DFT", fakePacks.Count == 1 && (string)fakePacks.Last()["set"] == "DFT");
+        Check("it takes the Collector Booster only", Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.PackCount("DFT") == 1);
+        Check("the pouch is printed with the Collector Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == collector.Print));
+        Stage.Advance(0.6f, 1f / 60f);
+        Snap("82-aetherdrift-collector-tear");
+        Answer(FakePack(8));
+        Stage.Advance(3f);
+        Check("eight cards, counted under DFT", Profile.Data.Collection.Keys.Count(k => k.StartsWith("DFT|")) > 0
+            && !Profile.Data.Collection.Keys.Any(k => k.StartsWith("DFT_COLLECTOR")) && Profile.Data.Collection.Values.Sum() == 8 - All(canvas, "Wildcard").Count());
+        Click("RevealAll");
+        Stage.Advance(1.2f);
+        Collect();
+        Check("the Play count is unchanged", Profile.PackCount("DFT") == 1 && Profile.PackCount("DFT_COLLECTOR") == 0);
+        Profile.Load();
+        Check("and so it stays after a relaunch", Profile.PackCount("DFT") == 1 && Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.Stat("packsOpened") == 1);
+
+        // then the Play Booster
+        Click("NavPacks");
+        Check("only the Play Booster is left", Exists("PackDFT") && !Exists("PackDFT_COLLECTOR") && TextOf("SetName") == "Aetherdrift Play Booster");
+        Press("OpenPack");
+        Check("the Play Booster asks for DFT too", fakePacks.Count == 2 && (string)fakePacks.Last()["set"] == "DFT");
+        Check("its pouch is printed with the Play Booster", All(canvas, "FoilPrint").Any(f => f.GetComponent<FlatSheet>() != null && f.GetComponent<FlatSheet>().Picture == play.Print));
+        Answer(FakePack(8));
+        Stage.Advance(3f);
+        Click("RevealAll");
+        Stage.Advance(1.2f);
+        Collect();
+        Check("it used up the Play Booster", Profile.PackCount("DFT") == 0 && Profile.PackCount("DFT_COLLECTOR") == 0 && Profile.Stat("packsOpened") == 2);
+
+        // a refused Collector Booster comes back as a Collector Booster
+        Profile.Data.Packs["DFT_COLLECTOR"] = 1;
+        Click("NavPacks");
+        Press("OpenPack");
+        Answer(new JArray(), "No packs for set DFT");
+        Stage.Advance(0.5f);
+        Check("a failed opening gives the Collector Booster back, and nothing else", Profile.PackCount("DFT_COLLECTOR") == 1 && Profile.PackCount("DFT") == 0);
+
+        // the Store: both boosters, each with its own wrapper and name
+        Click("NavStore");
+        Click("Catpacks");
+        Click("StoreSetDFT");
+        Check("the Store sells the Play Booster", Exists("Offerpacks-DFT-1") && All(One("Offerpacks-DFT-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Play Booster"));
+        Shot("83-aetherdrift-store-play");
+        int coins = Profile.Coins;
+        while (!Exists("Offerpacks-DFT_COLLECTOR-1") && Exists("StoreNext")) Click("StoreNext");
+        Check("and the Collector Booster", Exists("Offerpacks-DFT_COLLECTOR-1") && All(One("Offerpacks-DFT_COLLECTOR-1"), "Sub").Any(t => t.GetComponent<Text>().text == "Aetherdrift Collector Booster"));
+        Shot("84-aetherdrift-store-collector");
+        Click(All(One("Offerpacks-DFT_COLLECTOR-1"), "Buy").First());
+        Click("Yes");
+        Check("buying one Collector Booster adds to the Collector count only", Profile.PackCount("DFT_COLLECTOR") == 2 && Profile.PackCount("DFT") == 0 && Profile.Coins < coins);
         fakePacks = null;
         menu = null;
     }

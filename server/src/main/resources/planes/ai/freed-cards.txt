@@ -1410,3 +1410,22 @@ Overcharged Amalgam
 Profaner of the Dead
 Relic Ward
 Silumgar Sorcerer
+
+# Wave 22: spells that get the attack past the blockers, cast only when the attack is then lethal
+# (planes.server.ai.BreakthroughLogic; bench: breakthrough.txt)
+Alluring Scent
+Bloodscent
+Eunuchs' Intrigues
+Falter
+Flash of Defiance
+Goblin War Cry
+Incite Hysteria
+Irresistible Prey
+Magmatic Chasm
+Mark for Death
+Nightbird's Clutches
+Roar of Challenge
+Ruthless Invasion
+Seismic Stomp
+Taunting Challenge
+Unearthly Blizzard

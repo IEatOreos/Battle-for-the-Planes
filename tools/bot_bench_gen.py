@@ -679,6 +679,58 @@ def general(name, path, combat=False, defense=False, rich=False):
     return '\n'.join(out) + '\n', None
 
 
+BLOCKERS = [('Wall of Stone', 'Creature Wall', 'R', 3, False), ('Hypnotic Specter', 'Creature', 'B', 3, True),
+            ('Grizzly Bears', 'Creature', 'G', 2, False), ('Savannah Lions', 'Creature', 'W', 1, False),
+            ('Memnite', 'Artifact Creature', '', 0, False)]
+
+
+def breakthrough(name, path):
+    """A spell that gets the bot's attack past the blockers: Hill Giant, Grizzly Bears and Savannah Lions attack an
+    opponent at 5 life (4 when one blocker stays), lethal with the spell and not without it. A second board, the
+    opponent at 20, checks the bot keeps the spell when the attack can't win."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    why = unfit(txt)
+    if why:
+        return None, why
+    sp = (re.search(r'^A:SP\$ .*$', txt, re.M) or [None])[0]
+    if not sp:
+        return None, 'not a spell'
+    life, blockers = 5, None
+    if 'All creatures able to block CARDNAME do so' in sp:
+        blockers = ['Wall of Stone'] * 2
+    elif 'CARDNAME must be blocked if able' in sp:
+        blockers = ['Wall of Stone']
+    elif 'AILogic$ BestBlocker' in sp or 'Mode$ MustBlock' in txt:
+        blockers, life = ['Wall of Stone'] * 2, 4
+    elif re.search(r"^A:SP\$ Pump .*can't block", sp):
+        mx = (re.search(r'TargetMax\$ (\d+)', sp) or [None, '1'])[1]
+        if 'Radiance' in sp:
+            blockers = ['Hypnotic Specter'] * 2
+        else:
+            blockers = ['Wall of Stone'] * min(2, int(mx))
+    else:
+        m = re.search(r"Mode\$ Continuous \| AffectedZone\$ Battlefield \| Affected\$ ([^|]+) \| AddHiddenKeyword\$ CARDNAME can't block", txt)
+        if not m or 'A:SP$ Effect' not in sp:
+            return None, "no can't-block or lure effect"
+        b = pick(m.group(1).strip(), [c for c in BLOCKERS if c[0] not in ('Hypnotic Specter',)])
+        if not b:
+            return None, 'no blocker it stops: ' + m.group(1)
+        blockers = [b, b]
+    mana_cost = (re.search(r'^ManaCost:(.*)$', txt, re.M) or [None, ''])[1].strip()
+    color = main_color(mana_cost)
+    lands = lands_for(mana_cost, color)
+    out = []
+    for hl, title, expects in ((life, 'casts it when the attack is then lethal', [f'expect=cast {name}', 'expect=life human <= 0']),
+                               (20, 'keeps it when the attack still cannot win', [f'expect=nocast {name}'])):
+        out += [f'[{name}: {title}]', f'cards={name}', 'activeplayer=ai', 'activephase=MAIN1',
+                'aibattlefield=' + ';'.join(lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions']),
+                f'aihand={name}', 'humanbattlefield=' + ';'.join(blockers), f'humanlife={hl}',
+                'until=ai:END_OF_TURN'] + expects + ['']
+    return '\n'.join(out), None
+
+
 def zone_moves(name, path):
     txt = open(path, errors='ignore').read()
     if 'AI:RemoveDeck:All' not in txt:
@@ -800,7 +852,7 @@ def main():
            'gainlife': gainlife, 'dig': dig, 'tap': tap, 'general': general,
            'general-combat': lambda n, p: general(n, p, combat=True),
            'general-defense': lambda n, p: general(n, p, defense=True),
-           'general-rich': lambda n, p: general(n, p, rich=True)}[template]
+           'general-rich': lambda n, p: general(n, p, rich=True), 'breakthrough': breakthrough}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

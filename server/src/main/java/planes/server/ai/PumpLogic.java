@@ -37,6 +37,10 @@ public class PumpLogic extends PumpAi {
 
     @Override
     protected AiAbilityDecision canPlay(final Player ai, final SpellAbility sa) {
+        final AiAbilityDecision breakthrough = BreakthroughLogic.decide(ai, sa);
+        if (breakthrough != null) {
+            return breakthrough;
+        }
         if (!handles(sa)) {
             return super.canPlay(ai, sa);
         }

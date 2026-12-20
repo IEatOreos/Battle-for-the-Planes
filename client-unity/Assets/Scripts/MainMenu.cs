@@ -110,6 +110,8 @@ namespace Planes
             StartingGame = false;
             setupOpen = false;          // the menu is built again: no battle setup window is open
             watchOpen = false;
+            eventOpen = false;
+            ForgetEventViews();
             setupFromBlade = false;
             pickerBack = null;
             layer.gameObject.SetActive(true);
@@ -124,6 +126,7 @@ namespace Planes
         public void OnMessage(JObject msg)
         {
             if (OnMetaMessage(msg)) return;
+            if (OnEventMessage(msg)) return;
             if (BuilderOpen && builder.OnMessage(msg)) return;
             switch (msg.Value<string>("type"))
             {
@@ -922,8 +925,10 @@ namespace Planes
         void CloseOverlay()
         {
             // a start on its way: battle setup stays until the engine answers (no second launch, nothing stranded)
-            if ((setupOpen || watchOpen) && StartingGame) return;
-            bool backToBlade = (setupOpen || watchOpen) && setupFromBlade;
+            if ((setupOpen || watchOpen || eventOpen) && StartingGame) return;
+            bool backToBlade = (setupOpen || watchOpen || eventOpen) && setupFromBlade;
+            eventOpen = false;
+            eventRetireArmed = false;
             setupFromBlade = false;
             pickerBack = null;
             setupQueueName = null;
@@ -979,7 +984,7 @@ namespace Planes
             }
             // Recently Played and the deck's place among your recent decks follow the game once the engine has really
             // started it (OnGameStarted): a start that fails, or a window closed before Start, leaves no history
-            startingPlay = new[] { PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
+            startingPlay = new[] { Ranked.Current == null && !fourPlayer && playFormatQueue != null ? playFormatQueue : PlayedQueue(Ranked.Current, IsConstructed(yours)), deck };
             if (fourPlayer)
             {
                 // four-player Commander: three AIs, each with its own difficulty and deck (ranked: three bots)
@@ -992,6 +997,24 @@ namespace Planes
                 return;
             }
             var mode = OppMode;
+            // a format queue (Standard Play...): the opponent is one of the player-like bots near your level, who
+            // brings a deck of the format; shown like a ranked player, counted on no ladder
+            if (bots == null && playFormat != null)
+            {
+                string shownOn = IsConstructed(yours) ? Ranked.Constructed : Ranked.Commander;
+                var found = RankedBots.FindOpponents(shownOn, 1);
+                if (found.Count > 0)
+                {
+                    RankedBots.BeginCasual(shownOn, found);
+                    StartingGame = true;
+                    if (startBtn != null) startBtn.interactable = false;
+                    SetStartStatus("Found " + found[0].Name + ". Shuffling up...");
+                    StartAccepted();
+                    AiSetup.GameAvatar = RankedBots.AvatarOf(found[0]);
+                    send(new { type = "start_game", deck, opponentDeck = (string)null, opponent = RankedBots.ForStart(found[0], shownOn), format = playFormat });
+                    return;
+                }
+            }
             if (bots != null)
             {
                 // a ranked bot: it brings its own deck (the engine picks it from the bot's deck tier and seed)
@@ -1012,7 +1035,10 @@ namespace Planes
             if (startBtn != null) startBtn.interactable = false;
             SetStartStatus("Shuffling up...");
             StartAccepted();            // the start is committed: on to the match
-            send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
+            if (playFormat != null)
+                send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart(), format = playFormat });
+            else
+                send(new { type = "start_game", deck, opponentDeck = opp, opponent = AiSetup.ForStart() });
         }
 
         /// <summary>The Play menu queue a game counts as in Recently Played: its ranked ladder's queue, Four-Player
@@ -1092,6 +1118,7 @@ namespace Planes
             if (startBtn != null) startBtn.interactable = false;
             retryAt = Time.unscaledTime + 0.17f;
             SetStartStatus("");
+            EventStartFailed();
         }
 
         // ================================================================== small dialogs

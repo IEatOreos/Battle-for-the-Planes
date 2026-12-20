@@ -47,11 +47,12 @@ namespace Planes
             public bool Watch;
             /// <summary>A ranked queue: the ladder its games count toward (Ranked.Constructed, Commander or FourPlayer).</summary>
             public string Ladder;
+            /// <summary>A format queue (Standard Play...): your deck must be legal in this format, and the AI brings a
+            /// deck of it too ("Standard", "Alchemy", "Historic", "Pioneer", "Timeless" or "Commander").</summary>
+            public string Format;
         }
 
         static readonly string[][] PlayModes = { new[] { "ranked", "Ranked" }, new[] { "play", "Play" }, new[] { "commander", "Commander" } };
-
-        const string Online = "Games against other players are coming. Bot Match plays the same decks against the AI today.";
 
         static readonly PlayQueue[] PlayQueues =
         {
@@ -64,23 +65,29 @@ namespace Planes
             new PlayQueue { Id = "bot-match", Mode = "play", Name = "Bot Match", Works = true, Blurb = "A 60-card game against your AI opponent." },
             new PlayQueue { Id = "watch-ai", Mode = "play", Name = "Watch AI vs AI", Works = true, Watch = true,
                             Blurb = "Two AIs play 60-card decks while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
-            new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Blurb = Online },
-            new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Blurb = Online },
-            new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Blurb = Online },
-            new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Blurb = Online },
-            new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Blurb = Online },
+            new PlayQueue { Id = "standard-play", Mode = "play", Name = "Standard Play", Works = true, Format = "Standard",
+                            Blurb = "A 60-card game against a player near your level, both decks following Standard's rules: the newest sets only." },
+            new PlayQueue { Id = "alchemy-play", Mode = "play", Name = "Alchemy Play", Works = true, Format = "Alchemy",
+                            Blurb = "A 60-card game against a player near your level, both decks following Alchemy's rules: Standard's sets plus the digital-only cards." },
+            new PlayQueue { Id = "historic-play", Mode = "play", Name = "Historic Play", Works = true, Format = "Historic",
+                            Blurb = "A 60-card game against a player near your level, both decks following Historic's rules: the digital game's sets since 2017, with its ban list." },
+            new PlayQueue { Id = "pioneer-play", Mode = "play", Name = "Pioneer Play", Works = true, Format = "Pioneer",
+                            Blurb = "A 60-card game against a player near your level, both decks following Pioneer's rules: sets since Return to Ravnica, with its ban list." },
+            new PlayQueue { Id = "timeless-play", Mode = "play", Name = "Timeless Play", Works = true, Format = "Timeless",
+                            Blurb = "A 60-card game against a player near your level, both decks following Timeless's rules: every digital card, a short ban list, a few cards restricted to one copy." },
             new PlayQueue { Id = "commander-four", Mode = "commander", Name = "Four-Player Commander", Works = true, Commander = true,
                             Blurb = "You and three AI opponents in a Commander free-for-all: 40 life, 21 commander damage knocks a player out, last one standing wins." },
             new PlayQueue { Id = "commander-bot", Mode = "commander", Name = "Commander Bot Match", Works = true, Commander = true, Blurb = "A Commander game against your AI opponent: 100 cards, 40 life." },
             new PlayQueue { Id = "watch-ai-commander", Mode = "commander", Name = "Watch AI vs AI", Works = true, Commander = true, Watch = true,
                             Blurb = "Two AIs play Commander while you watch, at 1x, 2x or 4x. A testing ground: every game is logged." },
-            new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Commander = true, Blurb = Online },
+            new PlayQueue { Id = "commander-play", Mode = "commander", Name = "Commander Play", Works = true, Commander = true, Format = "Commander",
+                            Blurb = "A Commander game against a player near your level. Your deck must follow Commander's rules: 100 cards, one of each, your commander's colors, the ban list." },
         };
 
-        // events beyond the three on Home (catalog home.events): listed, not open yet
+        // events beyond the three on Home (catalog home.events): Quick Draft, Sealed and Cube (MainMenuEvents.cs) and the Gauntlet
         static readonly string[][] SoonEvents =
         {
-            new[] { "quick-draft", "Quick Draft", "Draft against AI drafters, then play your deck" },
+            new[] { "quick-draft", "Quick Draft", "Draft a set, then play your deck" },
             new[] { "sealed", "Sealed", "Build a deck from six packs" },
             new[] { "cube", "Cube Draft", "Draft from a hand-picked cube of cards" },
             new[] { "gauntlet", "Planeswalker Gauntlet", "Beat every AI difficulty in a row" },
@@ -367,12 +374,14 @@ namespace Planes
                 var c = overlay.GetChild(i);
                 if (c != bladeRoot) UnityEngine.Object.Destroy(c.gameObject);
             }
+            ForgetEventViews();
         }
 
         /// <summary>Clears the overlay (pop-up windows, the deck editor, the Play menu) and forgets the Play menu.</summary>
         void ClearOverlay()
         {
             UIKit.Clear(overlay);
+            ForgetEventViews();
             DropBlade();
         }
 
@@ -420,7 +429,11 @@ namespace Planes
         /// (null with no row picked, and for Random Duel, which draws its deck on PLAY).</summary>
         PlayQueue BladeQueue()
         {
-            if (bladeTab == "events") return bladeEvent == "sixty" ? QueueById("bot-match") : bladeEvent == "commander" ? QueueById("commander-bot") : null;
+            if (bladeTab == "events")
+            {
+                if (bladeEvent == "gauntlet") return QueueById(bladeQueue);
+                return bladeEvent == "sixty" ? QueueById("bot-match") : bladeEvent == "commander" ? QueueById("commander-bot") : null;
+            }
             if (bladeTab == "recent")
             {
                 var r = BladeRecentRow();
@@ -450,6 +463,8 @@ namespace Planes
             {
                 if (bladeEvent == null) return "Events";
                 if (bladeEvent == "random") return "Random Duel  ·  any ready deck";
+                if (IsLimitedEvent(bladeEvent)) return EventTitle(bladeEvent) + "  ·  40-card decks";
+                if (bladeEvent == "gauntlet") return EventTitle(bladeEvent) + "  ·  " + FormatOf(BladeQueue());
             }
             if (bladeTab == "recent" && bladeRecent < 0) return "Recently Played";
             var q = BladeQueue();
@@ -460,6 +475,18 @@ namespace Planes
         string BladeNextLine()
         {
             if (bladeTab == "events" && bladeEvent == "random") return "A ready deck is drawn on PLAY  ·  Setup next";
+            if (bladeTab == "events" && IsLimitedEvent(bladeEvent))
+            {
+                var run = LiveRun(bladeEvent);
+                return run != null ? "Your run: " + (run.Value<int?>("wins") ?? 0) + "-" + (run.Value<int?>("losses") ?? 0) + "  ·  Event next"
+                                   : "Entry " + Profile.EntryOf(Profile.LimitedEvent(bladeEvent)).ToString("N0") + " coins  ·  Event next";
+            }
+            if (bladeTab == "events" && bladeEvent == "gauntlet")
+            {
+                var dg = Find(bladeDeck);
+                var live = Profile.GauntletLive;
+                return (live != null ? "Stage " + (live.Stage + 1) + " of 6" : dg != null ? DisplayName(dg.Value<string>("name")) : "") + "  ·  Gauntlet next";
+            }
             var q = BladeQueue();
             if (q != null && q.Watch) return "Two AI seats  ·  Setup next";
             var d = Find(bladeDeck);
@@ -478,6 +505,7 @@ namespace Planes
             action = null;
             act = null;
             if (bladeTab == "events" && bladeEvent == null) return "Pick an event";
+            if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) return null;
             if (bladeTab == "events" && bladeEvent == "random")
             {
                 if (ReadyDecks().Count > 0) return null;
@@ -518,6 +546,12 @@ namespace Planes
             }
             if (Missing(d) > 0) { action = "Edit Deck"; act = edit; return "This deck has cards you haven't earned"; }
             if (q.Ladder != null && Problem(d) != null) { action = "Edit Deck"; act = edit; return "Ranked needs a deck that follows its format's rules"; }
+            if (q.Format != null && FormatProblem(d, q.Format) != null)
+            {
+                action = "Edit Deck";
+                act = edit;
+                return q.Format == "Commander" ? "Commander Play needs a deck that follows Commander's rules" : "This deck isn't legal in " + q.Format;
+            }
             return null;
         }
 
@@ -537,20 +571,26 @@ namespace Planes
             string where = bladeTab == "events" ? "EVENTS" : bladeTab == "recent" ? "RECENTLY PLAYED" : "FIND MATCH";
             string sub = bladeTab == "find" ? (PlayModes.FirstOrDefault(m => m[0] == bladeMode) ?? new[] { "", "" })[1].ToUpperInvariant()
                        : bladeTab == "events" && bladeEvent != null ? (random ? "RANDOM DUEL" : q != null ? q.Name.ToUpperInvariant() : "") : "";
+            bool limitedEv = bladeTab == "events" && IsLimitedEvent(bladeEvent);
+            bool gauntletEv = bladeTab == "events" && bladeEvent == "gauntlet";
+            if (limitedEv || gauntletEv) sub = EventTitle(bladeEvent).ToUpperInvariant();
             var crumb = UIKit.Label("Breadcrumb", area, where + (sub.Length > 0 ? "  /  " + sub : ""), 17, MetaUI.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             crumb.raycastTarget = false;
             DeckAreaAt(crumb.rectTransform, 52, 86, 1200, 26);
-            string title = random ? "Random Duel" : q != null ? q.Name : bladeTab == "events" ? "Pick an event" : bladeTab == "recent" ? "Pick a recent game" : "";
+            string title = random ? "Random Duel" : limitedEv || gauntletEv ? EventTitle(bladeEvent) : q != null ? q.Name : bladeTab == "events" ? "Pick an event" : bladeTab == "recent" ? "Pick a recent game" : "";
             var head = UIKit.Title("QueueTitle", area, title, 46, Color.white, TextAnchor.MiddleLeft);
             head.raycastTarget = false;
             DeckAreaAt(head.rectTransform, 52, 108, 1300, 60);
             MenuKit.Shadowed(head, 0.9f);
             int seats = AiSeatsOf(q);
-            string ask = random ? "One of your ready decks, either kind, drawn when you press PLAY"
+            string ask = limitedEv ? "Draft or open packs, build a 40-card deck from them, and play until 7 wins or 3 losses"
+                : gauntletEv ? "One of your decks against all six AI difficulties in a row  ·  a loss ends the run"
+                : random ? "One of your ready decks, either kind, drawn when you press PLAY"
                 : q == null ? (bladeTab == "events" ? "Choose an event on the right." : bladeTab == "recent" ? "Choose one of your recent games on the right." : "")
                 : q.Watch ? "Two AI seats play while you watch. No deck of yours is needed."
                 : (q.Commander ? "100-card Commander deck" : "60-card deck") + "  ·  "
                   + (q.Ladder != null ? (seats == 1 ? "1 ranked opponent, found at Start" : seats + " ranked opponents, found at Start")
+                     : q.Format != null ? q.Format + " rules  ·  1 opponent, found at Start"
                                       : seats == 1 ? "1 AI opponent" : seats + " AI opponents");
             var askLine = UIKit.Label("QueueAsk", area, ask, 21, Theme.Text, TextAnchor.MiddleLeft);
             askLine.raycastTarget = false;
@@ -576,7 +616,12 @@ namespace Planes
             bladeScroll.content = list;
             float top = 0;
 
-            if (q != null && q.Watch)
+            if (limitedEv)
+            {
+                BladeEventInfo(list, bladeEvent);
+                top += 200;
+            }
+            else if (q != null && q.Watch)
             {
                 var none = UIKit.Label("WatchNote", list, "Watch AI vs AI picks both AI decks in its own setup. PLAY opens it.", 21, Theme.TextDim, TextAnchor.MiddleLeft);
                 none.rectTransform.PlaceTop(0, top + 10, 1380, 50);
@@ -723,7 +768,8 @@ namespace Planes
             Action act;
             string blocker = BladeBlocker(out action, out act);
             var d = Find(bladeDeck);
-            string name = random ? "Random Duel" : q != null && q.Watch ? q.Name : d != null ? DisplayName(d.Value<string>("name"))
+            string name = random ? "Random Duel" : q != null && q.Watch ? q.Name : bladeTab == "events" && IsLimitedEvent(bladeEvent) ? EventTitle(bladeEvent)
+                        : d != null ? DisplayName(d.Value<string>("name"))
                         : q != null ? q.Name : bladeTab == "events" ? "Events" : "Recently Played";
             var n = UIKit.Title("DockName", dock.transform, name, 26, Color.white, TextAnchor.MiddleLeft);
             n.raycastTarget = false;
@@ -737,13 +783,16 @@ namespace Planes
             if (blocker != null) line = blocker + (blocker.Length > 0 && !blocker.EndsWith(".") ? "." : "");
             else if (random) line = "Any ready deck of yours  ·  1 AI opponent  ·  PLAY draws one and opens match setup.";
             else if (q != null && q.Watch) line = "Two AI seats  ·  no deck of yours  ·  PLAY opens the watch setup.";
+            else if (bladeTab == "events" && IsLimitedEvent(bladeEvent)) line = "40-card decks from the packs you open  ·  best of one  ·  PLAY opens the event.";
+            else if (q == null) line = "";
             else
             {
                 int seats = AiSeatsOf(q);
                 var parts = new List<string> { IsStarterCopy(d) ? "Owned starter" : "Your deck", q.Commander ? "100 cards" : "60 cards",
-                    q.Ladder != null ? (seats == 1 ? "1 ranked opponent" : seats + " ranked opponents") : seats == 1 ? "1 AI opponent" : seats + " AI opponents",
+                    q.Format != null ? q.Format + " rules for both decks" : null,
+                    q.Ladder != null ? (seats == 1 ? "1 ranked opponent" : seats + " ranked opponents") : q.Format != null ? "1 opponent" : seats == 1 ? "1 AI opponent" : seats + " AI opponents",
                     "PLAY opens match setup." };
-                line = string.Join("  ·  ", parts.ToArray());
+                line = string.Join("  ·  ", parts.Where(x => x != null).ToArray());
                 if (Problem(d) != null) line = "Breaks its format's rules: " + Problem(d) + " Casual games still start.";
             }
             var l = UIKit.Label("DockLine", dock.transform, line, 20, blocker != null ? Theme.Ember : Problem(d) != null && q != null && !q.Watch ? Theme.Ember : Theme.Text, TextAnchor.MiddleLeft);
@@ -870,7 +919,9 @@ namespace Planes
             string id = d.Value<string>("id");
             var b = DeckBoxShell(cell, "Deck" + id, d.Value<string>("artCard"), d.Value<string>("artSet"), d.Value<string>("colors"),
                 DisplayName(d.Value<string>("name")), id == bladeDeck, Missing(d) > 0);
+            var fq = BladeQueue();
             if (Missing(d) > 0) MenuKit.Badge(cell, "MISSING " + Missing(d), Theme.Danger, Color.white, 0, 130, 140);
+            else if (fq != null && fq.Format != null && FormatProblem(d, fq.Format) != null) MenuKit.Badge(cell, "NOT LEGAL", new Color32(120, 60, 40, 255), Color.white, 0, 130, 120);
             else if (IsStarterCopy(d)) MenuKit.Badge(cell, "STARTER", new Color32(16, 70, 78, 255), Color.white, 0, 130, 100);
             b.onClick.AddListener(() =>
             {
@@ -1067,12 +1118,20 @@ namespace Planes
             }
 
             var queues = PlayQueues.Where(q => q.Mode == bladeMode).ToList();
-            var open = queues.Where(q => q.Works).ToList();
+            // the open queues, then the format queues (Standard Play...) under their own band, then any still coming
+            var open = queues.Where(q => q.Works && q.Format == null).ToList();
+            var byFormat = queues.Where(q => q.Works && q.Format != null).ToList();
             var soon = queues.Where(q => !q.Works).ToList();
             float top = 324;
             BandLabel(side, "AvailableNow", "AVAILABLE NOW", top);
             top += 26;
             foreach (var q in open) { QueueRow(side, q, top); top += 62; }
+            if (byFormat.Count > 0)
+            {
+                BandLabel(side, "ByFormat", "BY FORMAT  ·  VS AI", top);
+                top += 26;
+                foreach (var q in byFormat) { QueueRow(side, q, top); top += 62; }
+            }
             if (soon.Count > 0)
             {
                 BandLabel(side, "ComingSoon", "COMING SOON", top);
@@ -1095,7 +1154,7 @@ namespace Planes
             float h = Mathf.Min(150, 804 - top);
             SideAt(box.rectTransform, 16, top, 368, h);
             string seats = q.Id == "commander-four" ? "Four seats" : "Two seats";
-            string ask = q.Id == "commander-four" ? "Choose three AI opponents in setup." : q.Watch ? "Two AIs play while you watch." : "Set your AI opponent in setup.";
+            string ask = q.Id == "commander-four" ? "Choose three AI opponents in setup." : q.Watch ? "Two AIs play while you watch." : q.Format != null ? "Your opponent is found when the game starts." : "Set your AI opponent in setup.";
             var a = UIKit.Label("Caption", box.transform, "COMMANDER", 14, MetaUI.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             a.rectTransform.Place(0, h / 2 - 26, 340, 20);
             var b = UIKit.Title("Seats", box.transform, seats, 22, MetaUI.Gold);
@@ -1196,7 +1255,7 @@ namespace Planes
             var rows = new List<string[]>();
             foreach (var e in Catalog.List("home.events"))
                 rows.Add(new[] { e.Value<string>("id"), e.Value<string>("title"), e.Value<string>("text"), "open" });
-            rows.AddRange(SoonEvents.Select(e => new[] { e[0], e[1], e[2], "soon" }));
+            rows.AddRange(SoonEvents.Select(e => new[] { e[0], e[1], e[2], SpecialEvents.Contains(e[0]) ? "open" : "soon" }));
             for (int i = 0; i < rows.Count && i < 7; i++)
             {
                 string id = rows[i][0], title = rows[i][1];
@@ -1240,7 +1299,19 @@ namespace Planes
             if (bladeEvent == id) return;
             EventDetailSound();
             bladeEvent = id;
-            if (id != "random")
+            if (IsLimitedEvent(id))
+            {
+                send(new { type = "limited_list" });       // the run in progress, for the status lines
+            }
+            else if (id == "gauntlet")
+            {
+                // the Gauntlet plays one of your decks, of either kind: the deck list follows the deck you play with
+                var live = Profile.GauntletLive;
+                var d = Find(live != null ? live.Deck : bladeDeck ?? PlayDeckId);
+                bladeQueue = d != null && IsConstructed(d) ? "bot-match" : "commander-bot";
+                if (live != null && d != null) bladeDeck = live.Deck;
+            }
+            else if (id != "random")
             {
                 var q = QueueById(id == "sixty" ? "bot-match" : "commander-bot");
                 var d = Find(bladeDeck);
@@ -1355,6 +1426,14 @@ namespace Planes
                 PlayMode("random");         // draws one ready deck, once, and opens setup on it
                 return;
             }
+            if (bladeTab == "events" && (IsLimitedEvent(bladeEvent) || bladeEvent == "gauntlet"))
+            {
+                string ev = bladeEvent;
+                if (ev == "gauntlet" && Profile.GauntletLive == null) { PlayerPrefs.SetString(PrefPlayDeck, bladeDeck); PlayerPrefs.Save(); }
+                OpenEvent(ev);
+                setupFromBlade = true;      // Close goes back to the Play menu
+                return;
+            }
             var q = BladeQueue();
             if (q == null) return;
             if (q.Watch)
@@ -1364,6 +1443,8 @@ namespace Planes
                 return;
             }
             Ranked.Pending = q.Ladder;      // a ranked queue: the game counts toward that ladder
+            playFormat = q.Format;          // a format queue: both decks follow its rules
+            playFormatQueue = q.Format != null ? q.Id : null;
             fourPlayer = q.Id == "commander-four" || q.Ladder == Ranked.FourPlayer;
             PlayerPrefs.SetString(PrefPlayDeck, bladeDeck);
             PlayerPrefs.Save();

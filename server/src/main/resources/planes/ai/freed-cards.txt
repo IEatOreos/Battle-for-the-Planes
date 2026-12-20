@@ -360,3 +360,18 @@ Tendrils of Despair
 Tidal Control
 Unmask
 Warren Weirding
+
+# Tap the last blocker for a lethal attack (planes.server.ai.TapLogic; bench: tap.txt), look at the top cards (dig.txt),
+# mass moves of the opponent's permanents (sweep.txt)
+Amber Prison
+Browse
+Deserter's Quarters
+Drawn from Dreams
+Enervate
+Harmonic Convergence
+Holy Justiciar
+Mind Games
+Rhystic Deluge
+Ring of Gix
+Sand Squid
+Strategic Planning

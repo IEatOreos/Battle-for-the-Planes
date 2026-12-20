@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes bot bench scenarios for flagged cards from templates, by reading each card's script.
 
-Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw|pump|counter|edict|discard|loselife|sweep CARDS.txt OUT.txt
+Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw|pump|counter|edict|discard|loselife|sweep|gainlife|dig|tap CARDS.txt OUT.txt
   CARDS.txt: one card name per line (the flagged cards to try).
 Each card gets one board on which its effect is the right play (the opponent's Serra Angel to bounce or exile, a
 Serra Angel in its graveyard to bring back, one in its library to fetch), with the lands its cost needs. Cards the
@@ -527,12 +527,19 @@ def sweep(name, path):
     if line is None:
         line, kind = find_line(txt, 'DamageAll')
         api = 'DamageAll'
+    where = 'Graveyard'
     if line is None:
-        return None, 'no DestroyAll or DamageAll'
+        line, kind = find_line(txt, 'ChangeZoneAll')
+        api = 'ChangeZoneAll'
+        if line is None or 'Origin$ Battlefield' not in line or 'AILogic' in line:
+            return None, 'no DestroyAll, DamageAll or mass move from the battlefield'
+        where = (re.search(r'Destination\$ (\w+)', line) or [None, ''])[1]
+        if where not in ('Hand', 'Exile', 'Graveyard', 'Library'):
+            return None, 'mass move to ' + where
     why = unfit(txt)
     if why:
         return None, why
-    valid = (re.search(r'ValidCards\$ ([^|]+)', line) or [None, ''])[1].strip()
+    valid = (re.search(r'(?:ValidCards|ChangeType)\$ ([^|]+)', line) or [None, ''])[1].strip()
     if not valid:
         return None, 'no ValidCards'
     pool = CATALOG
@@ -545,8 +552,59 @@ def sweep(name, path):
     if not t:
         return None, 'no catalog card for ' + valid
     board = _base(humanbattlefield=[t, t])
-    block, why = finish(name, txt, line, kind, board, [f'zone {t} Graveyard'], f"wipes out the opponent's two {t}s")
+    block, why = finish(name, txt, line, kind, board, [f'zone {t} {where}'], f"wipes out the opponent's two {t}s")
     return keep_angel(name, block, line), why
+
+
+def gainlife(name, path):
+    """Gain life in answer to the opponent's Lightning Bolt aimed at the bot at 3 life."""
+    txt, line, kind, why = _start(name, path, 'GainLife')
+    if why:
+        return None, why
+    dfn = (re.search(r'Defined\$ ([^|]+)', line) or [None, 'You'])[1].strip()
+    num = (re.search(r'LifeAmount\$ (\w+)', line) or [None, ''])[1]
+    if dfn != 'You' or 'ValidTgts' in line or not num.isdigit() or int(num) < 1:
+        return None, 'gains ' + num + ' for ' + dfn
+    instant = kind == 'AB' or 'Instant' in re.search(r'^Types:(.*)$', txt, re.M).group(1) or 'Flash' in txt
+    if not instant:
+        return None, 'not at instant speed'
+    board = _base(ailife=['3'], humanputonstack=['Lightning Bolt->ai'])
+    block, why = finish(name, txt, line, kind, board, ['life ai >= 1'], 'gains life before a Lightning Bolt kills it at 3')
+    if block:
+        block = block.replace('activeplayer=ai', 'activeplayer=human')
+    return block, why
+
+
+def dig(name, path):
+    """Look at the top cards and take one: an empty hand and a library of big spells."""
+    txt, line, kind, why = _start(name, path, 'Dig')
+    if why:
+        return None, why
+    if 'Planeswalker$' in line or 'ValidTgts' in line or ('Defined$' in line and 'Defined$ You' not in line):
+        return None, 'not the bot digging'
+    if 'DestinationZone$' in line and 'DestinationZone$ Hand' not in line:
+        return None, 'digs to another zone'
+    if not re.search(r'DigNum\$ \d', line):
+        return None, 'digs X'
+    board = _base(ailibrary=['Serra Angel'] * 20)
+    block, why = finish(name, txt, line, kind, board, ['hand ai >= 1'], 'takes a card from the top of its library')
+    return keep_angel(name, block, line), why
+
+
+def tap(name, path):
+    """Tap the opponent's only blocker so the bot's attack is lethal."""
+    txt, line, kind, why = _start(name, path, 'Tap')
+    if why:
+        return None, why
+    valid = (re.search(r'ValidTgts\$ ([^|]+)', line) or [None, ''])[1].strip()
+    if not valid or 'TargetMin' in line or not pick(valid, [c for c in CATALOG if c[0] == 'Hill Giant']):
+        return None, 'no blocker it can tap: ' + valid
+    board = _base(humanbattlefield=['Hill Giant'], humanlife=['2'])
+    board['aibattlefield'].append('Grizzly Bears')
+    block, why = finish(name, txt, line, kind, board, ['life human <= 0'], "taps the opponent's blocker for a lethal attack")
+    if block:
+        block = block.replace('until=human:END_OF_TURN', 'until=ai:END_OF_TURN')
+    return block, why
 
 
 def zone_moves(name, path):
@@ -653,7 +711,7 @@ def finish(name, txt, line, kind, board, expects, title, fodder=None):
     else:
         until = 'human:END_OF_TURN'
     out = [f'[{name}: {title}]', f'cards={name}', 'activeplayer=ai', 'activephase=MAIN1']
-    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailibrary', 'humanbattlefield', 'humanhand', 'humanlife',
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailibrary', 'ailife', 'humanbattlefield', 'humanhand', 'humanlife',
               'humanputonstack'):
         if board.get(k):
             out.append(f'{k}=' + ';'.join(board[k]))
@@ -666,7 +724,8 @@ def finish(name, txt, line, kind, board, expects, title, fodder=None):
 def main():
     template, cards_file, out_file = sys.argv[1:4]
     gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw, 'pump': pump, 'counter': counter, 'edict': edict,
-           'discard': discard, 'loselife': loselife, 'sweep': sweep}[template]
+           'discard': discard, 'loselife': loselife, 'sweep': sweep,
+           'gainlife': gainlife, 'dig': dig, 'tap': tap}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

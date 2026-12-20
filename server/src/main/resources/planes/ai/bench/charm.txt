@@ -1,0 +1,224 @@
+# Bot card bench: "choose one" cards (ApiType Charm), with a board where one mode is the right play. Format: see
+# tap-or-untap.txt.
+
+[Hull Breach: destroys the opponent's artifact and enchantment]
+cards=Hull Breach
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Forest
+aihand=Hull Breach
+humanbattlefield=Glorious Anthem;Icy Manipulator
+until=ai:END_OF_TURN
+expect=cast Hull Breach
+expect=zone Glorious Anthem Graveyard
+expect=zone Icy Manipulator Graveyard
+
+[Emerald Charm: destroys the opponent's Glorious Anthem]
+cards=Emerald Charm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest
+aihand=Emerald Charm
+humanbattlefield=Glorious Anthem
+until=human:END_OF_TURN
+expect=cast Emerald Charm
+expect=zone Glorious Anthem Graveyard
+
+[Fury Charm: destroys the opponent's Icy Manipulator]
+cards=Fury Charm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain
+aihand=Fury Charm
+humanbattlefield=Icy Manipulator
+until=human:END_OF_TURN
+expect=cast Fury Charm
+expect=zone Icy Manipulator Graveyard
+
+[Rain of Rust: destroys the opponent's Wurmcoil Engine]
+cards=Rain of Rust
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Rain of Rust
+humanbattlefield=Wurmcoil Engine
+until=ai:END_OF_TURN
+expect=cast Rain of Rust
+expect=zone Wurmcoil Engine Graveyard
+
+[Dimir Charm: counters the Wrath of God]
+cards=Dimir Charm
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Wrath of God
+aibattlefield=Island;Swamp;Serra Angel;Hill Giant
+aihand=Dimir Charm
+until=human:END_OF_TURN
+expect=cast Dimir Charm
+expect=zone Serra Angel Battlefield
+
+[Dimir Charm: destroys the opponent's Dark Confidant]
+cards=Dimir Charm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Swamp
+aihand=Dimir Charm
+humanbattlefield=Dark Confidant
+until=human:END_OF_TURN
+expect=cast Dimir Charm
+expect=zone Dark Confidant Graveyard
+
+[Ivory Charm: prevents one damage to save its Hill Giant from the Lightning Bolt]
+cards=Ivory Charm
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Hill Giant|Id:1
+aihand=Ivory Charm
+until=human:END_OF_TURN
+expect=cast Ivory Charm
+expect=zone Hill Giant Battlefield
+
+[Balm of Restoration: prevents two damage to save its Hill Giant from the Lightning Bolt]
+cards=Balm of Restoration
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Balm of Restoration;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Balm of Restoration
+expect=zone Hill Giant Battlefield
+
+[Dream's Grip: taps the only blocker for a lethal attack]
+cards=Dream's Grip
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Hill Giant
+aihand=Dream's Grip
+until=ai:MAIN2
+expect=cast Dream's Grip
+expect=life human <= 0
+
+[Grab the Reins: takes the Serra Angel and attacks for the win]
+cards=Grab the Reins
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+humanbattlefield=Serra Angel
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Grab the Reins
+until=ai:MAIN2
+expect=cast Grab the Reins
+expect=life human <= 0
+
+[Roar of the Kha: pumps its team for the win]
+cards=Roar of the Kha
+activeplayer=ai
+activephase=MAIN1
+humanlife=9
+aibattlefield=Plains;Plains;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Roar of the Kha
+until=ai:MAIN2
+expect=cast Roar of the Kha
+expect=life human <= 0
+
+[Promise of Power: draws five on 20 life]
+cards=Promise of Power
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Promise of Power
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Promise of Power
+expect=hand ai >= 4
+
+[Make It So: draws two]
+cards=Make It So
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Make It So
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island
+until=ai:END_OF_TURN
+expect=cast Make It So
+expect=hand ai >= 1
+
+[Final Revels: -0/-2 wipes the opponent's small creatures]
+cards=Final Revels
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant
+aihand=Final Revels
+humanbattlefield=Forest;Llanowar Elves;Grizzly Bears;Elvish Mystic
+until=ai:END_OF_TURN
+expect=cast Final Revels
+expect=zone Grizzly Bears Graveyard
+expect=zone Hill Giant Battlefield
+
+[Orzhov Pontiff: enters and shrinks the opponent's 1/1s]
+cards=Orzhov Pontiff
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Swamp;Plains
+aihand=Orzhov Pontiff
+humanbattlefield=Forest;Llanowar Elves;Elvish Mystic;Fyndhorn Elves
+until=ai:END_OF_TURN
+expect=cast Orzhov Pontiff
+expect=zone Llanowar Elves Graveyard
+
+[Marath, Will of the Wild: shoots the opponent's Grizzly Bears]
+cards=Marath, Will of the Wild
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Forest;Plains;Mountain;Marath, Will of the Wild|Counters:P1P1=4
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Marath, Will of the Wild
+expect=zone Grizzly Bears Graveyard
+
+[Atalya, Samite Master: prevents the Lightning Bolt's damage to its Hill Giant]
+cards=Atalya, Samite Master
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Atalya, Samite Master;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Atalya, Samite Master
+expect=zone Hill Giant Battlefield
+
+[Sapphire Charm: phases out the only blocker for a lethal attack]
+cards=Sapphire Charm
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+humanbattlefield=Grizzly Bears
+aibattlefield=Island;Hill Giant
+aihand=Sapphire Charm
+until=ai:MAIN2
+expect=cast Sapphire Charm
+expect=life human <= 0
+
+[Masterful Replication: two Golems at the opponent's end step]
+cards=Masterful Replication
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Island
+aihand=Masterful Replication
+until=ai:UPKEEP
+expect=cast Masterful Replication
+expect=zone Golem Token Battlefield
+
+[Reality Spasm: taps the two blockers for a lethal attack]
+cards=Reality Spasm
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+humanbattlefield=Grizzly Bears;Grizzly Bears
+aibattlefield=Island;Island;Island;Island;Hill Giant;Hill Giant
+aihand=Reality Spasm
+until=ai:MAIN2
+expect=cast Reality Spasm
+expect=life human <= 0

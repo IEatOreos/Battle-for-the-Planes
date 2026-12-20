@@ -191,3 +191,16 @@ Roar of the Crowd
 Tsabo's Decree
 Vigean Intuition
 Winding Way
+
+# Choose one (planes.server.ai.CharmLogic; bench: charm.txt)
+Dimir Charm
+Emerald Charm
+Final Revels
+Fury Charm
+Grab the Reins
+Hull Breach
+Ivory Charm
+Orzhov Pontiff
+Promise of Power
+Rain of Rust
+Roar of the Kha

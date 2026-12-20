@@ -609,25 +609,31 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False):
+def general(name, path, combat=False, defense=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
     txt = open(path, errors='ignore').read()
     if 'AI:RemoveDeck:All' not in txt:
         return None, 'not flagged'
-    why = unfit(txt)
-    if why:
-        return None, why
     types = re.search(r'^Types:(.*)$', txt, re.M).group(1)
+    is_land = 'Land' in types.split()
+    why = unfit(txt)
+    # lands and planeswalkers get the same board: a land passes when the bot plays it and is better off for it
+    if why and not (why.startswith('planeswalker') and 'Vanguard' not in types):
+        return None, why
     if any(t in types for t in ('Scheme', 'Plane ', 'Phenomenon', 'Conspiracy', 'Dungeon', 'Attraction', 'Contraption')) \
             or types.strip() == 'Plane' or 'ALTERNATE' in txt or 'AlternateMode' in txt:
         return None, 'not a card for a normal deck'
     mana_cost = (re.search(r'^ManaCost:(.*)$', txt, re.M) or [None, ''])[1].strip()
-    if not mana_cost or mana_cost == 'no cost':
+    if is_land:
+        mana_cost, color = '', 'W'
+        lands = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']
+    elif not mana_cost or mana_cost == 'no cost':
         return None, 'no mana cost'
-    color = main_color(mana_cost)
-    lands = lands_for(mana_cost, color)
+    else:
+        color = main_color(mana_cost)
+        lands = lands_for(mana_cost, color)
     # and mana for one activation of its first ability
     ab = re.search(r'^A:AB\$ \w+ \| Cost\$ ([^|]+)', txt, re.M)
     if ab:
@@ -635,7 +641,14 @@ def general(name, path, combat=False):
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if combat:
+    if defense:
+        # the opponent's turn first, with bigger creatures to attack with: tricks, fogs and shields get a fight to win
+        board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions'], aihand=[name],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Craw Wurm', 'Hill Giant', 'Sengir Vampire'] + ['Mountain'] * 4,
+                      humanhand=['Grizzly Bears'])
+        title = f'[{name}: plays it when the opponent attacks first and is better off a turn later]'
+    elif combat:
         board = _base(aibattlefield=lands + ['Hill Giant', 'Grizzly Bears', 'Savannah Lions'], aihand=[name],
                       aigraveyard=['Serra Angel', 'Lightning Bolt'],
                       humanbattlefield=['Hill Giant', 'Grizzly Bears', 'Goblin Piker'] + ['Mountain'] * 4,
@@ -648,10 +661,10 @@ def general(name, path, combat=False):
                       humanhand=['Grizzly Bears'])
         title = f'[{name}: plays it on a full board and is better off two turns later]'
     out = [title, f'cards={name}',
-           'activeplayer=ai', 'activephase=MAIN1']
+           'activeplayer=' + ('human' if defense else 'ai'), 'activephase=MAIN1']
     for k in ('aibattlefield', 'aihand', 'aigraveyard', 'humanbattlefield', 'humanhand'):
         out.append(f'{k}=' + ';'.join(board[k]))
-    out += ['until=ai:END_OF_TURN:2', f'expect=cast {name}', 'expect=improves 30']
+    out += ['until=ai:END_OF_TURN' + ('' if defense else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
 
 
@@ -774,7 +787,8 @@ def main():
     gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw, 'pump': pump, 'counter': counter, 'edict': edict,
            'discard': discard, 'loselife': loselife, 'sweep': sweep,
            'gainlife': gainlife, 'dig': dig, 'tap': tap, 'general': general,
-           'general-combat': lambda n, p: general(n, p, combat=True)}[template]
+           'general-combat': lambda n, p: general(n, p, combat=True),
+           'general-defense': lambda n, p: general(n, p, defense=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

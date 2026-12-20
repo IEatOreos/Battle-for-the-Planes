@@ -1256,3 +1256,101 @@ Zombie Boa
 Zombie Infestation
 Zombie Trailblazer
 Zur's Weirding
+
+# Wave 20: the same check on a board with combat, no walls (bench: general.txt, general-combat), and lands and
+# planeswalkers on the walls board. City of Traitors, Forsaken City and Lake of the Dead stay flagged for their drawbacks.
+A-Thran Portal
+Alchemist's Refuge
+Alpha Brawl
+Ancient Spring
+Angel's Trumpet
+Arcane Lighthouse
+Black Carriage
+Blast Zone
+Blinkmoth Well
+Calciform Pools
+Chandra Ablaze
+Chandra, Pyromaster
+Chill Haunting
+Command Beacon
+Crown of Ascension
+Crown of Vigor
+Crucible of the Spirit Dragon
+Crypt of Agadeem
+Crystal Vein
+Dakmor Salvage
+Daretti, Scrap Savant
+Detection Tower
+Dovin, Hand of Control
+Dreadship Reef
+Dwarven Ruins
+Ebon Stronghold
+Emergence Zone
+Flameshot
+Flickering Ward
+Fungal Reaches
+Gemstone Caverns
+Geothermal Crevice
+Gideon Jura
+Gideon, Champion of Justice
+HELIOS One
+Hammerheim
+Havenwood Battleground
+Henge of Ramos
+Hobbit's Sting
+Irrigation Ditch
+Jace, the Living Guildpact
+Kagemaro's Clutch
+Kaya, Ghost Assassin
+Keldon Necropolis
+Krovikan Plague
+Labyrinth of Skophos
+Lightning Storm
+Madblind Mountain
+Magosi, the Waterveil
+Meteor Crater
+Meteor Shower
+Molten Slagheap
+Moonring Island
+Nahiri, the Lithomancer
+Nesting Grounds
+Nissa's Judgment
+Nivix, Aerie of the Firemind
+Nomad Stadium
+Ob Nixilis of the Black Oath
+Patriarch's Desire
+Peat Bog
+Phyrexia's Core
+Phyrexian Scrapyard
+Phyrexian Tower
+Rath's Edge
+Ruins of Trokair
+Saltcrusted Steppe
+Sanctum of Eternity
+Sandstone Needle
+Saprazzan Skerry
+Sawtooth Loon
+School of the Unseen
+Scryb Ranger
+Scrying Sheets
+Soldevi Excavations
+Space Beleren
+Springjack Pasture
+Square Up
+Stalking Yeti
+Sulfur Vent
+Surreal Memoir
+Svogthos, the Restless Tomb
+Svyelunite Temple
+The Royal Scions
+Thespian's Stage
+Thran Portal
+Tinder Farm
+Tomb of Urami
+Unstable Frontier
+Urborg
+Venser, the Sojourner
+Volrath's Stronghold
+Winding Canyons
+Wings of Hubris
+Xenagos, the Reveler

@@ -1688,3 +1688,13 @@ Liquid Fire
 Mind Bomb
 Profane Transfusion
 Treacherous Terrain
+
+# Wave 31: eggs, spheres and baubles, used up for a card (bench: general.txt)
+Chromatic Sphere
+Darkwater Egg
+Mishra's Bauble
+Mossfire Egg
+Shadowblood Egg
+Skycloud Egg
+Sungrass Egg
+Urza's Bauble

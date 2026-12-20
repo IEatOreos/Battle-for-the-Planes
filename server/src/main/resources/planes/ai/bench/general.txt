@@ -16586,3 +16586,107 @@ humanlife=6
 until=ai:END_OF_TURN:2
 expect=cast Bond of Agony
 expect=improves 30
+
+[Chromatic Sphere: uses it up for a card and is no worse off two turns later]
+cards=Chromatic Sphere
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Chromatic Sphere
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Chromatic Sphere Graveyard
+expect=improves 0
+
+[Darkwater Egg: uses it up for a card and is no worse off two turns later]
+cards=Darkwater Egg
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Darkwater Egg
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Darkwater Egg Graveyard
+expect=improves 0
+
+[Mossfire Egg: uses it up for a card and is no worse off two turns later]
+cards=Mossfire Egg
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Mossfire Egg
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Mossfire Egg Graveyard
+expect=improves 0
+
+[Shadowblood Egg: uses it up for a card and is no worse off two turns later]
+cards=Shadowblood Egg
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Shadowblood Egg
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Shadowblood Egg Graveyard
+expect=improves 0
+
+[Skycloud Egg: uses it up for a card and is no worse off two turns later]
+cards=Skycloud Egg
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Skycloud Egg
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Skycloud Egg Graveyard
+expect=improves 0
+
+[Sungrass Egg: uses it up for a card and is no worse off two turns later]
+cards=Sungrass Egg
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Sungrass Egg
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Sungrass Egg Graveyard
+expect=improves 0
+
+[Mishra's Bauble: uses it up for a card and is no worse off two turns later]
+cards=Mishra's Bauble
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Wall of Stone;Grizzly Bears
+aihand=Mishra's Bauble
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Mishra's Bauble Graveyard
+expect=improves 0
+
+[Urza's Bauble: uses it up for a card and is no worse off two turns later]
+cards=Urza's Bauble
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Wall of Stone;Grizzly Bears
+aihand=Urza's Bauble
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Urza's Bauble Graveyard
+expect=improves 0

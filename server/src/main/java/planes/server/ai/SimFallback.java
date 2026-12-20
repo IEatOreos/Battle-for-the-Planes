@@ -87,7 +87,7 @@ public final class SimFallback {
             }
         }
         if (candidates.isEmpty()) {
-            return null;
+            return phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried) : null;
         }
         final int base = playOut(game, ai, null);
         if (base == Integer.MIN_VALUE) {
@@ -176,6 +176,39 @@ public final class SimFallback {
             System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
         return best;
+    }
+
+    /**
+     * An egg or a sphere (Darkwater Egg, Chromatic Sphere): a mana ability that also draws a card, which Forge's logic only
+     * uses to pay for something. With nothing left to cast in its second main phase, the bot cracks it for the card.
+     */
+    private static SpellAbility crackForCard(final Player ai, final List<Integer> tried) {
+        for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
+            if (!FreedCards.forgeFlagged(c) || tried.contains(-c.getId())) {
+                continue;
+            }
+            for (SpellAbility sa : c.getSpellAbilities()) {
+                if (sa.getApi() != forge.game.ability.ApiType.Mana || !sa.isActivatedAbility()) {
+                    continue;
+                }
+                boolean draws = false;
+                for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+                    draws |= s.getApi() == forge.game.ability.ApiType.Draw;
+                }
+                if (!draws || sa.getPayCosts() == null || !sa.getPayCosts().hasSpecificCostType(forge.game.cost.CostSacrifice.class)) {
+                    continue;
+                }
+                sa.setActivatingPlayer(ai);
+                if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    tried.add(-c.getId());
+                    if (DEBUG) {
+                        System.out.println("[sim] cracks " + c + " for a card");
+                    }
+                    return sa;
+                }
+            }
+        }
+        return null;
     }
 
     /** At most this many copies of the game are played out per decision: a real game must not wait on the bot. */

@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -707,6 +707,13 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
               'humanlife'):
         if board.get(k):
             out.append(f'{k}=' + ';'.join(board[k]))
+    if cantrip:
+        # a card that replaces itself (an egg, a bauble, cycling): it passes when the bot has used it up within two
+        # turns and is no worse off for it, the card it drew included
+        title = f'[{name}: uses it up for a card and is no worse off two turns later]'
+        out[0] = title
+        out += ['until=ai:END_OF_TURN:2', f'expect=zone {name} Graveyard', 'expect=improves 0']
+        return '\n'.join(out) + '\n', None
     out += ['until=ai:END_OF_TURN' + ('' if defense or siege or respond or swarm else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
 
@@ -888,7 +895,8 @@ def main():
            'general-siege': lambda n, p: general(n, p, siege=True),
            'general-respond': lambda n, p: general(n, p, respond=True),
            'general-swarm': lambda n, p: general(n, p, swarm=True),
-           'general-lethal': lambda n, p: general(n, p, lethal=True)}[template]
+           'general-lethal': lambda n, p: general(n, p, lethal=True),
+           'cantrip': lambda n, p: general(n, p, cantrip=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

@@ -1429,3 +1429,92 @@ Ruthless Invasion
 Seismic Stomp
 Taunting Challenge
 Unearthly Blizzard
+
+# Wave 23: combat instants the bot casts when a simulation of the combat shows it clearly better off
+# (planes.server.ai.SimFallback; bench: sim-combat.txt)
+Aether Shockwave
+Aether Tradewinds
+Afterlife Insurance
+Angelic Favor
+Arcbond
+Batwing Brume
+Benevolent Offering
+Betrayal of Flesh
+Blind Fury
+Blinding Beam
+Blinding Fog
+Boros Fury-Shield
+Call the Coppercoats
+Cytoshape
+Dance of the Skywise
+Dark Triumph
+Discontinuity
+Displace
+Dragonshift
+Dream's Grip
+Dryad's Caress
+Endure
+Energy Arc
+Ensnare
+Evasive Maneuvers
+False Orders
+Feint
+Fend Off
+Flicker of Fate
+Forfend
+Foxfire
+Friendly Fire
+Guardian Angel
+Hellish Rebuke
+Hubris
+Illusionist's Gambit
+Illusionist's Stratagem
+Indestructible Aura
+Inner Struggle
+Inquisitor's Snare
+Lightning Dart
+Luminesce
+Malicious Advice
+Mandate of Peace
+Merciful Mandate
+Might of the Nephilim
+Moment of Silence
+Moonmist
+Overblaze
+Peel from Reality
+Phantasmal Form
+Piety
+Polymorphist's Jest
+Rally the Righteous
+Reality Ripple
+Redeem
+Reins of Power
+Repel the Abominable
+Reweave
+Righteousness
+Riot Control
+Rite of Undoing
+Seedling Charm
+Shield Wall
+Shielded Passage
+Showstopper
+Siren's Ruse
+Sivvi's Ruse
+Sivvi's Valor
+Smite
+Solidarity
+Soul's Grace
+Spare from Evil
+Stir the Pride
+Subdue
+Sudden Spoiling
+Terrifying Presence
+The Grand Tour
+Thwart the Enemy
+Time Stop
+Triton Tactics
+Undergrowth
+Undying Evil
+Vanish into Memory
+Wings of Velis Vel
+Yare

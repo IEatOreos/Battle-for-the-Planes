@@ -59,6 +59,17 @@ public final class BotPlayers {
         }
 
         @Override
+        public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
+            final java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
+            if (chosen != null && !chosen.isEmpty()) {
+                return chosen;
+            }
+            // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback)
+            final SpellAbility sim = SimFallback.choose(getPlayer());
+            return sim == null ? chosen : java.util.List.of(sim);
+        }
+
+        @Override
         public TargetChoices chooseNewTargetsFor(final SpellAbility ability, final Predicate<GameObject> filter, final boolean optional) {
             try {
                 return RetargetLogic.chooseNewTargets(player, ability, filter);

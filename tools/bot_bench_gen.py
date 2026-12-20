@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -641,7 +641,15 @@ def general(name, path, combat=False, defense=False, rich=False):
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if rich:
+    if siege:
+        # the opponent's turn, attacking for more than the bot's life with creatures it can't block well: a fog, a
+        # shield or a trick that saves its creatures or its life shows in the evaluation
+        board = _base(aibattlefield=lands + ['Grizzly Bears', 'Savannah Lions'], aihand=[name], ailife=['8'],
+                      aigraveyard=['Serra Angel', 'Lightning Bolt'],
+                      humanbattlefield=['Craw Wurm', 'Hill Giant', 'Goblin Piker'] + ['Mountain'] * 4,
+                      humanhand=['Grizzly Bears'])
+        title = f'[{name}: plays it when the opponent attacks for lethal and is better off a turn later]'
+    elif rich:
         # the opponent far ahead, with flyers, an artifact, an enchantment, a planeswalker, a full hand and graveyard:
         # hate cards, catch-up spells and cards that need targets of many kinds get something to work on
         board = _base(aibattlefield=lands + ['Grizzly Bears', 'Memnite'], aihand=[name, 'Plains', 'Forest'],
@@ -671,11 +679,11 @@ def general(name, path, combat=False, defense=False, rich=False):
                       humanhand=['Grizzly Bears'])
         title = f'[{name}: plays it on a full board and is better off two turns later]'
     out = [title, f'cards={name}',
-           'activeplayer=' + ('human' if defense else 'ai'), 'activephase=MAIN1']
-    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'humanbattlefield', 'humanhand', 'humangraveyard'):
+           'activeplayer=' + ('human' if defense or siege else 'ai'), 'activephase=MAIN1']
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailife', 'humanbattlefield', 'humanhand', 'humangraveyard'):
         if board.get(k):
             out.append(f'{k}=' + ';'.join(board[k]))
-    out += ['until=ai:END_OF_TURN' + ('' if defense else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
+    out += ['until=ai:END_OF_TURN' + ('' if defense or siege else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
 
 
@@ -852,7 +860,8 @@ def main():
            'gainlife': gainlife, 'dig': dig, 'tap': tap, 'general': general,
            'general-combat': lambda n, p: general(n, p, combat=True),
            'general-defense': lambda n, p: general(n, p, defense=True),
-           'general-rich': lambda n, p: general(n, p, rich=True), 'breakthrough': breakthrough}[template]
+           'general-rich': lambda n, p: general(n, p, rich=True), 'breakthrough': breakthrough,
+           'general-siege': lambda n, p: general(n, p, siege=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

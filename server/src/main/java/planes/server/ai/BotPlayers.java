@@ -1,0 +1,135 @@
+package planes.server.ai;
+
+import java.util.function.Predicate;
+
+import forge.LobbyPlayer;
+import forge.card.ICardFace;
+import forge.ai.LobbyPlayerAi;
+import forge.ai.PlayerControllerAi;
+import forge.game.Game;
+import forge.game.GameObject;
+import forge.game.player.Player;
+import forge.game.player.PlayerController;
+import forge.game.spellability.SpellAbility;
+import forge.game.spellability.TargetChoices;
+
+/**
+ * Bot players whose controller answers the questions Forge's AI leaves unanswered while an effect resolves (new
+ * targets for a redirected spell, for now). Some effect types need this as well as their {@link BotLogic} class:
+ * the class decides whether to cast, the controller makes the choices at resolution.
+ */
+public final class BotPlayers {
+    private BotPlayers() { }
+
+    /** The same bot (name, portrait, sleeve, AI profile), with our controller. Anything else is returned as it is. */
+    public static LobbyPlayer wrap(final LobbyPlayer player) {
+        if (!(player instanceof LobbyPlayerAi ai) || player instanceof Bot) {
+            return player;
+        }
+        final Bot bot = new Bot(ai.getName());
+        bot.setAvatarIndex(ai.getAvatarIndex());
+        bot.setSleeveIndex(ai.getSleeveIndex());
+        bot.setAiProfile(ai.getAiProfile());
+        return bot;
+    }
+
+    /** A Forge AI lobby player that makes {@link Controller}s. */
+    public static class Bot extends LobbyPlayerAi {
+        public Bot(final String name) {
+            super(name, null);
+        }
+
+        @Override
+        public Player createIngamePlayer(final Game game, final int id) {
+            final Player p = new Player(getName(), game, id);
+            p.setFirstController(new Controller(game, p, this));
+            return p;
+        }
+
+        @Override
+        public PlayerController createMindSlaveController(final Player master, final Player slave) {
+            return new Controller(slave.getGame(), slave, this);
+        }
+    }
+
+    /** Forge's AI controller, with the choices it doesn't make filled in. */
+    public static class Controller extends PlayerControllerAi {
+        public Controller(final Game game, final Player p, final LobbyPlayer lp) {
+            super(game, p, lp);
+        }
+
+        @Override
+        public TargetChoices chooseNewTargetsFor(final SpellAbility ability, final Predicate<GameObject> filter, final boolean optional) {
+            try {
+                return RetargetLogic.chooseNewTargets(player, ability, filter);
+            } catch (RuntimeException ex) {
+                return null; // as Forge's AI: the targets stay as they were
+            }
+        }
+
+        @Override
+        public void orderAndPlaySimultaneousSa(final java.util.List<SpellAbility> activePlayerSAs) {
+            for (SpellAbility sa : activePlayerSAs) {
+                try {
+                    ExchangeLogic.preAim(player, sa);
+                } catch (RuntimeException ex) {
+                    // Forge decides as before
+                }
+            }
+            super.orderAndPlaySimultaneousSa(activePlayerSAs);
+        }
+
+        @Override
+        public String chooseCardName(final SpellAbility sa, final Predicate<ICardFace> cpp, final String valid, final String message) {
+            try {
+                final String name = NameCardLogic.chooseName(player, sa, cpp, valid);
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseCardName(sa, cpp, valid, message);
+        }
+
+        @Override
+        public forge.card.ColorSet chooseColors(final String message, final SpellAbility sa, final int min, final int max,
+                                                final forge.card.ColorSet options) {
+            try {
+                final String color = min <= 1 && max >= 1 ? ColorLogic.chooseColor(player, sa) : null;
+                if (color != null && options.hasAnyColor(forge.card.MagicColor.fromName(color))) {
+                    return forge.card.ColorSet.fromNames(color);
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseColors(message, sa, min, max, options);
+        }
+
+        @Override
+        public String chooseProtectionType(final SpellAbility sa, final java.util.List<String> choices) {
+            try {
+                final String gain = ProtectLogic.chooseProtection(player, sa, choices);
+                if (gain != null) {
+                    return gain;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseProtectionType(sa, choices);
+        }
+
+        @Override
+        public int chooseNumber(final SpellAbility sa, final String title, final int min, final int max) {
+            try {
+                final Integer n = NameCardLogic.chooseNumber(sa);
+                if (n != null && n >= min && n <= max) {
+                    return n;
+                }
+            } catch (RuntimeException ex) {
+                // fall back to Forge's choice
+            }
+            return super.chooseNumber(sa, title, min, max);
+        }
+    }
+}

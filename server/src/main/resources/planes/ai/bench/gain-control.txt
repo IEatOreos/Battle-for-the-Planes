@@ -1,0 +1,131 @@
+# Bot card bench: "gain control of target ..." (ApiType GainControl) with an X, a condition or an extra cost. Format:
+# see tap-or-untap.txt. Mostly the opponent's Serra Angel (4/4 flier, mana value 5) and Grizzly Bears (2/2, 2).
+
+[Entrancing Melody: X = 5 steals the Serra Angel]
+cards=Entrancing Melody
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island
+aihand=Entrancing Melody
+humanbattlefield=Serra Angel;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Entrancing Melody
+expect=controller Serra Angel ai
+
+[Entrancing Melody: with four lands, takes the Grizzly Bears]
+cards=Entrancing Melody
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Entrancing Melody
+humanbattlefield=Serra Angel;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Entrancing Melody
+expect=controller Grizzly Bears ai
+
+[Dominate: at the opponent's end step, X = 5 steals the Serra Angel]
+cards=Dominate
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island
+aihand=Dominate
+humanbattlefield=Serra Angel;Grizzly Bears
+until=ai:UPKEEP
+expect=cast Dominate
+expect=controller Serra Angel ai
+
+[Welcome to the Fold: takes the Grizzly Bears, the creature with toughness 2 or less]
+cards=Welcome to the Fold
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Welcome to the Fold
+humanbattlefield=Serra Angel;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Welcome to the Fold
+expect=controller Grizzly Bears ai
+
+[Exert Influence: two colors of mana take the Grizzly Bears]
+cards=Exert Influence
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Swamp;Swamp
+aihand=Exert Influence
+humanbattlefield=Serra Angel;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Exert Influence
+expect=controller Grizzly Bears ai
+
+[Ritual of the Machine: sacrifices its Memnite for the Serra Angel]
+cards=Ritual of the Machine
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Memnite
+aihand=Ritual of the Machine
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Ritual of the Machine
+expect=controller Serra Angel ai
+
+[Ritual of the Machine: won't give up a Serra Angel for a Grizzly Bears]
+cards=Ritual of the Machine
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Serra Angel
+aihand=Ritual of the Machine
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Ritual of the Machine
+
+[Confiscation Coup: four energy take the Hill Giant]
+cards=Confiscation Coup
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Confiscation Coup
+humanbattlefield=Hill Giant;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Confiscation Coup
+expect=controller Hill Giant ai
+
+[Cytoplast Manipulator: takes the creature with a +1/+1 counter]
+cards=Cytoplast Manipulator
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Cytoplast Manipulator|Counters:P1P1=2
+humanbattlefield=Serra Angel|Counters:P1P1=1
+until=ai:END_OF_TURN
+expect=cast Cytoplast Manipulator
+expect=controller Serra Angel ai
+
+[Simic Manipulator: removes two counters to take the Grizzly Bears]
+cards=Simic Manipulator
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Simic Manipulator|Counters:P1P1=3
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Simic Manipulator
+expect=controller Grizzly Bears ai
+
+[Scarwood Bandits: takes the opponent's artifact when they can't pay]
+cards=Scarwood Bandits
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Scarwood Bandits
+humanbattlefield=Wurmcoil Engine
+until=ai:END_OF_TURN
+expect=cast Scarwood Bandits
+expect=controller Wurmcoil Engine ai
+
+[Disharmony: takes the opponent's attacker for the turn]
+cards=Disharmony
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Disharmony
+humanbattlefield=Serra Angel
+ailife=20
+until=human:END_OF_TURN
+expect=cast Disharmony
+expect=life ai >= 20

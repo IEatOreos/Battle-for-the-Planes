@@ -1,0 +1,249 @@
+# Bot card bench: "prevent the next N damage that would be dealt to ..." (ApiType PreventDamage). Format: see
+# tap-or-untap.txt. Mostly the opponent's Lightning Bolt on the stack, aimed at the bot's Hill Giant (3/3: one point
+# saves it) or at the bot on 3 life, and some boards where the card can't save anything and must be kept.
+
+[Barrenton Medic: saves its Hill Giant from the Lightning Bolt]
+cards=Barrenton Medic
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Barrenton Medic;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Barrenton Medic
+expect=zone Hill Giant Battlefield
+
+[Barrenton Medic: doesn't waste a point on a 2/2 the Bolt kills anyway]
+cards=Barrenton Medic
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Barrenton Medic;Grizzly Bears|Id:1
+until=human:END_OF_TURN
+expect=nocast Barrenton Medic
+
+[Wojek Apothecary: saves its Hill Giant from the Lightning Bolt]
+cards=Wojek Apothecary
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Wojek Apothecary;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Wojek Apothecary
+expect=zone Hill Giant Battlefield
+
+[Martyrs' Tomb: saves its Hill Giant from the Lightning Bolt]
+cards=Martyrs' Tomb
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Martyrs' Tomb;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Martyrs' Tomb
+expect=zone Hill Giant Battlefield
+
+[Hypochondria: saves its Hill Giant from the Lightning Bolt]
+cards=Hypochondria
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Hypochondria;Hill Giant|Id:1
+aihand=Plains
+until=human:END_OF_TURN
+expect=cast Hypochondria
+expect=zone Hill Giant Battlefield
+
+[Panacea: saves its Hill Giant from the Lightning Bolt]
+cards=Panacea
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Panacea;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Panacea
+expect=zone Hill Giant Battlefield
+
+[Caregiver: saves its Hill Giant from the Lightning Bolt]
+cards=Caregiver
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Caregiver;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Caregiver
+expect=zone Hill Giant Battlefield
+
+[Goblin Legionnaire: saves its Hill Giant from the Lightning Bolt]
+cards=Goblin Legionnaire
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Goblin Legionnaire;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Goblin Legionnaire
+expect=zone Hill Giant Battlefield
+
+[Aurora Eidolon: saves its Hill Giant from the Lightning Bolt]
+cards=Aurora Eidolon
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Aurora Eidolon;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Aurora Eidolon
+expect=zone Hill Giant Battlefield
+
+[Rakalite: saves its Hill Giant from the Lightning Bolt]
+cards=Rakalite
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Rakalite;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Rakalite
+expect=zone Hill Giant Battlefield
+
+[Pollen Remedy: saves its Hill Giant from the Lightning Bolt]
+cards=Pollen Remedy
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Hill Giant|Id:1
+aihand=Pollen Remedy
+until=human:END_OF_TURN
+expect=cast Pollen Remedy
+expect=zone Hill Giant Battlefield
+
+[Embolden: saves its Hill Giant from the Lightning Bolt]
+cards=Embolden
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Plains;Hill Giant|Id:1
+aihand=Embolden
+until=human:END_OF_TURN
+expect=cast Embolden
+expect=zone Hill Giant Battlefield
+
+[Remedy: saves its Hill Giant from the Lightning Bolt]
+cards=Remedy
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Hill Giant|Id:1
+aihand=Remedy
+until=human:END_OF_TURN
+expect=cast Remedy
+expect=zone Hill Giant Battlefield
+
+[Serra's Hymn: saves its Hill Giant from the Lightning Bolt]
+cards=Serra's Hymn
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Serra's Hymn|Counters:VERSE=2;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Serra's Hymn
+expect=zone Hill Giant Battlefield
+
+[Dawnfluke: saves its Hill Giant from the Lightning Bolt]
+cards=Dawnfluke
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Plains;Plains;Hill Giant|Id:1
+aihand=Dawnfluke
+until=human:END_OF_TURN
+expect=cast Dawnfluke
+expect=zone Hill Giant Battlefield
+
+[Goblin Legionnaire: not sacrificed to save 2 of its 20 life]
+cards=Goblin Legionnaire
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Goblin Legionnaire
+until=human:END_OF_TURN
+expect=nocast Goblin Legionnaire
+
+[Remedy: kept when the Bolt only costs it 3 of its 20 life]
+cards=Remedy
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains
+aihand=Remedy
+until=human:END_OF_TURN
+expect=nocast Remedy
+
+[Thought Lash: stops the lethal Lightning Bolt aimed at it]
+cards=Thought Lash
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Thought Lash
+until=human:END_OF_TURN
+expect=cast Thought Lash
+expect=life ai >= 1
+
+[Troubled Healer: stops the lethal Lightning Bolt aimed at it]
+cards=Troubled Healer
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Troubled Healer
+until=human:END_OF_TURN
+expect=cast Troubled Healer
+expect=life ai >= 1
+
+[Festival of the Guildpact: stops the lethal Lightning Bolt aimed at it]
+cards=Festival of the Guildpact
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains
+aihand=Festival of the Guildpact
+until=human:END_OF_TURN
+expect=cast Festival of the Guildpact
+expect=life ai >= 1
+
+[Troubled Healer: keeps its land when the Bolt isn't lethal]
+cards=Troubled Healer
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Troubled Healer
+until=human:END_OF_TURN
+expect=nocast Troubled Healer
+
+[Ethereal Champion: pays 1 life to survive the Flame Slash]
+cards=Ethereal Champion
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Flame Slash->1
+aibattlefield=Plains;Ethereal Champion|Id:1
+until=human:END_OF_TURN
+expect=cast Ethereal Champion
+expect=zone Ethereal Champion Battlefield
+
+[Rock Hydra: pays R to keep its counters]
+cards=Rock Hydra
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Mountain;Rock Hydra|Id:1|Counters:P1P1=3
+until=human:END_OF_TURN
+expect=cast Rock Hydra
+expect=zone Rock Hydra Battlefield
+
+[Samite Censer-Bearer: saves both Grizzly Bears from the Pyroclasm]
+cards=Samite Censer-Bearer
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Pyroclasm
+aibattlefield=Plains;Samite Censer-Bearer;Grizzly Bears;Grizzly Bears
+until=human:END_OF_TURN
+expect=cast Samite Censer-Bearer
+expect=zone Grizzly Bears Battlefield

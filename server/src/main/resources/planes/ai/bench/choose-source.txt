@@ -1,0 +1,478 @@
+# Bot card bench: "choose a source, prevent or redirect its next damage" (ApiType ChooseSource). Format: see
+# tap-or-untap.txt. Two kinds of board: the opponent's Lightning Bolt on the stack aimed at the bot (or its
+# creature), and the opponent's big attacker that the bot can't block.
+
+[Righteous Aura: stops the lethal Lightning Bolt aimed at it (paying 2 of its 3 life)]
+cards=Righteous Aura
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Righteous Aura
+
+until=human:END_OF_TURN
+expect=cast Righteous Aura
+expect=life ai >= 1
+
+[Rune of Protection: Red: stops the lethal Lightning Bolt aimed at it]
+cards=Rune of Protection: Red
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Rune of Protection: Red
+
+until=human:END_OF_TURN
+expect=cast Rune of Protection: Red
+expect=life ai >= 3
+
+[Rhystic Circle: stops the lethal Lightning Bolt aimed at it]
+cards=Rhystic Circle
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Rhystic Circle
+
+until=human:END_OF_TURN
+expect=cast Rhystic Circle
+expect=life ai >= 3
+
+[Prismatic Circle: stops the lethal Lightning Bolt aimed at it]
+cards=Prismatic Circle
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Prismatic Circle|ChosenColor:red
+
+until=human:END_OF_TURN
+expect=cast Prismatic Circle
+expect=life ai >= 3
+
+[Beacon of Destiny: stops the lethal Lightning Bolt aimed at it]
+cards=Beacon of Destiny
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Beacon of Destiny
+
+until=human:END_OF_TURN
+expect=cast Beacon of Destiny
+expect=life ai >= 3
+
+[Opal-Eye, Konda's Yojimbo: stops the lethal Lightning Bolt aimed at it]
+cards=Opal-Eye, Konda's Yojimbo
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Opal-Eye, Konda's Yojimbo
+
+until=human:END_OF_TURN
+expect=cast Opal-Eye, Konda's Yojimbo
+expect=life ai >= 3
+
+[General's Regalia: stops the lethal Lightning Bolt aimed at it]
+cards=General's Regalia
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains;General's Regalia;Hill Giant
+
+until=human:END_OF_TURN
+expect=cast General's Regalia
+expect=life ai >= 3
+
+[Nova Pentacle: stops the lethal Lightning Bolt aimed at it]
+cards=Nova Pentacle
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains;Nova Pentacle
+
+until=human:END_OF_TURN
+expect=cast Nova Pentacle
+expect=life ai >= 3
+
+[Righteous Aura: stops the lethal attacker it can't block (paying 2 life)]
+cards=Righteous Aura
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Plains;Plains;Righteous Aura
+
+until=human:MAIN2
+expect=cast Righteous Aura
+expect=life ai >= 3
+
+[Rune of Protection: Green: stops the lethal attacker it can't block]
+cards=Rune of Protection: Green
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Plains;Rune of Protection: Green
+
+until=human:MAIN2
+expect=cast Rune of Protection: Green
+expect=life ai >= 5
+
+[Rhystic Circle: stops the lethal attacker it can't block]
+cards=Rhystic Circle
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Plains;Plains;Rhystic Circle
+
+until=human:MAIN2
+expect=cast Rhystic Circle
+expect=life ai >= 5
+
+[Beacon of Destiny: stops the lethal attacker it can't block]
+cards=Beacon of Destiny
+activeplayer=human
+activephase=MAIN1
+ailife=4
+humanbattlefield=Serra Angel
+aibattlefield=Beacon of Destiny
+
+until=human:MAIN2
+expect=cast Beacon of Destiny
+expect=life ai >= 4
+
+[Nova Pentacle: stops the lethal attacker it can't block]
+cards=Nova Pentacle
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Plains;Plains;Plains;Nova Pentacle
+
+until=human:MAIN2
+expect=cast Nova Pentacle
+expect=life ai >= 5
+
+[Opal-Eye, Konda's Yojimbo: stops the lethal attacker it can't block]
+cards=Opal-Eye, Konda's Yojimbo
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Opal-Eye, Konda's Yojimbo
+
+until=human:MAIN2
+expect=cast Opal-Eye, Konda's Yojimbo
+expect=life ai >= 5
+
+[General's Regalia: stops the lethal attacker it can't block]
+cards=General's Regalia
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Craw Wurm
+aibattlefield=Plains;Plains;Plains;General's Regalia;Hill Giant|Tapped
+
+until=human:MAIN2
+expect=cast General's Regalia
+expect=life ai >= 5
+
+[Healing Grace: stops the lethal Lightning Bolt aimed at it]
+cards=Healing Grace
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains
+aihand=Healing Grace
+until=human:END_OF_TURN
+expect=cast Healing Grace
+expect=life ai >= 3
+
+[Harm's Way: survives the lethal Lightning Bolt aimed at it (2 of the 3 damage redirected)]
+cards=Harm's Way
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains
+aihand=Harm's Way
+until=human:END_OF_TURN
+expect=cast Harm's Way
+expect=life ai >= 2
+expect=life human <= 18
+
+[Refraction Trap: stops the lethal Lightning Bolt aimed at it]
+cards=Refraction Trap
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Refraction Trap
+until=human:END_OF_TURN
+expect=cast Refraction Trap
+expect=life ai >= 3
+
+[Reflect Damage: stops the lethal Lightning Bolt aimed at it]
+cards=Reflect Damage
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Mountain;Mountain;Mountain
+aihand=Reflect Damage
+until=human:END_OF_TURN
+expect=cast Reflect Damage
+expect=life ai >= 3
+
+[Intervention Pact: stops the lethal Lightning Bolt aimed at it]
+cards=Intervention Pact
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains
+aihand=Intervention Pact
+until=human:END_OF_TURN
+expect=cast Intervention Pact
+expect=life ai >= 3
+
+[Shining Shoal: stops the lethal Lightning Bolt aimed at it]
+cards=Shining Shoal
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Plains;Plains;Plains;Plains
+aihand=Shining Shoal
+until=human:END_OF_TURN
+expect=cast Shining Shoal
+expect=life ai >= 3
+
+[Charm Peddler: saves its creature from the Lightning Bolt]
+cards=Charm Peddler
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Charm Peddler;Hill Giant|Id:1
+aihand=Darksteel Colossus
+until=human:END_OF_TURN
+expect=cast Charm Peddler
+expect=zone Hill Giant Battlefield
+
+[Jade Monolith: saves its creature from the Lightning Bolt]
+cards=Jade Monolith
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Jade Monolith;Hill Giant|Id:1
+
+until=human:END_OF_TURN
+expect=cast Jade Monolith
+expect=zone Hill Giant Battlefield
+
+[Shaman en-Kor: saves its creature from the Lightning Bolt]
+cards=Shaman en-Kor
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Shaman en-Kor;Hill Giant|Id:1
+
+until=human:END_OF_TURN
+expect=cast Shaman en-Kor
+expect=zone Hill Giant Battlefield
+
+[Oracle's Attendants: saves its creature from the Lightning Bolt]
+cards=Oracle's Attendants
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Oracle's Attendants;Hill Giant|Id:1
+
+until=human:END_OF_TURN
+expect=cast Oracle's Attendants
+expect=zone Hill Giant Battlefield
+
+[Healing Grace: saves its creature from the Lightning Bolt]
+cards=Healing Grace
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Hill Giant|Id:1
+aihand=Healing Grace
+until=human:END_OF_TURN
+expect=cast Healing Grace
+expect=zone Hill Giant Battlefield
+
+[Kithkin Armor: saves the enchanted creature from the Lightning Bolt]
+cards=Kithkin Armor
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Hill Giant|Id:1;Kithkin Armor|AttachedTo:1
+until=human:END_OF_TURN
+expect=cast Kithkin Armor
+expect=zone Hill Giant Battlefield
+
+[Righteous Aura: keeps it when nothing threatens damage]
+cards=Righteous Aura
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Forest
+aibattlefield=Plains;Plains;Righteous Aura
+
+until=human:CLEANUP
+expect=nocast Righteous Aura
+
+[Healing Grace: keeps it when nothing threatens damage]
+cards=Healing Grace
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Forest
+aibattlefield=Plains
+aihand=Healing Grace
+until=human:CLEANUP
+expect=nocast Healing Grace
+
+[Martyr's Cause: keeps it when nothing threatens damage]
+cards=Martyr's Cause
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Forest
+aibattlefield=Plains;Martyr's Cause;Savannah Lions
+
+until=human:CLEANUP
+expect=nocast Martyr's Cause
+
+[Sanctum Guardian: keeps it when nothing threatens damage]
+cards=Sanctum Guardian
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Forest
+aibattlefield=Sanctum Guardian
+
+until=human:CLEANUP
+expect=nocast Sanctum Guardian
+
+[Intervention Pact: does not cast it when it couldn't pay for it next upkeep]
+cards=Intervention Pact
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains
+aihand=Intervention Pact
+until=human:END_OF_TURN
+expect=nocast Intervention Pact
+
+[Healing Grace: does not spend it on a Lightning Bolt to the face at high life]
+cards=Healing Grace
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains
+aihand=Healing Grace
+until=human:END_OF_TURN
+expect=nocast Healing Grace
+
+[Righteous Aura: stops the burn to the face even at high life (it costs only mana and 2 life)]
+cards=Righteous Aura
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lava Axe->ai
+aibattlefield=Plains;Plains;Righteous Aura
+until=human:END_OF_TURN
+expect=cast Righteous Aura
+expect=life ai >= 18
+
+[Martyr's Cause: sacrifices a creature to stop the lethal Lightning Bolt]
+cards=Martyr's Cause
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Martyr's Cause;Savannah Lions
+until=human:END_OF_TURN
+expect=cast Martyr's Cause
+expect=life ai >= 3
+
+[Martyr's Cause: does not sacrifice the creature it would protect]
+cards=Martyr's Cause
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Martyr's Cause;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=nocast Martyr's Cause
+
+[Circle of Despair: sacrifices a creature to stop the lethal Lightning Bolt]
+cards=Circle of Despair
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Plains;Swamp;Circle of Despair;Savannah Lions
+until=human:END_OF_TURN
+expect=cast Circle of Despair
+expect=life ai >= 3
+
+[Sanctum Guardian: sacrifices itself to stop the lethal Lightning Bolt]
+cards=Sanctum Guardian
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Sanctum Guardian
+until=human:END_OF_TURN
+expect=cast Sanctum Guardian
+expect=life ai >= 3
+
+[Rune of Protection: White: stops the lethal attacker it can't block]
+cards=Rune of Protection: White
+activeplayer=human
+activephase=MAIN1
+ailife=4
+humanbattlefield=Serra Angel
+aibattlefield=Plains;Rune of Protection: White
+until=human:MAIN2
+expect=cast Rune of Protection: White
+expect=life ai >= 4
+
+[Rune of Protection: Blue: stops the lethal attacker it can't block]
+cards=Rune of Protection: Blue
+activeplayer=human
+activephase=MAIN1
+ailife=4
+humanbattlefield=Air Elemental
+aibattlefield=Plains;Rune of Protection: Blue
+until=human:MAIN2
+expect=cast Rune of Protection: Blue
+expect=life ai >= 4
+
+[Rune of Protection: Black: stops the lethal attacker it can't block]
+cards=Rune of Protection: Black
+activeplayer=human
+activephase=MAIN1
+ailife=4
+humanbattlefield=Sengir Vampire
+aibattlefield=Plains;Rune of Protection: Black
+until=human:MAIN2
+expect=cast Rune of Protection: Black
+expect=life ai >= 4
+
+[Rune of Protection: Artifacts: stops the lethal attacker it can't block]
+cards=Rune of Protection: Artifacts
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanbattlefield=Juggernaut
+aibattlefield=Plains;Rune of Protection: Artifacts
+until=human:MAIN2
+expect=cast Rune of Protection: Artifacts
+expect=life ai >= 5

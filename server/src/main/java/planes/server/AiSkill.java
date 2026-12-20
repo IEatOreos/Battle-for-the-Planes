@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import forge.ai.AiProfileUtil;
 import forge.ai.AiProps;
 import forge.ai.LobbyPlayerAi;
-import forge.ai.PlayerControllerAi;
 import forge.game.Game;
 import forge.game.phase.PhaseHandler;
 import forge.game.player.Player;
@@ -279,11 +278,11 @@ final class AiSkill {
         return p;
     }
 
-    static final class SkilledPlayer extends LobbyPlayerAi {
+    static final class SkilledPlayer extends planes.server.ai.BotPlayers.Bot {
         private final int slipPercent;
 
         SkilledPlayer(String name, int slipPercent) {
-            super(name, null);
+            super(name);
             this.slipPercent = slipPercent;
         }
 
@@ -308,7 +307,7 @@ final class AiSkill {
      * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
-    static final class SlippingController extends PlayerControllerAi {
+    static final class SlippingController extends planes.server.ai.BotPlayers.Controller {
         private final int slipPercent;
         private final Random rnd = new Random();
         /** The turn the rolls below belong to. */

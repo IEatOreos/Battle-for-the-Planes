@@ -1,0 +1,180 @@
+# Cards whose "AI:RemoveDeck:All" flag the server clears at start up, because the bots now play them.
+# A card is only listed here once every bench scenario for it passes (planes.server.BotBench), with the plain
+# heuristics and with Flat Monte Carlo on. Grouped by the effect type whose bot logic freed them.
+
+# Tap or untap target permanent (planes.server.ai.TapOrUntapLogic; bench: tap-or-untap.txt)
+Captain of the Mists
+Coral Trickster
+Elder Druid
+Fatestitcher
+Ghostly Touch
+Hidden Strings
+Hyperion Blacksmith
+Jolt
+Mind Over Matter
+Niblis of the Breath
+Psychic Puppetry
+Puppet Strings
+Puppeteer
+Rimewind Taskmage
+Stonybrook Angler
+Teardrop Kami
+Thassa's Ire
+Tidal Bore
+Tideforce Elemental
+Toils of Night and Day
+Trickster Mage
+Twiddle
+Twitch
+
+# Change the target of target spell (planes.server.ai.ChangeTargetsLogic, RetargetLogic, BotPlayers; bench: change-targets.txt)
+Bolt Bend
+Deflection
+Divert
+Goblin Flectomancer
+Imp's Mischief
+Meddle
+Misdirection
+Quicksilver Dragon
+Rebound
+Redirect
+Reflecting Mirror
+Shunt
+Sideswipe
+Silver Wyvern
+Swerve
+Torchling
+
+# Choose a source: prevent or redirect its damage (planes.server.ai.ChooseSourceLogic, EffectLogic; bench: choose-source.txt)
+Beacon of Destiny
+Charm Peddler
+Circle of Despair
+General's Regalia
+Harm's Way
+Healing Grace
+Intervention Pact
+Jade Monolith
+Kithkin Armor
+Martyr's Cause
+Opal-Eye, Konda's Yojimbo
+Oracle's Attendants
+Prismatic Circle
+Reflect Damage
+Refraction Trap
+Rhystic Circle
+Righteous Aura
+Rune of Protection: Artifacts
+Rune of Protection: Black
+Rune of Protection: Blue
+Rune of Protection: Green
+Rune of Protection: Red
+Rune of Protection: White
+Sanctum Guardian
+Shaman en-Kor
+Shining Shoal
+
+# Choose a card name (planes.server.ai.NameCardLogic, BotPlayers; bench: name-card.txt)
+Brain Pry
+Cheering Fanatic
+Dementia Sliver
+Desperate Research
+Dispossess
+Diviner's Lockbox
+Divining Witch
+Foreshadow
+Infinite Obliteration
+Lammastide Weave
+Lost Legacy
+Memoricide
+Mindblaze
+Nebuchadnezzar
+Predict
+Runed Halo
+Slaughter Games
+Stain the Mind
+Tamiyo, Collector of Tales
+Thought Hemorrhage
+Wood Sage
+
+# Exchange control of two permanents (planes.server.ai.ExchangeLogic, TargetOnlyLogic; bench: exchange-control.txt)
+Avarice Totem
+Conjured Currency
+Daring Thief
+Djinn of Infinite Deceits
+Gauntlets of Chaos
+Legerdemain
+Political Trickery
+Puca's Mischief
+Role Reversal
+Shifting Borders
+Shifting Loyalties
+Shrewd Negotiation
+Spawnbroker
+Vedalken Plotter
+
+# Prevent the next N damage (planes.server.ai.PreventLogic; bench: prevent-damage.txt)
+Aurora Eidolon
+Barrenton Medic
+Caregiver
+Embolden
+Ethereal Champion
+Festival of the Guildpact
+Goblin Legionnaire
+Hypochondria
+Martyrs' Tomb
+Panacea
+Pollen Remedy
+Rakalite
+Remedy
+Samite Censer-Bearer
+Serra's Hymn
+Thought Lash
+Troubled Healer
+Wojek Apothecary
+
+# Regenerate (planes.server.ai.RegenLogic; bench: regenerate.txt)
+Debt of Loyalty
+Delif's Cube
+Eater of Hope
+Fanatical Devotion
+Fortitude
+Horror of Horrors
+Masticore
+Medicine Bag
+Nim Shambler
+Ragnar
+Rushwood Herbalist
+Soul Channeling
+Vampire Warlord
+Viashino Skeleton
+Vigilant Martyr
+
+# Choose a color, protection from a color (planes.server.ai.ColorLogic, ProtectLogic; bench: choose-color.txt, protection.txt)
+Akroma's Blessing
+Avacyn, Guardian Angel
+Bathe in Light
+Brave the Elements
+Cartel Aristocrat
+Chromatic Armor
+Eight-and-a-Half-Tails
+Faith's Shield
+Floating Shield
+Hell-Bent Raider
+Pale Wayfarer
+Prismatic Strands
+Resilient Wanderer
+Reverent Mantra
+Root Greevil
+Searing Rays
+Sudden Demise
+Ward of Lights
+Wishmonger
+
+# Gain control with an X, a condition or a sacrifice (planes.server.ai.StealLogic; bench: gain-control.txt)
+Cytoplast Manipulator
+Dominate
+Entrancing Melody
+Ritual of the Machine
+Scarwood Bandits
+Simic Manipulator
+Welcome to the Fold

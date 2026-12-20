@@ -1,0 +1,186 @@
+# Bot card bench: "regenerate" (ApiType Regenerate). Format: see tap-or-untap.txt. The opponent's Murder (or a
+# Lightning Bolt, or a Shatter) is on the stack, aimed at the bot's creature; the card must save it, paying its cost.
+
+[Medicine Bag: saves its Hill Giant from the Murder]
+cards=Medicine Bag
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Medicine Bag;Hill Giant|Id:1
+aihand=Plains
+until=human:END_OF_TURN
+expect=cast Medicine Bag
+expect=zone Hill Giant Battlefield
+
+[Masticore: saves its Masticore from the Murder]
+cards=Masticore
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Masticore|Id:1
+until=human:END_OF_TURN
+expect=cast Masticore
+expect=zone Masticore Battlefield
+
+[Vampire Warlord: saves its Vampire Warlord from the Murder]
+cards=Vampire Warlord
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Grizzly Bears;Vampire Warlord|Id:1
+until=human:END_OF_TURN
+expect=cast Vampire Warlord
+expect=zone Vampire Warlord Battlefield
+
+[Vampire Warlord: won't sacrifice a Serra Angel to save itself]
+cards=Vampire Warlord
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Serra Angel;Vampire Warlord|Id:1
+until=human:END_OF_TURN
+expect=nocast Vampire Warlord
+expect=zone Serra Angel Battlefield
+
+[Vigilant Martyr: saves its Hill Giant from the Murder]
+cards=Vigilant Martyr
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Vigilant Martyr;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Vigilant Martyr
+expect=zone Hill Giant Battlefield
+
+[Viashino Skeleton: saves its Viashino Skeleton from the Murder]
+cards=Viashino Skeleton
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Mountain;Plains;Viashino Skeleton|Id:1
+aihand=Plains
+until=human:END_OF_TURN
+expect=cast Viashino Skeleton
+expect=zone Viashino Skeleton Battlefield
+
+[Horror of Horrors: saves its Sengir Vampire from the Murder]
+cards=Horror of Horrors
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Horror of Horrors;Sengir Vampire|Id:1
+until=human:END_OF_TURN
+expect=cast Horror of Horrors
+expect=zone Sengir Vampire Battlefield
+
+[Fortitude: saves its Hill Giant from the Murder]
+cards=Fortitude
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Forest;Forest;Forest;Forest;Hill Giant|Id:1;Fortitude|AttachedTo:1
+until=human:END_OF_TURN
+expect=cast Fortitude
+expect=zone Hill Giant Battlefield
+
+[Fanatical Devotion: saves its Serra Angel from the Murder]
+cards=Fanatical Devotion
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Fanatical Devotion;Grizzly Bears;Serra Angel|Id:1
+until=human:END_OF_TURN
+expect=cast Fanatical Devotion
+expect=zone Serra Angel Battlefield
+
+[Pteron Ghost: saves its Wurmcoil Engine from the Shatter]
+cards=Pteron Ghost
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Shatter->1
+aibattlefield=Plains;Pteron Ghost;Wurmcoil Engine|Id:1
+until=human:END_OF_TURN
+expect=cast Pteron Ghost
+expect=zone Wurmcoil Engine Battlefield
+
+[Eater of Hope: saves its Eater of Hope from the Murder]
+cards=Eater of Hope
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Grizzly Bears;Eater of Hope|Id:1
+until=human:END_OF_TURN
+expect=cast Eater of Hope
+expect=zone Eater of Hope Battlefield
+
+[Soul Channeling: saves its Hill Giant from the Murder]
+cards=Soul Channeling
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Hill Giant|Id:1;Soul Channeling|AttachedTo:1
+until=human:END_OF_TURN
+expect=cast Soul Channeling
+expect=zone Hill Giant Battlefield
+
+[Ragnar: saves its Hill Giant from the Murder]
+cards=Ragnar
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Forest;Plains;Island;Ragnar;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Ragnar
+expect=zone Hill Giant Battlefield
+
+[Rushwood Herbalist: saves its Hill Giant from the Murder]
+cards=Rushwood Herbalist
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Forest;Rushwood Herbalist;Hill Giant|Id:1
+aihand=Forest
+until=human:END_OF_TURN
+expect=cast Rushwood Herbalist
+expect=zone Hill Giant Battlefield
+
+[Delif's Cube: saves its Hill Giant from the Murder]
+cards=Delif's Cube
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Delif's Cube|Counters:CUBE=1;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Delif's Cube
+expect=zone Hill Giant Battlefield
+
+[Dark Privilege: saves its Hill Giant from the Murder]
+cards=Dark Privilege
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Grizzly Bears;Hill Giant|Id:1;Dark Privilege|AttachedTo:1
+until=human:END_OF_TURN
+expect=cast Dark Privilege
+expect=zone Hill Giant Battlefield
+
+[Nim Shambler: saves its Nim Shambler from the Murder]
+cards=Nim Shambler
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Swamp;Grizzly Bears;Nim Shambler|Id:1
+until=human:END_OF_TURN
+expect=cast Nim Shambler
+expect=zone Nim Shambler Battlefield
+
+[Debt of Loyalty: saves its Hill Giant from the Murder]
+cards=Debt of Loyalty
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Hill Giant|Id:1
+aihand=Debt of Loyalty
+until=human:END_OF_TURN
+expect=cast Debt of Loyalty
+expect=zone Hill Giant Battlefield

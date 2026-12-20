@@ -71,6 +71,8 @@ public final class PlanesServer {
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");
+        // our bot logic for effect types Forge plays badly, and the cards it frees (server/.../planes/server/ai)
+        planes.server.ai.BotLogic.install();
         if (rateDecks != null) {
             // for tuning the deck power ratings: write every pool deck's rating and stop
             DeckPower.writeTable(new File(rateDecks));

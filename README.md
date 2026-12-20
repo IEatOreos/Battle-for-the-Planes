@@ -217,6 +217,14 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
 - Test the events and the format queues: `python tools/limited_test.py` (a whole Quick Draft, deck building, an event game, Sealed and Cube) and `python tools/play_formats_test.py` (deck legality per format, refusals, and a game in each of the six formats).
 - Play a four-player Commander game with the test bot: `python tools/smoke_test_client.py 900 --four` (add `--passive` to be knocked out first, `--watch-rest` to keep watching).
 - See the deck editor without Unity: [tools/uishot](tools/uishot/README.md).
+- Teach the bots a card that Forge marks "AI:RemoveDeck:All" (the AI can't play it): bot logic per effect type
+  lives in `server/src/main/java/planes/server/ai/` and replaces Forge's at start up, without changing the
+  submodule. The bench checks it: `java -cp server/target/planes-server.jar planes.server.BotBench` sets up a
+  board where each card is the right play (scenarios in `server/src/main/resources/planes/ai/bench/`), lets two
+  bots play it out and checks what they did. `--flatmc` runs it as in a real game, `--forge-logic` shows what
+  Forge's own logic does with the flag cleared, `--verbose` prints the game log and the AI's decisions of a
+  failed run. Cards that pass go in `server/src/main/resources/planes/ai/freed-cards.txt`, which the server
+  unflags at start up.
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule
   commit.

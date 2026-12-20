@@ -169,3 +169,12 @@ Searing Rays
 Sudden Demise
 Ward of Lights
 Wishmonger
+
+# Gain control with an X, a condition or a sacrifice (planes.server.ai.StealLogic; bench: gain-control.txt)
+Cytoplast Manipulator
+Dominate
+Entrancing Melody
+Ritual of the Machine
+Scarwood Bandits
+Simic Manipulator
+Welcome to the Fold

@@ -36,6 +36,7 @@ public final class BotLogic {
         LOGIC.put(ApiType.Regenerate, new RegenLogic());
         LOGIC.put(ApiType.ChooseColor, new ColorLogic());
         LOGIC.put(ApiType.Protection, new ProtectLogic());
+        LOGIC.put(ApiType.GainControl, new StealLogic());
     }
 
     private static boolean installed;

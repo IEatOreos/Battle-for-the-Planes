@@ -20,9 +20,10 @@ import forge.game.zone.ZoneType;
 
 /**
  * The simulation fallback for one-off spells Forge has no logic for (fogs, "prevent all combat damage that creature
- * would deal", shields, odd removal...). When the bot's own logic passes, once blockers are declared (instants) or in
- * its own main phases (sorceries), each such spell in its hand is tried in a copy of the game: cast and
- * resolved, the rest of the combat played out, and scored with Forge's board evaluation. The bot casts the one, with
+ * would deal", shields, odd removal, creatures with an odd text...). When the bot's own logic passes, once blockers
+ * are declared (instants), at the opponent's end step (instants) or in its own main phases (sorceries, permanents,
+ * and instants that do far more than a combat trick), each such spell in its hand is tried in a copy of the game:
+ * cast and resolved, the rest of the combat played out, and scored with Forge's board evaluation. The bot casts the one, with
  * the target, that leaves it clearly better off than not casting anything. Only cards Forge flagged as unplayable for
  * the AI are tried.
  */
@@ -46,10 +47,12 @@ public final class SimFallback {
             return null;
         }
         final PhaseType phase = game.getPhaseHandler().getPhase();
-        // after blocks, any turn: combat instants; in the bot's own main phases: sorceries
+        // after blocks, any turn: combat instants; in the bot's own main phases: sorceries, and instants that do a lot
+        // more than a trick in the coming combat would; at the opponent's end step: instants
         final boolean combat = phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null;
         final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
-        if (!combat && !main) {
+        final boolean endStep = phase == PhaseType.END_OF_TURN && !game.getPhaseHandler().isPlayerTurn(ai);
+        if (!combat && !main && !endStep) {
             return null;
         }
         final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase();
@@ -57,8 +60,8 @@ public final class SimFallback {
                 .computeIfAbsent(step, s -> new ArrayList<>());
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-            // an instant waits for the combat, where what it does is known; a sorcery has only the main phase
-            if (!(combat ? c.isInstant() : c.isSorcery()) || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
+            // instants in any of the three windows; a sorcery or a permanent spell has only the main phase
+            if (!(c.isInstant() || main && (c.isSorcery() || c.isPermanent() && !c.isLand())) || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
@@ -124,7 +127,9 @@ public final class SimFallback {
                                 + ": " + score + " vs " + base);
                     }
                     // every point of X is mana spent: it has to buy something (Blazing Shoal pumped for +2 when +0 did)
-                    final int worth = score - (x != null ? 10 * x : 0);
+                    // an instant in the bot's own main phase must beat a trick in the combat by far (Square Up was
+                    // cast before combat for a little)
+                    final int worth = score - (x != null ? 10 * x : 0) - (main && sa.getHostCard().isInstant() ? MARGIN : 0);
                     if (worth > bestScore) {
                         bestScore = worth;
                         best = sa;

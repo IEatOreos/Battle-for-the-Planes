@@ -1545,7 +1545,6 @@ Echoing Decay
 Exert Influence
 Firestorm
 Hour of Need
-Make It So
 Monstrous Emergence
 Phyrexian Purge
 
@@ -1591,3 +1590,42 @@ Twist Allegiance
 Wake to Slaughter
 Wave of Reckoning
 Wrath of the Skies
+
+# Wave 27: the simulation also tries permanent spells in the bot's main phase and instants at the opponent's end step (bench: general.txt)
+Caldera Hellion
+Coral Reef
+Deadpool, Trading Card
+Death Pit Offering
+Desolation Giant
+Disciple of Bolas
+Dualcaster Mage
+Dwarven Recruiter
+Endless Horizons
+Eye of Singularity
+Floodtide Serpent
+Fluros of Myra's Marvels
+Gaea's Liege
+Ghostly Possession
+Goblin Recruiter
+Grim Contest
+Hollowhenge Spirit
+Junk Golem
+Kaho, Minamo Historian
+Knight of the Mists
+Magmasaur
+Mogg Squad
+Monitor Monitor
+Mystic Barrier
+Odunos River Trawler
+Oubliette
+Primal Plasma
+Prismwake Merrow
+Psychosis Crawler
+Sanctum Prelate
+Shisato, Whispering Hunter
+Spellbinder
+Standstill
+The Chain Veil
+Tuvok, Chief Tactical Officer
+Waterspout Elemental
+Windshaper Planetar

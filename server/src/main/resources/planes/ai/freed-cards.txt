@@ -1637,7 +1637,6 @@ Mana Short
 Mindbreak Trap
 Mystic Confluence
 Ramosian Rally
-Repel Intruders
 Setessan Tactics
 Steeling Stance
 Tortoise Formation

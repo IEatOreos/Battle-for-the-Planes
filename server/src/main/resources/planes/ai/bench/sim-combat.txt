@@ -1670,20 +1670,6 @@ until=ai:END_OF_TURN
 expect=cast Mana Short
 expect=improves 30
 
-[Repel Intruders: answers the opponent's spells and is better off a turn later]
-cards=Repel Intruders
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears
-aihand=Repel Intruders
-aigraveyard=Serra Angel;Lightning Bolt
-ailife=10
-humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
-humanhand=Serra Angel;Lightning Bolt
-until=ai:END_OF_TURN
-expect=cast Repel Intruders
-expect=improves 30
-
 [Familiar's Ruse: answers the opponent's spells and is better off a turn later]
 cards=Familiar's Ruse
 activeplayer=human

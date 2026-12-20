@@ -72,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -541,6 +541,18 @@ public final class BotBench {
                         }
                     }
                     return "the bot named nothing";
+                }
+                case "controller": {
+                    // controller CARD ai|human
+                    final int sp = arg.lastIndexOf(' ');
+                    final String name = arg.substring(0, sp).trim();
+                    final String who = arg.substring(sp + 1).trim();
+                    final Player expected = who.equalsIgnoreCase("ai") || who.equalsIgnoreCase("bot") ? ai : opp;
+                    final Card c = find(game, name);
+                    if (c == null) {
+                        return "no " + name + " on the battlefield";
+                    }
+                    return c.getController() == expected ? null : name + " is controlled by " + c.getController().getName();
                 }
                 case "hand": {
                     // hand human|ai op N

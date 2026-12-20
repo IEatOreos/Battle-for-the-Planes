@@ -95,3 +95,19 @@ Stain the Mind
 Tamiyo, Collector of Tales
 Thought Hemorrhage
 Wood Sage
+
+# Exchange control of two permanents (planes.server.ai.ExchangeLogic, TargetOnlyLogic; bench: exchange-control.txt)
+Avarice Totem
+Conjured Currency
+Daring Thief
+Djinn of Infinite Deceits
+Gauntlets of Chaos
+Legerdemain
+Political Trickery
+Puca's Mischief
+Role Reversal
+Shifting Borders
+Shifting Loyalties
+Shrewd Negotiation
+Spawnbroker
+Vedalken Plotter

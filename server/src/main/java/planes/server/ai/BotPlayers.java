@@ -68,6 +68,18 @@ public final class BotPlayers {
         }
 
         @Override
+        public void orderAndPlaySimultaneousSa(final java.util.List<SpellAbility> activePlayerSAs) {
+            for (SpellAbility sa : activePlayerSAs) {
+                try {
+                    ExchangeLogic.preAim(player, sa);
+                } catch (RuntimeException ex) {
+                    // Forge decides as before
+                }
+            }
+            super.orderAndPlaySimultaneousSa(activePlayerSAs);
+        }
+
+        @Override
         public String chooseCardName(final SpellAbility sa, final Predicate<ICardFace> cpp, final String valid, final String message) {
             try {
                 final String name = NameCardLogic.chooseName(player, sa, cpp, valid);

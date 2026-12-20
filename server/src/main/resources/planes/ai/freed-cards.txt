@@ -44,3 +44,31 @@ Sideswipe
 Silver Wyvern
 Swerve
 Torchling
+
+# Choose a source: prevent or redirect its damage (planes.server.ai.ChooseSourceLogic, EffectLogic; bench: choose-source.txt)
+Beacon of Destiny
+Charm Peddler
+Circle of Despair
+General's Regalia
+Harm's Way
+Healing Grace
+Intervention Pact
+Jade Monolith
+Kithkin Armor
+Martyr's Cause
+Opal-Eye, Konda's Yojimbo
+Oracle's Attendants
+Prismatic Circle
+Reflect Damage
+Refraction Trap
+Rhystic Circle
+Righteous Aura
+Rune of Protection: Artifacts
+Rune of Protection: Black
+Rune of Protection: Blue
+Rune of Protection: Green
+Rune of Protection: Red
+Rune of Protection: White
+Sanctum Guardian
+Shaman en-Kor
+Shining Shoal

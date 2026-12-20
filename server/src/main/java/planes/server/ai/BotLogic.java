@@ -27,6 +27,8 @@ public final class BotLogic {
     static {
         LOGIC.put(ApiType.TapOrUntap, new TapOrUntapLogic());
         LOGIC.put(ApiType.ChangeTargets, new ChangeTargetsLogic());
+        LOGIC.put(ApiType.ChooseSource, new ChooseSourceLogic());
+        LOGIC.put(ApiType.Effect, new EffectLogic());
     }
 
     private static boolean installed;

@@ -51,7 +51,7 @@ the current game.
 | `editor_close` | — | Forgets the open deck. Nothing is saved. (0.3) |
 | `ai_options` | — | Answers `ai_options`: what the AI opponent can be set up with (AI Opponent page). |
 | `deck_power` | — | Answers `deck_power`: every deck in the library rated by power. See [AI skill and deck power](#ai-skill-and-deck-power). |
-| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = a deck that suits the AI's skill), `opponent` (optional: `{ name, skill, style, avatar, deckTier?, seed? }`, see `ai_options` and [AI skill and deck power](#ai-skill-and-deck-power); missing parts get "Forge AI", `veteran`, `auto` and no avatar; an older `profile` such as `Default` or `Hard` still works; a ranked bot also sends `deckTier` and `seed`, see [Ranked bots](#ranked-bots)) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, else one of Forge's quest opponent decks that suits the AI's skill and is legal in your deck's format (when none is, Forge builds a few for the format and the one whose power suits the skill best is kept). Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, skill, style, avatar, deck, deckTier?, seed? }` (deck id, or null for a precon that suits that AI's skill, never the same one twice; a ranked bot's `deckTier` and `seed` pick its own deck), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. |
+| `start_game` | `deck` (deck id or null = random precon), `opponentDeck` (deck id or null = a deck that suits the AI's skill), `opponent` (optional: `{ name, skill, style, avatar, deckTier?, seed? }`, see `ai_options` and [AI skill and deck power](#ai-skill-and-deck-power); missing parts get "Forge AI", `veteran`, `auto` and no avatar; an older `profile` such as `Default` or `Hard` still works; a ranked bot also sends `deckTier` and `seed`, see [Ranked bots](#ranked-bots)) | Starts a 1-vs-1 game, you vs the Forge AI. With a `con:` deck it is a 60-card duel (20 life, no commanders) and the AI plays a 60-card deck too: the one named, else one of Forge's quest opponent decks that suits the AI's skill and is legal in your deck's format (when none is, Forge builds a few for the format and the one whose power suits the skill best is kept). Otherwise a Commander game. A bare precon name also works as an id. **Four-player Commander (0.4):** send `opponents` instead of `opponentDeck`/`opponent`: two or three `{ name, skill, style, avatar, deck, deckTier?, seed? }` (deck id, or null for a precon that suits that AI's skill, never the same one twice; a ranked bot's `deckTier` and `seed` pick its own deck), seated in turn order after you (on your left, across, on your right). A Commander free-for-all: 40 life, 21 combat damage from one commander knocks a player out, last one standing wins. Names are made unique. Commander decks only. **Play queues (0.4):** `format` (`Standard`, `Alchemy`, `Historic`, `Pioneer`, `Timeless` or `Commander`) plays the queue of that format against the AI: your deck must be legal in it (else `error` says why, and nothing starts); the AI's deck is matched in that format, and a deck picked for the AI that isn't legal there is swapped for one that is. Alchemy and Timeless use the newest of Forge's archived formats of that name. `game_starting` echoes `format`. |
 | `action` | `action`, plus fields below | Something the player clicked. |
 | `answer` | `requestId`, then `choices` (array of option indices) **or** `value` (bool / string) | Answers a `request`. |
 | `watch_game` | `kind` (`commander` or `constructed`), `deck` and `opponentDeck` (deck ids, or null for a deck that suits that seat's skill), `player` and `opponent` (`{ name, skill, style, avatar }` as in `start_game`), `speed` (`1`, `2` or `4`; `0` starts paused) | AI vs AI: two Forge AIs play each other and the client only watches. See [AI vs AI](#ai-vs-ai). |
@@ -109,7 +109,7 @@ Player decks are stored as Forge `.dck` files in the engine's settings folder
 | type | fields |
 |------|--------|
 | `welcome` | `protocol`, `server`, `disclaimer` (the Wizards Fan Content Policy notice), `constructedFormats` (the formats a 60-card deck can be built for, `Freeform` first) (0.3) |
-| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` (the player's Commander decks), `con:<name>` (the player's 60-card decks) or `precon:<name>`; `source` is `custom` or `precon`; `kind` is `commander` or `constructed` and `format` names the format (0.3); `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). After a `collection` message, the player's own decks also carry `missing`: copies in the deck beyond what the player has earned (0 = ready to play). |
+| `decks` | `decks`: array of deck summaries (player's decks first, then precons, each sorted by name): `{ id, name, source, commanders: [card names], colors, artCard, artSet, cards, problem? }`. `id` is `my:<name>` (the player's Commander decks), `con:<name>` (the player's 60-card decks) or `precon:<name>`; `source` is `custom` or `precon`; `kind` is `commander` or `constructed` and `format` names the format (0.3); `colors` is the color identity as letters in WUBRG order (empty = colorless); `artCard`/`artSet` name the card whose Scryfall art represents the deck (the commander); `cards` counts the commander too; `problem` is set when the deck isn't legal for Commander (e.g. "should have at least 99 cards"). After a `collection` message, the player's own decks also carry `missing`: copies in the deck beyond what the player has earned (0 = ready to play). The player's 60-card decks also carry `legality` (0.4): `{ "Standard": "", "Pioneer": "contains the following illegal cards: ...", ... }` for each Play queue format, empty when the deck is legal there. |
 | `deck` | `deck`: a summary plus `text` (the list in the import format below) and `counts` (cards per type, e.g. `{ "Creatures": 31, "Lands": 38 }`) |
 | `deck_saved` | `deck` (as in `deck`), `warnings` (array of strings, e.g. unknown cards that were skipped) |
 | `deck_deleted` | `id` |
@@ -391,6 +391,31 @@ collection limits `max`; lets the client update `max` right after crafting), `is
   "legal": true
 }
 ```
+
+## Limited events (0.3)
+
+Quick Draft, Sealed and Cube Draft runs live in the engine, saved in Forge's user folder under `planes-limited/`, so a
+run survives closing the game. Coins, prizes and the collection stay the client's own: the engine never charges or pays.
+Every answer that carries a run is `{ "type": "limited", "event": run }`; a refused request answers
+`{ "type": "limited_error", "message": ... }`.
+
+| message | fields | what it does |
+|---------|--------|--------------|
+| `limited_options` | none | Answers `limited_options`: `sets` (code and name of each set with packs, newest first) and `cubes`, with `weeklyCube` (the cube of the week, changing each Monday). |
+| `limited_list` | none | Answers `limited_list`: `events`, every saved run (summaries). |
+| `limited_new` | `kind` (`draft`, `sealed` or `cube`), `set` (draft and sealed), `cube` (cube), `players` (optional: the other seven seats' names, as the client shows them; missing ones are filled in) | Starts a run. A draft (and a cube) seats the player with seven AI drafters, three packs each, passed left, right, left; sealed opens six packs at once. |
+| `limited_get` | `id` | The run in full: its `pack` (the player's pack to pick from, while drafting), `pool` (the player's cards, each with `key`), `main` and `lands`. |
+| `limited_pick` | `id`, `index` (in `pack`) | Picks a card; the AI drafters pick theirs at the same time. After the last pick the run moves to `build` and the AI decks are built. |
+| `limited_deck` | `id`, `main` (card keys from the pool), `lands` (`{ "W": n, ... }`, basic lands are free) | Saves the deck. Cards not in the pool are left out. `deckProblem` says what stops it (fewer than 40 cards). |
+| `limited_autobuild` | `id` | Forge's limited deck builder makes a deck from the pool and saves it. |
+| `start_game` | `limited` (a run id), `opponent` (optional AI choice) | Plays the run's next game: the player's 40-card deck against the next AI drafter's, 20 life, best of one. `game_starting` echoes `limited` and `limitedGame` (wins + losses so far). |
+| `limited_result` | `id`, `game`, `won` | Counts a game once (a repeat of the same `game` is ignored). |
+| `limited_finish` | `id` | Ends a run early (Retire); its record stays for the prizes. |
+| `limited_drop` | `id` | Forgets a run (after the client has paid its prizes). Answers `limited_dropped`. |
+
+A run: `id`, `kind`, `name`, `source` (set code or cube name), `stage` (`draft`, `build` or `done`), `wins`, `losses`,
+`deckSize`, `deckSaved`, `deckProblem`, `nextOpponent` (`name`, `colors`), and while drafting `round`, `rounds`, `pick`,
+`picksPerRound`. A card key is `Name|SET|collector number`.
 
 ## Versioning
 

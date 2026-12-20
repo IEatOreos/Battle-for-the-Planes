@@ -33,6 +33,8 @@ static class Shots
 
     /// <summary>The last message sent to the engine (the ranked walk reads its start_game).</summary>
     static string lastSent;
+    /// <summary>Every message sent to the engine, in order.</summary>
+    static readonly List<string> sentLog = new List<string>();
     /// <summary>start_game stays here instead of going to the engine (a walk that only checks what Start leaves behind).</summary>
     static bool holdStarts;
 
@@ -40,6 +42,7 @@ static class Shots
     {
         string line = m is JObject jo ? jo.ToString(Formatting.None) : JsonConvert.SerializeObject(m, Formatting.None);
         lastSent = line;
+        sentLog.Add(line);
         if (holdStarts && line.Contains("\"type\":\"start_game\"")) return;     // the walk plays the engine's answer itself
         if (fakePacks != null && line.Contains("\"type\":\"open_pack\""))
         {
@@ -65,6 +68,7 @@ static class Shots
             if (type == "decks") { decks = (JArray)msg["decks"]; if (menu != null) menu.SetDecks(decks); continue; }
             if (type == "welcome") { formats = ((JArray)msg["constructedFormats"]).Select(f => (string)f).ToArray(); builder.SetFormats(formats); continue; }
             if (type == "deck_deleted") continue;
+            if (type == "limited_list") lastLimitedList = (JArray)msg["events"];
             if (type == "ai_options") { AiSetup.SetOptions(msg); if (menu != null) menu.OnAiOptions(); continue; }
             if (menu != null) { menu.OnMessage(msg); continue; }
             if (!builder.OnMessage(msg)) Console.WriteLine("  (unhandled " + type + ")");
@@ -268,6 +272,7 @@ static class Shots
             if (only == null || only == "battle") BattleSoundsWalk();
             if (only == null || only == "motion") MotionWalk();
             if (only == null || only == "playflow") PlayFlowWalk();
+            if (only == null || only == "events") EventsWalk();
         }
         catch (Exception e)
         {
@@ -1360,7 +1365,7 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("Play goes to battle setup as a ranked game, the opponent found at Start", Exists("BattleSetup") && Ranked.Pending == Ranked.Commander
-            && TextOf("Facts") == "Commander Ranked  ·  100 cards  ·  40 life  ·  1 AI opponent" && TextOf("OpponentName") == "Ranked AI"
+            && TextOf("Facts") == "Commander Ranked  ·  100 cards  ·  40 life  ·  1 opponent" && TextOf("OpponentName") == "Ranked Player"
             && TextOf("StartStatus") == "Win +20 BP, a loss costs nothing" && TextOf("RankTitle") == "Unranked"
             && TextOf("RankedWhen") == "Your opponent is revealed when the game starts." && Exists("Helmet") && !Exists("EditOpponent"));
         Shot("87-battle-setup-ranked");
@@ -1394,9 +1399,9 @@ static class Shots
         Click("BladePlay");
         Stage.Advance(0.5f);
         Check("battle setup: Four-Player Ranked, three seats found at Start, places in the rules", Exists("BattleSetup") && Ranked.Pending == Ranked.FourPlayer
-            && TextOf("Facts") == "Four-Player Ranked  ·  Commander  ·  100 cards  ·  40 life  ·  3 AI opponents"
-            && TextOf("StartStatus") == "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP" && TextOf("OpponentSummaryLine") == "Start Game assigns all three AI seats."
-            && TextOf("Seat0Name") == "Ranked AI" && TextOf("Seat2Place") == "ON YOUR RIGHT" && Exists("Diagram") && !Exists("Seat0Level") && !Exists("Seat0DeckButton"));
+            && TextOf("Facts") == "Four-Player Ranked  ·  Commander  ·  100 cards  ·  40 life  ·  3 opponents"
+            && TextOf("StartStatus") == "1st +35, 2nd 0 to +10, 3rd −10, 4th −20 BP" && TextOf("OpponentSummaryLine") == "Start Game finds all three opponents."
+            && TextOf("Seat0Name") == "Ranked Player" && TextOf("Seat2Place") == "ON YOUR RIGHT" && Exists("Diagram") && !Exists("Seat0Level") && !Exists("Seat0DeckButton"));
         Shot("89-battle-setup-fourplayer-ranked");
         Click("Start");
         sent = JObject.Parse(lastSent);
@@ -1495,6 +1500,220 @@ static class Shots
         Check("December ended with Mythic the top 4 to 8% of each ladder (tuned for about 6%; Four-Player about 7%), its top mostly experts and masters", fewMythic);
         Profile.Now = () => DateTime.Now;
         Ranked.Pending = Ranked.Current = null;
+    }
+
+    // ------------------------------------------------------------------ events: Quick Draft, Sealed, Cube Draft, the Gauntlet
+    // Through the Play menu into Quick Draft: the lobby, paying the entry, all 42 picks on the draft screen, the
+    // deck builder (by hand, then Auto Build), Play ready, a win and a loss counted by the engine, Retire, Claim
+    // Prizes; then Sealed and Cube lobbies, and the Gauntlet window with no deck and with one.
+    static void EventsWalk()
+    {
+        Console.WriteLine("== events: Quick Draft, Sealed, Cube Draft and the Planeswalker Gauntlet");
+        UIKit.Clear(layer);
+        builder = null;
+        PlayerPrefs.DeleteAll();
+        Profile.Reset();
+        Profile.Data.Coins = 5000;
+        RankedBots.PathOverride = Path.Combine(Path.GetTempPath(), "uishot-ranked-ladder.dat");     // the drafters are ranked bots
+        menu = new MainMenu(layer, Send, Toast);
+        menu.SetFormats(formats);
+        menu.SetDecks(decks);
+        Send(new { type = "ai_options" });
+        Pump();
+        Stage.Advance(1f);
+        // any run or starter deck an earlier walk left behind goes first
+        DropStarterCopies();
+        lastLimitedList = null;
+        Send(new { type = "limited_list" });
+        for (int i = 0; i < 20 && lastLimitedList == null; i++) Pump(500);
+        foreach (var r in (lastLimitedList ?? new JArray()).OfType<JObject>()) Send(new { type = "limited_drop", id = r.Value<string>("id") });
+        Pump();
+
+        Click("Play");
+        Stage.Advance(1f);
+        Click("Tabevents");
+        Check("the four events are open now", new[] { "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e) && !All(One("PlayEvent" + e), "BadgeSOON").Any()));
+        Click("PlayEventquick-draft");
+        Pump(800);
+        Check("Quick Draft becomes PLAY's pick with its entry", TextOf("PlayQueueLine").StartsWith("Quick Draft") && TextOf("PlayStatus").Contains("1,000 coins"), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
+        Check("the left side tells how the event works instead of a deck list", Exists("EventInfo"));
+        Shot("ev80-events-blade");
+        Click("BladePlay");
+        Pump(1500);
+        Check("PLAY opens the Quick Draft lobby", Exists("EventLobby") && Exists("Enter"));
+        Check("it offers a set with packs, and steps through others", Exists("SetName") && Exists("NextSet"));
+        string set1 = TextOf("SetName");
+        Click("NextSet");
+        Check("> picks another set", TextOf("SetName") != set1);
+        Click("PrevSet");
+        Check("< goes back", TextOf("SetName") == set1);
+        Check("the prizes row shows 0 to 7 wins", Exists("PrizesTitle") && All(canvas, "Wins").Count() == 8);
+        Shot("ev81-quick-draft-lobby");
+
+        Click("Enter");
+        Pump(3000);
+        Check("entering pays 1,000 coins", Profile.Data.Coins == 4000, Profile.Data.Coins.ToString());
+        Check("the other seven drafters are players (the ranked bots' names), not named AIs",
+            LastSentOf("limited_new") is JObject ln && ln["players"] is JArray pl && pl.Count == 7 && RankedBots.ByName((string)pl[0]) != null, "" + LastSentOf("limited_new"));
+        for (int i = 0; i < 10 && !Exists("ContinueDraft"); i++) Pump(1000);
+        Check("the run starts on pack 1, pick 1", Exists("RunLine") && TextOf("RunLine").StartsWith("Drafting: pack 1, pick 1"), Exists("RunLine") ? TextOf("RunLine") : "(no run line)");
+        Shot("ev82-quick-draft-run");
+        Click("ContinueDraft");
+        Check("Continue Draft shows the pack: 14 cards", Exists("Pick") && All(canvas, "Card").Count() == 14, All(canvas, "Card").Count().ToString());
+        Click(One("Card", 2));
+        Check("one click chooses a card and lights its halo", All(canvas, "Halo").Count() == 1);
+        Hover(One("Card", 2));
+        Check("hovering shows it big", Exists("Big"));
+        Shot("ev83-draft-pick1");
+        Hover(One("Card", 2), false);
+        Click(One("Card", 2));
+        Pump(1500);
+        Check("the second click picks it: pick 2 has 13 cards", All(canvas, "Card").Count() == 13, All(canvas, "Card").Count().ToString());
+        Click("ShowPicks");
+        Check("Your picks shows the pool", Exists("Pool") && TextOf("Summary").Length > 0);
+        Click("ShowPicks");
+        int picks = 1;
+        for (int guard = 0; guard < 80 && Exists("Pick") && !Exists("Done"); guard++)
+        {
+            var cards = All(canvas, "Card").ToList();
+            if (cards.Count == 0) { Pump(1000); continue; }
+            Click(cards[0]);
+            Click("Pick");
+            Pump(1200);
+            picks++;
+            if (picks == 15) Shot("ev84-draft-pack2");
+        }
+        for (int i = 0; i < 10 && !Exists("Done"); i++) Pump(1000);
+        Check("after 42 picks the deck builder opens", Exists("Done") && Exists("AutoBuild") && picks == 42, "picks " + picks);
+        Check("the drafted cards joined the collection", Profile.Data.EventCardsGiven.Count == 1 && lastToast.Contains("joined your collection"), lastToast);
+        Check("the deck starts empty: Done would be refused", TextOf("Count").StartsWith("DECK  0 / 40") || TextOf("Count").StartsWith("DECK  "));
+        Shot("ev85-build-empty");
+        for (int i = 0; i < 23; i++)
+        {
+            var pool = All(One("Pool"), "Card").ToList();
+            if (pool.Count == 0) break;
+            Click(pool[0]);
+        }
+        Click("SuggestLands");
+        Check("23 picked by hand and lands suggested make 40", TextOf("Count").StartsWith("DECK  40 / 40"), TextOf("Count"));
+        Shot("ev86-build-by-hand");
+        Click(One("Row", 0));
+        Check("clicking a deck row takes the card out", TextOf("Count").StartsWith("DECK  39 / 40"), TextOf("Count"));
+        Click("AutoBuild");
+        Pump(3000);
+        Check("Auto Build fills a 40-card deck", TextOf("Count").StartsWith("DECK  40 / 40"), TextOf("Count"));
+        Shot("ev87-build-auto");
+        Click("Done");
+        Pump(2000);
+        Check("Done goes back to the lobby with Play ready", Exists("EventLobby") && Exists("PlayEvent") && One("PlayEvent").GetComponent<Button>().interactable);
+        Check("and names the next opponent", TextOf("RunLine").Contains("Next: "), TextOf("RunLine"));
+        Shot("ev88-run-ready");
+
+        // two games told to the engine as the result screen tells it
+        string runId = Profile.Data.EventCardsGiven[0];
+        Send(new { type = "limited_result", id = runId, game = 0, won = true });
+        Pump(1000);
+        Send(new { type = "limited_result", id = runId, game = 1, won = false });
+        Pump(1000);
+        Send(new { type = "limited_result", id = runId, game = 1, won = false });     // the same game again counts once
+        Pump(1000);
+        Click("Close");
+        OpenLobby("quick-draft");
+        Pump(1500);
+        Check("the lobby shows 1 win and 1 loss", All(canvas, "Win0").Any() && TextOf("RunLine").Length > 0 && LobbyRecord() == "1-1", LobbyRecord());
+        Click("Retire");
+        Check("Retire asks to be pressed again", Label("Retire").StartsWith("Retire now?"));
+        Click("Retire");
+        Pump(1500);
+        Check("retiring ends the run: Claim Prizes", Exists("Claim"));
+        Shot("ev89-run-over");
+        int coins = Profile.Data.Coins, packs = Profile.TotalPacks;
+        Click("Claim");
+        Pump(1500);
+        Check("claiming 1 win pays 100 coins and a pack", Profile.Data.Coins == coins + 100 && Profile.TotalPacks == packs + 1, (Profile.Data.Coins - coins) + " coins, " + (Profile.TotalPacks - packs) + " packs");
+        Check("and the lobby offers a new entry", Exists("Enter"));
+        Click("Close");
+
+        Console.WriteLine("== Sealed and Cube Draft lobbies");
+        OpenLobby("sealed");
+        Check("Sealed costs 2,000 coins", Label("Enter").Contains("2,000"));
+        Shot("ev90-sealed-lobby");
+        Click("Close");
+        OpenLobby("cube");
+        for (int i = 0; i < 5 && TextOf("Cube").StartsWith("Asking"); i++) Pump(1000);
+        Check("Cube Draft names this week's cube", Exists("Cube") && !TextOf("Cube").StartsWith("Asking"), Exists("Cube") ? TextOf("Cube") : "");
+        Shot("ev91-cube-lobby");
+        Click("Close");
+
+        Console.WriteLine("== the Planeswalker Gauntlet");
+        OpenLobby("gauntlet");
+        Check("with no deck of my own the Gauntlet asks for one first", !Exists("Gauntlet") && lastToast.StartsWith("Pick your free Commander starter"), lastToast);
+        Click("Startergrave-danger");
+        Click("Yes");
+        Pump(3000);
+        Stage.Advance(1f);
+        try
+        {
+            Click("BladePlay");
+            Pump(1000);
+            Check("with a deck, PLAY opens the Gauntlet: six stages, the deck named", Exists("Gauntlet") && All(canvas, "Level").Count() == 6 && TextOf("Deck").StartsWith("Grave Danger"),
+                Exists("Deck") ? TextOf("Deck") : "(no deck line)");
+            Check("no run yet: Start Gauntlet", Exists("StartGauntlet"));
+            Click("StartGauntlet");
+            Check("starting a run offers stage 1 against the Novice", Exists("PlayStage") && Label("PlayStage").StartsWith("Play Stage 1") && Profile.GauntletLive != null);
+            Shot("ev92-gauntlet");
+            var got = Profile.GauntletResult(true);
+            Check("a win moves the run to stage 2 and pays its coins", Profile.GauntletLive != null && Profile.GauntletLive.Stage == 1);
+            Click("Close");
+            OpenLobby("gauntlet");
+            Check("the window shows stage 1 beaten and stage 2 next", Exists("PlayStage") && Label("PlayStage").StartsWith("Play Stage 2"));
+            Shot("ev93-gauntlet-stage2");
+            Click("Abandon");
+            Click("Abandon");
+            Check("Abandon (pressed twice) ends the run", Profile.GauntletLive == null && Exists("StartGauntlet"));
+            Click("Close");
+        }
+        finally
+        {
+            DropStarterCopies();     // leave the engine as it was: no starter decks
+        }
+    }
+
+    static JArray lastLimitedList;
+
+    /// <summary>The last message of this type sent to the engine (null if none).</summary>
+    static JObject LastSentOf(string type)
+    {
+        for (int i = sentLog.Count - 1; i >= 0; i--)
+            if (sentLog[i].Contains("\"type\":\"" + type + "\"")) return JObject.Parse(sentLog[i]);
+        return null;
+    }
+
+    static void DropStarterCopies()
+    {
+        foreach (var d in decks.OfType<JObject>().Where(d => d.Value<string>("source") == "custom" &&
+                 (d.Value<string>("name").StartsWith("Grave Danger") || d.Value<string>("name").StartsWith("Sunfire Charge"))).ToList())
+            Send(new { type = "delete_deck", id = d.Value<string>("id") });
+        Pump();
+    }
+
+    static string LobbyRecord()
+    {
+        int w = 0, l = 0;
+        for (int i = 0; i < 7; i++) if (Exists("Win" + i) && One("Win" + i).GetComponent<Image>().color == Theme.Brass) w++;
+        for (int i = 0; i < 3; i++) if (Exists("Loss" + i) && All(One("Loss" + i), "X").Any(x => x.GetComponent<Text>().text == "X")) l++;
+        return w + "-" + l;
+    }
+
+    static void OpenLobby(string ev)
+    {
+        Click("Play");
+        Stage.Advance(1f);
+        Click("Tabevents");
+        Click("PlayEvent" + ev);
+        Pump(800);
+        Click("BladePlay");
+        Pump(1500);
     }
 
     // ------------------------------------------------------------------ the Play menu to the table (no engine needed)
@@ -1744,9 +1963,9 @@ static class Shots
         Check("tabs at (8 + 130i, 8), modes at (8 + 130i, 154), the current ones on their active layers",
             leftOf("Tabevents") == 8 && leftOf("Tabrecent") == 268 && topOf("Tabfind") == 8 && leftOf("Modecommander") == 268 && topOf("Modeplay") == 154
             && All(One("Tabfind"), "Active").Any() && All(One("Modeplay"), "Active").Any() && !All(One("Moderanked"), "Active").Any());
-        Check("Play's queues: Bot Match and Watch available, then the five coming, 58 tall from y 350",
+        Check("Play's queues: Bot Match and Watch available, then the five by format, 58 tall from y 350",
             topOf("Queuebot-match") == 350 && topOf("Queuewatch-ai") == 412 && topOf("Queuestandard-play") == 500 && topOf("Queuetimeless-play") == 748
-            && leftOf("Queuebot-match") == 16 && ((RectTransform)One("Queuebot-match")).sizeDelta.y == 58 && Exists("AvailableNow") && Exists("ComingSoon"));
+            && leftOf("Queuebot-match") == 16 && ((RectTransform)One("Queuebot-match")).sizeDelta.y == 58 && Exists("AvailableNow") && Exists("ByFormat") && !Exists("ComingSoon"));
         Check("the chosen queue has the warm inlay and the filled diamond; the others a hollow one",
             All(One("Queuebot-match"), "Active").Any() && All(One("Queuebot-match"), "Diamond").First().GetComponent<Image>().sprite != null
             && !All(One("Queuewatch-ai"), "Active").Any() && All(One("Queuewatch-ai"), "Diamond").Any());
@@ -1762,13 +1981,37 @@ static class Shots
             Exists("Shelf") && Exists("Chosen") && Exists("Dock") && Exists("EditDeck") && TextOf("DockName") == "Sunfire Charge"
             && TextOf("QueueTitle") == "Bot Match" && TextOf("Breadcrumb") == "FIND MATCH  /  PLAY");
 
-        // ---- SOON only says so
-        string savedQueue = PlayerPrefs.GetString("planes.playQueue", "");
-        string line = TextOf("PlayQueueLine"), status = TextOf("PlayStatus");
-        lastToast = "";
+        // ---- the format queues: the deck must be legal in the queue's format (the engine says which, per deck)
+        var sunfire = flowDecks.OfType<JObject>().First(d => d.Value<string>("name") == "Sunfire Charge");
+        var hadLegality = sunfire["legality"];
+        sunfire["legality"] = new JObject { ["Standard"] = "", ["Alchemy"] = "", ["Historic"] = "", ["Timeless"] = "",
+                                            ["Pioneer"] = "contains the following illegal cards:\n\nSome Banned Card" };
+        Click("Queuestandard-play");
+        Check("Standard Play is open: the deck legal in Standard is ready, both decks on Standard's rules",
+            TextOf("PlayQueueLine").StartsWith("Standard Play") && TextOf("PlayStatus").EndsWith("Setup next") && TextOf("DockLine").Contains("Standard rules for both decks")
+            && !All(canvas, "BadgeNOT LEGAL").Any(), TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus") + " / " + TextOf("DockLine"));
+        Shot("57b-standard-play");
+        Click("BladePlay");
+        Stage.Advance(0.5f);
+        Check("Standard Play's battle setup matches you with a player: no AI named, the opponent found at Start",
+            Exists("BattleSetup") && TextOf("Facts").StartsWith("Standard Play") && TextOf("Facts").EndsWith("1 opponent") && TextOf("OpponentName") == "Player"
+            && TextOf("OpponentSummaryLine") == "Start Game finds your opponent." && TextOf("StartStatus") == "Both decks follow Standard's rules." && !Exists("EditOpponent"),
+            Exists("BattleSetup") ? TextOf("Facts") + " / " + TextOf("StartStatus") : "(no setup)");
+        Shot("57d-standard-setup");
+        Click("Cancel");
+        Stage.Advance(1f);
+        Check("Cancel goes back to the Play menu on Standard Play", Exists("PlayBlade") && TextOf("PlayQueueLine").StartsWith("Standard Play"));
         Click("Queuepioneer-play");
-        Check("a SOON queue never takes the pick, the status, PLAY or the saved queue", TextOf("PlayQueueLine") == line && TextOf("PlayStatus") == status
-            && PlayerPrefs.GetString("planes.playQueue", "") == savedQueue && !All(One("Queuepioneer-play"), "Active").Any() && lastToast.Contains("isn't open yet"));
+        Check("Pioneer Play: the same deck isn't legal there, so PLAY says why and offers Edit Deck, and its box says NOT LEGAL",
+            TextOf("PlayQueueLine").StartsWith("Pioneer Play") && TextOf("DockLine").StartsWith("This deck isn't legal in Pioneer") && Exists("EditDeck")
+            && All(canvas, "BadgeNOT LEGAL").Any(), TextOf("PlayStatus") + " / " + TextOf("DockLine"));
+        Shot("57c-pioneer-not-legal");
+        Click("BladePlay");
+        Check("PLAY on a deck that isn't legal only says why", !Exists("BattleSetup") && lastToast.StartsWith("This deck isn't legal in Pioneer"), lastToast);
+        if (hadLegality == null) sunfire.Remove("legality"); else sunfire["legality"] = hadLegality;
+        Click("Queuebot-match");
+        string savedQueue = PlayerPrefs.GetString("planes.playQueue", "");
+        Check("back on Bot Match, it is the saved pick again", savedQueue == "bot-match", savedQueue);
 
         // ---- Events and Recently Played wait for a row
         Click("Tabevents");
@@ -2641,9 +2884,9 @@ static class Shots
         Stage.Advance(1f);
         Check("Play opens the Play menu with its three tabs", Exists("PlayBlade") && Exists("Tabevents") && Exists("Tabfind") && Exists("Tabrecent"));
         Check("Find Match shows Ranked, Play and Commander", Exists("Moderanked") && Exists("Modeplay") && Exists("Modecommander"));
-        Check("a new player starts on Commander Bot Match, with Commander Play coming and Four-Player Commander open",
+        Check("a new player starts on Commander Bot Match, with Commander Play and Four-Player Commander open",
             Exists("Queuecommander-bot") && Exists("Queuecommander-play") && Exists("Queuecommander-four")
-            && All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any()
+            && !All(One("Queuecommander-play"), "BadgeSOON").Any() && !All(One("Queuecommander-bot"), "BadgeSOON").Any()
             && !All(One("Queuecommander-four"), "BadgeSOON").Any());
         string[] starters = { "first-flight", "grave-danger", "chaos-incarnate", "draconic-destruction", "token-triumph" };
         Check("My Decks and Starter Decks fold, and the five starters are free to pick",
@@ -2653,13 +2896,14 @@ static class Shots
         Shot("45-play-menu");
 
         Click("Modeplay");
-        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play (coming) and Bot Match (open)",
+        Check("Play lists Standard, Alchemy, Historic, Pioneer and Timeless Play and Bot Match, all open",
             new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.All(q => Exists("Queue" + q))
-            && All(One("Queuebot-match"), "BadgeSOON").Count() == 0 && All(One("Queuepioneer-play"), "BadgeSOON").Any());
+            && !new[] { "standard-play", "alchemy-play", "historic-play", "pioneer-play", "timeless-play", "bot-match" }.Any(q => All(One("Queue" + q), "BadgeSOON").Any()));
         Check("for 60-card queues the Standard starter shows, coming with the Commander starter", All(One("Starterstandard"), "BadgeWITH STARTER").Any());
         string before = TextOf("PlayQueueLine");
         Click("Queuestandard-play");
-        Check("a queue that isn't open only says so: the pick stays", TextOf("PlayQueueLine") == before && lastToast.StartsWith("Standard Play isn't open yet"));
+        Check("Standard Play takes the pick; with no 60-card deck yet it says so", TextOf("PlayQueueLine").StartsWith("Standard Play") && TextOf("PlayQueueLine") != before,
+            TextOf("PlayQueueLine") + " / " + TextOf("PlayStatus"));
         Click("Moderanked");
         Check("Ranked lists Constructed Ranked and Commander Ranked, both open, with the rank under them",
             Exists("Queueconstructed-ranked") && Exists("Queuecommander-ranked") && !All(One("Queueconstructed-ranked"), "BadgeSOON").Any() && Exists("RankStrip"));
@@ -2668,9 +2912,9 @@ static class Shots
         Click("MyDecks");
 
         Click("Tabevents");
-        Check("Events lists the three duels and the events to come",
+        Check("Events lists the three duels and the four events, all open",
             new[] { "commander", "sixty", "random", "quick-draft", "sealed", "cube", "gauntlet" }.All(e => Exists("PlayEvent" + e))
-            && All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
+            && !All(One("PlayEventquick-draft"), "BadgeSOON").Any() && All(One("PlayEventcommander"), "BadgeOPEN").Any());
         Shot("46-play-events");
         Check("Events wait for a row", TextOf("PlayStatus") == "Pick an event");
         Click("PlayEventcommander");

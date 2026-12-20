@@ -170,7 +170,7 @@ namespace Planes
                 if (seats <= 2 || place <= 0) place = won ? 1 : 2;
                 g.Rank = Profile.RecordRanked(Ladder, place, Mathf.Max(2, seats), DamageBy(), KillsBy());
                 // the bots at the table: their ladders move by the same game
-                if (RankedBots.Match != null && RankedBots.Match.Ladder == Ladder)
+                if (RankedBots.Match != null && !RankedBots.Match.Casual && RankedBots.Match.Ladder == Ladder)
                 {
                     var damage = new Dictionary<string, int>();
                     var kills = new Dictionary<string, int>();

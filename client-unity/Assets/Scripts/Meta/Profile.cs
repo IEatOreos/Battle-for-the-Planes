@@ -87,6 +87,23 @@ namespace Planes
         // where each ladder ended past seasons (Ranked.RollSeason), for leaderboards
         public List<SeasonFinish> RankHistory = new List<SeasonFinish>();
         public int CardStyles;              // card styles from season rewards, kept until card styles arrive
+        // events (ProfileEvents.cs): the limited runs whose cards joined the collection and whose prizes were paid,
+        // the entry paid for a run the engine hasn't made yet (refunded if it never comes), and the Gauntlet run
+        public List<string> EventCardsGiven = new List<string>();
+        public List<string> EventPrizesPaid = new List<string>();
+        public int EventEntryPending;
+        public GauntletRun Gauntlet;
+        public int GauntletBest;            // the most Gauntlet stages ever won in one run
+        public int GauntletWins;            // Gauntlet runs completed (all six stages)
+    }
+
+    /// <summary>A Planeswalker Gauntlet run: the deck it is played with and how far it has come.</summary>
+    public class GauntletRun
+    {
+        public string Deck = "";
+        public int Stage;           // the next stage to play (0 = Novice); the stage count when the run is won
+        public bool Lost;           // a loss ended it
+        public bool Paid;           // its end (prizes, best) was taken into account
     }
 
     /// <summary>What one finished game added (shown on the result screen).</summary>

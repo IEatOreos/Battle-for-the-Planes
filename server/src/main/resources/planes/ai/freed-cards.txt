@@ -333,3 +333,30 @@ Resounding Roar
 Rouse
 Wicked Reward
 Wojek Siren
+
+# Counter a spell, edicts, discard, life loss, board sweeps (Forge's logic; benches generated: counter.txt, edict.txt,
+# discard.txt, loselife.txt, sweep.txt)
+Corpse Traders
+Deadly Tempest
+Decree of Pain
+Disallow
+Firespout
+Forbid
+Hail Storm
+Innocent Blood
+Magma Giant
+Magma Vein
+Meltdown
+Mind Slash
+Rain of Daggers
+Resounding Scream
+Seeds of Innocence
+Social Snub
+Spell Contortion
+Spellshift
+Spiteflame Witch
+Swan Song
+Tendrils of Despair
+Tidal Control
+Unmask
+Warren Weirding

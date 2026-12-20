@@ -1607,7 +1607,6 @@ Fluros of Myra's Marvels
 Gaea's Liege
 Ghostly Possession
 Goblin Recruiter
-Grim Contest
 Hollowhenge Spirit
 Junk Golem
 Kaho, Minamo Historian
@@ -1629,3 +1628,16 @@ The Chain Veil
 Tuvok, Chief Tactical Officer
 Waterspout Elemental
 Windshaper Planetar
+
+# Wave 28: the simulation answers the opponent's spells (bench: sim-combat.txt)
+Disappearing Act
+Ertai's Meddling
+Familiar's Ruse
+Mana Short
+Mindbreak Trap
+Mystic Confluence
+Ramosian Rally
+Repel Intruders
+Setessan Tactics
+Steeling Stance
+Tortoise Formation

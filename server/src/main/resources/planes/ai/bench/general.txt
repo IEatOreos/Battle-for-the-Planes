@@ -14955,19 +14955,6 @@ until=ai:END_OF_TURN
 expect=cast Death Pit Offering
 expect=improves 30
 
-[Grim Contest: plays it on a full board and is better off two turns later]
-cards=Grim Contest
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Forest;Forest;Forest;Wall of Stone;Grizzly Bears
-aihand=Grim Contest
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Grim Contest
-expect=improves 30
-
 [Floodtide Serpent: plays it on a full board and is better off two turns later]
 cards=Floodtide Serpent
 activeplayer=ai
@@ -16403,17 +16390,4 @@ humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mo
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN
 expect=cast Shisato, Whispering Hunter
-expect=improves 30
-
-[Grim Contest: plays it on a board with combat and is better off two turns later]
-cards=Grim Contest
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Grim Contest
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Grim Contest
 expect=improves 30

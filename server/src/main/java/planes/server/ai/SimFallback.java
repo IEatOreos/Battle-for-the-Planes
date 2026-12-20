@@ -21,8 +21,8 @@ import forge.game.zone.ZoneType;
 /**
  * The simulation fallback for one-off spells Forge has no logic for (fogs, "prevent all combat damage that creature
  * would deal", shields, odd removal, creatures with an odd text...). When the bot's own logic passes, once blockers
- * are declared (instants), at the opponent's end step (instants) or in its own main phases (sorceries, permanents,
- * and instants that do far more than a combat trick), each such spell in its hand is tried in a copy of the game:
+ * are declared or in answer to an opponent's spell (instants), or in its own main phases (sorceries and permanents),
+ * each such spell in its hand is tried in a copy of the game:
  * cast and resolved, the rest of the combat played out, and scored with Forge's board evaluation. The bot casts the one, with
  * the target, that leaves it clearly better off than not casting anything. Only cards Forge flagged as unplayable for
  * the AI are tried.
@@ -43,30 +43,40 @@ public final class SimFallback {
     /** The instant to cast now, its targets set, or null. */
     static SpellAbility choose(final Player ai) {
         final Game game = ai.getGame();
-        if (game.isGameOver() || !game.getStack().isEmpty()) {
+        if (game.isGameOver()) {
+            return null;
+        }
+        // an opponent's spell on top of the stack: instants that answer it (counters, redirects, a save). Not an
+        // ability: Hunter's Ambush was cast in answer to an Icy Manipulator for nothing
+        final boolean respond = !game.getStack().isEmpty() && game.getStack().peekAbility() != null
+                && game.getStack().peekAbility().isSpell() && game.getStack().peekAbility().getActivatingPlayer() != null
+                && game.getStack().peekAbility().getActivatingPlayer().isOpponentOf(ai);
+        if (!game.getStack().isEmpty() && !respond) {
             return null;
         }
         final PhaseType phase = game.getPhaseHandler().getPhase();
-        // after blocks, any turn: combat instants; in the bot's own main phases: sorceries, and instants that do a lot
-        // more than a trick in the coming combat would; at the opponent's end step: instants
+        // after blocks, any turn, or in answer to a spell: instants; in the bot's own main phases: sorceries and
+        // permanents. Not instants in the main phase or at the end step: the copy plays out a combat the bot would
+        // never fight (Hunter's Ambush looked like it saved the bot's attackers) or stops before a drawback comes
+        // (Rally the Ancestors' creatures are exiled at the next upkeep)
         final boolean combat = phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null;
         final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
-        final boolean endStep = phase == PhaseType.END_OF_TURN && !game.getPhaseHandler().isPlayerTurn(ai);
-        if (!combat && !main && !endStep) {
+        if (!combat && !main && !respond) {
             return null;
         }
-        final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase();
+        final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase()
+                + (respond ? "/" + game.getStack().peekAbility().getId() : "");
         final List<Integer> tried = TRIED.computeIfAbsent(game, g -> new java.util.HashMap<>())
                 .computeIfAbsent(step, s -> new ArrayList<>());
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-            // instants in any of the three windows; a sorcery or a permanent spell has only the main phase
-            if (!(c.isInstant() || main && (c.isSorcery() || c.isPermanent() && !c.isLand())) || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
+            final boolean fitsWindow = combat || respond ? c.isInstant() : c.isSorcery() || c.isPermanent() && !c.isLand();
+            if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && fits(sa)) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa)) {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
@@ -127,9 +137,9 @@ public final class SimFallback {
                                 + ": " + score + " vs " + base);
                     }
                     // every point of X is mana spent: it has to buy something (Blazing Shoal pumped for +2 when +0 did)
-                    // an instant in the bot's own main phase must beat a trick in the combat by far (Square Up was
-                    // cast before combat for a little)
-                    final int worth = score - (x != null ? 10 * x : 0) - (main && sa.getHostCard().isInstant() ? MARGIN : 0);
+                    // an answer to a spell must be worth it by far: the copy resolves everything on the stack and
+                    // plays the combat out, a lot to rest a guess on
+                    final int worth = score - (x != null ? 10 * x : 0) - (respond ? MARGIN : 0);
                     if (worth > bestScore) {
                         bestScore = worth;
                         best = sa;
@@ -283,6 +293,10 @@ public final class SimFallback {
             final Game g = sim.getSimulatedGameState();
             final Player me = sim.getSimulatedAiPlayer();
             final Player opp = me.getWeakestOpponent();
+            if (!g.getStack().isEmpty()) {
+                // what the opponent put on the stack resolves too, answered or not
+                GameSimulator.resolveStack(g, opp);
+            }
             final PhaseType now = g.getPhaseHandler().getPhase();
             if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
                 // a combat still to come this turn is played out here, for the same reason

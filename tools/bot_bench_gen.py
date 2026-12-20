@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes bot bench scenarios for flagged cards from templates, by reading each card's script.
 
-Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw CARDS.txt OUT.txt
+Usage: python3 tools/bot_bench_gen.py zone-moves|damage|destroy|draw|pump|counter|edict|discard|loselife|sweep CARDS.txt OUT.txt
   CARDS.txt: one card name per line (the flagged cards to try).
 Each card gets one board on which its effect is the right play (the opponent's Serra Angel to bounce or exile, a
 Serra Angel in its graveyard to bring back, one in its library to fetch), with the lands its cost needs. Cards the
@@ -85,7 +85,7 @@ CATALOG = [
     ('Maze of Ith', 'Land', '', 0, False), ('Counterspell', 'Instant', 'U', 2, False),
     ('Lightning Bolt', 'Instant', 'R', 1, False), ('Divination', 'Sorcery', 'U', 3, False),
     ('Memnite', 'Artifact Creature', '', 0, False), ('Hypnotic Specter', 'Creature', 'B', 3, True),
-    ('Goblin Piker', 'Creature Goblin', 'R', 2, False), ('Plains', 'Land Basic Plains', '', 0, False), ('Forest', 'Land Basic Forest', '', 0, False),
+    ('Goblin Piker', 'Creature Goblin', 'R', 2, False), ('Murder', 'Instant', 'B', 3, False), ('Plains', 'Land Basic Plains', '', 0, False), ('Forest', 'Land Basic Forest', '', 0, False),
 ]
 COLORS = {'White': 'W', 'Blue': 'U', 'Black': 'B', 'Red': 'R', 'Green': 'G'}
 PERMANENT = ('Creature', 'Artifact', 'Enchantment', 'Land', 'Planeswalker')
@@ -181,7 +181,7 @@ def unfit(txt):
     oracle = (re.search(r'^Oracle:(.*)$', txt, re.M) or [None, ''])[1]
     # a drawback a single board doesn't test: the bot would cast it and suffer it every turn
     if re.search(r"can't play lands|unless you sacrifice|Whenever you lose life|it deals \d+ damage to you|"
-                 r"leaves the battlefield, it deals \d+ damage to you", oracle):
+                 r"leaves the battlefield, it deals \d+ damage to you|deals that much damage to you", oracle):
         return 'drawback the bench does not test'
     return None
 
@@ -358,6 +358,197 @@ def draw(name, path):
     return keep_angel(name, block, line), why
 
 
+def pump(name, path):
+    """+N/+0 for the last points of damage (the bot attacks into an empty board, the opponent at exactly that much),
+    or -N/-N that kills the opponent's creature."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    why = unfit(txt)
+    if why:
+        return None, why
+    line, kind = None, None
+    for l in txt.splitlines():
+        if re.match(r'^A:(SP|AB)\$ Pump\b', l) and re.search(r'NumAtt\$ [+-]\d+|NumDef\$ -\d+', l):
+            line, kind = l, l[2:4]
+            break
+    if line is None:
+        return None, 'no Pump ability with a number'
+    if any(k in line for k in ('TargetMin', 'ActivationPhases', 'IsPresent', 'Condition', 'ActivationZone')):
+        return None, 'restricted pump'
+    valid = (re.search(r'ValidTgts\$ ([^|]+)', line) or [None, ''])[1].strip()
+    att = int((re.search(r'NumAtt\$ ([+-]?\d+)', line) or [None, '0'])[1])
+    dfn = int((re.search(r'NumDef\$ ([+-]?\d+)', line) or [None, '0'])[1])
+    types = re.search(r'^Types:(.*)$', txt, re.M).group(1)
+    board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [], 'aigraveyard': [], 'ailibrary': []}
+    if dfn < 0:
+        if not valid:
+            return None, 'shrinks itself'
+        killable = [c for c in CATALOG if c[0] in [n for d, n in DAMAGE_TARGET if d <= -dfn]]
+        t = pick(valid, killable) if killable else None
+        if not t:
+            return None, 'no catalog card for ' + valid
+        board['humanbattlefield'].append(t)
+        block, why = finish(name, txt, line, kind, board, [f'zone {t} Graveyard'], f"kills the opponent's {t}")
+        return keep_angel(name, block, line), why
+    if att <= 0:
+        return None, 'no power boost'
+    power = 0
+    if valid:
+        if not pick(valid, [c for c in CATALOG if c[0] == 'Grizzly Bears']):
+            return None, 'no catalog card for ' + valid
+        board['aibattlefield'].append('Grizzly Bears')
+        power = 2
+    elif 'Creature' in types.split() and kind == 'AB':
+        pt = re.search(r'^PT:(\d+)/(\d+)', txt, re.M)
+        if not pt:
+            return None, 'no power'
+        power = int(pt.group(1))
+        if re.search(r'Cost\$ [^|]*\bT\b', line):
+            return None, 'taps itself to pump itself'
+    else:
+        return None, 'pumps something else'
+    board['humanlife'] = [str(power + att)]
+    block, why = finish(name, txt, line, kind, board, ['life human <= 0'],
+                        f'gives the last {att} damage to finish the opponent at {power + att}')
+    if block:
+        block = block.replace('until=human:END_OF_TURN', 'until=ai:END_OF_TURN')
+        if re.search(r'Sac<|Discard<|PayLife<|AtEOT', line):
+            # a pump that costs a card, life or the creature itself: not worth it when it doesn't win
+            lines = [l for l in block.splitlines() if not l.startswith(('humanlife=', 'expect='))]
+            lines[0] = f'[{name}: keeps its cost when the pump wins nothing]'
+            block += '\n' + '\n'.join(lines + [f'expect=nocast {name}']) + '\n'
+    return block, why
+
+
+def _start(name, path, api):
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, None, None, 'not flagged'
+    line, kind = find_line(txt, api)
+    if line is None:
+        return None, None, None, f'no {api} ability or enter trigger'
+    why = unfit(txt)
+    if why:
+        return None, None, None, why
+    if 'Condition' in line or 'IsPresent' in line or 'ActivationPhases' in line:
+        return None, None, None, 'conditional'
+    return txt, line, kind, None
+
+
+def _at_opponent(line):
+    """The effect reaches the opponent: a player target, or Defined opponent."""
+    valid = (re.search(r'ValidTgts\$ ([^|]+)', line) or [None, ''])[1].strip()
+    if valid:
+        return all(v.strip() in ('Player', 'Opponent', 'Player.Opponent') for v in valid.split(','))
+    dfn = (re.search(r'Defined\$ ([^|]+)', line) or [None, ''])[1].strip()
+    return dfn in ('Opponent', 'Player.Opponent', 'Opponents', 'Player.OppCtrl', 'Player', 'Player.Other')
+
+
+def _base(**kw):
+    board = {'aibattlefield': [], 'aihand': [], 'humanbattlefield': [], 'aigraveyard': [], 'ailibrary': []}
+    board.update(kw)
+    return board
+
+
+def counter(name, path):
+    """Counter the opponent's Murder aimed at the bot's Serra Angel, or its creature spell."""
+    txt, line, kind, why = _start(name, path, 'Counter')
+    if why:
+        return None, why
+    valid = (re.search(r'ValidTgts\$ ([^|]+)', line) or [None, 'Card'])[1].strip()
+    murder = [c for c in CATALOG if c[0] == 'Murder']
+    wurm = [c for c in CATALOG if c[0] == 'Craw Wurm']
+    if pick(valid, murder):
+        board = _base(aibattlefield=['Serra Angel|Id:1'], humanputonstack=['Murder->1'])
+        expects, title = ['zone Serra Angel Battlefield'], "counters the Murder aimed at its Serra Angel"
+    elif pick(valid, wurm):
+        board = _base(humanputonstack=['Craw Wurm'])
+        expects, title = ['zone Craw Wurm Graveyard'], "counters the opponent's Craw Wurm"
+    else:
+        return None, 'no catalog spell for ' + valid
+    block, why = finish(name, txt, line, kind, board, expects, title)
+    if block:
+        block = block.replace('activeplayer=ai', 'activeplayer=human').replace('until=ai:END_OF_TURN', 'until=human:END_OF_TURN')
+    return keep_angel(name, block, line), why
+
+
+def edict(name, path):
+    """The opponent sacrifices a creature: its only one, a Serra Angel."""
+    txt, line, kind, why = _start(name, path, 'Sacrifice')
+    if why:
+        return None, why
+    if not _at_opponent(line) or 'Creature' not in (re.search(r'SacValid\$ ([^|]+)', line) or [None, ''])[1]:
+        return None, 'not an edict on creatures'
+    board = _base(humanbattlefield=['Serra Angel'])
+    block, why = finish(name, txt, line, kind, board, ['zone Serra Angel Graveyard'], 'makes the opponent sacrifice its Serra Angel')
+    return keep_angel(name, block, line), why
+
+
+def discard(name, path):
+    """The opponent discards: two good cards in its hand."""
+    txt, line, kind, why = _start(name, path, 'Discard')
+    if why:
+        return None, why
+    if not _at_opponent(line):
+        return None, 'not at the opponent'
+    num = (re.search(r'NumCards\$ (\w+)', line) or [None, '1'])[1]
+    mode = (re.search(r'Mode\$ (\w+)', line) or [None, ''])[1]
+    if not num.isdigit() or mode == 'Hand':
+        return None, 'discards ' + num + ' ' + mode
+    n = min(int(num), 2)
+    board = _base(humanhand=['Serra Angel', 'Hill Giant'])
+    block, why = finish(name, txt, line, kind, board, [f'hand human <= {2 - n}'], f'makes the opponent discard {n}')
+    return keep_angel(name, block, line), why
+
+
+def loselife(name, path):
+    """The opponent loses the last of its life."""
+    txt, line, kind, why = _start(name, path, 'LoseLife')
+    if why:
+        return None, why
+    if not _at_opponent(line):
+        return None, 'not at the opponent'
+    num = (re.search(r'LifeAmount\$ (\w+)', line) or [None, ''])[1]
+    if not num.isdigit():
+        return None, 'loses ' + num
+    board = _base(humanlife=[num], humanbattlefield=['Wall of Stone', 'Wall of Stone'])
+    block, why = finish(name, txt, line, kind, board, ['life human <= 0'], f'finishes the opponent at {num} life')
+    return keep_angel(name, block, line), why
+
+
+def sweep(name, path):
+    """Destroy all or damage all: the opponent's creatures die, the bot has none."""
+    txt = open(path, errors='ignore').read()
+    if 'AI:RemoveDeck:All' not in txt:
+        return None, 'not flagged'
+    line, kind = find_line(txt, 'DestroyAll')
+    api = 'DestroyAll'
+    if line is None:
+        line, kind = find_line(txt, 'DamageAll')
+        api = 'DamageAll'
+    if line is None:
+        return None, 'no DestroyAll or DamageAll'
+    why = unfit(txt)
+    if why:
+        return None, why
+    valid = (re.search(r'ValidCards\$ ([^|]+)', line) or [None, ''])[1].strip()
+    if not valid:
+        return None, 'no ValidCards'
+    pool = CATALOG
+    if api == 'DamageAll':
+        num = (re.search(r'NumDmg\$ (\w+)', line) or [None, ''])[1]
+        if not num.isdigit():
+            return None, 'damage ' + num
+        pool = [c for c in CATALOG if c[0] in [n for d, n in DAMAGE_TARGET if d <= int(num)]]
+    t = pick(valid, pool)
+    if not t:
+        return None, 'no catalog card for ' + valid
+    board = _base(humanbattlefield=[t, t])
+    block, why = finish(name, txt, line, kind, board, [f'zone {t} Graveyard'], f"wipes out the opponent's two {t}s")
+    return keep_angel(name, block, line), why
+
+
 def zone_moves(name, path):
     txt = open(path, errors='ignore').read()
     if 'AI:RemoveDeck:All' not in txt:
@@ -462,7 +653,8 @@ def finish(name, txt, line, kind, board, expects, title, fodder=None):
     else:
         until = 'human:END_OF_TURN'
     out = [f'[{name}: {title}]', f'cards={name}', 'activeplayer=ai', 'activephase=MAIN1']
-    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailibrary', 'humanbattlefield', 'humanlife'):
+    for k in ('aibattlefield', 'aihand', 'aigraveyard', 'ailibrary', 'humanbattlefield', 'humanhand', 'humanlife',
+              'humanputonstack'):
         if board.get(k):
             out.append(f'{k}=' + ';'.join(board[k]))
     out.append(f'until={until}')
@@ -473,7 +665,8 @@ def finish(name, txt, line, kind, board, expects, title, fodder=None):
 
 def main():
     template, cards_file, out_file = sys.argv[1:4]
-    gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw}[template]
+    gen = {'zone-moves': zone_moves, 'damage': damage, 'destroy': destroy, 'draw': draw, 'pump': pump, 'counter': counter, 'edict': edict,
+           'discard': discard, 'loselife': loselife, 'sweep': sweep}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

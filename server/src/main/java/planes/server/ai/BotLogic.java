@@ -41,6 +41,7 @@ public final class BotLogic {
         LOGIC.put(ApiType.Charm, new CharmLogic());
         LOGIC.put(ApiType.ChangeZone, new ZoneLogic());
         LOGIC.put(ApiType.DealDamage, new DamageLogic());
+        LOGIC.put(ApiType.Pump, new PumpLogic());
     }
 
     private static boolean installed;

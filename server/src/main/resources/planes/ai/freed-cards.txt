@@ -310,3 +310,26 @@ Mesmeric Trance
 Thought Courier
 Unfulfilled Desires
 Zephyr Scribe
+
+# Pump: the last points of damage that win, a -N/-N that kills, and a costly pump kept back when it wins nothing
+# (Forge's logic, and planes.server.ai.PumpLogic for pumps paid with a land, a card, life or the creature; bench: pump.txt)
+Agent of Shauku
+Akki Avalanchers
+Avizoa
+Cabal Patriarch
+Dragon Mask
+Earthbrawn
+Fault Riders
+Flailing Manticore
+Flailing Ogre
+Flailing Soldier
+Hundred-Talon Strike
+Pardic Lancer
+Pardic Swordsmith
+Psychatog
+Putrid Leech
+Pyric Salamander
+Resounding Roar
+Rouse
+Wicked Reward
+Wojek Siren

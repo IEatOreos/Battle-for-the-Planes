@@ -2067,3 +2067,9 @@ Nature's Chosen
 Rakdos Augermage
 Summoner's Pact
 Whiteout
+
+# Wave 61: a card with nothing to target is cycled in the second main phase; hand-written boards
+# (bench: general.txt)
+Backslide
+Rapid Decay
+Rune of Protection: Lands

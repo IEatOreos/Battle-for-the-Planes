@@ -20398,3 +20398,43 @@ humanbattlefield=Grizzly Bears|SummonSick
 until=human:END_OF_TURN
 expect=life ai >= 3
 expect=life human <= 17
+
+[Rapid Decay: cycles it when no graveyard matters]
+cards=Rapid Decay
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Grizzly Bears
+aihand=Rapid Decay
+humanbattlefield=Wall of Wood
+until=human:CLEANUP
+expect=cast Rapid Decay
+
+[Backslide: cycles it when no morph is around]
+cards=Backslide
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Island;Grizzly Bears
+aihand=Backslide
+humanbattlefield=Wall of Wood
+until=human:CLEANUP
+expect=cast Backslide
+
+[Rune of Protection: Lands: cycles it with no land damage around]
+cards=Rune of Protection: Lands
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Plains;Plains;Grizzly Bears
+aihand=Rune of Protection: Lands
+humanbattlefield=Wall of Wood
+until=human:CLEANUP
+expect=cast Rune of Protection: Lands
+
+[Rapid Decay: exiles nothing when graveyards are empty]
+cards=Rapid Decay
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Grizzly Bears
+aihand=Rapid Decay;Grizzly Bears
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Grizzly Bears Battlefield

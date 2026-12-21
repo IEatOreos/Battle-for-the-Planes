@@ -345,8 +345,49 @@ public final class SimFallback {
                     }
                 }
             }
+            // a card with nothing to target now and a cycling cost (Rapid Decay on empty graveyards, Backslide with no
+            // morph around): its cycling is all it can give
+            if (CYCLE_DEAD) {
+                for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+                    if (!FreedCards.forgeFlagged(c) || tried.contains(CYCLE - c.getId()) || !deadNow(c, ai)) {
+                        continue;
+                    }
+                    for (SpellAbility sa : c.getSpellAbilities()) {
+                        if (!sa.isCycling()) {
+                            continue;
+                        }
+                        sa.setActivatingPlayer(ai);
+                        if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                            tried.add(CYCLE - c.getId());
+                            if (DEBUG) {
+                                System.out.println("[sim] cycles " + c);
+                            }
+                            return sa;
+                        }
+                    }
+                }
+            }
         }
         return null;
+    }
+
+    private static final boolean CYCLE_DEAD = !Boolean.getBoolean("planes.ai.nocycledead");
+    private static final int CYCLE = -6_000_000;
+
+    /** Every spell of the card targets, and nothing can be targeted now. */
+    private static boolean deadNow(final Card c, final Player ai) {
+        boolean any = false;
+        for (SpellAbility sa : c.getSpellAbilities()) {
+            if (!sa.isSpell()) {
+                continue;
+            }
+            any = true;
+            sa.setActivatingPlayer(ai);
+            if (!sa.usesTargeting() || sa.getTargetRestrictions().hasCandidates(sa)) {
+                return false;
+            }
+        }
+        return any;
     }
 
     /**

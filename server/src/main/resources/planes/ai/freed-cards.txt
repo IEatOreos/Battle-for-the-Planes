@@ -1894,3 +1894,7 @@ Summary Dismissal
 
 # Wave 49: re-tested on the other general boards (bench: general.txt)
 Shrine of Piercing Vision
+
+# Wave 50: more mana from the lands this turn, worth it when it casts more (planes.server.ai.SimFallback; bench: general.txt)
+Bubbling Muck
+High Tide

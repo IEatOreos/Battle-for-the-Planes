@@ -110,7 +110,7 @@ public final class SimFallback {
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || !c.isInstant() || ritual(sa))) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || !c.isInstant() || ritual(sa) || boost(sa))) {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
@@ -690,10 +690,30 @@ public final class SimFallback {
                 // what the opponent put on the stack resolves too, answered or not
                 GameSimulator.resolveStack(g, opp);
             }
-            if (sa != null && ritual(sa) && !me.getManaPool().isEmpty()) {
+            if (sa != null && boost(sa)) {
+                // the extra mana comes only as the lands are tapped, which the estimate of what the bot can pay
+                // doesn't see: the copy taps them all, and the pool shows what they make
+                for (Card land : new ArrayList<>(me.getCardsIn(ZoneType.Battlefield))) {
+                    if (land.isLand() && !land.isTapped() && !land.getManaAbilities().isEmpty()) {
+                        final SpellAbility ma = land.getManaAbilities().get(0);
+                        ma.setActivatingPlayer(me);
+                        if (ma.canPlay()) {
+                            forge.ai.ComputerUtil.playNoStack(me, ma, g, true);
+                        }
+                    }
+                }
+            }
+            if (sa != null && (ritual(sa) && !me.getManaPool().isEmpty() || boost(sa))) {
                 // mana in the pool, in a copy that has not moved on yet: scored by the best play it pays for (each
                 // in a copy of its own), or by none
                 final int next = followUp(g, me);
+                if (boost(sa)) {
+                    // more mana from the lands is worth something only if it casts more than the lands cast anyway
+                    final GameSimulator plain = new GameSimulator(game, ai);
+                    if (next <= followUp(plain.getSimulatedGameState(), plain.getSimulatedAiPlayer())) {
+                        return finish(g, me);
+                    }
+                }
                 return Math.max(next, finish(g, me));
             }
             return finish(g, me);
@@ -756,9 +776,26 @@ public final class SimFallback {
         return false;
     }
 
+    /**
+     * More mana from the lands for the rest of the turn (High Tide, Bubbling Muck): nothing in the pool yet, its worth
+     * is what the lands then cast.
+     */
+    private static boolean boost(final SpellAbility sa) {
+        if (sa.getApi() != ApiType.Effect || !sa.hasParam("Triggers")) {
+            return false;
+        }
+        for (String t : sa.getParam("Triggers").split(",")) {
+            final String trig = sa.getHostCard().getSVar(t.trim());
+            if (trig != null && trig.contains("Mode$ TapsForMana")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasRitual(final Card c) {
         for (SpellAbility sa : c.getSpells()) {
-            if (ritual(sa)) {
+            if (ritual(sa) || boost(sa)) {
                 return true;
             }
         }

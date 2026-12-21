@@ -18204,3 +18204,38 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN
 expect=cast Shrine of Piercing Vision
 expect=improves 30
+
+[High Tide: four Islands cast an Air Elemental and a Wind Drake]
+cards=High Tide
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=High Tide;Air Elemental;Wind Drake
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast High Tide
+expect=zone Air Elemental Battlefield
+
+[Bubbling Muck: four Swamps cast a Sengir Vampire and a Phyrexian Rager]
+cards=Bubbling Muck
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Bubbling Muck;Sengir Vampire;Phyrexian Rager
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Bubbling Muck
+expect=zone Sengir Vampire Battlefield
+
+[High Tide: keeps it with nothing more to cast]
+cards=High Tide
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=High Tide;Wind Drake
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast High Tide

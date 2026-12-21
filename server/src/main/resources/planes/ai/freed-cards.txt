@@ -1853,3 +1853,8 @@ Balance of Power
 Dream Salvage
 Sanguimancy
 See Beyond
+
+# Wave 44: re-tested against every general board after waves 41 to 43 (bench: general.txt)
+Bösium Strip
+Lim-Dûl's Vault
+Séance

@@ -1898,3 +1898,6 @@ Shrine of Piercing Vision
 # Wave 50: more mana from the lands this turn, worth it when it casts more (planes.server.ai.SimFallback; bench: general.txt)
 Bubbling Muck
 High Tide
+
+# Wave 51: Forge's logic chose it without a target, which barred it for the turn (planes.server.ai.BotPlayers; bench: general.txt)
+Ember Gale

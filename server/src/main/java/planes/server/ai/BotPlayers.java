@@ -61,12 +61,25 @@ public final class BotPlayers {
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             final java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
-            if (chosen != null && !chosen.isEmpty()) {
+            if (chosen != null && !chosen.isEmpty() && !untargeted(chosen)) {
                 return chosen;
             }
             // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback)
             final SpellAbility sim = SimFallback.choose(getPlayer());
             return sim == null ? chosen : java.util.List.of(sim);
+        }
+
+        /**
+         * A flagged card Forge's logic says it will play but leaves without its target (Ember Gale: "Evasion" logic, a
+         * player to target): the cast fails, and the card is barred for the turn before the simulation could aim it.
+         */
+        private static boolean untargeted(final java.util.List<SpellAbility> chosen) {
+            if (chosen.size() != 1) {
+                return false;
+            }
+            final SpellAbility sa = chosen.get(0);
+            return sa.usesTargeting() && !sa.isTargetNumberValid() && sa.getHostCard() != null
+                    && FreedCards.forgeFlagged(sa.getHostCard());
         }
 
         @Override

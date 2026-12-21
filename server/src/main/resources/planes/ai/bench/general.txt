@@ -18239,3 +18239,28 @@ ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Ange
 humanbattlefield=Wall of Stone
 until=ai:END_OF_TURN
 expect=nocast High Tide
+
+[Ember Gale: no blocks, three Hill Giants finish the opponent at 9]
+cards=Ember Gale
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Hill Giant;Hill Giant
+aihand=Ember Gale
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone;Wall of Stone
+humanlife=9
+until=ai:END_OF_TURN
+expect=cast Ember Gale
+expect=life human <= 0
+
+[Ember Gale: keeps it when its attackers can't get through anyway]
+cards=Ember Gale
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears
+aihand=Ember Gale
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone;Wall of Stone
+humanlife=20
+until=ai:END_OF_TURN
+expect=nocast Ember Gale

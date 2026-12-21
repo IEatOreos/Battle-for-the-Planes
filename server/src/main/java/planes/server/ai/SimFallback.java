@@ -366,6 +366,7 @@ public final class SimFallback {
         return out;
     }
 
+    private static final boolean TRACE = Boolean.getBoolean("planes.ai.simtrace");
     private static final boolean MORPHS = !Boolean.getBoolean("planes.ai.nomorphs");
     private static final boolean END_INSTANTS = !Boolean.getBoolean("planes.ai.noendinstants");
     private static final java.util.Set<ApiType> LASTING = java.util.EnumSet.of(ApiType.Token, ApiType.Draw, ApiType.ChangeZone,
@@ -930,6 +931,16 @@ public final class SimFallback {
                     }
                 }
                 return Math.max(next, finish(g, me));
+            }
+            if (TRACE) {
+                final int score = finish(g, me);
+                System.out.println("[trace] " + sa + " -> " + score);
+                final List<forge.game.GameLogEntry> log = new ArrayList<>(g.getGameLog().getLogEntries(null));
+                Collections.reverse(log);
+                for (forge.game.GameLogEntry e : log) {
+                    System.out.println("[trace]   " + e.message());
+                }
+                return score;
             }
             return finish(g, me);
         } catch (RuntimeException ex) {

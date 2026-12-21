@@ -19615,3 +19615,509 @@ aihand=Aura Barbs
 humanbattlefield=Hill Giant
 until=human:CLEANUP
 expect=nocast Aura Barbs
+
+[Psychic Transfer: swaps a low life total for the opponent's higher one]
+cards=Psychic Transfer
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=8
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Psychic Transfer
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=life ai >= 8
+
+[Psychic Transfer: keeps it when it is ahead on life]
+cards=Psychic Transfer
+activeplayer=ai
+activephase=MAIN1
+ailife=10
+humanlife=7
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Psychic Transfer
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Psychic Transfer
+
+[Prismatic Ending: exiles one of the opponent's threats with three colors]
+cards=Prismatic Ending
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Island;Mountain;Grizzly Bears
+aihand=Prismatic Ending
+humanbattlefield=Glorious Anthem;Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Aether Snap: exiles the opponent's tokens]
+cards=Aether Snap
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears
+aihand=Aether Snap
+humanbattlefield=Grizzly Bears;T:w_4_4_angel_flying;T:w_4_4_angel_flying
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Aether Snap: keeps it when it would only hurt its own creatures]
+cards=Aether Snap
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears|Counters:P1P1=3
+aihand=Aether Snap
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Aether Snap
+
+[Vision Charm: mills the opponent at end of turn]
+cards=Vision Charm
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island
+aihand=Vision Charm
+humanbattlefield=Grizzly Bears
+until=human:CLEANUP
+expect=cast Vision Charm
+
+[Prismatic Ending: keeps it when one color can't reach the Serra Angel]
+cards=Prismatic Ending
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Grizzly Bears
+aihand=Prismatic Ending
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Prismatic Ending
+
+[Divebomber Griffin: blocks one Hill Giant and shoots the other to survive at 3]
+cards=Divebomber Griffin
+activeplayer=human
+activephase=MAIN1
+ailife=3
+aibattlefield=Plains;Divebomber Griffin
+humanbattlefield=Hill Giant;Hill Giant
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Divebomber Griffin: keeps it rather than trade it for a Grizzly Bears]
+cards=Divebomber Griffin
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Divebomber Griffin
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Divebomber Griffin
+
+[Mistform Seaswift: puts it onto the battlefield, face up or as a morph]
+cards=Mistform Seaswift
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Mistform Seaswift
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Mistform Shrieker: puts it onto the battlefield, face up or as a morph]
+cards=Mistform Shrieker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Mistform Shrieker
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Marshal's Anthem: kicks it once to bring back its Serra Angel]
+cards=Marshal's Anthem
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears
+aihand=Marshal's Anthem
+aigraveyard=Serra Angel
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Marshal's Anthem: casts it unkicked for its creatures]
+cards=Marshal's Anthem
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Grizzly Bears;Grizzly Bears
+aihand=Marshal's Anthem
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Marshal's Anthem Battlefield
+
+[Mistform Seaswift: attacks without wasting mana on its type change]
+cards=Mistform Seaswift
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Mistform Seaswift
+aihand=Wind Drake
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=zone Wind Drake Battlefield
+expect=life human <= 17
+
+[Mistform Shrieker: turns face up to fly over the Grizzly Bears]
+cards=Mistform Shrieker
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Island;Island;Island;Island;Island;Mistform Shrieker|FaceDown
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Rock Hydra: casts it big]
+cards=Rock Hydra
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Rock Hydra
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Scuttling Death: keeps it rather than shrink a Grizzly Bears]
+cards=Scuttling Death
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Scuttling Death
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Scuttling Death
+
+[Mogg Raider: sacrifices itself to pump the attacker for the last point]
+cards=Mogg Raider
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Mountain;Grizzly Bears;Mogg Raider|SummonSick
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Mogg Raider: keeps it when the pump wins nothing]
+cards=Mogg Raider
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Grizzly Bears;Mogg Raider|SummonSick
+until=human:MAIN1
+expect=zone Mogg Raider Battlefield
+
+[Brave-Kin Duo: casts it]
+cards=Brave-Kin Duo
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Grizzly Bears
+aihand=Brave-Kin Duo
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Brave-Kin Duo Battlefield
+
+[Brave-Kin Duo: pumps the Grizzly Bears through a blocker for the last 3]
+cards=Brave-Kin Duo
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Plains;Plains;Grizzly Bears;Brave-Kin Duo
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=improves 0
+
+[Dark Privilege: enchants its own Grizzly Bears]
+cards=Dark Privilege
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Grizzly Bears
+aihand=Dark Privilege
+humanbattlefield=Llanowar Elves
+until=ai:END_OF_TURN
+expect=zone Dark Privilege Battlefield
+expect=life human <= 17
+
+[Scuttling Death: casts it]
+cards=Scuttling Death
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Scuttling Death
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Scuttling Death Battlefield
+
+[Dark Privilege: won't sacrifice its Serra Angel to save the enchanted Grizzly Bears]
+cards=Dark Privilege
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Grizzly Bears|Id:1;Dark Privilege|AttachedTo:1;Serra Angel
+humanbattlefield=Mountain;Mountain
+humanhand=Lightning Bolt
+humanputonstack=Lightning Bolt->1
+until=human:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Soratami Seer: casts it as a flier]
+cards=Soratami Seer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Soratami Seer
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Soratami Seer Battlefield
+
+[Soratami Seer: keeps its lands and its good hand]
+cards=Soratami Seer
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Island;Island;Island;Island;Island;Soratami Seer
+aihand=Serra Angel;Air Elemental;Counterspell
+humanbattlefield=Grizzly Bears
+until=human:MAIN1
+expect=nocast Soratami Seer
+
+[Jeweled Spirit: casts it as a flier]
+cards=Jeweled Spirit
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains
+aihand=Jeweled Spirit
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Jeweled Spirit Battlefield
+
+[Jeweled Spirit: keeps its lands when nothing threatens it]
+cards=Jeweled Spirit
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Jeweled Spirit
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Jeweled Spirit
+
+[Rootrunner: casts it]
+cards=Rootrunner
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Rootrunner
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Rootrunner Battlefield
+
+[Rootrunner: keeps it rather than set back a basic land]
+cards=Rootrunner
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Rootrunner
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Rootrunner
+
+[Greenseeker: casts it]
+cards=Greenseeker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest
+aihand=Greenseeker
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Greenseeker Battlefield
+
+[Greenseeker: keeps its good cards when it has lands]
+cards=Greenseeker
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Greenseeker
+aihand=Craw Wurm;Giant Growth
+humanbattlefield=Grizzly Bears
+until=human:MAIN1
+expect=nocast Greenseeker
+
+[Sunscape Apprentice: casts it]
+cards=Sunscape Apprentice
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Forest
+aihand=Sunscape Apprentice
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Sunscape Apprentice Battlefield
+
+[Sunscape Apprentice: keeps its Serra Angel on the battlefield]
+cards=Sunscape Apprentice
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Forest;Sunscape Apprentice;Serra Angel
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Vizier of Tumbling Sands: casts or cycles it]
+cards=Vizier of Tumbling Sands
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Vizier of Tumbling Sands
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Vizier of Tumbling Sands
+
+[Weaver of Lies: puts it onto the battlefield, face up or as a morph]
+cards=Weaver of Lies
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island
+aihand=Weaver of Lies
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Master of the Veil: puts it onto the battlefield, face up or as a morph]
+cards=Master of the Veil
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Master of the Veil
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Mischievous Quanar: puts it onto the battlefield, face up or as a morph]
+cards=Mischievous Quanar
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Mischievous Quanar
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Mischievous Quanar: casts its Hill Giant rather than turn itself face down]
+cards=Mischievous Quanar
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Mountain;Mountain;Mischievous Quanar
+aihand=Hill Giant
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Hill Giant Battlefield
+
+[Burr Grafter: sacrifices itself to pump the attacker for the last 2]
+cards=Burr Grafter
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Forest;Grizzly Bears;Burr Grafter|SummonSick
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Burr Grafter: keeps it when the pump wins nothing]
+cards=Burr Grafter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Grizzly Bears;Burr Grafter|SummonSick
+until=human:MAIN1
+expect=zone Burr Grafter Battlefield
+
+[Burr Grafter: casts it]
+cards=Burr Grafter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Burr Grafter
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Burr Grafter Battlefield
+
+[Esper Sojourners: casts it]
+cards=Esper Sojourners
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Island;Swamp
+aihand=Esper Sojourners
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Esper Sojourners
+
+[Civilized Scholar: casts it]
+cards=Civilized Scholar
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Civilized Scholar
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Civilized Scholar Battlefield
+
+[Kitsune Mystic: casts it]
+cards=Kitsune Mystic
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Kitsune Mystic
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Kitsune Mystic Battlefield
+
+[Sage of Ancient Lore: casts it with a full hand]
+cards=Sage of Ancient Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest
+aihand=Sage of Ancient Lore;Craw Wurm;Craw Wurm;Craw Wurm;Craw Wurm
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Sage of Ancient Lore Battlefield
+
+[Wormfang Crab: casts it]
+cards=Wormfang Crab
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears
+aihand=Wormfang Crab
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Wormfang Crab Battlefield
+
+[Touch of Vitae: gives the new Craw Wurm haste for the last 6]
+cards=Touch of Vitae
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Forest;Forest;Forest;Craw Wurm|SummonSick
+aihand=Touch of Vitae
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Gargantuan Gorilla: casts it]
+cards=Gargantuan Gorilla
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Gargantuan Gorilla
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Gargantuan Gorilla Battlefield
+
+[Gargantuan Gorilla: feeds it a Forest at upkeep]
+cards=Gargantuan Gorilla
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Gargantuan Gorilla
+humanbattlefield=Grizzly Bears
+until=ai:MAIN1
+expect=zone Gargantuan Gorilla Battlefield
+expect=life ai >= 20
+
+[Gargantuan Gorilla: fights the Serra Angel]
+cards=Gargantuan Gorilla
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Gargantuan Gorilla
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=zone Serra Angel Graveyard

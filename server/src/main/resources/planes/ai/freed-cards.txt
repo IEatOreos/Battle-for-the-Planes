@@ -2013,3 +2013,36 @@ Brace for Impact
 Pact of Negation
 Slaughter Pact
 Veil of Secrecy
+
+# Wave 58: creatures and spells whose flag was too cautious; morphs, sacrifice pumps, converge, life swap
+# (bench: general.txt)
+Aether Snap
+Brave-Kin Duo
+Burr Grafter
+Civilized Scholar
+Dark Privilege
+Divebomber Griffin
+Esper Sojourners
+Gargantuan Gorilla
+Greenseeker
+Jeweled Spirit
+Kitsune Mystic
+Marshal's Anthem
+Master of the Veil
+Mischievous Quanar
+Mistform Seaswift
+Mistform Shrieker
+Mogg Raider
+Prismatic Ending
+Psychic Transfer
+Rock Hydra
+Rootrunner
+Sage of Ancient Lore
+Scuttling Death
+Soratami Seer
+Sunscape Apprentice
+Touch of Vitae
+Vision Charm
+Vizier of Tumbling Sands
+Weaver of Lies
+Wormfang Crab

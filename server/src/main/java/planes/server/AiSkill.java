@@ -304,22 +304,19 @@ final class AiSkill {
         return p;
     }
 
-    static final class SkilledPlayer extends LobbyPlayerAi {
+    static final class SkilledPlayer extends planes.server.ai.BotPlayers.Bot {
         private final int slipPercent;
         /** The personality, or null for a plain style. */
         private final String personality;
 
         SkilledPlayer(String name, int slipPercent, String personality) {
-            super(name, null);
+            super(name);
             this.slipPercent = slipPercent;
             this.personality = personality;
         }
 
         @Override
         public Player createIngamePlayer(Game game, final int id) {
-            if (slipPercent <= 0 && personality == null) {
-                return super.createIngamePlayer(game, id);
-            }
             // as Forge's own LobbyPlayerAi does it, with our controller in place of the plain one
             Player ai = new Player(getName(), game, id);
             ai.setFirstController(new SkilledController(game, ai, this, slipPercent,
@@ -343,7 +340,7 @@ final class AiSkill {
      * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
-    static final class SkilledController extends PlayerControllerAi {
+    static final class SkilledController extends planes.server.ai.BotPlayers.Controller {
         /** Forge's picks the personality may set aside in one decision before it lets the AI pass. */
         private static final int MAX_SKIPS = 6;
         private final int slipPercent;

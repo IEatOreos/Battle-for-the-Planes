@@ -1,0 +1,178 @@
+# Bot card bench: "choose a color" (ApiType ChooseColor) for protection, prevention and color-wide damage or
+# destruction. Format: see tap-or-untap.txt. Mostly the opponent's Lightning Bolt (red) or Murder (black) on the
+# stack aimed at the bot's creature, where only the right color saves it.
+
+[Brave the Elements: protects its white creature from the Lightning Bolt]
+cards=Brave the Elements
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Savannah Lions|Id:1
+aihand=Brave the Elements
+until=human:END_OF_TURN
+expect=cast Brave the Elements
+expect=zone Savannah Lions Battlefield
+
+[Brave the Elements: kept when nothing threatens its creatures]
+cards=Brave the Elements
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Serra Angel
+aihand=Brave the Elements
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Brave the Elements
+
+[Akroma's Blessing: protects its creature from the Murder]
+cards=Akroma's Blessing
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Serra Angel|Id:1
+aihand=Akroma's Blessing
+until=human:END_OF_TURN
+expect=cast Akroma's Blessing
+expect=zone Serra Angel Battlefield
+
+[Reverent Mantra: protects its creature from the Murder]
+cards=Reverent Mantra
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Plains;Serra Angel|Id:1
+aihand=Reverent Mantra
+until=human:END_OF_TURN
+expect=cast Reverent Mantra
+expect=zone Serra Angel Battlefield
+
+[Prismatic Strands: prevents the Pyroclasm's damage to its creatures]
+cards=Prismatic Strands
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Pyroclasm
+aibattlefield=Plains;Plains;Plains;Grizzly Bears;Grizzly Bears;Savannah Lions
+aihand=Prismatic Strands
+until=human:END_OF_TURN
+expect=cast Prismatic Strands
+expect=zone Grizzly Bears Battlefield
+expect=zone Savannah Lions Battlefield
+
+[Prismatic Strands: kept when nothing would deal damage]
+cards=Prismatic Strands
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Grizzly Bears
+aihand=Prismatic Strands
+humanbattlefield=Hill Giant
+until=human:MAIN2
+expect=nocast Prismatic Strands
+
+[Avacyn, Guardian Angel: shields its Hill Giant from the Lightning Bolt]
+cards=Avacyn, Guardian Angel
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Plains;Avacyn, Guardian Angel;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Avacyn, Guardian Angel
+expect=zone Hill Giant Battlefield
+
+[Floating Shield: sacrificed to protect another creature from the Lightning Bolt]
+cards=Floating Shield
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Lightning Bolt->1
+aibattlefield=Plains;Grizzly Bears|Id:2;Floating Shield|AttachedTo:2|ChosenColor:red;Hill Giant|Id:1
+until=human:END_OF_TURN
+expect=cast Floating Shield
+expect=zone Hill Giant Battlefield
+
+[Ward of Lights: put on its creature, naming the opponent's color]
+cards=Ward of Lights
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Serra Angel
+aihand=Ward of Lights
+humanbattlefield=Mountain;Mountain;Mountain;Hill Giant;Goblin Piker
+humanlibrary=Lightning Bolt;Mountain;Mountain;Shock;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Ward of Lights
+expect=color Ward of Lights red
+
+[Floating Shield: put on its creature, naming the opponent's color]
+cards=Floating Shield
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Serra Angel
+aihand=Floating Shield
+humanbattlefield=Swamp;Swamp;Swamp;Vampire Nighthawk;Dusk Legion Zealot
+humanlibrary=Murder;Swamp;Swamp;Doom Blade;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Floating Shield
+expect=color Floating Shield black
+
+[Chromatic Armor: put on its creature, naming the opponent's color]
+cards=Chromatic Armor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Island;Serra Angel
+aihand=Chromatic Armor
+humanbattlefield=Mountain;Mountain;Mountain;Hill Giant;Goblin Piker
+humanlibrary=Lightning Bolt;Mountain;Mountain;Shock;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Chromatic Armor
+expect=color Chromatic Armor red
+
+[Sudden Demise: wipes the opponent's green creatures]
+cards=Sudden Demise
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant
+aihand=Sudden Demise
+humanbattlefield=Forest;Forest;Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sudden Demise
+expect=zone Grizzly Bears Graveyard
+expect=zone Hill Giant Battlefield
+
+[Sudden Demise: kept when the only color it could hit is mostly its own]
+cards=Sudden Demise
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Sudden Demise
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Sudden Demise
+
+[Searing Rays: finishes the opponent with their own green creatures]
+cards=Searing Rays
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant
+aihand=Searing Rays
+humanbattlefield=Forest;Forest;Grizzly Bears;Grizzly Bears;Grizzly Bears
+humanlife=3
+until=ai:END_OF_TURN
+expect=cast Searing Rays
+expect=life human <= 0
+
+[Searing Rays: kept when it would hurt the bot more]
+cards=Searing Rays
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Searing Rays
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Searing Rays
+
+[Root Greevil: destroys the opponent's white enchantments]
+cards=Root Greevil
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Root Greevil;Hill Giant|Id:1
+humanbattlefield=Plains;Plains;Glorious Anthem;Pacifism|AttachedTo:1;Savannah Lions
+until=ai:END_OF_TURN
+expect=cast Root Greevil
+expect=zone Glorious Anthem Graveyard

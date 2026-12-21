@@ -1,0 +1,208 @@
+# Bot card bench: "exchange control of two permanents" (ApiType ExchangeControl, and the "choose target you control"
+# step before it, TargetOnly). Format: see tap-or-untap.txt. expect=controller CARD ai|human checks who controls it.
+
+# ------------------------------------------------------------------------------ two targets on one spell
+
+[Role Reversal: trades its Grizzly Bears for the opponent's Serra Angel]
+cards=Role Reversal
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Mountain;Grizzly Bears
+aihand=Role Reversal
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Role Reversal
+expect=controller Serra Angel ai
+expect=controller Grizzly Bears human
+
+[Role Reversal: doesn't give away the better creature]
+cards=Role Reversal
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Mountain;Serra Angel
+aihand=Role Reversal
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Role Reversal
+
+[Shifting Loyalties: trades its Grizzly Bears for the opponent's Serra Angel]
+cards=Shifting Loyalties
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Grizzly Bears
+aihand=Shifting Loyalties
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Shifting Loyalties
+expect=controller Serra Angel ai
+
+[Shifting Borders: at the opponent's end step, trades an Island for their Mishra's Factory]
+cards=Shifting Borders
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island
+aihand=Shifting Borders
+humanbattlefield=Mishra's Factory;Plains
+until=ai:UPKEEP
+expect=cast Shifting Borders
+expect=controller Mishra's Factory ai
+
+[Shifting Borders: not just to swap one basic land for another]
+cards=Shifting Borders
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island
+aihand=Shifting Borders
+humanbattlefield=Plains;Plains
+until=ai:UPKEEP
+expect=nocast Shifting Borders
+
+[Djinn of Infinite Deceits: at the opponent's end step, trades its Grizzly Bears for their Serra Angel]
+cards=Djinn of Infinite Deceits
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Djinn of Infinite Deceits;Grizzly Bears
+humanbattlefield=Serra Angel
+until=ai:UPKEEP
+expect=cast Djinn of Infinite Deceits
+expect=controller Serra Angel ai
+expect=controller Grizzly Bears human
+
+# ------------------------------------------------------------------------------ this card for their permanent
+
+[Avarice Totem: at the opponent's end step, trades itself for their Shivan Dragon]
+cards=Avarice Totem
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Avarice Totem
+humanbattlefield=Shivan Dragon
+until=ai:UPKEEP
+expect=cast Avarice Totem
+expect=controller Shivan Dragon ai
+
+[Avarice Totem: not for a Grizzly Bears]
+cards=Avarice Totem
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Avarice Totem
+humanbattlefield=Grizzly Bears
+until=ai:UPKEEP
+expect=nocast Avarice Totem
+
+[Conjured Currency: at its upkeep, trades itself for the opponent's Akroma]
+cards=Conjured Currency
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Conjured Currency
+humanbattlefield=Akroma, Angel of Wrath
+until=ai:MAIN1
+expect=cast Conjured Currency
+expect=controller Akroma, Angel of Wrath ai
+
+[Conjured Currency: keeps itself rather than take a Grizzly Bears]
+cards=Conjured Currency
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Conjured Currency
+humanbattlefield=Grizzly Bears
+until=ai:MAIN1
+expect=controller Conjured Currency ai
+expect=controller Grizzly Bears human
+
+# ----------------------------------------------------------------- "target ... you control" and "target ... they control"
+
+[Political Trickery: trades an Island for the opponent's Mishra's Factory]
+cards=Political Trickery
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Political Trickery
+humanbattlefield=Mishra's Factory;Plains
+until=ai:END_OF_TURN
+expect=cast Political Trickery
+expect=controller Mishra's Factory ai
+
+[Legerdemain: trades its Grizzly Bears for the opponent's Serra Angel]
+cards=Legerdemain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears
+aihand=Legerdemain
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Legerdemain
+expect=controller Serra Angel ai
+expect=controller Grizzly Bears human
+
+[Shrewd Negotiation: trades its Ornithopter for the opponent's Serra Angel]
+cards=Shrewd Negotiation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Ornithopter
+aihand=Shrewd Negotiation
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Shrewd Negotiation
+expect=controller Serra Angel ai
+
+[Gauntlets of Chaos: at the opponent's end step, trades its Grizzly Bears for their Akroma]
+cards=Gauntlets of Chaos
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Gauntlets of Chaos;Grizzly Bears
+humanbattlefield=Akroma, Angel of Wrath
+until=ai:UPKEEP
+expect=cast Gauntlets of Chaos
+expect=controller Akroma, Angel of Wrath ai
+
+[Gauntlets of Chaos: not for a small gain]
+cards=Gauntlets of Chaos
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Island;Island;Island;Gauntlets of Chaos;Grizzly Bears
+humanbattlefield=Hill Giant
+until=ai:UPKEEP
+expect=nocast Gauntlets of Chaos
+
+[Vedalken Plotter: enters and trades an Island for the opponent's Mishra's Factory]
+cards=Vedalken Plotter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Vedalken Plotter
+humanbattlefield=Mishra's Factory;Plains
+until=ai:END_OF_TURN
+expect=cast Vedalken Plotter
+expect=controller Mishra's Factory ai
+
+[Puca's Mischief: at its upkeep, trades its Hill Giant for the opponent's Vampire Nighthawk]
+cards=Puca's Mischief
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Puca's Mischief;Hill Giant
+humanbattlefield=Vampire Nighthawk
+until=ai:MAIN1
+expect=cast Puca's Mischief
+expect=controller Vampire Nighthawk ai
+expect=controller Puca's Mischief ai
+
+[Spawnbroker: enters and trades its Hill Giant for the opponent's Vampire Nighthawk]
+cards=Spawnbroker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Hill Giant
+aihand=Spawnbroker
+humanbattlefield=Vampire Nighthawk
+until=ai:END_OF_TURN
+expect=cast Spawnbroker
+expect=controller Vampire Nighthawk ai
+
+[Daring Thief: untaps and trades its Grizzly Bears for the opponent's Serra Angel]
+cards=Daring Thief
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Daring Thief|Tapped;Grizzly Bears
+humanbattlefield=Serra Angel
+until=ai:MAIN1
+expect=cast Daring Thief
+expect=controller Serra Angel ai

@@ -78,6 +78,8 @@ public final class PlanesServer {
             System.exit(0);
         }
         DeckPower.warmUp();
+        // our bot logic for effect types Forge plays badly, and the cards it frees (server/.../planes/server/ai)
+        planes.server.ai.BotLogic.install();
 
         try (ServerSocket server = new ServerSocket(port, 1, InetAddress.getLoopbackAddress())) {
             // The Unity client waits for this exact line when it starts the server itself.

@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False, ritual=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False, ritual=False, selection=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -658,14 +658,15 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
                                    'Divination', 'Murder'],
                       humanbattlefield=['Wall of Stone', 'Hill Giant'] + ['Plains'] * 4, humanhand=['Grizzly Bears'])
         title = f'[{name}: makes use of a full graveyard and is better off two turns later]'
-    elif tutor:
+    elif tutor or selection:
         # nothing in hand but the card, and a library of lands with a Serra Angel and a Craw Wurm under them: a tutor or
         # card selection that finds the creature shows next turn, when the bot casts it
         basic = {'W': 'Plains', 'U': 'Island', 'B': 'Swamp', 'R': 'Mountain', 'G': 'Forest'}.get(color, 'Plains')
         board = _base(aibattlefield=lands + ['Forest', 'Forest', 'Plains', 'Plains', 'Grizzly Bears'], aihand=[name],
-                      ailibrary=[basic] * 8 + ['Serra Angel', 'Craw Wurm', 'Hill Giant'],
+                      ailibrary=[basic] * (4 if selection else 8) + ['Serra Angel', 'Craw Wurm', 'Hill Giant']
+                      + (['Darksteel Colossus'] * 8 if selection else []),
                       humanbattlefield=['Wall of Stone', 'Hill Giant'] + ['Plains'] * 4, humanhand=['Grizzly Bears'])
-        title = f'[{name}: finds the creature it needs and is better off two turns later]'
+        title = f'[{name}: ' + ('digs past the lands on top' if selection else 'finds the creature it needs') + ' and is better off two turns later]'
     elif lethal:
         # the bot's turn, the opponent at 6 life behind two blockers: an attack is lethal only if something gets the
         # attackers past (evasion, a pump, removal, a tap): the spell that wins shows as a won game
@@ -927,7 +928,8 @@ def main():
            'cantrip': lambda n, p: general(n, p, cantrip=True),
            'tutor': lambda n, p: general(n, p, tutor=True),
            'general-graveyard': lambda n, p: general(n, p, graveyard=True),
-           'ritual': lambda n, p: general(n, p, ritual=True)}[template]
+           'ritual': lambda n, p: general(n, p, ritual=True),
+           'selection': lambda n, p: general(n, p, selection=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

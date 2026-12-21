@@ -1797,3 +1797,9 @@ Spelltwine
 Stifle
 Trickbind
 Turbulent Dreams
+
+# Wave 38: card selection that digs past the lands on top of a library (bench: general.txt)
+Contingency Plan
+Moonlight Bargain
+Soratami Cloudskater
+Taigam's Scheming

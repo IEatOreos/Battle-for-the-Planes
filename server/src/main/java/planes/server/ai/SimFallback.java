@@ -254,6 +254,10 @@ public final class SimFallback {
                 && sa.getSubAbility().getSubAbility() == null) {
             return true;
         }
+        // surveil with nothing else (Contingency Plan): the lands it bins bring the next good draw closer
+        if (sa.getApi() == ApiType.Surveil && sa.getSubAbility() == null) {
+            return true;
+        }
         final String origin = sa.getParamOrDefault("Origin", "");
         final String dest = sa.getParamOrDefault("Destination", "");
         return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")

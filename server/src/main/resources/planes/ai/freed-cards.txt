@@ -2004,3 +2004,12 @@ Thing from the Deep
 Toxic Deluge
 Voidmage Apprentice
 Willbender
+
+# Wave 57: pacts only when the next upkeep can be paid; protection in answer to removal; hand-written boards
+# (bench: general.txt)
+Aura Barbs
+Autumn's Veil
+Brace for Impact
+Pact of Negation
+Slaughter Pact
+Veil of Secrecy

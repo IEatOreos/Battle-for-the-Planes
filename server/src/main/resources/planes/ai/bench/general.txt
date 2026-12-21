@@ -19486,3 +19486,132 @@ aihand=Bog Elemental
 humanbattlefield=Serra Angel
 until=ai:END_OF_TURN
 expect=nocast Bog Elemental
+
+[Slaughter Pact: kills the opponent's Serra Angel with the mana to pay next turn]
+cards=Slaughter Pact
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Slaughter Pact
+humanbattlefield=Serra Angel
+until=ai:MAIN1
+expect=cast Slaughter Pact
+expect=zone Serra Angel Graveyard
+expect=life ai >= 1
+
+[Pact of Negation: counters Craw Wurm with the mana to pay next turn]
+cards=Pact of Negation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island
+humanputonstack=Craw Wurm
+aihand=Pact of Negation
+until=human:END_OF_TURN
+expect=cast Pact of Negation
+expect=zone Craw Wurm Graveyard
+
+[Veil of Secrecy: shrouds its Serra Angel from Murder]
+cards=Veil of Secrecy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Serra Angel|Id:1
+aihand=Veil of Secrecy
+humanputonstack=Murder->1
+until=human:END_OF_TURN
+expect=cast Veil of Secrecy
+expect=zone Serra Angel Battlefield
+
+[Autumn's Veil: makes its Serra Angel an illegal target for Murder]
+cards=Autumn's Veil
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Serra Angel|Id:1
+aihand=Autumn's Veil
+humanputonstack=Murder->1
+until=human:END_OF_TURN
+expect=cast Autumn's Veil
+expect=zone Serra Angel Battlefield
+
+[Brace for Impact: saves its Watchwolf from Lightning Bolt and grows it]
+cards=Brace for Impact
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Watchwolf|Id:1
+aihand=Brace for Impact
+humanputonstack=Lightning Bolt->1
+until=human:END_OF_TURN
+expect=cast Brace for Impact
+expect=zone Watchwolf Battlefield
+
+[Aura Barbs: the opponent's two enchantments deal the last 4]
+cards=Aura Barbs
+activeplayer=human
+activephase=END_OF_TURN
+humanlife=4
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Aura Barbs
+humanbattlefield=Glorious Anthem;Glorious Anthem
+until=human:CLEANUP
+expect=cast Aura Barbs
+expect=life human <= 0
+
+[Slaughter Pact: keeps it when it couldn't pay next turn]
+cards=Slaughter Pact
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp
+aihand=Slaughter Pact
+humanbattlefield=Serra Angel
+until=ai:MAIN1
+expect=nocast Slaughter Pact
+
+[Pact of Negation: keeps it when it couldn't pay next turn]
+cards=Pact of Negation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+humanputonstack=Craw Wurm
+aihand=Pact of Negation
+until=human:END_OF_TURN
+expect=nocast Pact of Negation
+
+[Veil of Secrecy: keeps it when the opponent casts only a Grizzly Bears]
+cards=Veil of Secrecy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Serra Angel
+aihand=Veil of Secrecy
+humanputonstack=Grizzly Bears
+until=human:MAIN2
+expect=nocast Veil of Secrecy
+
+[Autumn's Veil: keeps it when the opponent casts only a Grizzly Bears]
+cards=Autumn's Veil
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Serra Angel
+aihand=Autumn's Veil
+humanputonstack=Grizzly Bears
+until=human:MAIN2
+expect=nocast Autumn's Veil
+
+[Brace for Impact: keeps it when the opponent casts only a Grizzly Bears]
+cards=Brace for Impact
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Watchwolf
+aihand=Brace for Impact
+humanputonstack=Grizzly Bears
+until=human:MAIN2
+expect=nocast Brace for Impact
+
+[Aura Barbs: keeps it when its own enchantments would hurt it]
+cards=Aura Barbs
+activeplayer=human
+activephase=END_OF_TURN
+ailife=4
+aibattlefield=Mountain;Mountain;Mountain;Glorious Anthem;Glorious Anthem
+aihand=Aura Barbs
+humanbattlefield=Hill Giant
+until=human:CLEANUP
+expect=nocast Aura Barbs

@@ -48,9 +48,10 @@ import java.util.Set;
  *       its cheapest counterspell or removal, though never two of its turns in a row, so it still develops.</li>
  *   <li><b>Hoarder</b>: plays its creatures and tokens, blocks, and keeps its creatures home until one big swing:
  *       an attack that is lethal, or one with at least two more attackers than you have blockers that gets a third
- *       of your life through, and only if your crack-back can't kill it. Then it sends everything. It grows
- *       impatient: from its ninth turn one more attacker than you have blockers is enough, and when it has no swing
- *       it attacks the way Forge would.</li>
+ *       of your life through, and only if your crack-back can't kill it. Then it sends everything. Until then only
+ *       creatures you have nothing to block with may attack (they risk nothing). It grows impatient: from its ninth
+ *       turn one more attacker than you have blockers, getting a sixth of your life through, is enough, and when it
+ *       has no swing it attacks the way Forge would.</li>
  * </ul>
  */
 final class AiPersonality {
@@ -321,8 +322,10 @@ final class AiPersonality {
         }
 
         /**
-         * Gambler: with nothing else to do in its own main phase, a coin-flip or dice card it can cast. Only cards
-         * that need no targets, and not cards Forge's script marks as unplayable for an AI.
+         * Gambler: with nothing else to do in its own main phase, a coin-flip or dice card it can cast, once per card
+         * and turn. Only ones that need no targets and cost nothing but mana and tapping (no sacrifice, discard or
+         * life: it gambles on the flip, not with its board), and not cards Forge's script marks as unplayable for
+         * an AI.
          */
         SpellAbility gamble(Game game, Player me, forge.ai.AiController ai) {
             tick(game, me);
@@ -334,7 +337,8 @@ final class AiPersonality {
             for (SpellAbility sa : ComputerUtilAbility.getSpellAbilities(ComputerUtilAbility.getAvailableCards(game, me), me)) {
                 Card host = sa.getHostCard();
                 if (host == null || sa.isManaAbility() || sa.isLandAbility() || !isChance(sa) || anyTargets(sa)
-                        || sa.costHasManaX() || ComputerUtilCard.isCardRemAIDeck(host) || ai.hasFailedToCast(sa)) {
+                        || sa.costHasManaX() || !onlyManaOrTap(sa) || ComputerUtilCard.isCardRemAIDeck(host)
+                        || ai.hasFailedToCast(sa) || !once(game, host)) {
                     continue;
                 }
                 sa.setActivatingPlayer(me);
@@ -411,7 +415,8 @@ final class AiPersonality {
                 boolean big = patient
                         ? through >= Math.max(HOARDER_SWING_MIN_DAMAGE, opp.getLife() / HOARDER_SWING_LIFE_DIVISOR)
                                 && all.size() >= blockers(opp).size() + HOARDER_SWING_MARGIN
-                        : through > 0 && all.size() > blockers(opp).size();
+                        : through >= Math.max(HOARDER_SWING_MIN_DAMAGE / 2, opp.getLife() / (2 * HOARDER_SWING_LIFE_DIVISOR))
+                                && all.size() > blockers(opp).size();
                 if ((lethal || big) && (best == null || (lethal && !bestLethal) || through > bestThrough)) {
                     best = opp;
                     bestAll = all;
@@ -453,22 +458,36 @@ final class AiPersonality {
                     return;
                 }
             }
-            // otherwise everything stays home and the board keeps growing
-            Map<Card, GameEntity> where = new HashMap<>();
+            // otherwise the board keeps growing: everything stays home, except attackers the defender has nothing
+            // to block with (they risk no creature), as long as the ones at home still hold off the crack-back
+            List<Card> home = new ArrayList<>(), free = new ArrayList<>();
             for (Card c : declared) {
+                Player p = combat.getDefenderPlayerByAttacker(c);
+                (p != null && unblockable(c, p) ? free : home).add(c);
+            }
+            if (!free.isEmpty() && !survivesCrackBack(me, combat, List.of())) {
+                home.addAll(free);
+                free.clear();
+            }
+            if (home.isEmpty()) {
+                return;
+            }
+            Map<Card, GameEntity> where = new HashMap<>();
+            for (Card c : home) {
                 where.put(c, combat.getDefenderByAttacker(c));
                 combat.removeFromCombat(c);
             }
             if (!CombatUtil.validateAttackers(combat)) {
                 // a creature that must attack: put Forge's attack back as it was
-                for (Card c : declared) {
+                for (Card c : home) {
                     if (!combat.isAttacking(c)) {
                         combat.addAttacker(c, where.get(c));
                     }
                 }
                 return;
             }
-            PlanesServer.log(me.getName() + " (Hoarder) keeps " + declared.size() + " attacker(s) home, building up");
+            PlanesServer.log(me.getName() + " (Hoarder) keeps " + home.size() + " attacker(s) home, building up"
+                    + (free.isEmpty() ? "" : ", and sends " + free.size() + " that can't be blocked"));
         }
 
         /** The opponent the Gambler throws its extra creatures at: the one Forge attacked most, else the lowest life. */
@@ -520,6 +539,16 @@ final class AiPersonality {
 
     private static boolean canDie(Player p) {
         return p.canLoseLife() && !p.cantLoseForZeroOrLessLife();
+    }
+
+    /** Whether none of the defender's creatures could block this attacker. */
+    private static boolean unblockable(Card attacker, Player defender) {
+        for (Card b : blockers(defender)) {
+            if (CombatUtil.canBlock(attacker, b)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The creatures a player could block with right now. */
@@ -658,6 +687,21 @@ final class AiPersonality {
             }
         }
         return false;
+    }
+
+    /** Whether an ability costs only mana and tapping (or untapping) its card. */
+    private static boolean onlyManaOrTap(SpellAbility sa) {
+        forge.game.cost.Cost cost = sa.getPayCosts();
+        if (cost == null) {
+            return true;
+        }
+        for (forge.game.cost.CostPart part : cost.getCostParts()) {
+            if (!(part instanceof forge.game.cost.CostPartMana) && !(part instanceof forge.game.cost.CostTap)
+                    && !(part instanceof forge.game.cost.CostUntap)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean anyTargets(SpellAbility sa) {

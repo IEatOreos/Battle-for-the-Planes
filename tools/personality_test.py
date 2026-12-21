@@ -2,8 +2,10 @@
 one play a Balanced AI of the same skill, both on the same deck (so only the style differs), in AI vs AI watch mode
 at 4x, and measures how each side played.
 
-Usage:  python tools/personality_test.py [games per personality] [skill] [personalities] [max_seconds_per_game] [port] [kind]
+Usage:  python tools/personality_test.py [games per personality] [skill] [personalities] [max_seconds_per_game] [port] [kind] [deck]
         python tools/personality_test.py 4 veteran gambler,control-mage,hoarder 900 7777 commander
+        python tools/personality_test.py 2 veteran gambler 900 7777 commander "precon:Heads I Win, Tails You Lose [SLD] [2021]"
+        (a deck id plays every game with that deck: the one above is full of coin flips, for the Gambler)
 Start the server first (run-server.bat, or java -jar server/target/planes-server.jar). With its output saved to a file,
 grep it for "(Gambler)", "(Control Mage)" and "(Hoarder)" to see each habit as it happened.
 
@@ -15,7 +17,8 @@ What it measures, per side (the personality, and the Balanced AI it played):
   - spells it cast on the opponent's turn
   - wins, and the turn the game ended on
 The measures are printed for a person to judge, with a few loose checks over all games of a personality (the Hoarder
-attacks on fewer turns, and with more creatures when it does; the Control Mage casts more on the opponent's turn).
+attacks with more creatures when it does; the Control Mage casts more on the opponent's turn; the Gambler attacks
+at least as often).
 """
 import json, random, re, select, socket, sys, time
 
@@ -26,6 +29,7 @@ WHO = (args[2] if len(args) > 2 else "gambler,control-mage,hoarder").split(",")
 MAX_SECONDS = float(args[3]) if len(args) > 3 else 900
 PORT = int(args[4]) if len(args) > 4 else 7777
 KIND = args[5] if len(args) > 5 else "commander"
+DECK = args[6] if len(args) > 6 else None
 
 sock = socket.create_connection(("127.0.0.1", PORT))
 buf = b""
@@ -105,7 +109,7 @@ for who in WHO:
         seats = [(me_name, who), (them_name, "balanced")]
         if game % 2 == 1:
             seats.reverse()
-        deck = random.choice(decks) if decks else None
+        deck = DECK or (random.choice(decks) if decks else None)
         send({"type": "watch_game", "kind": KIND, "deck": deck, "opponentDeck": deck,
               "player": {"name": seats[0][0], "skill": SKILL, "style": seats[0][1]},
               "opponent": {"name": seats[1][0], "skill": SKILL, "style": seats[1][1]}, "speed": 4})
@@ -206,8 +210,8 @@ for who, t in totals.items():
     print(f"     {opp_share(me):.0%} of its casts on the opponent's turn (balanced {opp_share(them):.0%})")
     if t["games"] >= 2:
         if who == "hoarder":
-            check(rate(me) < rate(them), "the Hoarder attacks on fewer of its turns than a Balanced AI")
-            check(avg(me) >= avg(them), "and with at least as many creatures when it does")
+            # it still attacks with creatures nothing can block, so how often it attacks is only printed
+            check(avg(me) >= avg(them), "the Hoarder attacks with at least as many creatures as a Balanced AI when it does")
         if who == "control-mage":
             check(opp_share(me) > opp_share(them), "the Control Mage casts more of its spells on the opponent's turn")
         if who == "gambler":

@@ -396,7 +396,7 @@ final class AiSkill {
             if (mind != null) {
                 SpellAbility chance = mind.gamble(getGame(), getPlayer(), getAi());
                 if (chance != null) {
-                    return List.of(chance);
+                    return new java.util.ArrayList<>(List.of(chance));
                 }
             }
             return plays;

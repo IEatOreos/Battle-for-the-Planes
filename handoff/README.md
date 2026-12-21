@@ -26,6 +26,7 @@ deletes it.
 | `archive/` | Notes that have been fully handled. Move a note here once its work is done, so the two inboxes only hold what is still open. |
 | `STATUS.md` | One page that always says where the project stands right now. Claude updates it after every update to the game. The creative director may add to it too. |
 | `TEMPLATE.md` | Copy this to start a new note. |
+| `AFTER-EACH-TASK.md` | The routine both sides follow after every task, step by step. |
 
 ## How to write a note
 

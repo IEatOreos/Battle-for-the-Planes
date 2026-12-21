@@ -2058,3 +2058,12 @@ Refuse // Cooperate
 Repudiate // Replicate
 Rhystic Cave
 Saheeli's Lattice
+
+# Wave 60: grounding fliers in combat, a pact that can be paid, symmetric discard kept when behind; hand-written boards
+# (bench: general.txt)
+Betrothed of Fire
+Invert the Skies
+Nature's Chosen
+Rakdos Augermage
+Summoner's Pact
+Whiteout

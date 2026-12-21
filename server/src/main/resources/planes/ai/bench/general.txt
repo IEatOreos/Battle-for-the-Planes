@@ -20263,3 +20263,138 @@ aihand=Rhystic Cave
 humanbattlefield=Grizzly Bears
 until=ai:END_OF_TURN
 expect=zone Rhystic Cave Battlefield
+
+[Rakdos Augermage: casts it]
+cards=Rakdos Augermage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Mountain
+aihand=Rakdos Augermage
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Rakdos Augermage Battlefield
+
+[Rakdos Augermage: keeps its Serra Angel when the opponent holds only a Plains]
+cards=Rakdos Augermage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Mountain;Rakdos Augermage
+aihand=Serra Angel
+humanhand=Plains
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=nocast Rakdos Augermage
+
+[Summoner's Pact: fetches and casts a Grizzly Bears when it can pay next turn]
+cards=Summoner's Pact
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Summoner's Pact
+ailibrary=Grizzly Bears;Forest;Forest;Forest;Forest
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Grizzly Bears Battlefield
+
+[Summoner's Pact: keeps it when it can't pay next turn]
+cards=Summoner's Pact
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Summoner's Pact
+ailibrary=Grizzly Bears;Forest;Forest;Forest;Forest
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=nocast Summoner's Pact
+
+[Whiteout: grounds the attacking Serra Angel for its Craw Wurm to block]
+cards=Whiteout
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Forest;Forest;Craw Wurm
+aihand=Whiteout
+humanbattlefield=Serra Angel
+until=human:END_OF_TURN
+expect=life ai >= 4
+
+[Invert the Skies: grounds the attacking Serra Angel for its Craw Wurm to block]
+cards=Invert the Skies
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Forest;Forest;Forest;Forest;Craw Wurm
+aihand=Invert the Skies
+humanbattlefield=Serra Angel
+until=human:END_OF_TURN
+expect=life ai >= 4
+
+[Whiteout: keeps it when the Grizzly Bears attacks]
+cards=Whiteout
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Wind Drake
+aihand=Whiteout
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Whiteout
+
+[Invert the Skies: keeps it when the Grizzly Bears attacks]
+cards=Invert the Skies
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Wind Drake
+aihand=Invert the Skies
+humanbattlefield=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Invert the Skies
+
+[Betrothed of Fire: puts it on its own creature]
+cards=Betrothed of Fire
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Grizzly Bears;Hill Giant
+aihand=Betrothed of Fire
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Betrothed of Fire Battlefield
+
+[Betrothed of Fire: keeps its creatures when sacrificing wins nothing]
+cards=Betrothed of Fire
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Hill Giant|Id:1;Betrothed of Fire|AttachedTo:1;Grizzly Bears|SummonSick
+until=human:MAIN1
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Battlefield
+
+[Betrothed of Fire: sacrifices the new Grizzly Bears for the last 2]
+cards=Betrothed of Fire
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Mountain;Mountain;Hill Giant|Id:1;Betrothed of Fire|AttachedTo:1;Grizzly Bears|SummonSick
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Nature's Chosen: puts it on its own creature]
+cards=Nature's Chosen
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Serra Angel
+aihand=Nature's Chosen
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Nature's Chosen Battlefield
+
+[Nature's Chosen: attacks with the Hill Giant and untaps it to block at 3 life]
+cards=Nature's Chosen
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=20
+aibattlefield=Forest;Hill Giant|Id:1;Nature's Chosen|AttachedTo:1
+humanbattlefield=Grizzly Bears|SummonSick
+until=human:END_OF_TURN
+expect=life ai >= 3
+expect=life human <= 17

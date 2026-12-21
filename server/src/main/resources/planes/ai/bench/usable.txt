@@ -5381,3 +5381,67 @@ humanbattlefield=Plains;Plains;Plains;Plains;Plains
 humanhand=Serra Angel
 until=ai:END_OF_TURN
 expect=cast Rites of Refusal
+
+[Abandon Hope: the bot can use it to strip the opponent's hand]
+cards=Abandon Hope
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Abandon Hope;Swamp;Swamp
+humanbattlefield=Plains;Plains;Plains;Plains;Plains
+humanhand=Serra Angel;Murder;Lightning Bolt
+until=ai:END_OF_TURN:2
+expect=cast Abandon Hope
+
+[Devastating Dreams: the bot can use it against a swarm of small creatures]
+cards=Devastating Dreams
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Devastating Dreams;Mountain;Mountain
+humanbattlefield=Grizzly Bears;Grizzly Bears;Grizzly Bears;Savannah Lions;Forest;Forest
+ailife=8
+until=ai:END_OF_TURN:2
+expect=cast Devastating Dreams
+
+[Nahiri's Wrath: the bot can use it, discarding its Wurm to kill the Angel]
+cards=Nahiri's Wrath
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Nahiri's Wrath;Craw Wurm
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN:2
+expect=cast Nahiri's Wrath
+
+[Restless Dreams: the bot can use it to swap lands for its dead creatures]
+cards=Restless Dreams
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Restless Dreams;Swamp;Swamp
+aigraveyard=Serra Angel;Craw Wurm
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=cast Restless Dreams
+
+[Sickening Dreams: the bot can use it against small creatures]
+cards=Sickening Dreams
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Sickening Dreams;Swamp;Swamp
+humanbattlefield=Grizzly Bears;Grizzly Bears;Savannah Lions;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Sickening Dreams
+
+[Memory Plunder: the bot can use it to cast the opponent's Murder]
+cards=Memory Plunder
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Swamp;Swamp
+aihand=Memory Plunder
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains;Plains
+humangraveyard=Murder
+until=ai:END_OF_TURN:2
+expect=cast Memory Plunder

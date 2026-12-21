@@ -5,6 +5,7 @@
 # Left flagged: cards that can lose the game outright, ante cards, and five the bot misplays badly
 # (Mire Shade, Minion of Leshrac, Vampirism, Marath, Ebonblade Reaper).
 
+Abandon Hope
 Abundant Harvest
 Ad Nauseam
 Aether Tide
@@ -84,6 +85,7 @@ Demonic Appetite
 Desolation
 Desperate Gambit
 Detritivore
+Devastating Dreams
 Devastating Summons
 Devouring Rage
 Dimir Machinations
@@ -200,6 +202,7 @@ Marshaling the Troops
 Mask of the Mimic
 Mass Polymorph
 Measure of Wickedness
+Memory Plunder
 Memory's Journey
 Mercadia's Downfall
 Midlife Upgrade
@@ -217,6 +220,7 @@ Moonlace
 Morality Shift
 Mythos of Snapdax
 Nahiri's Lithoforming
+Nahiri's Wrath
 Naked Singularity
 Nameless Race
 Narcissism
@@ -290,6 +294,7 @@ Repel Intruders
 Reprocess
 Rescue from the Underworld
 Reshape
+Restless Dreams
 Resuscitate
 Retraction Helix
 Ride the Avalanche
@@ -334,6 +339,7 @@ Shimmering Mirage
 Shoving Match
 Shred Memory
 Shriveling Rot
+Sickening Dreams
 Simulacrum
 Single Combat
 Sink into Takenuma

@@ -136,6 +136,11 @@ public final class SimFallback {
             for (SpellAbility sa : c.getSpellAbilities()) {
                 if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || theirEnd || theirEarly || !c.isInstant() || ritual(sa) || boost(sa))) {
                     sa.setActivatingPlayer(ai);
+                    // an X left over from Forge's own try (Abandon Hope kept X=2 after a land was played, and its
+                    // discard of X cards could no longer be paid): the simulation picks X itself
+                    if (manaX(sa)) {
+                        sa.setXManaCostPaid(null);
+                    }
                     if (sa.canPlay() && payable(sa, ai) && !UpkeepGate.blocks(sa)) {
                         candidates.add(sa);
                     }
@@ -265,7 +270,9 @@ public final class SimFallback {
                         }
                         continue;
                     }
-                    final int worth = score - (x != null ? 10 * x : 0) - (respond ? MARGIN : 0);
+                    // (not for a usable-only card, which only has to leave the bot no worse off: Abandon Hope's X
+                    // is cards from both hands, Restless Dreams' a land for a creature the playout can't value)
+                    final int worth = score - (x != null && !FreedCards.usableOnly(sa.getHostCard()) ? 10 * x : 0) - (respond ? MARGIN : 0);
                     if (worth > bestScore && (worth > bar || FreedCards.usableOnly(sa.getHostCard()) && worth >= base - USABLE_SLACK)) {
                         bestScore = worth;
                         best = sa;

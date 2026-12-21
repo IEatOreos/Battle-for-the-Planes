@@ -1772,3 +1772,28 @@ Treetop Defense
 Warrior's Stand
 Forced March
 Gaze of Granite
+
+# Wave 37: counters for abilities on a board with an ability worth countering, and cards left from earlier waves
+# that now pass a board of their own (bench: counter.txt, general.txt)
+Barter in Blood
+Clairvoyance
+Credit Voucher
+Echoing Calm
+Energy Tap
+Exponential Growth
+Gift of Tusks
+Grim Contest
+Ichor Explosion
+Ignorant Bliss
+Interdict
+Magma Burst
+Postmortem Lunge
+Reroute
+Rhystic Lightning
+Rhystic Shield
+Rust
+Skeletal Scrying
+Spelltwine
+Stifle
+Trickbind
+Turbulent Dreams

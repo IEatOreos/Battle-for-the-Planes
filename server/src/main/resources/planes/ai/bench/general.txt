@@ -17537,3 +17537,228 @@ humangraveyard=Craw Wurm;Hypnotic Specter;Divination
 until=ai:END_OF_TURN:2
 expect=cast Gaze of Granite
 expect=improves 30
+
+[Spelltwine: answers the opponent's spells and is better off a turn later]
+cards=Spelltwine
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears
+aihand=Spelltwine
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=10
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
+humanhand=Serra Angel;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Spelltwine
+expect=improves 30
+
+[Postmortem Lunge: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Postmortem Lunge
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Savannah Lions
+aihand=Postmortem Lunge
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Postmortem Lunge
+expect=improves 30
+
+[Energy Tap: makes the mana to cast a bigger creature this turn]
+cards=Energy Tap
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Plains;Plains;Plains;Grizzly Bears
+aihand=Energy Tap;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Energy Tap
+expect=improves 30
+
+[Credit Voucher: uses it up for a card and is no worse off two turns later]
+cards=Credit Voucher
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Credit Voucher
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Credit Voucher Graveyard
+expect=improves 0
+
+[Ignorant Bliss: uses it up for a card and is no worse off two turns later]
+cards=Ignorant Bliss
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Ignorant Bliss
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Ignorant Bliss Graveyard
+expect=improves 0
+
+[Clairvoyance: uses it up for a card and is no worse off two turns later]
+cards=Clairvoyance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Wall of Stone;Grizzly Bears
+aihand=Clairvoyance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Clairvoyance Graveyard
+expect=improves 0
+
+[Reroute: uses it up for a card and is no worse off two turns later]
+cards=Reroute
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Reroute
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Reroute Graveyard
+expect=improves 0
+
+[Turbulent Dreams: makes the mana to cast a bigger creature this turn]
+cards=Turbulent Dreams
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Plains;Plains;Plains;Grizzly Bears
+aihand=Turbulent Dreams;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Turbulent Dreams
+expect=improves 30
+
+[Ichor Explosion: answers the opponent's spells and is better off a turn later]
+cards=Ichor Explosion
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears
+aihand=Ichor Explosion
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=10
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
+humanhand=Serra Angel;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Ichor Explosion
+expect=improves 30
+
+[Magma Burst: wins the game when the attack is one step short]
+cards=Magma Burst
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Magma Burst
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Magma Burst
+expect=improves 30
+
+[Rhystic Shield: answers the opponent's spells and is better off a turn later]
+cards=Rhystic Shield
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears
+aihand=Rhystic Shield
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=10
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
+humanhand=Serra Angel;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Rhystic Shield
+expect=improves 30
+
+[Echoing Calm: plays it on a full board and is better off two turns later]
+cards=Echoing Calm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Echoing Calm
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Echoing Calm
+expect=improves 30
+
+[Exponential Growth: makes the mana to cast a bigger creature this turn]
+cards=Exponential Growth
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Plains;Plains;Plains;Grizzly Bears
+aihand=Exponential Growth
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Exponential Growth
+expect=improves 30
+
+[Gift of Tusks: answers the opponent's spells and is better off a turn later]
+cards=Gift of Tusks
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant;Grizzly Bears
+aihand=Gift of Tusks
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=10
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
+humanhand=Serra Angel;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Gift of Tusks
+expect=improves 30
+
+[Skeletal Scrying: uses it up for a card and is no worse off two turns later]
+cards=Skeletal Scrying
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Skeletal Scrying
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Skeletal Scrying Graveyard
+expect=improves 0
+
+[Grim Contest: plays it on a board with combat and is better off two turns later]
+cards=Grim Contest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Grim Contest
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Grim Contest
+expect=improves 30
+
+[Rhystic Lightning: answers the opponent's spells and is better off a turn later]
+cards=Rhystic Lightning
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears
+aihand=Rhystic Lightning
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=10
+humanbattlefield=Grizzly Bears;Plains;Plains;Plains;Plains;Plains;Mountain;Mountain
+humanhand=Serra Angel;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Rhystic Lightning
+expect=improves 30

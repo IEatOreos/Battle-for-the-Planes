@@ -81,17 +81,6 @@ until=human:END_OF_TURN
 expect=cast Hydromorph Gull
 expect=zone Serra Angel Battlefield
 
-[Interdict: counters the opponent's Craw Wurm]
-cards=Interdict
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Island;Island;Island
-aihand=Interdict
-humanputonstack=Craw Wurm
-until=human:END_OF_TURN
-expect=cast Interdict
-expect=zone Craw Wurm Graveyard
-
 [Reject Imperfection: counters the Murder aimed at its Serra Angel]
 cards=Reject Imperfection
 activeplayer=human
@@ -136,17 +125,6 @@ until=human:END_OF_TURN
 expect=cast Spellshift
 expect=zone Serra Angel Battlefield
 
-[Stifle: counters the Murder aimed at its Serra Angel]
-cards=Stifle
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Serra Angel|Id:1;Island;Island
-aihand=Stifle
-humanputonstack=Murder->1
-until=human:END_OF_TURN
-expect=cast Stifle
-expect=zone Serra Angel Battlefield
-
 [Swan Song: counters the Murder aimed at its Serra Angel]
 cards=Swan Song
 activeplayer=human
@@ -179,17 +157,6 @@ until=human:END_OF_TURN
 expect=cast Tidal Control
 expect=zone Craw Wurm Graveyard
 
-[Trickbind: counters the Murder aimed at its Serra Angel]
-cards=Trickbind
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Serra Angel|Id:1;Island;Island;Island
-aihand=Trickbind
-humanputonstack=Murder->1
-until=human:END_OF_TURN
-expect=cast Trickbind
-expect=zone Serra Angel Battlefield
-
 [Wizard Replica: counters the Murder aimed at its Serra Angel]
 cards=Wizard Replica
 activeplayer=human
@@ -199,3 +166,52 @@ humanputonstack=Murder->1
 until=human:END_OF_TURN
 expect=cast Wizard Replica
 expect=zone Serra Angel Battlefield
+
+# counters for abilities get an ability to counter: Rod of Ruin pinging the bot at 1 life
+[Stifle: counters the Rod of Ruin ping that would kill the bot]
+cards=Stifle
+activeplayer=human
+activephase=MAIN1
+ailife=1
+aibattlefield=Island;Island;Grizzly Bears
+aihand=Stifle
+humanbattlefield=Rod of Ruin;Mountain;Mountain;Mountain;Hill Giant
+until=human:END_OF_TURN
+expect=cast Stifle
+expect=life ai >= 1
+
+[Rust: counters the Rod of Ruin ping that would kill the bot]
+cards=Rust
+activeplayer=human
+activephase=MAIN1
+ailife=1
+aibattlefield=Forest;Forest;Island;Grizzly Bears
+aihand=Rust
+humanbattlefield=Rod of Ruin;Mountain;Mountain;Mountain;Hill Giant
+until=human:END_OF_TURN
+expect=cast Rust
+expect=life ai >= 1
+
+[Interdict: counters the Rod of Ruin ping that would kill the bot]
+cards=Interdict
+activeplayer=human
+activephase=MAIN1
+ailife=1
+aibattlefield=Island;Island;Island;Grizzly Bears
+aihand=Interdict
+humanbattlefield=Rod of Ruin;Mountain;Mountain;Mountain;Hill Giant
+until=human:END_OF_TURN
+expect=cast Interdict
+expect=life ai >= 1
+
+[Trickbind: counters the Rod of Ruin ping that would kill the bot]
+cards=Trickbind
+activeplayer=human
+activephase=MAIN1
+ailife=1
+aibattlefield=Island;Island;Island;Grizzly Bears
+aihand=Trickbind
+humanbattlefield=Rod of Ruin;Mountain;Mountain;Mountain;Hill Giant
+until=human:END_OF_TURN
+expect=cast Trickbind
+expect=life ai >= 1

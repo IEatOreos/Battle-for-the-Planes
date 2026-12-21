@@ -21,7 +21,7 @@ The game is and will stay **free**: no purchases, no paid extras, no ads. See [G
 |------|-------|
 | Engine server (`server/`) | Working. Starts a 1-vs-1 Commander game with any of Forge's 184 Commander precon decks, you vs the Forge AI. Tested by a script that plays full games to the end. Also searches the whole card collection and edits decks by Forge's rules (Commander and 60-card formats), and starts 60-card duels. Plays AI vs AI games for you to watch (pause, 1x, 2x, 4x) and writes a log of every one, to find the cards the AI plays badly. |
 | Protocol (`protocol/README.md`) | v0.3 documented: game state, events, every player decision, card search and the deck editor. |
-| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), eight battlefields (six lit 3D boards, two painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
+| Unity client (`client-unity/`) | Main menu (Home, Decks with new/clone/delete, Settings, About, battle setup with a battlefield gallery), twelve battlefields (seven 3D boards, five painted), cards that glide between zones, glow for playable cards and targets, hover preview with card art, windows for every choice the engine asks for, the stack, a game log, a pause menu, victory/defeat screens. A full deck editor: searchable card collection with filters, deck list and table views, sideboard, commander, mana curve and statistics, undo, paste and copy of decklists. Every menu has its own full-screen background. Compile-checked against Unity's real libraries. |
 
 ---
 
@@ -165,11 +165,16 @@ The deck editor is built like a small temple: a white marble frieze over the col
 standing between two fluted columns under a cornice, with its commander in an arched niche
 (`tools/ui/make_editor.py`). Mana costs are shown with our own lettered discs, not Wizards' symbols.
 
-There are eight battlefields to play on, picked from a gallery in the menu or the pause menu:
-six 3D boards lit in-engine behind the cards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
-Frostbound Keep, Emberforge Caldera, Moonlit Crypt), with glowing floor inlays, small coloured lights and
-drifting motes, and two painted boards (Sandstone Medallion, River Valley). Each menu page sits on a
-full-screen render of one of those scenes. All of it is original and CC0; how it was made is in
+The battlefield gallery offers seven 3D boards (Overgrown Courtyard, Jungle Sun Temple, Astral Observatory,
+Frostbound Keep, Emberforge Caldera, Moonlit Crypt and Drowned Orrery 3D) and five painted boards
+(Sandstone Medallion, River Valley, Orrery Painting, The Blind Eternities and Canopy Vista).
+
+Choose **Drowned Orrery 3D** from **Battlefield > Change** on the home screen or **Change battlefield**
+in the pause menu. The choice carries over to the next match. Click the pearl to speed up the rings
+or the stone steps on the right to switch between day and night. Turning off **Battlefield ambience**
+stops the moving rings, particles and automatic lighting cycle. The steps still work.
+
+The project documents its original battlefield art in
 `client-unity/Assets/Resources/Playmats/CREDITS.md` and `tools/playmats/`.
 We deliberately don't copy Wizards' official digital games' layouts, art or logos: that's one of the
 conditions of the Fan Content Policy, and look-alikes are what tends to get fan projects taken down.

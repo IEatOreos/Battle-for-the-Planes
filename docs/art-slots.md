@@ -30,8 +30,9 @@ So artwork should be **text-free**: titles, prices, counts and button labels are
 ## Sizes
 
 The UI is laid out at **1920 x 1080** and scales to 1440p and 4K. Sizes below are at 1920 x 1080. Supply art at
-**2x** (double both numbers) so it stays sharp at 4K. Keep the same aspect ratio; the game stretches the picture
-to the slot.
+**2x** (double both numbers) except where a specific export size is given. Home and frame slots use the
+entire texture. Other slots using MenuKit.Cover can crop the edges if the aspect ratio differs.
+MenuArtImportSettings keeps the original pixel dimensions up to 4096 for the Home screen and shared artwork.
 
 ### Frame (every menu page)
 
@@ -45,16 +46,25 @@ to the slot.
 
 | Key | Size | Notes |
 |---|---|---|
-| `home/feature/<id>` | 1076 x 616 | One per carousel slide. Ids come from `home.features` in the catalog: `mastery`, `packs`, `decks`, `store`, `achievements`. The bottom 200 px get a dark fade for the title. |
+| `home/feature/<id>` | 1076 x 616 | One per carousel slide. Ids come from `home.features` in the catalog: `mastery`, `packs`, `decks`, `store`, `achievements`. The bottom 270 px get a dark fade for the title. |
 | `home/event/<id>` | 164 x 616 | The three tall tiles beside the carousel: `commander`, `sixty`, `random`. The bottom 260 px get a dark fade. |
 | `home/token/quest` | 100 x 100 | Background of the three quest tokens. A ring is drawn over it. |
 | `home/token/daily` | 100 x 100 | Daily wins token. |
 | `home/token/weekly` | 100 x 100 | Weekly wins token. |
 | `home/token/mastery` | 100 x 100 | Mastery level token. |
+| `home/feature_rim` | 1088 x 628 | Transparent overlay. Its border sits 6 px in from each edge. |
+| `home/event_rim` | 176 x 628 | Transparent overlay with a divider between the live title and description. |
+| `home/play` | 360 x 112 | Home only. Keep the central 254 px clear for the deck name. |
+| `home/opponent` | 340 x 80 | Home only. Keep the left end clear for the selected portrait. |
+
+Home keeps the player's existing wallpaper selection, rotation and artist credit. The five feature
+illustrations rotate independently. Removing either rim or footer PNG restores its built-in appearance.
+The new emblem also fills the Home opponent portrait when there is no portrait to show.
 
 ### Icons
 
-Icons are round, drawn on a transparent background, and shown from 24 to 56 px. Supply them at **128 x 128**.
+Icons are drawn on a transparent background and shown from 24 to 56 px. Supply them at **128 x 128**.
+Use grayscale highlights and shadows so the runtime color tint can supply the final hue.
 Until an icon exists, a coloured disc with the key's first letter stands in.
 
 | Key | Used for |

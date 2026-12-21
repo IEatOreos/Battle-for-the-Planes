@@ -426,7 +426,7 @@ namespace Planes
                 var opt = options[i];
                 int index = opt.Value<int>("index");
                 string sym = opt.Value<string>("symbol") ?? "C";
-                var g = UIKit.Panel("Gem", f.Body, MenuKit.GemColor(sym[0]), MenuKit.Gem);
+                var g = UIKit.Panel("Gem", f.Body, Color.white, MenuKit.Mana(string.IsNullOrEmpty(sym) ? 'C' : sym[0]));
                 g.rectTransform.Place(-total / 2 + size / 2 + i * (size + gap), 30, size, size);
                 gems.Add(g);
                 var lbl = UIKit.Label("Name", f.Body, opt.Value<string>("name"), 20, Theme.Text);
@@ -708,7 +708,7 @@ namespace Planes
                 }
                 else if (!string.IsNullOrEmpty(t.Value<string>("symbol")))
                 {
-                    var gem = UIKit.Panel("Gem", row.transform, MenuKit.GemColor(t.Value<string>("symbol")[0]), MenuKit.Gem);
+                    var gem = UIKit.Panel("Gem", row.transform, Color.white, MenuKit.Mana(t.Value<string>("symbol")[0]));
                     gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = new Vector2(0, 0.5f);
                     gem.rectTransform.anchoredPosition = new Vector2(40, 0);
                     gem.rectTransform.sizeDelta = new Vector2(46, 46);

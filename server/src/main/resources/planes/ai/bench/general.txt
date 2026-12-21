@@ -18595,3 +18595,466 @@ humanbattlefield=Hill Giant
 humanputonstack=Grizzly Bears
 until=human:MAIN2
 expect=nocast Ghostway
+
+[Run Away Together: trades its Grizzly Bears' bounce for the opponent's Serra Angel]
+cards=Run Away Together
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island;Grizzly Bears
+aihand=Run Away Together
+humanbattlefield=Serra Angel
+until=human:CLEANUP
+expect=cast Run Away Together
+expect=zone Serra Angel Hand
+
+[Winnow: destroys one of the opponent's two Serra Angels]
+cards=Winnow
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Plains;Plains
+aihand=Winnow
+humanbattlefield=Serra Angel;Serra Angel
+until=human:CLEANUP
+expect=cast Winnow
+expect=zone Serra Angel Graveyard
+
+[Tergrid's Shadow: the opponent sacrifices both creatures, it has none]
+cards=Tergrid's Shadow
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Tergrid's Shadow
+humanbattlefield=Serra Angel;Hill Giant
+until=human:CLEANUP
+expect=cast Tergrid's Shadow
+expect=zone Serra Angel Graveyard
+
+[Weight of Spires: 4 damage to the Serra Angel of an opponent with four nonbasic lands]
+cards=Weight of Spires
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Mountain
+aihand=Weight of Spires
+humanbattlefield=Serra Angel;Karplusan Forest;Karplusan Forest;Karplusan Forest;Karplusan Forest
+until=human:CLEANUP
+expect=cast Weight of Spires
+expect=zone Serra Angel Graveyard
+
+[Metamorphose: puts the opponent's Serra Angel on top of their library]
+cards=Metamorphose
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Island
+aihand=Metamorphose
+humanbattlefield=Serra Angel
+until=human:CLEANUP
+expect=cast Metamorphose
+expect=zone Serra Angel Library
+
+[Parallectric Feedback: the opponent's Craw Wurm deals them their last 6]
+cards=Parallectric Feedback
+activeplayer=human
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Parallectric Feedback
+humanputonstack=Craw Wurm
+until=human:END_OF_TURN
+expect=cast Parallectric Feedback
+expect=life human <= 0
+
+[Reverberation: turns the opponent's lethal Lava Axe back on them]
+cards=Reverberation
+activeplayer=human
+activephase=MAIN1
+ailife=5
+humanlife=5
+aibattlefield=Island;Island;Island;Island
+aihand=Reverberation
+humanputonstack=Lava Axe->ai
+until=human:END_OF_TURN
+expect=cast Reverberation
+expect=life ai >= 5
+
+[Savage Beating: double strike on the unblocked Hill Giant for the last 6]
+cards=Savage Beating
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant
+aihand=Savage Beating
+until=ai:END_OF_TURN
+expect=cast Savage Beating
+expect=life human <= 0
+
+[Rally the Troops: untaps its walls against a lethal attack]
+cards=Rally the Troops
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Plains;Wall of Stone|Tapped;Wall of Stone|Tapped
+aihand=Rally the Troops
+humanbattlefield=Hill Giant;Grizzly Bears
+until=human:CLEANUP
+expect=cast Rally the Troops
+expect=life ai >= 4
+
+[Surge of Strength: discards a Grizzly Bears for +6 on the unblocked Craw Wurm]
+cards=Surge of Strength
+activeplayer=ai
+activephase=MAIN1
+humanlife=12
+aibattlefield=Mountain;Forest;Craw Wurm
+aihand=Surge of Strength;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Surge of Strength
+expect=life human <= 0
+
+[Reverberation: keeps it when the opponent's sorcery deals no damage]
+cards=Reverberation
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Reverberation
+humanputonstack=Divination
+until=human:END_OF_TURN
+expect=nocast Reverberation
+
+[Tergrid's Shadow: keeps it when its own two creatures are the better ones]
+cards=Tergrid's Shadow
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm
+aihand=Tergrid's Shadow
+humanbattlefield=Grizzly Bears;Grizzly Bears
+until=human:CLEANUP
+expect=nocast Tergrid's Shadow
+
+[Burning Cloak: 2 damage kills the opponent's Grizzly Bears]
+cards=Burning Cloak
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain
+aihand=Burning Cloak
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Burning Cloak
+expect=zone Grizzly Bears Graveyard
+
+[Deadshot: its Craw Wurm shoots the opponent's Serra Angel]
+cards=Deadshot
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Craw Wurm
+aihand=Deadshot
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Deadshot
+expect=zone Serra Angel Graveyard
+
+[Ghoulcaller's Chant: returns its Serra Angel to hand]
+cards=Ghoulcaller's Chant
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp
+aihand=Ghoulcaller's Chant
+aigraveyard=Serra Angel
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Ghoulcaller's Chant
+expect=zone Serra Angel Hand
+
+[March of the Drowned: returns its Serra Angel to hand]
+cards=March of the Drowned
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp
+aihand=March of the Drowned
+aigraveyard=Serra Angel
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast March of the Drowned
+expect=zone Serra Angel Hand
+
+[Endemic Plague: its Grizzly Bears takes the opponent's three with it]
+cards=Endemic Plague
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Grizzly Bears
+aihand=Endemic Plague
+humanbattlefield=Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Endemic Plague
+expect=zone Grizzly Bears Graveyard
+
+[Rupture: its Craw Wurm's 6 finish the opponent]
+cards=Rupture
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Craw Wurm|SummonSick
+aihand=Rupture
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Rupture
+expect=life human <= 0
+
+[Hunt Down: the opponent's Grizzly Bears must block its Craw Wurm]
+cards=Hunt Down
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Craw Wurm
+aihand=Hunt Down
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Hunt Down
+expect=zone Grizzly Bears Graveyard
+
+[Flicker: blinks its Gravedigger to get Serra Angel back]
+cards=Flicker
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Plains;Plains;Plains;Gravedigger
+aihand=Flicker
+aigraveyard=Serra Angel
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Flicker
+expect=zone Serra Angel Hand
+
+[Liliana's Indignation: mills two creatures for the last 4]
+cards=Liliana's Indignation
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Liliana's Indignation
+ailibrary=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Liliana's Indignation
+expect=life human <= 0
+
+[Uncage the Menagerie: fetches its two-drops]
+cards=Uncage the Menagerie
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Uncage the Menagerie
+ailibrary=Grizzly Bears;Elvish Visionary;Plains;Plains
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Uncage the Menagerie
+expect=hand ai >= 2
+
+[Retraced Image: puts its Serra Angel onto the battlefield for U]
+cards=Retraced Image
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island
+aihand=Retraced Image;Serra Angel
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Retraced Image
+expect=improves 30
+
+[Endemic Plague: keeps it when the plague would take more of its own Grizzly Bears]
+cards=Endemic Plague
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Endemic Plague
+humanbattlefield=Grizzly Bears;Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Endemic Plague
+
+[Rupture: keeps it when the 6 damage would kill itself first]
+cards=Rupture
+activeplayer=ai
+activephase=MAIN2
+ailife=5
+aibattlefield=Mountain;Mountain;Mountain;Craw Wurm
+aihand=Rupture
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Rupture
+
+[Voidmage Prodigy: sacrifices its Prodigal Sorcerer to counter Craw Wurm]
+cards=Voidmage Prodigy
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Voidmage Prodigy;Prodigal Sorcerer
+humanputonstack=Craw Wurm
+until=human:END_OF_TURN
+expect=zone Craw Wurm Graveyard
+
+[Krark-Clan Shaman: an Ornithopter wipes the opponent's elves]
+cards=Krark-Clan Shaman
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Krark-Clan Shaman;Ornithopter
+humanbattlefield=Llanowar Elves;Llanowar Elves;Llanowar Elves
+until=ai:END_OF_TURN
+expect=zone Llanowar Elves Graveyard
+
+[Sanguine Praetor: its Grizzly Bears takes the opponent's three two-drops with it]
+cards=Sanguine Praetor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Sanguine Praetor;Grizzly Bears
+humanbattlefield=Grizzly Bears;Elvish Visionary;Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Elvish Visionary Graveyard
+
+[Krark-Clan Shaman: keeps its Ornithopter when the ping would wipe its own elves]
+cards=Krark-Clan Shaman
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Krark-Clan Shaman;Ornithopter;Llanowar Elves;Llanowar Elves;Llanowar Elves
+humanbattlefield=Llanowar Elves
+until=ai:END_OF_TURN
+expect=nocast Krark-Clan Shaman
+
+[Sanguine Praetor: keeps its creatures when more of its own two-drops would die]
+cards=Sanguine Praetor
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Sanguine Praetor;Grizzly Bears;Grizzly Bears;Elvish Visionary
+humanbattlefield=Grizzly Bears;Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Sanguine Praetor
+
+[Kenrith's Transformation: turns the opponent's Serra Angel into an Elk and draws]
+cards=Kenrith's Transformation
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Forest;Forest
+aihand=Kenrith's Transformation
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Kenrith's Transformation
+expect=improves 30
+
+[Splintering Wind: pings the opponent's Llanowar Elves]
+cards=Splintering Wind
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Forest;Forest;Forest;Splintering Wind
+humanbattlefield=Llanowar Elves
+until=ai:END_OF_TURN
+expect=zone Llanowar Elves Graveyard
+
+[Teferi's Care: sacrifices itself to destroy the opponent's Glorious Anthem]
+cards=Teferi's Care
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Plains;Teferi's Care;Grizzly Bears
+humanbattlefield=Grizzly Bears;Grizzly Bears;Glorious Anthem
+until=ai:END_OF_TURN
+expect=zone Glorious Anthem Graveyard
+
+[Balm of Restoration: prevents the Shock that would kill it]
+cards=Balm of Restoration
+activeplayer=human
+activephase=MAIN1
+ailife=2
+aibattlefield=Plains;Balm of Restoration
+humanputonstack=Shock->ai
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Claws of Gix: sacrifices a land for the life that survives a Shock]
+cards=Claws of Gix
+activeplayer=human
+activephase=MAIN1
+ailife=2
+aibattlefield=Plains;Plains;Claws of Gix
+humanputonstack=Shock->ai
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Recantation: two verses bounce the opponent's Serra Angel and Craw Wurm]
+cards=Recantation
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Recantation|Counters:VERSE=2
+humanbattlefield=Serra Angel;Craw Wurm
+until=ai:END_OF_TURN
+expect=zone Serra Angel Hand
+
+[Soul Kiss: pumps the unblocked Grizzly Bears for the last 4]
+cards=Soul Kiss
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Swamp;Grizzly Bears|Id:1;Soul Kiss|AttachedTo:1
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Veteran's Voice: its new Grizzly Bears pumps the attacking Hill Giant for the last 5]
+cards=Veteran's Voice
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Mountain;Hill Giant;Grizzly Bears|Id:1|SummonSick;Veteran's Voice|AttachedTo:1
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Bloodfire Infusion: its Craw Wurm's 6 power wipes the opponent's board]
+cards=Bloodfire Infusion
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Craw Wurm|Id:1;Bloodfire Infusion|AttachedTo:1
+humanbattlefield=Serra Angel;Hill Giant;Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Serra Angel Graveyard
+
+[Detainment Spell: shuts off the opponent's Prodigal Sorcerer]
+cards=Detainment Spell
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Plains;Grizzly Bears
+aihand=Detainment Spell
+humanbattlefield=Prodigal Sorcerer
+until=ai:END_OF_TURN
+expect=cast Detainment Spell
+
+[Cagemail: stops the opponent's Craw Wurm from attacking]
+cards=Cagemail
+activeplayer=ai
+activephase=MAIN2
+ailife=5
+aibattlefield=Plains;Plains;Grizzly Bears
+aihand=Cagemail
+humanbattlefield=Craw Wurm
+until=ai:END_OF_TURN
+expect=cast Cagemail
+
+[Claws of Gix: keeps its lands when nothing threatens it]
+cards=Claws of Gix
+activeplayer=human
+activephase=MAIN1
+ailife=6
+aibattlefield=Plains;Plains;Claws of Gix
+humanputonstack=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Claws of Gix
+
+[Balm of Restoration: keeps it when nothing threatens it]
+cards=Balm of Restoration
+activeplayer=human
+activephase=MAIN1
+ailife=6
+aibattlefield=Plains;Balm of Restoration
+humanputonstack=Grizzly Bears
+until=human:MAIN2
+expect=nocast Balm of Restoration
+
+[Bloodfire Infusion: keeps its Craw Wurm when only its own creatures would die]
+cards=Bloodfire Infusion
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Craw Wurm|Id:1;Bloodfire Infusion|AttachedTo:1;Serra Angel;Hill Giant
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast Bloodfire Infusion

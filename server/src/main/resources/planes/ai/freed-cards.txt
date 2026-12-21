@@ -1927,3 +1927,41 @@ Masterful Replication
 Radiant Flames
 Recurring Insight
 Rollick of Abandon
+
+# Wave 54: hand-written boards for instants, sorceries, creatures and enchantments; "each player sacrifices"
+# only when the opponent gives up more (planes.server.ai.SacrificeLogic; bench: general.txt)
+Balm of Restoration
+Bloodfire Infusion
+Burning Cloak
+Cagemail
+Claws of Gix
+Deadshot
+Detainment Spell
+Endemic Plague
+Flicker
+Ghoulcaller's Chant
+Hunt Down
+Kenrith's Transformation
+Krark-Clan Shaman
+Liliana's Indignation
+March of the Drowned
+Metamorphose
+Parallectric Feedback
+Rally the Troops
+Recantation
+Retraced Image
+Reverberation
+Run Away Together
+Rupture
+Sanguine Praetor
+Savage Beating
+Soul Kiss
+Splintering Wind
+Surge of Strength
+Teferi's Care
+Tergrid's Shadow
+Uncage the Menagerie
+Veteran's Voice
+Voidmage Prodigy
+Weight of Spires
+Winnow

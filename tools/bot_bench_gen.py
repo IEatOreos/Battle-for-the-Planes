@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False, ritual=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -641,7 +641,17 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
     if len(lands) > 16:
         return None, 'too expensive'
     # walls on both sides, so neither player attacks and the only change between the two games is what the card does
-    if graveyard:
+    if ritual:
+        # mana for the card and three lands more, a creature to sacrifice, and colorless fatties in hand that cost
+        # more than the lands make: a ritual (or an untap) shows as a fatty cast this turn
+        n = len(lands) + 3
+        fat = {5: 'Karn, Silver Golem', 6: 'Wurmcoil Engine', 7: 'Phyrexian Colossus', 8: "Ulamog's Crusher",
+               9: 'Colossus of Sardia'}
+        board = _base(aibattlefield=lands + ['Plains'] * 3 + ['Grizzly Bears'],
+                      aihand=[name] + [fat[k] for k in sorted(fat) if n < k <= n + 6],
+                      humanbattlefield=['Wall of Stone', 'Hill Giant'] + ['Plains'] * 4, humanhand=['Grizzly Bears'])
+        title = f'[{name}: makes the mana to cast a bigger creature this turn]'
+    elif graveyard:
         # an empty hand and a graveyard full of good cards: reanimation, regrowth and graveyard engines get to work
         board = _base(aibattlefield=lands + ['Forest', 'Plains', 'Swamp', 'Grizzly Bears'], aihand=[name],
                       aigraveyard=['Craw Wurm', 'Serra Angel', 'Sengir Vampire', 'Hill Giant', 'Lightning Bolt',
@@ -728,6 +738,9 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
         title = f'[{name}: uses it up for a card and is no worse off two turns later]'
         out[0] = title
         out += ['until=ai:END_OF_TURN:2', f'expect=zone {name} Graveyard', 'expect=improves 0']
+        return '\n'.join(out) + '\n', None
+    if ritual:
+        out += ['until=ai:END_OF_TURN', f'expect=cast {name}', 'expect=improves 30']
         return '\n'.join(out) + '\n', None
     out += ['until=ai:END_OF_TURN' + ('' if defense or siege or respond or swarm else ':2')] + ([] if is_land else [f'expect=cast {name}']) + ['expect=improves 30']
     return '\n'.join(out) + '\n', None
@@ -913,7 +926,8 @@ def main():
            'general-lethal': lambda n, p: general(n, p, lethal=True),
            'cantrip': lambda n, p: general(n, p, cantrip=True),
            'tutor': lambda n, p: general(n, p, tutor=True),
-           'general-graveyard': lambda n, p: general(n, p, graveyard=True)}[template]
+           'general-graveyard': lambda n, p: general(n, p, graveyard=True),
+           'ritual': lambda n, p: general(n, p, ritual=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

@@ -17345,3 +17345,195 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Ill-Gotten Gains
 expect=improves 30
+
+[Burnt Offering: makes the mana to cast a bigger creature this turn]
+cards=Burnt Offering
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Plains;Plains;Plains;Grizzly Bears
+aihand=Burnt Offering;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Burnt Offering
+expect=improves 30
+
+[Channel the Suns: makes the mana to cast a bigger creature this turn]
+cards=Channel the Suns
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Plains;Plains;Plains;Grizzly Bears
+aihand=Channel the Suns;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Channel the Suns
+expect=improves 30
+
+[Culling the Weak: makes the mana to cast a bigger creature this turn]
+cards=Culling the Weak
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Plains;Plains;Plains;Grizzly Bears
+aihand=Culling the Weak;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Culling the Weak
+expect=improves 30
+
+[Infernal Plunge: makes the mana to cast a bigger creature this turn]
+cards=Infernal Plunge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Plains;Plains;Plains;Grizzly Bears
+aihand=Infernal Plunge;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Infernal Plunge
+expect=improves 30
+
+[Irencrag Feat: makes the mana to cast a bigger creature this turn]
+cards=Irencrag Feat
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Plains;Plains;Plains;Grizzly Bears
+aihand=Irencrag Feat;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Irencrag Feat
+expect=improves 30
+
+[Metamorphosis: makes the mana to cast a bigger creature this turn]
+cards=Metamorphosis
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Plains;Plains;Plains;Grizzly Bears
+aihand=Metamorphosis;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Metamorphosis
+expect=improves 30
+
+[Sacrifice: makes the mana to cast a bigger creature this turn]
+cards=Sacrifice
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Plains;Plains;Plains;Grizzly Bears
+aihand=Sacrifice;Wurmcoil Engine;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Sacrifice
+expect=improves 30
+
+[Manamorphose: uses it up for a card and is no worse off two turns later]
+cards=Manamorphose
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Manamorphose
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=zone Manamorphose Graveyard
+expect=improves 0
+
+[Warrior's Stand: plays it when the opponent attacks first and is better off a turn later]
+cards=Warrior's Stand
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Warrior's Stand
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Warrior's Stand
+expect=improves 30
+
+[Defiant Stand: plays it when the opponent attacks first and is better off a turn later]
+cards=Defiant Stand
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Defiant Stand
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Defiant Stand
+expect=improves 30
+
+[Treetop Defense: plays it when the opponent attacks first and is better off a turn later]
+cards=Treetop Defense
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Treetop Defense
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Treetop Defense
+expect=improves 30
+
+[Warrior's Stand: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Warrior's Stand
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Warrior's Stand
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Warrior's Stand
+expect=improves 30
+
+[Defiant Stand: plays it when the opponent attacks for lethal and is better off a turn later]
+cards=Defiant Stand
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Grizzly Bears;Savannah Lions
+aihand=Defiant Stand
+aigraveyard=Serra Angel;Lightning Bolt
+ailife=8
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Defiant Stand
+expect=improves 30
+
+[Forced March: plays it when far behind and is better off two turns later]
+cards=Forced March
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Memnite
+aihand=Forced March;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Forced March
+expect=improves 30
+
+[Gaze of Granite: plays it when far behind and is better off two turns later]
+cards=Gaze of Granite
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Forest;Forest;Forest;Forest;Forest;Grizzly Bears;Memnite
+aihand=Gaze of Granite;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Gaze of Granite
+expect=improves 30

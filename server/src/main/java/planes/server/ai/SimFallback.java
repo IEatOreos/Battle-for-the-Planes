@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import forge.ai.AiPlayDecision;
 import forge.ai.ComputerUtilMana;
+import forge.ai.PlayerControllerAi;
 import forge.ai.simulation.GameSimulator;
 import forge.ai.simulation.GameStateEvaluator;
 import forge.ai.simulation.MultiTargetSelector;
 import forge.game.Game;
 import forge.game.GameEntity;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -72,13 +75,16 @@ public final class SimFallback {
                 .computeIfAbsent(step, s -> new ArrayList<>());
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-            final boolean fitsWindow = combat || respond ? c.isInstant() : c.isSorcery() || c.isPermanent() && !c.isLand();
+            // and in the main phase, instants that make mana (a ritual: Sacrifice, Culling the Weak, Manamorphose), for
+            // what the mana casts
+            final boolean fitsWindow = combat || respond ? c.isInstant()
+                    : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
             if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa)) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && (combat || respond || !c.isInstant() || ritual(sa))) {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
@@ -243,6 +249,11 @@ public final class SimFallback {
                 return false;
             }
         }
+        // mana back and a card (Manamorphose): free to cast once nothing else needs the mana
+        if (sa.getApi() == ApiType.Mana && sa.getSubAbility() != null && sa.getSubAbility().getApi() == ApiType.Draw
+                && sa.getSubAbility().getSubAbility() == null) {
+            return true;
+        }
         final String origin = sa.getParamOrDefault("Origin", "");
         final String dest = sa.getParamOrDefault("Destination", "");
         return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")
@@ -352,12 +363,32 @@ public final class SimFallback {
         final int count = sa.getPayCosts().getTotalMana().countX();
         sa.setXManaCostPaid(null);
         final int max = ComputerUtilMana.determineLeftoverMana(sa, ai, false) / count;
+        if (mentions(sa, "cmcEQX") || mentions(sa, "cmcLEX")) {
+            // X picks what the spell hits (Postmortem Lunge returns a creature of mana value X, Forced March destroys
+            // those of X or less): every X, from the most
+            for (int x = Math.min(max, 8); x >= (mentions(sa, "cmcLEX") ? 0 : 1); x--) {
+                out.add(x);
+            }
+            return out;
+        }
         for (int x : new int[] {max, (max + 1) / 2, 1}) {
             if (x >= 1 && !out.contains(x)) {
                 out.add(x);
             }
         }
         return out;
+    }
+
+    /** Some part of the spell has this in a parameter. */
+    private static boolean mentions(final SpellAbility sa, final String what) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            for (String v : s.getMapParams().values()) {
+                if (v.contains(what)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -371,6 +402,7 @@ public final class SimFallback {
         forge.util.MyRandom.setRandom(new java.util.Random(game.getPhaseHandler().getTurn() * 31L + game.getId()));
         try {
             final GameSimulator sim = new GameSimulator(game, ai);
+            carryAttacked(game, sim.getSimulatedGameState());
             if (sa != null && !sim.applySpellAbility(sa)) {
                 return Integer.MIN_VALUE;
             }
@@ -381,12 +413,13 @@ public final class SimFallback {
                 // what the opponent put on the stack resolves too, answered or not
                 GameSimulator.resolveStack(g, opp);
             }
-            final PhaseType now = g.getPhaseHandler().getPhase();
-            if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
-                // a combat still to come this turn is played out here, for the same reason
-                g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
+            if (sa != null && ritual(sa) && !me.getManaPool().isEmpty()) {
+                // mana in the pool, in a copy that has not moved on yet: scored by the best play it pays for (each
+                // in a copy of its own), or by none
+                final int next = followUp(g, me);
+                return Math.max(next, finish(g, me));
             }
-            return new GameStateEvaluator().getScoreForGameState(g, me).value;
+            return finish(g, me);
         } catch (RuntimeException ex) {
             if (DEBUG) {
                 ex.printStackTrace(System.out);
@@ -395,6 +428,104 @@ public final class SimFallback {
         } finally {
             forge.util.MyRandom.setRandom(real);
         }
+    }
+
+    /**
+     * Who attacked whom this combat, which the copy leaves out: spells cast "only if you've been attacked this step"
+     * (Warrior's Stand, Defiant Stand) could not be cast in it.
+     */
+    private static void carryAttacked(final Game game, final Game copy) {
+        for (Player p : game.getRegisteredPlayers()) {
+            final Player cp = byId(copy, p);
+            if (cp == null) {
+                continue;
+            }
+            for (Player q : p.getAttackedPlayersMyCombat()) {
+                final Player cq = byId(copy, q);
+                if (cq != null && !cp.getAttackedPlayersMyCombat().contains(cq)) {
+                    cp.getAttackedPlayersMyCombat().add(cq);
+                }
+            }
+        }
+    }
+
+    private static Player byId(final Game copy, final Player p) {
+        for (Player cp : copy.getRegisteredPlayers()) {
+            if (cp.getId() == p.getId()) {
+                return cp;
+            }
+        }
+        return null;
+    }
+
+    /** The rest of this turn's combat played out in the copy, and the bot's score in it. */
+    private static int finish(final Game g, final Player me) {
+        final Player opp = me.getWeakestOpponent();
+        final PhaseType now = g.getPhaseHandler().getPhase();
+        if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
+            // a combat still to come this turn is played out here, for the same reason
+            g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
+        }
+        return new GameStateEvaluator().getScoreForGameState(g, me).value;
+    }
+
+    /** A spell that makes mana or untaps lands: its worth is what the mana casts. */
+    private static boolean ritual(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.Mana || s.getApi() == ApiType.UntapAll) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRitual(final Card c) {
+        for (SpellAbility sa : c.getSpells()) {
+            if (ritual(sa)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The best score of the plays the mana in the pool pays for: each card in hand the bot can cast now, cast in a copy
+     * of its own (targets as the bot's logic picks them), resolved and the combat played out.
+     */
+    private static int followUp(final Game g, final Player me) {
+        int best = Integer.MIN_VALUE;
+        int budget = 8;
+        for (Card c : new ArrayList<>(me.getCardsIn(ZoneType.Hand))) {
+            if (c.isLand()) {
+                continue;
+            }
+            for (SpellAbility s2 : c.getSpells()) {
+                s2.setActivatingPlayer(me);
+                if (s2.isCastFaceDown() || !s2.canPlay() || !ComputerUtilMana.canPayManaCost(s2, me, 0, false)) {
+                    continue;
+                }
+                if (s2.usesTargeting() && me.getController() instanceof PlayerControllerAi
+                        && ((PlayerControllerAi) me.getController()).getAi().canPlaySa(s2) != AiPlayDecision.WillPlay) {
+                    continue;
+                }
+                try {
+                    final GameSimulator sim = new GameSimulator(g, me);
+                    if (sim.applySpellAbility(s2)) {
+                        final int score = finish(sim.getSimulatedGameState(), sim.getSimulatedAiPlayer());
+                        if (DEBUG) {
+                            System.out.println("[sim]   then " + s2.getHostCard() + ": " + score);
+                        }
+                        best = Math.max(best, score);
+                    }
+                } finally {
+                    s2.resetTargets();
+                }
+                if (--budget == 0) {
+                    return best;
+                }
+            }
+        }
+        return best;
     }
 
     /**

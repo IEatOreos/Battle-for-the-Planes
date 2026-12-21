@@ -1756,3 +1756,19 @@ Ill-Gotten Gains
 Shrouded Lore
 Sins of the Past
 Squealing Devil
+
+# Wave 36: rituals cast for the creature their mana pays for, spells cast only when attacked, and X sweepers that
+# spare the bot's own (bench: general.txt)
+Burnt Offering
+Channel the Suns
+Culling the Weak
+Defiant Stand
+Infernal Plunge
+Irencrag Feat
+Manamorphose
+Metamorphosis
+Sacrifice
+Treetop Defense
+Warrior's Stand
+Forced March
+Gaze of Granite

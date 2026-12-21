@@ -179,6 +179,14 @@ public final class SimFallback {
                     }
                     budget--;
                     final int score = playOut(game, ai, sa);
+                    if (score == Integer.MIN_VALUE) {
+                        // the copy couldn't play it: no score, and none to take the margin from (it overflowed into
+                        // the best score of all, and the bot played what the copy had failed at)
+                        if (selector == null && singles == null) {
+                            break;
+                        }
+                        continue;
+                    }
                     if (DEBUG) {
                         System.out.println("[sim] " + sa.getHostCard() + (x != null ? " X=" + x : "")
                                 + (singles != null ? " -> " + singles.get(i) : selector != null ? " -> " + selector.getLastSelectedTargets() : "")

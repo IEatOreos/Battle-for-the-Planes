@@ -1843,3 +1843,6 @@ Necromancer's Stockpile
 Ormos, Archive Keeper
 Slinking Skirge
 Survivor of the Unseen
+
+# Wave 42: its board now holds the fuse counters it needs (bench: sweep.txt)
+Powder Keg

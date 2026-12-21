@@ -97,7 +97,7 @@ public final class SimFallback {
         final List<Integer> tried = TRIED.computeIfAbsent(game, g -> new java.util.HashMap<>())
                 .computeIfAbsent(step, s -> new ArrayList<>());
         if (theirEnd && !END_INSTANTS) {
-            return drawWith(ai, tried, false);
+            return atTheirEnd(ai, tried);
         }
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
@@ -105,7 +105,9 @@ public final class SimFallback {
             // what the mana casts
             // and at the opponent's end step, instants whose worth lasts: tokens, cards, removal (Masterful
             // Replication), not a pump or anything that comes back later
-            final boolean fitsWindow = combat || respond ? c.isInstant()
+            // (and creatures with flash, in the same windows: Dawnfluke's prevention as the Shock comes)
+            final boolean fitsWindow = combat || respond ? c.isInstant() || c.isPermanent() && !c.isLand()
+                    && c.hasKeyword(forge.game.keyword.Keyword.FLASH)
                     : theirEnd ? c.isInstant() && lasting(c)
                     : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
             if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
@@ -144,7 +146,7 @@ public final class SimFallback {
             }
         }
         if (candidates.isEmpty()) {
-            return theirEnd ? drawWith(ai, tried, false) : phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried)
+            return theirEnd ? atTheirEnd(ai, tried) : phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried)
                     : phase == PhaseType.MAIN1 && main && !respond ? drawWith(ai, tried, true) : null;
         }
         final int base = playOut(game, ai, null);
@@ -278,7 +280,7 @@ public final class SimFallback {
             System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
         if (best == null && theirEnd) {
-            return drawWith(ai, tried, false);
+            return atTheirEnd(ai, tried);
         }
         if (best == null && phase == PhaseType.MAIN1 && main && !respond) {
             return drawWith(ai, tried, true);
@@ -352,7 +354,8 @@ public final class SimFallback {
     private static final boolean END_INSTANTS = !Boolean.getBoolean("planes.ai.noendinstants");
     private static final java.util.Set<ApiType> LASTING = java.util.EnumSet.of(ApiType.Token, ApiType.Draw, ApiType.ChangeZone,
             ApiType.Destroy, ApiType.DealDamage, ApiType.PutCounter, ApiType.GainLife, ApiType.LoseLife, ApiType.Mill,
-            ApiType.Discard, ApiType.Sacrifice, ApiType.CopyPermanent);
+            ApiType.Discard, ApiType.Sacrifice, ApiType.CopyPermanent, ApiType.DestroyAll, ApiType.DamageAll,
+            ApiType.ChangeZoneAll, ApiType.PutCounterAll);
 
     /** An instant whose every part lasts past the turn: nothing until end of turn, nothing that comes back later. */
     private static boolean lasting(final Card c) {
@@ -483,6 +486,101 @@ public final class SimFallback {
         final String dest = sa.getParamOrDefault("Destination", "");
         return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")
                 && (dest.equals("Hand") || dest.equals("Library") || dest.equals("Exile"));
+    }
+
+    /** The opponent's end step: a looter or a drawing permanent, else a cantrip cast for its card. */
+    private static SpellAbility atTheirEnd(final Player ai, final List<Integer> tried) {
+        final SpellAbility d = drawWith(ai, tried, false);
+        return d != null ? d : endCantrip(ai, tried);
+    }
+
+    private static final boolean CANTRIPS = !Boolean.getBoolean("planes.ai.nocantrips");
+    private static final int CANTRIP = -5_000_000;
+    private static final java.util.Set<ApiType> HARMLESS = java.util.EnumSet.of(ApiType.Animate, ApiType.AnimateAll,
+            ApiType.Pump, ApiType.PumpAll, ApiType.Untap, ApiType.Tap, ApiType.Effect, ApiType.Protection,
+            ApiType.ProtectionAll, ApiType.Debuff, ApiType.Regenerate, ApiType.PreventDamage, ApiType.ChooseColor,
+            ApiType.ChooseType);
+
+    /**
+     * An instant that draws a card, its other parts over by the next turn (Cerulean Wisps, Provoke, Quickchange): at
+     * the opponent's end step, with nothing better to do, cast for the card, aimed where the copy shows no harm.
+     */
+    private static SpellAbility endCantrip(final Player ai, final List<Integer> tried) {
+        if (!CANTRIPS) {
+            return null;
+        }
+        final Game game = ai.getGame();
+        int base = Integer.MIN_VALUE;
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            if (!c.isInstant() || !FreedCards.forgeFlagged(c) || tried.contains(CANTRIP - c.getId())) {
+                continue;
+            }
+            tried.add(CANTRIP - c.getId());
+            for (SpellAbility sa : c.getSpells()) {
+                if (sa.isCastFaceDown() || sa.costHasManaX() || !cantrip(sa)) {
+                    continue;
+                }
+                sa.setActivatingPlayer(ai);
+                if (!sa.canPlay() || !ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    continue;
+                }
+                if (base == Integer.MIN_VALUE) {
+                    base = playOut(game, ai, null);
+                    if (base == Integer.MIN_VALUE) {
+                        return null;
+                    }
+                }
+                if (!sa.usesTargeting()) {
+                    if (playOut(game, ai, sa) >= base) {
+                        return sa;
+                    }
+                    continue;
+                }
+                if (!single(sa)) {
+                    continue;
+                }
+                GameEntity bestTarget = null;
+                int bestScore = base - 1;
+                for (GameEntity t : singleTargets(game, sa)) {
+                    sa.resetTargets();
+                    sa.getTargets().add(t);
+                    if (!sa.isTargetNumberValid()) {
+                        continue;
+                    }
+                    final int score = playOut(game, ai, sa);
+                    if (DEBUG) {
+                        System.out.println("[cantrip] " + c + " -> " + t + ": " + score + " vs " + base);
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestTarget = t;
+                    }
+                }
+                sa.resetTargets();
+                if (bestTarget != null) {
+                    sa.getTargets().add(bestTarget);
+                    return sa;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Draws the bot a card now, every other part harmless and over by the next turn. */
+    private static boolean cantrip(final SpellAbility sa) {
+        boolean draws = false;
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.Draw) {
+                if (s.usesTargeting() || !"You".equals(s.getParamOrDefault("Defined", "You"))
+                        || forge.game.ability.AbilityUtils.calculateAmount(s.getHostCard(), s.getParamOrDefault("NumCards", "1"), s) < 1) {
+                    return false;
+                }
+                draws = true;
+            } else if (!HARMLESS.contains(s.getApi())) {
+                return false;
+            }
+        }
+        return draws;
     }
 
     private static SpellAbility drawWith(final Player ai, final List<Integer> tried, final boolean beforeCombat) {

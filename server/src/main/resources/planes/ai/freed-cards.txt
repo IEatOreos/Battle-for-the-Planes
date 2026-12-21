@@ -1965,3 +1965,29 @@ Veteran's Voice
 Voidmage Prodigy
 Weight of Spires
 Winnow
+
+# Wave 55: flash creatures in the instant windows; mass removal at the opponent's end step; cantrips cast for their
+# card at the opponent's end step; hand-written boards (planes.server.ai.SimFallback; bench: general.txt)
+Argent Mutation
+Cerulean Wisps
+Cinderhaze Wretch
+Dawnfluke
+Disarm
+Firedrinker Satyr
+Illusion of Choice
+Niveous Wisps
+Ovinomancer
+Provoke
+Pteron Ghost
+Quicken
+Reality Spasm
+Scout's Warning
+Shadow of Doubt
+Skyshroud Blessing
+Spiritualize
+Strip Bare
+Sway of Illusion
+Tahngarth's Rage
+Time Elemental
+Verdant Rebirth
+Vitalize

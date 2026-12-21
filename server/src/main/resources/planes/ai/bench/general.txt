@@ -19058,3 +19058,273 @@ aibattlefield=Mountain;Craw Wurm|Id:1;Bloodfire Infusion|AttachedTo:1;Serra Ange
 humanbattlefield=Wall of Stone
 until=ai:END_OF_TURN
 expect=nocast Bloodfire Infusion
+
+[Disarm: takes the Loxodon Warhammer off the opponent's lethal attacker]
+cards=Disarm
+activeplayer=human
+activephase=MAIN1
+ailife=6
+aibattlefield=Island
+aihand=Disarm
+humanbattlefield=Hill Giant|Id:1;Loxodon Warhammer|AttachedTo:1
+until=human:CLEANUP
+expect=cast Disarm
+expect=life ai >= 1
+
+[Vitalize: untaps its walls against a lethal attack]
+cards=Vitalize
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Forest;Wall of Stone|Tapped;Wall of Stone|Tapped
+aihand=Vitalize
+humanbattlefield=Hill Giant;Grizzly Bears
+until=human:CLEANUP
+expect=cast Vitalize
+expect=life ai >= 4
+
+[Reality Spasm: untaps its two walls against a lethal attack]
+cards=Reality Spasm
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Island;Island;Island;Island;Wall of Stone|Tapped;Wall of Stone|Tapped
+aihand=Reality Spasm
+humanbattlefield=Hill Giant;Grizzly Bears
+until=human:CLEANUP
+expect=cast Reality Spasm
+expect=life ai >= 4
+
+[Strip Bare: destroys the Loxodon Warhammer on the opponent's Hill Giant]
+cards=Strip Bare
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Plains
+aihand=Strip Bare
+humanbattlefield=Hill Giant|Id:1;Loxodon Warhammer|AttachedTo:1
+until=human:CLEANUP
+expect=cast Strip Bare
+expect=zone Loxodon Warhammer Graveyard
+
+[Dawnfluke: flashes in to save its Grizzly Bears from Lightning Bolt]
+cards=Dawnfluke
+activeplayer=human
+activephase=MAIN1
+ailife=3
+aibattlefield=Plains;Plains;Plains;Plains;Grizzly Bears
+aihand=Dawnfluke
+humanputonstack=Lightning Bolt->ai
+until=human:END_OF_TURN
+expect=cast Dawnfluke
+expect=life ai >= 1
+
+[Pteron Ghost: regenerates its Juggernaut from Shatter]
+cards=Pteron Ghost
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Juggernaut|Id:1;Pteron Ghost
+humanputonstack=Shatter->1
+until=human:END_OF_TURN
+expect=zone Juggernaut Battlefield
+
+[Cinderhaze Wretch: makes the opponent discard]
+cards=Cinderhaze Wretch
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Cinderhaze Wretch
+humanhand=Serra Angel;Craw Wurm
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=hand human <= 1
+
+[Time Elemental: bounces the opponent's Serra Angel]
+cards=Time Elemental
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Island;Island;Island;Time Elemental
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=zone Serra Angel Hand
+
+[Ovinomancer: turns the opponent's Serra Angel into a Sheep]
+cards=Ovinomancer
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Ovinomancer
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=zone Serra Angel Graveyard
+
+[Firedrinker Satyr: pumps for the last 3]
+cards=Firedrinker Satyr
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Mountain;Mountain;Firedrinker Satyr
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Tahngarth's Rage: +3 on the attacking Grizzly Bears for the last 5]
+cards=Tahngarth's Rage
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Mountain;Grizzly Bears
+aihand=Tahngarth's Rage
+until=ai:END_OF_TURN
+expect=cast Tahngarth's Rage
+expect=life human <= 0
+
+[Firedrinker Satyr: doesn't pump itself to death at 1 life]
+cards=Firedrinker Satyr
+activeplayer=ai
+activephase=MAIN1
+ailife=1
+humanlife=3
+aibattlefield=Mountain;Mountain;Firedrinker Satyr
+until=ai:END_OF_TURN
+expect=nocast Firedrinker Satyr
+
+[Argent Mutation: cast for a card at the opponent's end step]
+cards=Argent Mutation
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Argent Mutation
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Argent Mutation
+expect=hand ai >= 1
+
+[Cerulean Wisps: cast for a card at the opponent's end step]
+cards=Cerulean Wisps
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Cerulean Wisps
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Cerulean Wisps
+expect=hand ai >= 1
+
+[Sway of Illusion: cast for a card at the opponent's end step]
+cards=Sway of Illusion
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Sway of Illusion
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Sway of Illusion
+expect=hand ai >= 1
+
+[Skyshroud Blessing: cast for a card at the opponent's end step]
+cards=Skyshroud Blessing
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Skyshroud Blessing
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Skyshroud Blessing
+expect=hand ai >= 1
+
+[Shadow of Doubt: cast for a card at the opponent's end step]
+cards=Shadow of Doubt
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Shadow of Doubt
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Shadow of Doubt
+expect=hand ai >= 1
+
+[Illusion of Choice: cast for a card at the opponent's end step]
+cards=Illusion of Choice
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Illusion of Choice
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Illusion of Choice
+expect=hand ai >= 1
+
+[Provoke: cast for a card at the opponent's end step]
+cards=Provoke
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Provoke
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Provoke
+expect=hand ai >= 1
+
+[Spiritualize: cast for a card at the opponent's end step]
+cards=Spiritualize
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Spiritualize
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Spiritualize
+expect=hand ai >= 1
+
+[Verdant Rebirth: cast for a card at the opponent's end step]
+cards=Verdant Rebirth
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Verdant Rebirth
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Verdant Rebirth
+expect=hand ai >= 1
+
+[Quicken: cast for a card at the opponent's end step]
+cards=Quicken
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Quicken
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Quicken
+expect=hand ai >= 1
+
+[Scout's Warning: cast for a card at the opponent's end step]
+cards=Scout's Warning
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Scout's Warning
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Scout's Warning
+expect=hand ai >= 1
+
+[Niveous Wisps: cast for a card at the opponent's end step]
+cards=Niveous Wisps
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Island;Plains;Forest;Swamp;Mountain;Grizzly Bears
+aihand=Niveous Wisps
+ailibrary=Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Hill Giant;Plains
+until=human:CLEANUP
+expect=cast Niveous Wisps
+expect=hand ai >= 1

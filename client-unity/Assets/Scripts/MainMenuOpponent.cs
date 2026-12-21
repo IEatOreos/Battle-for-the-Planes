@@ -163,18 +163,28 @@ namespace Planes
             }
 
             // its play style: apart from how well it plays
-            Caption(mid, "PLAY STYLE", -250, -132, 500);
+            Caption(mid, "PLAY STYLE", -250, -96, 500);
             var styles = AiSetup.StyleChoices();
             string style = AiSetup.Style;
             var styleSeg = MenuKit.Segmented("Style", mid, styles.Select(x => x == AiSetup.AutoStyle ? "Its deck's" : AiSetup.StyleLabel(x)).ToArray(),
-                Mathf.Max(0, styles.IndexOf(style)), i =>
+                AiSetup.IsPersonality(style) ? -1 : Mathf.Max(0, styles.IndexOf(style)), i =>
                 {
                     AiSetup.Style = styles[i];
                     ShowPage(Page.Opponent);
                 }, 520, 50, 18);
-            styleSeg.anchoredPosition = new Vector2(0, -186);
+            styleSeg.anchoredPosition = new Vector2(0, -144);
+            // or a personality in its place: one choice across both rows (a row shows nothing lit when the other holds it)
+            Caption(mid, "OR A PERSONALITY", -250, -200, 500);
+            var personalities = AiSetup.PersonalityChoices();
+            var personaSeg = MenuKit.Segmented("Personality", mid, personalities.Select(AiSetup.StyleLabel).ToArray(),
+                personalities.IndexOf(style), i =>
+                {
+                    AiSetup.Style = personalities[i];
+                    ShowPage(Page.Opponent);
+                }, 520, 50, 18);
+            personaSeg.anchoredPosition = new Vector2(0, -248);
             var styleText = UIKit.Label("StyleBlurb", mid, AiSetup.StyleBlurb(style), 17, Theme.TextDim, TextAnchor.UpperLeft);
-            styleText.rectTransform.Place(0, -268, 520, 70);
+            styleText.rectTransform.Place(0, -322, 520, 70);
 
             // ---- right: the AI's deck
             var right = MenuKit.Window("DeckPanel", content);

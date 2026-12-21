@@ -71,7 +71,8 @@ send({"type": "ai_options"})
 opts = wait_for("ai_options", 30)
 levels = [l["id"] for l in (opts or {}).get("levels", [])]
 check(levels == ["novice", "apprentice", "adept", "veteran", "expert", "master"], f"six skill levels, easiest first: {levels}")
-check([s["id"] for s in (opts or {}).get("styles", [])] == ["auto", "aggressive", "balanced", "defensive"], "four play styles")
+check([s["id"] for s in (opts or {}).get("styles", []) if not s.get("personality")] == ["auto", "aggressive", "balanced", "defensive"],
+      "four plain play styles (then the personalities: tools/personality_test.py)")
 tiers_for = {l["id"]: l["deckTiers"] for l in (opts or {}).get("levels", [])}
 
 send({"type": "deck_power"})

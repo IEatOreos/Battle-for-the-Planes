@@ -440,6 +440,16 @@ life or less). Land drops and responses are never slips. No level cheats. Each l
 (Cautious), or `auto`, which follows the deck (fast and full of creatures: aggressive; few creatures and many
 answers: defensive; else balanced). The engine makes one Forge AI profile per skill and style.
 
+Three more styles are **personalities** (engine: `AiPersonality.java`), listed after the plain styles in
+`ai_options` with `"personality": true`, and sent as the `style` like any other: `gambler` (risky attacks; now and
+then sends in every creature Forge held back, unless the crack-back would kill it; keeps riskier hands; casts its
+coin-flip and dice cards whenever it can; loses more often than a balanced AI by design), `control-mage` (counters
+more; casts instant removal and card draw on the opponent's turn, after attackers are declared or at the end step;
+won't tap below the cost of its cheapest instant answer, though never two of its turns in a row) and `hoarder`
+(keeps its creatures home until an attack is lethal, or has two more attackers than the defender has blockers and
+gets a third of its life through, then sends everything; from its ninth turn one more attacker than blockers is
+enough). Like the plain styles they change style, not skill, and never cheat. `"random"` picks a plain style only.
+
 **Deck power** is a score from 0 to 100 and a tier from 1 to 5 (`Casual`, `Focused`, `Strong`, `Tuned`, `Elite`),
 worked out from the cards: how many of Forge's cube lists hold each card (the biggest part), Forge's Commander
 bracket check and Game Changers, removal and counterspells, card draw, ramp, tutors, the average mana value, and

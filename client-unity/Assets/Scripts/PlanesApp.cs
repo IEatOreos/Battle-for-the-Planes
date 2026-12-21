@@ -256,7 +256,12 @@ namespace Planes
                     if (rankedBots && !RankedBots.Match.Casual) RankedBots.NoteDecks(msg);
                     if (rankedBots && !string.IsNullOrEmpty(who)) who = RankedBots.Describe(who);
                     else if (!string.IsNullOrEmpty(who) && (msg.Value<string>("opponentSkill") ?? msg.Value<string>("opponentProfile")) != null)
+                    {
                         who += "   ·   " + AiSetup.LabelOf(msg, "opponent") + " difficulty";
+                        // a personality is part of who the AI is: "Normal difficulty · Gambler"
+                        string oppStyle = msg.Value<string>("opponentStyle");
+                        if (AiSetup.IsPersonality(oppStyle)) who += "   ·   " + AiSetup.StyleLabel(oppStyle);
+                    }
                     // four-player Commander: the three AIs and their decks
                     var opponents = msg["opponents"] as JArray;
                     AiSetup.SetGameOpponents(opponents);

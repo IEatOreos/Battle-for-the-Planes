@@ -448,7 +448,7 @@ until=ai:END_OF_TURN
 expect=cast Sage of Ancient Lore
 expect=hand ai >= 1
 
-[See Beyond: draws 2 and throws away a spare land]
+[See Beyond: draws 2 and shuffles a spare land away]
 cards=See Beyond
 activeplayer=ai
 activephase=MAIN1
@@ -459,7 +459,6 @@ humanbattlefield=Wall of Stone
 until=ai:END_OF_TURN
 expect=cast See Beyond
 expect=zone Impervious Greatwurm Hand
-expect=zone Plains Graveyard
 
 [Skulltap: draws 2 with an empty hand]
 cards=Skulltap
@@ -620,3 +619,77 @@ until=human:CLEANUP
 expect=cast Zephyr Scribe
 expect=zone Impervious Greatwurm Hand
 expect=zone Plains Graveyard
+
+[Sanguimancy: draws 2 for its devotion with life to spare]
+cards=Sanguimancy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Hypnotic Specter
+aihand=Sanguimancy
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Sanguimancy
+expect=hand ai >= 2
+
+[Balance of Power: draws up to the opponent's full hand]
+cards=Balance of Power
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Balance of Power
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanhand=Plains;Plains;Plains;Plains;Plains;Plains
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Balance of Power
+expect=hand ai >= 5
+
+[Dream Salvage: draws 3 after Mind Rot]
+cards=Dream Salvage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Mind Rot;Dream Salvage
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanhand=Plains;Plains;Plains
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Dream Salvage
+expect=hand ai >= 2
+
+[Life's Legacy: trades a Craw Wurm stuck behind a wall for six cards]
+cards=Life's Legacy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Craw Wurm
+aihand=Life's Legacy
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Life's Legacy
+expect=hand ai >= 5
+
+[Balance of Power: keeps it when the opponent's hand is no bigger]
+cards=Balance of Power
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Balance of Power;Plains
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanhand=Plains
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast Balance of Power
+
+[Dream Salvage: keeps it when nothing was discarded]
+cards=Dream Salvage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Dream Salvage
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanhand=Plains;Plains;Plains
+humanbattlefield=Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast Dream Salvage

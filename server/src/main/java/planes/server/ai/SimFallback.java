@@ -277,7 +277,7 @@ public final class SimFallback {
                     continue;
                 }
                 for (SpellAbility sa : c.getSpellAbilities()) {
-                    if (!sa.isSpell() || !tutor(sa)) {
+                    if (!sa.isSpell() || !(tutor(sa) || drawSpell(sa, ai))) {
                         continue;
                     }
                     sa.setActivatingPlayer(ai);
@@ -292,6 +292,60 @@ public final class SimFallback {
             }
         }
         return null;
+    }
+
+    /**
+     * Draws the caster cards and gives none back but one shuffled away or a little life (See Beyond, Sanguimancy): with
+     * nothing else to cast, cards are worth the mana.
+     */
+    private static boolean drawSpell(final SpellAbility sa, final Player ai) {
+        if (sa.costHasManaX() || sa.getApi() != ApiType.Draw || !"You".equals(sa.getParamOrDefault("Defined", "You"))) {
+            return false;
+        }
+        // an opponent named only to count something of theirs (Balance of Power: their hand; Dream Salvage: their
+        // discards): the one that gives the most cards
+        if (sa.usesTargeting()) {
+            if (!"You".equals(sa.getParam("Defined")) || sa.getTargetRestrictions().getMaxTargets(sa.getHostCard(), sa) != 1) {
+                return false;
+            }
+            Player most = null;
+            int mostCards = 0;
+            for (Player o : ai.getOpponents()) {
+                sa.resetTargets();
+                if (!sa.canTarget(o)) {
+                    continue;
+                }
+                sa.getTargets().add(o);
+                final int n = forge.game.ability.AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParamOrDefault("NumCards", "1"), sa);
+                if (n > mostCards) {
+                    most = o;
+                    mostCards = n;
+                }
+            }
+            sa.resetTargets();
+            if (most == null || sa.getSubAbility() != null) {
+                return false;
+            }
+            sa.getTargets().add(most);
+            return true;
+        }
+        if (sa.getPayCosts() != null && !sa.getPayCosts().getCostParts().stream()
+                .allMatch(part -> part instanceof forge.game.cost.CostPartMana)) {
+            return false;
+        }
+        final int n = forge.game.ability.AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParamOrDefault("NumCards", "1"), sa);
+        if (n < 1) {
+            return false;
+        }
+        for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+            final boolean putBack = s.getApi() == ApiType.ChangeZone && "Hand".equals(s.getParam("Origin"))
+                    && "Library".equals(s.getParam("Destination")) && n >= 2;
+            final boolean life = s.getApi() == ApiType.LoseLife && ai.getLife() - n > 8;
+            if (s.usesTargeting() || !(putBack || life)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Searches its owner's library for a card to hand or to the top, with no "pay later or lose" (Summoner's Pact). */

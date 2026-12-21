@@ -1846,3 +1846,10 @@ Survivor of the Unseen
 
 # Wave 42: its board now holds the fuse counters it needs (bench: sweep.txt)
 Powder Keg
+
+# Wave 43: draw spells cast once nothing else is worth the mana, an opponent named only to count their cards
+# (planes.server.ai.SimFallback; bench: draw.txt)
+Balance of Power
+Dream Salvage
+Sanguimancy
+See Beyond

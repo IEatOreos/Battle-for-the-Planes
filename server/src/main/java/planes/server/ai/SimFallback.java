@@ -96,21 +96,24 @@ public final class SimFallback {
                 + (respond ? "/" + game.getStack().peekAbility().getId() : "");
         final List<Integer> tried = TRIED.computeIfAbsent(game, g -> new java.util.HashMap<>())
                 .computeIfAbsent(step, s -> new ArrayList<>());
-        if (theirEnd) {
+        if (theirEnd && !END_INSTANTS) {
             return drawWith(ai, tried, false);
         }
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
             // and in the main phase, instants that make mana (a ritual: Sacrifice, Culling the Weak, Manamorphose), for
             // what the mana casts
+            // and at the opponent's end step, instants whose worth lasts: tokens, cards, removal (Masterful
+            // Replication), not a pump or anything that comes back later
             final boolean fitsWindow = combat || respond ? c.isInstant()
+                    : theirEnd ? c.isInstant() && lasting(c)
                     : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
             if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || !c.isInstant() || ritual(sa) || boost(sa))) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || theirEnd || !c.isInstant() || ritual(sa) || boost(sa))) {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
@@ -124,7 +127,7 @@ public final class SimFallback {
         // last points of damage (Lithatog, Chronatog), which Forge's logic won't pay an odd cost for
         final boolean afterBlocks = PUMPS_ON && phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null
                 && game.getPhaseHandler().isPlayerTurn(ai);
-        if (ABILITIES) {
+        if (ABILITIES && !theirEnd) {
             for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
                 if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
                     continue;
@@ -141,7 +144,7 @@ public final class SimFallback {
             }
         }
         if (candidates.isEmpty()) {
-            return phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried)
+            return theirEnd ? drawWith(ai, tried, false) : phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried)
                     : phase == PhaseType.MAIN1 && main && !respond ? drawWith(ai, tried, true) : null;
         }
         final int base = playOut(game, ai, null);
@@ -274,6 +277,9 @@ public final class SimFallback {
         if (DEBUG && best != null) {
             System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
+        if (best == null && theirEnd) {
+            return drawWith(ai, tried, false);
+        }
         if (best == null && phase == PhaseType.MAIN1 && main && !respond) {
             return drawWith(ai, tried, true);
         }
@@ -343,7 +349,68 @@ public final class SimFallback {
      * Draws the caster cards and gives none back but one shuffled away or a little life (See Beyond, Sanguimancy): with
      * nothing else to cast, cards are worth the mana.
      */
+    private static final boolean END_INSTANTS = !Boolean.getBoolean("planes.ai.noendinstants");
+    private static final java.util.Set<ApiType> LASTING = java.util.EnumSet.of(ApiType.Token, ApiType.Draw, ApiType.ChangeZone,
+            ApiType.Destroy, ApiType.DealDamage, ApiType.PutCounter, ApiType.GainLife, ApiType.LoseLife, ApiType.Mill,
+            ApiType.Discard, ApiType.Sacrifice, ApiType.CopyPermanent);
+
+    /** An instant whose every part lasts past the turn: nothing until end of turn, nothing that comes back later. */
+    private static boolean lasting(final Card c) {
+        for (SpellAbility sa : c.getSpells()) {
+            final List<SpellAbility> parts = new ArrayList<>();
+            if (sa.getApi() == ApiType.Charm) {
+                parts.addAll(forge.game.ability.effects.CharmEffect.makePossibleOptions(sa));
+            } else {
+                parts.add(sa);
+            }
+            boolean any = false;
+            for (SpellAbility part : parts) {
+                boolean ok = true;
+                for (SpellAbility s = part; s != null; s = s.getSubAbility()) {
+                    if (!LASTING.contains(s.getApi()) || s.hasParam("Duration") || s.hasParam("AtEOT")) {
+                        ok = false;
+                        break;
+                    }
+                }
+                any |= ok;
+                if (!ok && sa.getApi() != ApiType.Charm) {
+                    return false;
+                }
+            }
+            if (!any) {
+                return false;
+            }
+        }
+        return !c.getSpells().isEmpty();
+    }
+
     private static boolean drawSpell(final SpellAbility sa, final Player ai) {
+        // an opponent named only so its sub draws by their hand (Recurring Insight)
+        final SpellAbility draw = sa.getSubAbility();
+        if (sa.getApi() == ApiType.TargetOnly && !sa.costHasManaX() && draw != null && draw.getApi() == ApiType.Draw
+                && "You".equals(draw.getParam("Defined")) && draw.getSubAbility() == null && !draw.usesTargeting()
+                && sa.usesTargeting() && sa.getTargetRestrictions().getMaxTargets(sa.getHostCard(), sa) == 1) {
+            Player most = null;
+            int mostCards = 0;
+            for (Player o : ai.getOpponents()) {
+                sa.resetTargets();
+                if (!sa.canTarget(o)) {
+                    continue;
+                }
+                sa.getTargets().add(o);
+                final int n = forge.game.ability.AbilityUtils.calculateAmount(sa.getHostCard(), draw.getParamOrDefault("NumCards", "1"), draw);
+                if (n > mostCards) {
+                    most = o;
+                    mostCards = n;
+                }
+            }
+            sa.resetTargets();
+            if (most == null || mostCards < 2) {
+                return false;
+            }
+            sa.getTargets().add(most);
+            return true;
+        }
         if (sa.costHasManaX() || sa.getApi() != ApiType.Draw || !"You".equals(sa.getParamOrDefault("Defined", "You"))) {
             return false;
         }
@@ -690,6 +757,13 @@ public final class SimFallback {
                 // what the opponent put on the stack resolves too, answered or not
                 GameSimulator.resolveStack(g, opp);
             }
+            if (sa != null && atEndStep(sa) && (!g.getPhaseHandler().isPlayerTurn(me)
+                    || g.getPhaseHandler().getPhase().isAfter(PhaseType.COMBAT_END))
+                    && g.getPhaseHandler().getPhase().isBefore(PhaseType.END_OF_TURN)) {
+                // what comes back (or goes) at the end step: the copy plays on to it (Ghostway's creatures return)
+                g.getPhaseHandler().devAdvanceToPhase(PhaseType.END_OF_TURN, () -> GameSimulator.resolveStack(g, opp));
+                GameSimulator.resolveStack(g, opp);
+            }
             if (sa != null && boost(sa)) {
                 // the extra mana comes only as the lands are tapped, which the estimate of what the bot can pay
                 // doesn't see: the copy taps them all, and the pool shows what they make
@@ -764,6 +838,17 @@ public final class SimFallback {
             g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
         }
         return new GameStateEvaluator().getScoreForGameState(g, me).value;
+    }
+
+    /** A part of the spell that happens at this turn's end step. */
+    private static boolean atEndStep(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.DelayedTrigger && "Phase".equals(s.getParam("Mode"))
+                    && "End of Turn".equals(s.getParam("Phase"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A spell that makes mana or untaps lands: its worth is what the mana casts. */

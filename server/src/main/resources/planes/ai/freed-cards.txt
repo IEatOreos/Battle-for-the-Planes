@@ -1912,3 +1912,18 @@ False Peace
 Fire and Brimstone
 Flash
 Foul-Tongue Shriek
+
+# Wave 53: hand-written boards; a draw spell that names an opponent only to count their hand; instants at the
+# opponent's end step; a spell whose creatures come back at the end step (planes.server.ai.SimFallback; bench: general.txt)
+Aura Finesse
+Ebony Charm
+Evolution Charm
+Frantic Salvage
+Ghostway
+Gilded Light
+Haunting Misery
+Magnetic Theft
+Masterful Replication
+Radiant Flames
+Recurring Insight
+Rollick of Abandon

@@ -3,7 +3,7 @@
 //
 // Difficulty is the AI's skill, a hidden level from Novice to Master (the engine's AiSkill.java), offered here as
 // Easy, Normal and Hard. Its play style (aggressive, balanced, defensive, or the way its deck wants) is a choice
-// of its own. The engine lists both in its "ai_options" message. Skill is never tied to rank: in ranked play every
+// of its own, as is a personality in its place (Gambler, Control Mage, Hoarder: the engine's AiPersonality.java). The engine lists both in its "ai_options" message. Skill is never tied to rank: in ranked play every
 // player, human or AI, starts the season Unranked. Portraits are Forge's own avatars: one picture in Forge's skin folder holding
 // 100 x 100 squares, which the engine reads and describes, so the client only crops it.
 using System;
@@ -34,6 +34,8 @@ namespace Planes
         // underneath (novice, apprentice, adept, veteran, expert, master); the ranked bots use all six (Meta/RankedBots.cs).
         static readonly string[] Offered = { "apprentice", "veteran", "master" };
         static readonly string[] Styles = { AutoStyle, "aggressive", "balanced", "defensive" };
+        /// <summary>The personalities: play styles with habits of their own, chosen in place of a plain style.</summary>
+        static readonly string[] Personalities = { "gambler", "control-mage", "hoarder" };
         // the six levels, with the engine's own words for them (filled from "ai_options")
         static readonly List<string> levels = new List<string> { "novice", "apprentice", "adept", "veteran", "expert", "master" };
         static readonly Dictionary<string, string> levelNames = new Dictionary<string, string>();
@@ -131,7 +133,8 @@ namespace Planes
             }
         }
 
-        /// <summary>The AI's play style: auto (plays the way its deck wants), aggressive, balanced or defensive.</summary>
+        /// <summary>The AI's play style: auto (plays the way its deck wants), aggressive, balanced, defensive, or a
+        /// personality (gambler, control-mage, hoarder).</summary>
         public static string Style
         {
             get
@@ -143,7 +146,7 @@ namespace Planes
                     string old = PlayerPrefs.GetString(PrefProfile, "");
                     s = old == "Reckless" ? "aggressive" : old == "Cautious" ? "defensive" : AutoStyle;
                 }
-                return Styles.Contains(s) ? s : AutoStyle;
+                return Styles.Contains(s) || Personalities.Contains(s) ? s : AutoStyle;
             }
             set { PlayerPrefs.SetString(PrefStyle, value); PlayerPrefs.Save(); }
         }
@@ -158,6 +161,10 @@ namespace Planes
         }
 
         public static List<string> StyleChoices() { return Styles.ToList(); }
+
+        public static List<string> PersonalityChoices() { return Personalities.ToList(); }
+
+        public static bool IsPersonality(string style) { return Personalities.Contains(style); }
 
         /// <summary>"Easy", "Normal", "Hard"; the other levels by their own names (Novice, Adept, Expert).</summary>
         public static string Label(string skill)
@@ -195,6 +202,9 @@ namespace Planes
                 case "aggressive": return "Aggressive";
                 case "balanced": return "Balanced";
                 case "defensive": return "Defensive";
+                case "gambler": return "Gambler";
+                case "control-mage": return "Control Mage";
+                case "hoarder": return "Hoarder";
                 default: return "Its deck's";
             }
         }
@@ -206,6 +216,9 @@ namespace Planes
                 case "aggressive": return "Attacks into trades and races you.";
                 case "balanced": return "Trades when it's ahead and blocks when it isn't.";
                 case "defensive": return "Holds back, guards its life total and rarely trades.";
+                case "gambler": return "Takes risky attacks, sometimes throws in everything, and loves coin flips and dice. Wins less often, by design.";
+                case "control-mage": return "Holds counterspells and removal for your turn and keeps mana open instead of tapping out.";
+                case "hoarder": return "Builds up a big board and waits, then swings with everything when the attack is big enough.";
                 default: return "Plays the way its deck is built: aggressive with a fast deck, defensive with a slow one.";
             }
         }

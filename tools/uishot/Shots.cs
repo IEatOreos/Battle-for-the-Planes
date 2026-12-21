@@ -3237,6 +3237,20 @@ static class Shots
         Check("Hard difficulty is kept", AiSetup.Profile == "master" && Exists("Check"));
         Click(All(One("Style"), "Option1").First());
         Check("the Aggressive play style is kept and explained", AiSetup.Style == "aggressive" && TextOf("StyleBlurb").StartsWith("Attacks"));
+        Check("the personalities are offered below the styles: Gambler, Control Mage, Hoarder, none of them lit",
+            string.Join(",", Enumerable.Range(0, 3).Select(i => All(One("Personality"), "Option" + i).First().GetComponentInChildren<Text>().text)) == "Gambler,Control Mage,Hoarder"
+            && Enumerable.Range(0, 3).All(i => All(One("Personality"), "Option" + i).First().GetComponent<Image>().color != MenuKit.TealBright));
+        Click(All(One("Personality"), "Option1").First());
+        Check("picking Control Mage keeps it in place of a style and explains it", AiSetup.Style == "control-mage" && TextOf("StyleBlurb").StartsWith("Holds counterspells")
+            && All(One("Personality"), "Option1").First().GetComponent<Image>().color == MenuKit.TealBright
+            && Enumerable.Range(0, 4).All(i => All(One("Style"), "Option" + i).First().GetComponent<Image>().color != MenuKit.TealBright));
+        Check("and the game starts with it", JObject.FromObject(AiSetup.ForStart()).Value<string>("style") == "control-mage");
+        Shot("23b-ai-opponent-personality");
+        Click(All(One("Personality"), "Option0").First());
+        Check("the Gambler says it wins less often by design", AiSetup.Style == "gambler" && TextOf("StyleBlurb").Contains("by design"));
+        Click(All(One("Style"), "Option1").First());
+        Check("a plain style takes the personality's place", AiSetup.Style == "aggressive"
+            && Enumerable.Range(0, 3).All(i => All(One("Personality"), "Option" + i).First().GetComponent<Image>().color != MenuKit.TealBright));
         PlayerPrefs.SetString("planes.ai.profile", "Hardest");
         Check("a difficulty saved before skill levels (Forge's Hardest) reads as Hard", AiSetup.Profile == "master");
         AiSetup.Profile = "master";

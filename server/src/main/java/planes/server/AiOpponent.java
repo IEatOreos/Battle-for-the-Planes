@@ -118,7 +118,7 @@ final class AiOpponent {
     /**
      * The opponent for one game, from the "opponent" object of "start_game" (missing parts get defaults):
      * { name, avatar, skill, style, deckTier, seed }. A ranked bot sends deckTier and seed for a deck of its own. "skill" is a level (1-6, or its id: "novice" ... "master", or "random");
-     * "style" is "auto", "aggressive", "balanced" or "defensive". An older client's "profile" (one of Forge's AI
+     * "style" is "auto", "aggressive", "balanced", "defensive" or a personality ("gambler", "control-mage", "hoarder"). An older client's "profile" (one of Forge's AI
      * profiles: Default, Hard, Reckless...) still works and means the same as before (see AiSkill.fromForgeProfile).
      */
     static final class Choice {
@@ -226,7 +226,7 @@ final class AiOpponent {
                 style = r != null && r.style != null ? r.style : AiSkill.BALANCED;
             }
             profile = AiSkill.ensureProfile(level, style);
-            return AiSkill.player(seatName, avatar, profile, level);
+            return AiSkill.player(seatName, avatar, profile, level, style);
         }
 
         /** Adds what the client shows about this AI to a "game_starting" entry. */

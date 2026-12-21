@@ -44,6 +44,9 @@ import java.util.Random;
  * balanced (Default) or defensive (Cautious: holds back, guards its life). "auto" plays the deck the way it is
  * built (see {@link DeckPower.Rating#style}). Each skill-and-style pair becomes a Forge AI profile of its own,
  * made at run time from Forge's profile files: the style's file, with the skill's settings laid over it.
+ *
+ * <p>Three more styles are personalities, with habits of their own as well as settings: Gambler, Control Mage and
+ * Hoarder (see {@link AiPersonality}). They are style too: any skill level can have one.
  */
 final class AiSkill {
     /** The skill levels, weakest first. Index + 1 is the level. */
@@ -66,6 +69,7 @@ final class AiSkill {
     static final int DEFAULT_LEVEL = 4;
 
     static final String AUTO = "auto", AGGRESSIVE = "aggressive", BALANCED = "balanced", DEFENSIVE = "defensive";
+    /** The plain styles ("random" picks one of the last three). The personalities follow them in {@link #stylesJson}. */
     static final String[] STYLES = {AUTO, AGGRESSIVE, BALANCED, DEFENSIVE};
 
     private AiSkill() { }
@@ -134,6 +138,10 @@ final class AiSkill {
             return AUTO;
         }
         String t = s.trim().toLowerCase(Locale.ROOT);
+        String personality = AiPersonality.find(t);
+        if (personality != null) {
+            return personality;
+        }
         return switch (t) {
             case "aggressive", "aggro", "reckless" -> AGGRESSIVE;
             case "balanced", "default", "normal", "midrange" -> BALANCED;
@@ -143,6 +151,9 @@ final class AiSkill {
     }
 
     static String styleLabel(String style) {
+        if (AiPersonality.is(style)) {
+            return AiPersonality.label(style);
+        }
         return switch (style) {
             case AGGRESSIVE -> "Aggressive";
             case BALANCED -> "Balanced";
@@ -152,6 +163,9 @@ final class AiSkill {
     }
 
     static String styleBlurb(String style) {
+        if (AiPersonality.is(style)) {
+            return AiPersonality.blurb(style);
+        }
         return switch (style) {
             case AGGRESSIVE -> "Attacks into trades and races you.";
             case BALANCED -> "Trades when it's ahead and blocks when it isn't.";
@@ -162,6 +176,9 @@ final class AiSkill {
 
     /** The Forge profile file a style is built on. */
     private static String styleBase(String style) {
+        if (AiPersonality.is(style)) {
+            return AiPersonality.base(style);
+        }
         return switch (style) {
             case AGGRESSIVE -> "Reckless";
             case DEFENSIVE -> "Cautious";
@@ -243,6 +260,9 @@ final class AiSkill {
                 made.put(AiProps.FLAT_MC_ENABLED, "true");
             }
         }
+        if (AiPersonality.is(s)) {
+            AiPersonality.overlay(s, made);
+        }
         table.put(name, made);
         return name;
     }
@@ -271,7 +291,12 @@ final class AiSkill {
 
     /** A Forge AI player at a skill level: Forge's AI, with the level's slips. */
     static LobbyPlayerAi player(String name, int avatar, String profile, Level l) {
-        SkilledPlayer p = new SkilledPlayer(name, l.slipPercent);
+        return player(name, avatar, profile, l, null);
+    }
+
+    /** A Forge AI player at a skill level and in a style: Forge's AI, with the level's slips and the style's habits. */
+    static LobbyPlayerAi player(String name, int avatar, String profile, Level l, String style) {
+        SkilledPlayer p = new SkilledPlayer(name, l.slipPercent, AiPersonality.is(style) ? style : null);
         p.setAiProfile(profile);
         p.setAvatarIndex(Math.max(0, avatar));
         int sleeves = forge.gui.GuiBase.getInterface().getSleevesCount();
@@ -281,26 +306,36 @@ final class AiSkill {
 
     static final class SkilledPlayer extends LobbyPlayerAi {
         private final int slipPercent;
+        /** The personality, or null for a plain style. */
+        private final String personality;
 
-        SkilledPlayer(String name, int slipPercent) {
+        SkilledPlayer(String name, int slipPercent, String personality) {
             super(name, null);
             this.slipPercent = slipPercent;
+            this.personality = personality;
         }
 
         @Override
         public Player createIngamePlayer(Game game, final int id) {
-            if (slipPercent <= 0) {
+            if (slipPercent <= 0 && personality == null) {
                 return super.createIngamePlayer(game, id);
             }
-            // as Forge's own LobbyPlayerAi does it, with the slipping controller in place of the plain one
+            // as Forge's own LobbyPlayerAi does it, with our controller in place of the plain one
             Player ai = new Player(getName(), game, id);
-            ai.setFirstController(new SlippingController(game, ai, this, slipPercent));
+            ai.setFirstController(new SkilledController(game, ai, this, slipPercent,
+                    personality == null ? null : new AiPersonality.Mind(personality)));
             return ai;
         }
     }
 
     /**
-     * Forge's AI controller with a beginner's slips. Combat: some attackers stay home, some blocks are missed
+     * Forge's AI controller with a beginner's slips and a personality's habits (see {@link AiPersonality}), either
+     * of which may be missing. Slips come first: a spell the AI forgot is not looked at again. Then the personality
+     * may hold the play Forge picked: for a later moment this turn (Forge's choice is passed), or for the rest of the
+     * turn (Forge picks again without it, so the AI still makes its other plays). The Gambler casts a chance card when
+     * Forge finds nothing to do, and the Gambler and Hoarder change Forge's attacks.
+     *
+     * <p>Slips. Combat: some attackers stay home, some blocks are missed
      * (see below). Spells: in its own main phase, with nothing on the stack, it sometimes forgets a spell it meant
      * to cast: the beginner who never gets round to casting the second spell. One roll per spell
      * and turn; a spell it slipped on stays in its hand for the rest of that turn (each time the AI picks it
@@ -308,26 +343,63 @@ final class AiSkill {
      * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
-    static final class SlippingController extends PlayerControllerAi {
+    static final class SkilledController extends PlayerControllerAi {
+        /** Forge's picks the personality may set aside in one decision before it lets the AI pass. */
+        private static final int MAX_SKIPS = 6;
         private final int slipPercent;
+        private final AiPersonality.Mind mind;
         private final Random rnd = new Random();
         /** The turn the rolls below belong to. */
         private int turn = -1;
         /** Cards rolled for this turn (by card id), and whether the AI slipped on them. */
         private final Map<Integer, Boolean> rolled = new java.util.HashMap<>();
 
-        SlippingController(Game game, Player p, forge.LobbyPlayer lp, int slipPercent) {
+        SkilledController(Game game, Player p, forge.LobbyPlayer lp, int slipPercent, AiPersonality.Mind mind) {
             super(game, p, lp);
             this.slipPercent = slipPercent;
+            this.mind = mind;
+        }
+
+        /**
+         * The lookahead's copies of the game reuse this player, so they get this controller too: there it plays as
+         * Forge's plain AI, without slips or habits (they are the real game's, and the copies don't share its memory).
+         */
+        private boolean copy() {
+            return getGame().isSimulationCopy();
         }
 
         @Override
         public List<SpellAbility> chooseSpellAbilityToPlay() {
             List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
-            if (plays == null || plays.isEmpty() || !slips(getGame(), getPlayer(), plays.get(0))) {
+            if (copy()) {
                 return plays;
             }
-            return null;
+            for (int skips = 0; plays != null && !plays.isEmpty(); skips++) {
+                SpellAbility first = plays.get(0);
+                if (slipPercent > 0 && slips(getGame(), getPlayer(), first)) {
+                    return null;
+                }
+                AiPersonality.Hold hold = mind == null ? AiPersonality.Hold.NONE : mind.hold(getGame(), getPlayer(), first);
+                if (hold == AiPersonality.Hold.NONE) {
+                    return plays;
+                }
+                if (hold == AiPersonality.Hold.PASS || skips >= MAX_SKIPS) {
+                    return null;
+                }
+                // not this turn: Forge treats it as a play that can't be made this turn, and picks again
+                getAi().noteFailedCast(forge.ai.AiController.castKey(first));
+                plays = super.chooseSpellAbilityToPlay();
+                if (plays != null && !plays.isEmpty() && plays.get(0) == first) {
+                    return null;
+                }
+            }
+            if (mind != null) {
+                SpellAbility chance = mind.gamble(getGame(), getPlayer(), getAi());
+                if (chance != null) {
+                    return List.of(chance);
+                }
+            }
+            return plays;
         }
 
         /**
@@ -337,6 +409,19 @@ final class AiSkill {
         @Override
         public void declareAttackers(Player attacker, forge.game.combat.Combat combat) {
             super.declareAttackers(attacker, combat);
+            if (copy()) {
+                return;
+            }
+            if (mind != null) {
+                try {
+                    mind.attack(attacker, combat);
+                } catch (RuntimeException ex) {
+                    PlanesServer.log("personality attack failed (Forge's attack stands): " + ex);
+                }
+            }
+            if (slipPercent <= 0) {
+                return;
+            }
             List<forge.game.card.Card> held = new java.util.ArrayList<>();
             Map<forge.game.card.Card, forge.game.GameEntity> where = new java.util.HashMap<>();
             for (forge.game.card.Card c : combat.getAttackers()) {
@@ -366,7 +451,7 @@ final class AiSkill {
         @Override
         public void declareBlockers(Player defender, forge.game.combat.Combat combat) {
             super.declareBlockers(defender, combat);
-            if (defender.getLife() <= 10) {
+            if (slipPercent <= 0 || copy() || defender.getLife() <= 10) {
                 return;
             }
             int missed = 0;
@@ -428,6 +513,7 @@ final class AiSkill {
         return a;
     }
 
+    /** The plain styles, then the personalities (marked "personality": true). */
     static JsonArray stylesJson() {
         JsonArray a = new JsonArray();
         for (String s : STYLES) {
@@ -435,6 +521,14 @@ final class AiSkill {
             o.addProperty("id", s);
             o.addProperty("label", styleLabel(s));
             o.addProperty("blurb", styleBlurb(s));
+            a.add(o);
+        }
+        for (String s : AiPersonality.IDS) {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", s);
+            o.addProperty("label", styleLabel(s));
+            o.addProperty("blurb", styleBlurb(s));
+            o.addProperty("personality", true);
             a.add(o);
         }
         return a;

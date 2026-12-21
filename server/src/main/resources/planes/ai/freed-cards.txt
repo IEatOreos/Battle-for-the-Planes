@@ -1812,3 +1812,18 @@ Entrancing Lyre
 Neurok Replica
 Soldier Replica
 Vanishing
+
+# Wave 40: slow drawbacks (cumulative upkeep, fading, upkeep costs) on boards that run four turns (bench: general.txt)
+Cyclone
+Extravagant Spirit
+Fettergeist
+Gallowbraid
+Heat Wave
+Inner Sanctum
+Kjeldoran Javelineer
+Krovikan Whispers
+Megatherium
+Morinfen
+Parallax Wave
+Phyrexian Etchings
+Saproling Burst

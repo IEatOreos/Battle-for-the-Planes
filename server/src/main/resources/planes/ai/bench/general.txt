@@ -20121,3 +20121,145 @@ aibattlefield=Forest;Gargantuan Gorilla
 humanbattlefield=Serra Angel
 until=ai:END_OF_TURN
 expect=zone Serra Angel Graveyard
+
+[Cabal Coffers: makes the mana for a Twisted Abomination on four Swamps]
+cards=Cabal Coffers
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Cabal Coffers
+aihand=Twisted Abomination
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Twisted Abomination Battlefield
+
+[Cabal Coffers: plays it as its land for the turn]
+cards=Cabal Coffers
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Cabal Coffers
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Cabal Coffers Battlefield
+
+[Rhystic Cave: makes the red for its Hill Giant]
+cards=Rhystic Cave
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Rhystic Cave
+aihand=Hill Giant
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Hill Giant Battlefield
+
+[Eye of Ojer Taq: casts it]
+cards=Eye of Ojer Taq
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Eye of Ojer Taq
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Eye of Ojer Taq Battlefield
+
+[Eye of Ojer Taq: taps it for the white of a Serra Angel]
+cards=Eye of Ojer Taq
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Plains;Eye of Ojer Taq
+aihand=Serra Angel
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Eye of Ojer Taq: keeps its creatures rather than craft them away]
+cards=Eye of Ojer Taq
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Eye of Ojer Taq;Grizzly Bears;Grizzly Bears
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Eye of Ojer Taq
+
+[Ore-Rich Stalactite: casts it]
+cards=Ore-Rich Stalactite
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain
+aihand=Ore-Rich Stalactite
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Ore-Rich Stalactite Battlefield
+
+[Ore-Rich Stalactite: taps it for the Lightning Bolt that finishes the opponent]
+cards=Ore-Rich Stalactite
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Forest;Ore-Rich Stalactite
+aihand=Lightning Bolt
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Saheeli's Lattice: casts it]
+cards=Saheeli's Lattice
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain
+aihand=Saheeli's Lattice;Mountain;Mountain
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Saheeli's Lattice Battlefield
+
+[Altar of the Wretched: casts it]
+cards=Altar of the Wretched
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Grizzly Bears
+aihand=Altar of the Wretched
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Altar of the Wretched Battlefield
+expect=zone Grizzly Bears Battlefield
+
+[Give // Take: puts three +1/+1 counters on its Grizzly Bears]
+cards=Give // Take
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Grizzly Bears
+aihand=Give // Take
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=improves 50
+
+[Replicate: copies its Serra Angel]
+cards=Repudiate // Replicate
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Forest;Forest;Serra Angel
+aihand=Repudiate // Replicate
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Refuse: punishes the opponent's Craw Wurm for the last 6]
+cards=Refuse // Cooperate
+activeplayer=human
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Refuse // Cooperate
+humanputonstack=Craw Wurm
+until=human:END_OF_TURN
+expect=life human <= 0
+
+[Rhystic Cave: plays it as its land for the turn]
+cards=Rhystic Cave
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest
+aihand=Rhystic Cave
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Rhystic Cave Battlefield

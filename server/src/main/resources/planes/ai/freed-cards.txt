@@ -2046,3 +2046,15 @@ Vision Charm
 Vizier of Tumbling Sands
 Weaver of Lies
 Wormfang Crab
+
+# Wave 59: mana lands and rocks, craft artifacts that keep their creatures, split cards; hand-written boards
+# (bench: general.txt)
+Altar of the Wretched
+Cabal Coffers
+Eye of Ojer Taq
+Give // Take
+Ore-Rich Stalactite
+Refuse // Cooperate
+Repudiate // Replicate
+Rhystic Cave
+Saheeli's Lattice

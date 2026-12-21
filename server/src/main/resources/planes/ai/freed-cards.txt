@@ -2073,3 +2073,13 @@ Whiteout
 Backslide
 Rapid Decay
 Rune of Protection: Lands
+
+# Wave 62: creatures whose abilities the bot leaves alone or uses with spare mana; hand-written boards
+# (bench: general.txt)
+A-Alrund, God of the Cosmos
+Alrund, God of the Cosmos
+Atalya, Samite Master
+Cabal Interrogator
+Dulcet Sirens
+Glissa Sunseeker
+Jetfire, Ingenious Scientist

@@ -20438,3 +20438,133 @@ aihand=Rapid Decay;Grizzly Bears
 humanbattlefield=Wall of Wood
 until=ai:END_OF_TURN
 expect=zone Grizzly Bears Battlefield
+
+[Atalya, Samite Master: casts it]
+cards=Atalya, Samite Master
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains
+aihand=Atalya, Samite Master
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Atalya, Samite Master Battlefield
+
+[Atalya, Samite Master: gains life with its spare white mana at 2 life]
+cards=Atalya, Samite Master
+activeplayer=human
+activephase=END_OF_TURN
+ailife=2
+aibattlefield=Plains;Plains;Plains;Plains;Atalya, Samite Master
+humanbattlefield=Grizzly Bears
+until=human:CLEANUP
+expect=life ai >= 4
+
+[Glissa Sunseeker: casts it]
+cards=Glissa Sunseeker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Glissa Sunseeker
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Glissa Sunseeker Battlefield
+
+[Cabal Interrogator: casts it]
+cards=Cabal Interrogator
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Cabal Interrogator
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Cabal Interrogator Battlefield
+
+[Cabal Interrogator: takes the opponent's Serra Angel]
+cards=Cabal Interrogator
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Cabal Interrogator
+humanhand=Serra Angel;Plains
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Serra Angel Graveyard
+
+[Atalya, Samite Master: casts its Serra Angel rather than gain life]
+cards=Atalya, Samite Master
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Atalya, Samite Master
+aihand=Serra Angel
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Cabal Interrogator: casts its Hill Giant before it interrogates]
+cards=Cabal Interrogator
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Mountain;Cabal Interrogator
+aihand=Hill Giant
+humanhand=Serra Angel;Plains
+humanbattlefield=Wall of Wood
+until=ai:END_OF_TURN
+expect=zone Hill Giant Battlefield
+
+[Jetfire, Ingenious Scientist: casts it as a flier]
+cards=Jetfire, Ingenious Scientist
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Jetfire, Ingenious Scientist
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Alrund, God of the Cosmos: casts it with a full hand]
+cards=Alrund, God of the Cosmos
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Alrund, God of the Cosmos;Counterspell;Counterspell;Counterspell;Island
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Alrund, God of the Cosmos: casts Hakka, Whispering Raven on two lands]
+cards=Alrund, God of the Cosmos
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island
+aihand=Alrund, God of the Cosmos
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100
+
+[Dulcet Sirens: puts it onto the battlefield]
+cards=Dulcet Sirens
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Dulcet Sirens
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 50
+
+[Dulcet Sirens: won't send its Grizzly Bears into the Serra Angel]
+cards=Dulcet Sirens
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Dulcet Sirens;Grizzly Bears
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=zone Grizzly Bears Battlefield
+
+[A-Alrund, God of the Cosmos: casts it with a full hand]
+cards=A-Alrund, God of the Cosmos
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=A-Alrund, God of the Cosmos;Counterspell;Counterspell;Counterspell;Island
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=improves 100

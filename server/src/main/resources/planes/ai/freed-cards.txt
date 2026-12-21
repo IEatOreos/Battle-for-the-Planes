@@ -1879,3 +1879,15 @@ Reject Imperfection
 Swift Silence
 Wild Ricochet
 Wizard Replica
+
+# Wave 48: answers to the opponent's spells, re-tested once the copy of the game held the spell (bench: general.txt)
+Aethersnatch
+Blood of the Martyr
+Commandeer
+Dispersal Shield
+Gather Specimens
+Hallow
+Mystic Reflection
+Prohibit
+Split Decision
+Summary Dismissal

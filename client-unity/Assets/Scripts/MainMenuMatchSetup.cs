@@ -132,6 +132,14 @@ namespace Planes
             if (!string.IsNullOrEmpty(card)) MenuKit.LoadArt(pic, card, yours.Value<string>("artSet"), "art_crop", 1f, 0.6f, true);
             else MenuKit.Cover(pic, ArtSlots.Texture("match/dawn"), 1f, 0.7f);
 
+            if (yours != null)
+            {
+                var preview = UIKit.Panel("DeckPreview", pic.transform.parent, new Color(0.025f, .036f, .07f, .66f));
+                preview.rectTransform.Fill();
+                preview.raycastTarget = true;
+                DeckBoxView.Attach(preview, preview.transform, 0, 0, 322, card, yours.Value<string>("artSet"));
+                BoxLidSound(preview, "Setup" + yours.Value<string>("id"));
+            }
             SetupText(text, "YourDeckLabel", "Your Deck", 24, Theme.Brass, CinzelMedium, 250, 222, 312, 34, 0f);
             var name = SetupText(text, "DeckName", "", 30, SetupCream, CinzelMedium, 250, 693, 312, 42, 0.9f);
             FitLine(name, yours != null ? DisplayName(yours.Value<string>("name")) : "No deck yet", 30, 16, 312, controls);

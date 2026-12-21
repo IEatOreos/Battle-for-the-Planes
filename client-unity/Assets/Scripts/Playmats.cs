@@ -4,7 +4,7 @@
 // cards sit on all of them in the same perspective:
 //   * 3D boards are models from Resources/Playmats/<id>/board.fbx with their own textures, a matching
 //     sun, small coloured lights (lights.json), glowing floor inlays and drifting motes,
-//   * painted boards are flat pictures from Resources/Playmats/<id>.jpg lying on the table.
+//   * painted boards use Resources/Playmats/<id> with an optional animated sky shader.
 //
 // All battlefield art is original (see client-unity/Assets/Resources/Playmats/CREDITS.md).
 // The choice is remembered between runs (PlayerPrefs "playmat").
@@ -23,6 +23,7 @@ namespace Planes
         public class Option
         {
             public string Id, Name, Blurb; public Kind Kind;
+            public string SkyShader;
             // direction toward the sun (x right, y up, z far side), its colour, and the fill light
             public Vector3 ToSun = new Vector3(-0.55f, 0.56f, 0.62f);
             public Color SunColor = new Color(1f, 0.95f, 0.86f);
@@ -121,6 +122,14 @@ namespace Planes
                 FloorGlow = 1.3f, Flicker = 0.28f,
                 Motes = Motes.Wisps, MoteColor = new Color(0.78f, 0.66f, 1f, 0.6f),
             },
+            new Option(OrreryCourt.Id, "Drowned Orrery 3D", Kind.Board3D, "Click the pearl to spin the rings. Click the steps to switch day and night.")
+            {
+                ToSun = new Vector3(-1f, .66f, .63f),
+                SunColor = new Color(1f, .87f, .7f),
+                Ambient = new Color(.28f, .39f, .49f),
+                Motes = Motes.Stars,
+                MoteColor = new Color(.45f, .9f, 1f, .56f),
+            },
             new Option("sandstone-medallion", "Sandstone Medallion", Kind.Image, "A painted desert court around a carved medallion.")
             {
                 CardTint = new Color(1f, 0.95f, 0.88f), MoteColor = new Color(1f, 0.92f, 0.72f, 0.45f),
@@ -128,6 +137,23 @@ namespace Planes
             new Option("river-valley", "River Valley", Kind.Image, "A painted valley where a river winds between green banks.")
             {
                 CardTint = new Color(0.97f, 0.97f, 0.93f),
+            },
+            new Option("drowned-orrery", "Orrery Painting", Kind.Image, "An ancient sea serpent guards a sunken observatory. Its brass rings catch the last light as the tide turns.")
+            {
+                SkyShader = "DrownedOrrery",
+                CardTint = new Color(0.96f, 0.98f, 1f),
+                MoteColor = new Color(0.41f, 0.94f, 1f, 0.65f),
+            },
+            new Option("blind-eternities", "The Blind Eternities", Kind.Image, "Between worlds, currents of raw mana tear the last fragments of matter into light.")
+            {
+                SkyShader = "BlindEternities",
+                CardTint = new Color(0.98f, 0.97f, 1f),
+                Motes = Motes.None,
+            },
+            new Option("canopy-vista", "Canopy Vista", Kind.Image, "A mossy stone clearing in the jungle canopy, where a waterfall spills over the edge and sunlit pollen drifts.")
+            {
+                SkyShader = "CanopyVista",
+                Motes = Motes.None,
             },
         };
 
@@ -187,13 +213,22 @@ namespace Planes
                 }
             }
             current = index;
-            PlayerPrefs.SetString("playmat", opt.Id);
+            if (PlayerPrefs.GetString("playmat", "") != opt.Id)
+            {
+                PlayerPrefs.SetString("playmat", opt.Id);
+                PlayerPrefs.Save();
+            }
             if (Changed != null) Changed();
         }
 
         static void ClearBoard()
         {
-            if (board != null) Object.Destroy(board);
+            if (board != null)
+            {
+                // Stop the old lighting controller before the new board sets its ambient light.
+                board.SetActive(false);
+                Object.Destroy(board);
+            }
             if (sun != null) Object.Destroy(sun);
             if (flat != null) Object.Destroy(flat);
             if (extras != null) Object.Destroy(extras);
@@ -206,6 +241,15 @@ namespace Planes
         {
             var tex = Resources.Load<Texture2D>("Playmats/" + opt.Id);
             if (tex == null) return false;
+            if (opt.SkyShader != null)
+            {
+                var sky = Resources.Load<Shader>("Playmats/" + opt.SkyShader);
+                if (sky != null && sky.isSupported)
+                {
+                    flat = IllustratedSky.Create(opt.Name, tex, sky);
+                    return true;
+                }
+            }
             flat = GameObject.CreatePrimitive(PrimitiveType.Quad);
             flat.name = "PlaymatFlat";
             Object.Destroy(flat.GetComponent<Collider>());
@@ -271,7 +315,7 @@ namespace Planes
             board = Object.Instantiate(prefab);
             board.name = "Playmat3D";
             NormaliseBoard(board);
-            var floor = ApplyMaterials(board, dir, opt);
+            var floor = opt.Id == OrreryCourt.Id ? null : ApplyMaterials(board, dir, opt);
 
             sun = new GameObject("PlaymatSun");
             var l = sun.AddComponent<Light>();
@@ -289,6 +333,8 @@ namespace Planes
             // lanterns, candles, crystals and lava: small coloured lights placed by the board's builder
             extras = new GameObject("PlaymatExtras");
             var lights = AddLights(extras.transform, dir, "lights");
+            if (opt.Id == OrreryCourt.Id && !board.AddComponent<OrreryCourt>().Build(l, opt, dir))
+                return false;
             lights = AddSurround(opt, dir, lights) ?? lights;
             var life = extras.AddComponent<BoardLife>();
             life.Floor = opt.FloorGlow > 0f ? floor : null;

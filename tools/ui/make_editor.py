@@ -3,6 +3,9 @@
 # (original art, CC0, nothing copied), with the helpers of make_ui.py.
 # Usage: python3 make_editor.py <out_dir/>      (writes PNGs for client-unity/Assets/Resources/UI)
 #
+# NOTE: since the Astral Archive skin, the ed_ pictures in Resources/UI are the designer's (night-blue stone, gold
+# trim, starlit Done plate). Write this script's output somewhere else; copying it over Resources/UI would undo the skin.
+#
 # All "ed_" pictures are drawn at 2 pixels per layout unit (the menu art is 1:1), so the fine stone
 # work stays crisp on large screens; UIKit.cs (Skin) knows this from the name. Sizes and slice borders
 # are repeated in UIKit.cs (Skin.EdBorders) and DeckBuilderKit.cs; keep them in step.

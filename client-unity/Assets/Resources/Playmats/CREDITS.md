@@ -12,18 +12,22 @@ for anything, no credit needed.
 | Frostbound Keep (3D) | `frostkeep3d/` | Same scripts, theme `frost`: snow-swept flagstones, a carved snowflake seal, ice crystals |
 | Emberforge Caldera (3D) | `emberforge3d/` | Same scripts, theme `ember`: basalt columns with lava seams, a forge and obsidian shards |
 | Moonlit Crypt (3D) | `mooncrypt3d/` | Same scripts, theme `crypt`: slate flagstones, moon phases in silver, tombs and candles |
+| Drowned Orrery 3D | `orrery3d/` | Blender model from `tools/playmats/build_orrery.py`, procedural materials from `orrery_maps.py`, original generated slate artwork and Unity lighting and ring motion in `OrreryCourt.cs` |
+| Orrery Painting | `drowned-orrery.png` | Original generated illustration with animated light effects in `DrownedOrrery.shader` and `OrreryLight.cginc` |
+| The Blind Eternities | `blind-eternities.png` | Original generated illustration with moving mana currents and dissolving facets in `BlindEternities.shader` and `AetherLight.cginc` |
+| Canopy Vista | `canopy-vista.png` | Original generated illustration with the waterfall, sunlight, pollen and falling leaves animated in `CanopyVista.shader` |
 | Sandstone Medallion | `sandstone-medallion.jpg` | Height-map render, `tools/playmats/golden.py` |
 | River Valley | `river-valley.jpg` | Height-map render, `tools/playmats/terrain2.py` |
 
 No photos, scans, stock assets or third-party art were used. The layouts are our own; reference
 boards from other games were only used for general ideas (depth at the edges, a calm readable centre).
 
-Each 3D board folder also holds `floor_emission.jpg` (the glowing inlays), and `lights.json` (the small
+The six original 3D board folders also hold `floor_emission.jpg` (the glowing inlays), and `lights.json` (the small
 coloured lights the builder placed: lanterns, candles, crystals, lava). `thumbs/` holds the small pictures
 shown in the battlefield gallery. The full-screen menu backgrounds in `Resources/Backgrounds/` are renders
 of these same 3D scenes from a low camera (`build_realm.py` with a camera argument), also CC0.
 
-Every board also has land around it, so a wide window never looks past the table into black:
+The eight original boards also have land around them to cover wide windows.
 `surround.fbx` (ground, plants, trees, rocks, ruins), `surround_lights.json`, and `ground_*` and `bark_*`
 textures, in the board's folder (for the two painted boards, in `sandstone-medallion-world/` and
 `river-valley-world/`, with their own stone, accent and leaf textures). Scripted in Blender by

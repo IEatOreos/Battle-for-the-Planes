@@ -223,7 +223,7 @@ namespace Planes
         readonly Image emblem;
         readonly Text mark;
 
-        public AiPortrait(Transform parent, float size, string name = "Portrait")
+        public AiPortrait(Transform parent, float size, string name = "Portrait", Sprite fallback = null)
         {
             Root = UIKit.Rect(name, parent);
             Root.sizeDelta = new Vector2(size, size);
@@ -236,8 +236,8 @@ namespace Planes
             window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             art = MenuKit.Art("Art", window.transform);
             art.rectTransform.Fill();
-            emblem = UIKit.Panel("Emblem", window.transform, new Color(1, 1, 1, 0.85f), Skin.Sprite("emblem"));
-            emblem.rectTransform.Fill(-size * 0.12f);
+            emblem = UIKit.Panel("Emblem", window.transform, new Color(1, 1, 1, 0.85f), fallback ?? Skin.Sprite("emblem"));
+            emblem.rectTransform.Fill(fallback == null ? -size * 0.12f : 0f);
             emblem.preserveAspect = true;
             mark = UIKit.Title("Mark", window.transform, "?", Mathf.RoundToInt(size * 0.46f), Theme.Brass);
             mark.rectTransform.Fill();

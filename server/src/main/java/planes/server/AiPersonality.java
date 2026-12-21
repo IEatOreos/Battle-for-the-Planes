@@ -116,9 +116,16 @@ final class AiPersonality {
         };
     }
 
-    /** The Forge profile file a personality's settings are laid over. */
+    /**
+     * The Forge profile file a personality's settings are laid over. The Hoarder starts from Forge's Default, not
+     * Cautious: its own habit keeps creatures home, and on top of Cautious it hardly attacked at all on Easy.
+     */
     static String base(String id) {
-        return GAMBLER.equals(id) ? "Reckless" : "Cautious";
+        return switch (id) {
+            case GAMBLER -> "Reckless";
+            case CONTROL_MAGE -> "Cautious";
+            default -> "Default";
+        };
     }
 
     // ------------------------------------------------------------------ settings

@@ -112,32 +112,13 @@ namespace Planes
             var row = UIKit.Rect("Row", topBar);
             row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
             row.sizeDelta = new Vector2(1920, BarH);
-            var emblem = UIKit.Panel("Emblem", row, Color.white, ArtSlots.Sprite("emblem") ?? Skin.Sprite("emblem"));
-            emblem.preserveAspect = true;
-            emblem.raycastTarget = false;
-            emblem.rectTransform.Place(-912, 0, 50, 50);
-
             for (int i = 0; i < Tabs.Length; i++)
             {
                 var p = Tabs[i];
                 var b = MenuKit.Btn("Nav" + TabLabel(p), row, "", () => ShowPage(p), 20, new Color(0, 0, 0, 0));
                 MenuKit.Flat(b);
-                b.GetComponent<RectTransform>().Place(-806 + i * 152, 0, 148, BarH - 6);
-                var fx = UIKit.Rect("Fx", b.transform).Fill();
-                var glow = UIKit.Panel("Glow", fx, new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, 0.35f), Skin.Sprite("glow"));
-                glow.raycastTarget = false;
-                glow.rectTransform.Place(0, -24, 150, 44);
-                var line = UIKit.Panel("Line", fx, Theme.Ember);
-                line.raycastTarget = false;
-                line.rectTransform.Place(0, -30, 110, 3);
-                var t = b.GetComponentInChildren<Text>();
-                t.text = TabLabel(p).ToUpperInvariant();
-                t.font = Theme.FontTitle;
-                t.fontSize = 17;
-                t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = 14;
-                t.resizeTextMaxSize = 17;
-                t.transform.SetAsLastSibling();
+                b.GetComponent<RectTransform>().Place(-865 + i * 150, 0, 150, BarH);
+                b.gameObject.AddComponent<NavTabLight>().Build(TabLabel(p), p == Page.Home);
                 navMarks[p] = MetaUI.NewMark(b.transform, 62, 18, 14);
                 navButtons[p] = b;
                 TabSound(b, p);
@@ -255,9 +236,7 @@ namespace Planes
         {
             foreach (var kv in navButtons)
             {
-                bool on = kv.Key == page;
-                kv.Value.transform.Find("Fx").gameObject.SetActive(on);
-                kv.Value.GetComponentInChildren<Text>().color = on ? Color.white : Theme.TextDim;
+                kv.Value.GetComponent<NavTabLight>().SetActivePage(kv.Key == page);
             }
             RefreshBar();
         }

@@ -72,7 +72,7 @@ namespace Planes
         readonly List<int> handOrder = new List<int>();
         List<JObject> handCards = new List<JObject>();
         CardWidget handDrag, zoomed;
-        bool dragOverBoard;
+        bool dragOverBoard, landCrossed;
         /// <summary>A card dropped on the table to be played: it stays where it was dropped until the engine
         /// moves it, and its mana is paid with the Auto button.</summary>
         int playingId = -1, autoPayId = -1;
@@ -1591,6 +1591,7 @@ namespace Planes
                 HideZoom();
                 cues.Lift(d.Value<bool?>("isLand") == true);
                 handDrag = w;
+                landCrossed = false;
                 dragOverBoard = false;
                 w.PassThrough = true;
                 w.Follow = true;
@@ -1619,6 +1620,12 @@ namespace Planes
             if (over != dragOverBoard)
             {
                 dragOverBoard = over;
+                // Match the highlight transition. A hand reorder or jitter at the edge stays quiet.
+                if (over && !landCrossed && handDrag.Data?.Value<bool?>("isLand") == true)
+                {
+                    landCrossed = true;
+                    cues.CrossBoard();
+                }
                 handDrag.TargetSize = over ? L.HandSize * 1.02f : L.HandSize * 0.94f;
                 RefreshHighlights();
             }
@@ -2057,7 +2064,7 @@ namespace Planes
             if (on) hoverCard = w.Id;
             else if (hoverCard == w.Id) hoverCard = -1;
             if (!on) cues.HandUnfocus(w.Id);
-            else if (handDrag == null && !blockDragging && IsYourHandCard(w)) cues.HandFocus(w.Id, openerNow, Input.mousePosition);
+            else if (handDrag == null && !blockDragging && IsYourHandCard(w)) cues.HandFocus(w.Id, openerNow, Input.mousePosition, w.Data.Value<bool?>("isLand") == true);
             if (handDrag == null && !blockDragging)
             {
                 if (on && IsYourHandCard(w)) ShowZoom(w);

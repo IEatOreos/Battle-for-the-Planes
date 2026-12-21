@@ -8,8 +8,8 @@
 //            the menu and the loading screen: MainMenu.StartGame, PlanesApp.)
 //   Hand     FocusA when the pointer comes onto the hand, then FocusB and FocusC in turn as it moves from card to
 //            card (at most one each 80 ms, and only for a pointer that moved). Lift when a card is picked up,
-//            DragA when it is a land. Return when it goes back to the hand without being played.
-//   Lands    MountainA when a Mountain is played, Nonbasic for a nonbasic land. Other basic lands: none yet.
+//            Land hover, pickup and the first crossing have independent cues. Return when it goes back to the hand without being played.
+//   Lands    Settle on confirmed basic land placement, Nonbasic for specialized lands.
 //   Turns    LocalA when your turn begins, OpponentB for the opponent's (once per turn; not right after Keep,
 //            whose sound runs into the first turn).
 //   Casting  A red creature spell: RedPay as it goes on the stack and FirstCreature when it reaches the battlefield
@@ -131,8 +131,8 @@ namespace Planes
                 string type = land.Value<string>("typeLine") ?? "";
                 if (land.Value<bool?>("isLand") != true) continue;
                 bool basic = type.IndexOf("Basic", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (!basic) BattleAudio.Play("Land/Nonbasic", BattleAudio.Cast);
-                else if (type.IndexOf("Mountain", StringComparison.OrdinalIgnoreCase) >= 0) BattleAudio.Play("Land/MountainA", BattleAudio.Cast);
+                if (!basic && type.Length > 0) BattleAudio.Play("Land/Nonbasic", BattleAudio.Cast);
+                else BattleAudio.Play("Land/Settle", BattleAudio.Cast);
             }
             if (landsPending.Count > 4) landsPending.RemoveRange(0, landsPending.Count - 4);
         }
@@ -173,6 +173,8 @@ namespace Planes
                     // land, hidden in their hand until then)
                     int id = RefId(data["land"]);
                     if (id >= 0 && !landsPending.Contains(id)) landsPending.Add(id);
+                    // The state can arrive before its event.
+                    Lands();
                     break;
                 }
                 case "AttackersDeclared":
@@ -352,7 +354,7 @@ namespace Planes
         /// <summary>The pointer came onto one of your hand cards (<paramref name="opener"/>: the opening hand is
         /// on offer). <paramref name="mouse"/> is where the pointer is: a card that slid under a still pointer
         /// makes no sound.</summary>
-        public void HandFocus(int cardId, bool opener, Vector3 mouse)
+        public void HandFocus(int cardId, bool opener, Vector3 mouse, bool land = false)
         {
             bool moved = !mouseSeen || (mouse - lastMouse).sqrMagnitude > 1f;
             mouseSeen = true;
@@ -363,6 +365,7 @@ namespace Planes
             focusId = cardId;
             focusAt = now;
             if (opener) { BattleAudio.Play("Entry/OpenerInspectA", BattleAudio.Ui); return; }
+            if (land) { BattleAudio.Play("Land/Hover", BattleAudio.Ui); return; }
             string take = entering ? "Hand/FocusA" : (focusTurn++ % 2 == 0 ? "Hand/FocusB" : "Hand/FocusC");
             if (entering) focusTurn = 0;
             BattleAudio.Play(take, BattleAudio.Ui);
@@ -376,10 +379,15 @@ namespace Planes
             leftHandAt = BattleAudio.Now;
         }
 
-        /// <summary>A hand card was picked up (a land: DragA).</summary>
+        public void CrossBoard()
+        {
+            BattleAudio.Play("Land/Cross", BattleAudio.Ui);
+        }
+
+        /// <summary>A hand card was picked up.</summary>
         public void Lift(bool land)
         {
-            BattleAudio.Play(land ? "Land/DragA" : "Hand/Lift", BattleAudio.Ui);
+            BattleAudio.Play(land ? "Land/Pickup" : "Hand/Lift", BattleAudio.Ui);
         }
 
         /// <summary>A carried card went back to the hand without being played.</summary>

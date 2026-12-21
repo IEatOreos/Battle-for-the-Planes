@@ -1865,3 +1865,8 @@ Chronatog
 Mistform Stalker
 Mogg Cannon
 Questing Phelddagrif
+
+# Wave 46: the bench's summoning-sick fodder now stays sick, so these boards test the pump (bench: pump.txt)
+Lithatog
+Phantatog
+Thaumatog

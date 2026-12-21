@@ -467,7 +467,7 @@ expect=life human <= 0
 cards=Phantatog
 activeplayer=ai
 activephase=MAIN1
-aibattlefield=Plains;Phantatog;Glorious Anthem|SummonSick
+aibattlefield=Plains;Phantatog;Seal of Cleansing
 humanlife=2
 until=ai:END_OF_TURN
 expect=cast Phantatog
@@ -477,7 +477,7 @@ expect=life human <= 0
 cards=Phantatog
 activeplayer=ai
 activephase=MAIN1
-aibattlefield=Plains;Phantatog;Glorious Anthem|SummonSick
+aibattlefield=Plains;Phantatog;Seal of Cleansing
 until=ai:END_OF_TURN
 expect=nocast Phantatog
 
@@ -603,7 +603,7 @@ expect=life human <= 0
 cards=Thaumatog
 activeplayer=ai
 activephase=MAIN1
-aibattlefield=Forest;Thaumatog;Glorious Anthem|SummonSick
+aibattlefield=Forest;Thaumatog;Seal of Cleansing
 humanlife=2
 until=ai:END_OF_TURN
 expect=cast Thaumatog
@@ -613,7 +613,7 @@ expect=life human <= 0
 cards=Thaumatog
 activeplayer=ai
 activephase=MAIN1
-aibattlefield=Forest;Thaumatog;Glorious Anthem|SummonSick
+aibattlefield=Forest;Thaumatog;Seal of Cleansing
 until=ai:END_OF_TURN
 expect=nocast Thaumatog
 

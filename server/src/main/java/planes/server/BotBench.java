@@ -353,6 +353,7 @@ public final class BotBench {
             final GameState state = new GameState();
             state.parse(lines);
             state.applyToGame(game);
+            resick(game, lines);
             // the active player gets priority in the starting step, as after any step begins (with a spell put on
             // the stack, its caster has it already)
             if (game.getStack().isEmpty()) {
@@ -397,6 +398,33 @@ public final class BotBench {
             }
         }
         return out;
+    }
+
+    /**
+     * "Memnite|SummonSick": the board's default removesummoningsickness=true took it away again after GameState had
+     * set it, so a creature meant only as fodder attacked (and won the game the card was to win).
+     */
+    private static void resick(final Game game, final List<String> lines) {
+        for (String l : lines) {
+            final boolean ai = l.startsWith("aibattlefield="), human = l.startsWith("humanbattlefield=");
+            if (!ai && !human) {
+                continue;
+            }
+            final Player p = game.getPlayers().get(ai ? 1 : 0);
+            final java.util.Set<Card> done = new java.util.HashSet<>();
+            for (String spec : l.substring(l.indexOf('=') + 1).split(";")) {
+                if (!spec.contains("|SummonSick")) {
+                    continue;
+                }
+                final String name = spec.split("\\|")[0].trim();
+                for (Card c : p.getCardsIn(ZoneType.Battlefield)) {
+                    if (c.getName().equals(name) && done.add(c)) {
+                        c.setSickness(true);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /** What the bot's AI says about each ability of the scenario's cards on the starting board ("why didn't it cast"). */

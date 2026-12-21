@@ -72,7 +72,7 @@ public final class BotBench {
 
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt", "pump.txt", "counter.txt", "edict.txt", "discard.txt", "loselife.txt", "sweep.txt", "gainlife.txt", "dig.txt", "tap.txt", "breakthrough.txt", "sim-combat.txt", "general.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -272,15 +272,86 @@ public final class BotBench {
 
     private RunResult runOnce(final Scenario s, final long seed) {
         final RunResult res = new RunResult();
+        final Played with = play(s, seed, s.boardLines(), res);
+        if (with.game == null) {
+            return res;
+        }
+        if (res.failure == null) {
+            res.failure = s.check(with.game, with.ai, with.opp, with.rec);
+        }
+        if (res.failure == null && s.improves != null) {
+            // the same board and seed without the card: playing it has to leave the bot better off than not having it
+            final Played without = play(s, seed, s.boardLinesWithout(), new RunResult());
+            if (without.game == null) {
+                res.failure = "crashed without the card";
+            } else {
+                        final int a = score(with), b = score(without), body = body(with, s);
+                if (Boolean.getBoolean("planes.bench.scores")) {
+                    System.out.println("  scores " + s.title + " seed " + seed + ": with " + a + " body " + body + " without " + b
+                            + "   [with: " + with.rec.plays + "] [without: " + without.rec.plays + "]");
+                }
+                // half of the card's own body may count: a permanent that only sits there passes if it hurts nothing
+                if (a - body / 2 - b < s.improves) {
+                    res.failure = "expected \"improves " + s.improves + "\": the bot ends at " + a + " with the card"
+                            + (body != 0 ? " (" + body + " of it the card itself, half of which counts)" : "") + " and " + b
+                            + " without it";
+                }
+            }
+        }
+        if (res.failure != null) {
+            res.failure += "   [bot plays: " + with.rec.plays + "]";
+            for (GameLogEntry e : Lists.reverse(with.game.getGameLog().getLogEntries(null))) {
+                res.log.add(e.type() + ": " + e.message());
+            }
+        }
+        return res;
+    }
+
+    private static int score(final Played p) {
+        try {
+            if (p.game.isGameOver()) {
+                return p.ai.isInGame() || p.game.getOutcome() != null && p.game.getOutcome().isWinner(p.ai.getLobbyPlayer())
+                        ? 100000 : -100000;
+            }
+            return new forge.ai.simulation.GameStateEvaluator().getScoreForGameState(p.game, p.ai).value;
+        } catch (RuntimeException ex) {
+            return Integer.MIN_VALUE / 2;
+        }
+    }
+
+    /** What Forge's evaluation gives the cards under test themselves, where they are on the bot's battlefield. */
+    private static int body(final Played p, final Scenario s) {
+        if (p.game.isGameOver()) {
+            return 0;
+        }
+        int v = 0;
+        final forge.ai.simulation.GameStateEvaluator eval = new forge.ai.simulation.GameStateEvaluator();
+        for (Card c : p.ai.getCardsIn(ZoneType.Battlefield)) {
+            if (s.cards.contains(c.getName())) {
+                v += eval.evalCard(p.game, p.ai, c);
+            }
+        }
+        return v;
+    }
+
+    private static final class Played {
+        Game game;
+        Player ai, opp;
+        final Recorder rec = new Recorder();
+    }
+
+    private Played play(final Scenario s, final long seed, final List<String> lines, final RunResult res) {
+        final Played out = new Played();
         MyRandom.setRandom(new Random(seed));
         final Game game = newGame();
-        final Recorder rec = new Recorder();
+        out.game = game;
+        final Recorder rec = out.rec;
         try {
             for (String c : s.allCardNames()) {
                 StaticData.instance().attemptToLoadCard(c);
             }
             final GameState state = new GameState();
-            state.parse(s.boardLines());
+            state.parse(lines);
             state.applyToGame(game);
             // the active player gets priority in the starting step, as after any step begins (with a spell put on
             // the stack, its caster has it already)
@@ -289,42 +360,43 @@ public final class BotBench {
             }
             game.getPhaseHandler().onStackResolved();
             game.subscribeToEvents(rec);
-            if (verbose) {
+            if (verbose && res.log.isEmpty()) {
                 res.log.add("decisions at the start: " + explain(game, s));
             }
 
             final Player ai = game.getPlayers().get(1);
             final Player opp = game.getPlayers().get(0);
+            out.ai = ai;
+            out.opp = opp;
             final Player untilPlayer = "human".equals(s.untilPlayer) ? opp : ai;
             final PhaseType untilPhase = PhaseType.smartValueOf(s.untilPhase);
             final PhaseType startPhase = game.getPhaseHandler().getPhase();
             final Player startPlayer = game.getPhaseHandler().getPlayerTurn();
             boolean left = false;
-            for (int i = 0; i < 4000 && !game.isGameOver(); i++) {
+            int seen = 0;
+            PhaseType lastPh = startPhase;
+            Player lastTurn = startPlayer;
+            for (int i = 0; i < 8000 && !game.isGameOver(); i++) {
                 game.getPhaseHandler().mainLoopStep();
                 final PhaseType ph = game.getPhaseHandler().getPhase();
                 final Player turn = game.getPhaseHandler().getPlayerTurn();
                 if (ph != startPhase || turn != startPlayer) {
                     left = true;
                 }
-                if (left && ph == untilPhase && turn == untilPlayer) {
+                final boolean entered = ph != lastPh || turn != lastTurn;
+                lastPh = ph;
+                lastTurn = turn;
+                if (left && ph == untilPhase && turn == untilPlayer && entered && ++seen >= s.untilCount) {
                     break;
                 }
             }
-            res.failure = s.check(game, ai, opp, rec);
         } catch (RuntimeException | AssertionError ex) {
             res.failure = "crashed: " + ex;
             if (verbose) {
                 ex.printStackTrace(System.out);
             }
         }
-        if (res.failure != null) {
-            res.failure += "   [bot plays: " + rec.plays + "]";
-            for (GameLogEntry e : Lists.reverse(game.getGameLog().getLogEntries(null))) {
-                res.log.add(e.type() + ": " + e.message());
-            }
-        }
-        return res;
+        return out;
     }
 
     /** What the bot's AI says about each ability of the scenario's cards on the starting board ("why didn't it cast"). */
@@ -373,6 +445,13 @@ public final class BotBench {
         final Map<String, String> board = new LinkedHashMap<>();
         final List<String> expects = new ArrayList<>();
         String untilPlayer = "ai", untilPhase = "CLEANUP";
+        /** until=ai:END_OF_TURN:2 stops the second time that step comes (a drawback paid next turn shows up). */
+        int untilCount = 1;
+        /**
+         * expect=improves N: the bot ends at least N points better (Forge's board evaluation) than without the card, not
+         * counting more than half of the card's own body on the battlefield.
+         */
+        Integer improves;
 
         static List<Scenario> parseAll(final String file, final List<String> lines) {
             final List<Scenario> list = new ArrayList<>();
@@ -404,11 +483,19 @@ public final class BotBench {
                             cur.cards.add(c.trim());
                         }
                     }
-                    case "expect" -> cur.expects.add(value);
+                    case "expect" -> {
+                        if (value.startsWith("improves")) {
+                            final String n = value.substring("improves".length()).trim();
+                            cur.improves = n.isEmpty() ? 10 : Integer.parseInt(n);
+                        } else {
+                            cur.expects.add(value);
+                        }
+                    }
                     case "until" -> {
                         final String[] pp = value.split(":");
                         cur.untilPlayer = pp[0].trim().toLowerCase(Locale.ROOT);
                         cur.untilPhase = pp[1].trim().toUpperCase(Locale.ROOT);
+                        cur.untilCount = pp.length > 2 ? Integer.parseInt(pp[2].trim()) : 1;
                     }
                     default -> cur.board.put(key, value);
                 }
@@ -426,6 +513,39 @@ public final class BotBench {
             board.putIfAbsent("ailife", "20");
             board.putIfAbsent("removesummoningsickness", "true");
             board.forEach((k, v) -> out.add(k + "=" + v));
+            return out;
+        }
+
+        /** The board without the cards under test, in the bot's hand and on its battlefield. */
+        List<String> boardLinesWithout() {
+            final List<String> out = new ArrayList<>();
+            for (String l : boardLines()) {
+                final int eq = l.indexOf('=');
+                final String k = l.substring(0, eq);
+                if (k.equals("aihand") || k.equals("aibattlefield")) {
+                    final List<String> keep = new ArrayList<>();
+                    for (String c : l.substring(eq + 1).split(";")) {
+                        if (!cards.contains(c.split("\\|")[0].trim())) {
+                            keep.add(c);
+                        }
+                    }
+                    l = k + "=" + String.join(";", keep);
+                }
+                out.add(l);
+            }
+            // in exile, the cards still count in the deck statistics that Forge's evaluation values the mana base by
+            final List<String> exiled = new ArrayList<>(cards);
+            boolean had = false;
+            for (int i = 0; i < out.size(); i++) {
+                if (out.get(i).startsWith("aiexile=")) {
+                    final String v = out.get(i).substring("aiexile=".length());
+                    out.set(i, "aiexile=" + (v.isEmpty() ? "" : v + ";") + String.join(";", exiled));
+                    had = true;
+                }
+            }
+            if (!had) {
+                out.add("aiexile=" + String.join(";", exiled));
+            }
             return out;
         }
 

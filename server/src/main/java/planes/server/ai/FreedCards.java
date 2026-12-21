@@ -45,6 +45,18 @@ public final class FreedCards {
         return names;
     }
 
+    /** Cards whose flag was cleared here (freed, or tried on the bench). */
+    private static final java.util.Set<String> CLEARED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * True for a card Forge flagged: one freed here or tried on the bench, or one still flagged. Logic that narrows what
+     * Forge does (such as a costly pump only when it wins something) applies to these alone, so the cards Forge already
+     * plays keep its play.
+     */
+    public static boolean forgeFlagged(final forge.game.card.Card c) {
+        return CLEARED.contains(c.getName()) || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
+    }
+
     static void apply() {
         int freed = 0;
         for (String name : names()) {
@@ -67,6 +79,9 @@ public final class FreedCards {
         if (rules == null) {
             System.err.println("[planes] freed-cards.txt names an unknown card: " + name);
             return false;
+        }
+        if (!removedFromAiDecks) {
+            CLEARED.add(name);
         }
         setRemoved(rules, removedFromAiDecks);
         return true;

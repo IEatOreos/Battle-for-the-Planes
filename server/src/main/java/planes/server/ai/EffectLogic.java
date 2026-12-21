@@ -15,6 +15,12 @@ import forge.game.spellability.SpellAbility;
 public class EffectLogic extends EffectAi {
 
     @Override
+    protected AiAbilityDecision checkApiLogic(final Player ai, final SpellAbility sa) {
+        final AiAbilityDecision d = BreakthroughLogic.decide(ai, sa);
+        return d != null ? d : super.checkApiLogic(ai, sa);
+    }
+
+    @Override
     public AiAbilityDecision chkDrawback(final Player ai, final SpellAbility sa) {
         if (sa.usesTargeting() && afterSourceChoice(sa)) {
             if (sa.isTargetNumberValid() && !sa.getTargets().isEmpty()) {

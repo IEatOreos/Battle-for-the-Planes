@@ -1,0 +1,542 @@
+package planes.server.ai;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import forge.ai.AiPlayDecision;
+import forge.ai.ComputerUtilMana;
+import forge.ai.PlayerControllerAi;
+import forge.ai.simulation.GameSimulator;
+import forge.ai.simulation.GameStateEvaluator;
+import forge.ai.simulation.MultiTargetSelector;
+import forge.game.Game;
+import forge.game.GameEntity;
+import forge.game.ability.ApiType;
+import forge.game.card.Card;
+import forge.game.phase.PhaseType;
+import forge.game.player.Player;
+import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
+
+/**
+ * The simulation fallback for one-off spells Forge has no logic for (fogs, "prevent all combat damage that creature
+ * would deal", shields, odd removal, creatures with an odd text...). When the bot's own logic passes, once blockers
+ * are declared or in answer to an opponent's spell (instants), or in its own main phases (sorceries and permanents),
+ * each such spell in its hand is tried in a copy of the game:
+ * cast and resolved, the rest of the combat played out, and scored with Forge's board evaluation. The bot casts the one, with
+ * the target, that leaves it clearly better off than not casting anything. Only cards Forge flagged as unplayable for
+ * the AI are tried.
+ */
+public final class SimFallback {
+
+    private static final boolean DEBUG = Boolean.getBoolean("planes.ai.debug");
+
+    /** How much better off (Forge's evaluation points) the bot must be: more than a card in hand, with a margin. */
+    static final int MARGIN = 40;
+
+    /** Each card is tried once per combat step: game -> "turn/phase" -> tried card ids. */
+    private static final Map<Game, Map<String, List<Integer>>> TRIED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private SimFallback() {
+    }
+
+    /** The instant to cast now, its targets set, or null. */
+    static SpellAbility choose(final Player ai) {
+        final Game game = ai.getGame();
+        if (game.isGameOver()) {
+            return null;
+        }
+        // an opponent's spell on top of the stack: instants that answer it (counters, redirects, a save). Not an
+        // ability: Hunter's Ambush was cast in answer to an Icy Manipulator for nothing
+        final boolean respond = !game.getStack().isEmpty() && game.getStack().peekAbility() != null
+                && game.getStack().peekAbility().isSpell() && game.getStack().peekAbility().getActivatingPlayer() != null
+                && game.getStack().peekAbility().getActivatingPlayer().isOpponentOf(ai);
+        if (!game.getStack().isEmpty() && !respond) {
+            return null;
+        }
+        final PhaseType phase = game.getPhaseHandler().getPhase();
+        // after blocks, any turn, or in answer to a spell: instants; in the bot's own main phases: sorceries and
+        // permanents. Not instants in the main phase or at the end step: the copy plays out a combat the bot would
+        // never fight (Hunter's Ambush looked like it saved the bot's attackers) or stops before a drawback comes
+        // (Rally the Ancestors' creatures are exiled at the next upkeep)
+        // (and on the opponent's turn once attackers are declared, for the spells that must come then: Harsh Justice)
+        final boolean combat = game.getCombat() != null && (phase == PhaseType.COMBAT_DECLARE_BLOCKERS
+                || phase == PhaseType.COMBAT_DECLARE_ATTACKERS && !game.getPhaseHandler().isPlayerTurn(ai));
+        final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
+        if (!combat && !main && !respond) {
+            return null;
+        }
+        final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase()
+                + (respond ? "/" + game.getStack().peekAbility().getId() : "");
+        final List<Integer> tried = TRIED.computeIfAbsent(game, g -> new java.util.HashMap<>())
+                .computeIfAbsent(step, s -> new ArrayList<>());
+        final List<SpellAbility> candidates = new ArrayList<>();
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            // and in the main phase, instants that make mana (a ritual: Sacrifice, Culling the Weak, Manamorphose), for
+            // what the mana casts
+            final boolean fitsWindow = combat || respond ? c.isInstant()
+                    : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
+            if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
+                continue;
+            }
+            tried.add(c.getId());
+            for (SpellAbility sa : c.getSpellAbilities()) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && (combat || respond || !c.isInstant() || ritual(sa))) {
+                    sa.setActivatingPlayer(ai);
+                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        candidates.add(sa);
+                    }
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
+            return phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried) : null;
+        }
+        final int base = playOut(game, ai, null);
+        if (base == Integer.MIN_VALUE) {
+            return null;
+        }
+        SpellAbility best = null;
+        int bestIndex = -1;
+        Integer bestX = null;
+        GameEntity bestSingle = null;
+        int bestScore = base + MARGIN;
+        int budget = BUDGET;
+        for (SpellAbility sa : candidates) {
+            for (Integer x : xValues(sa, ai)) {
+                // an X that is not mana is left as Forge's own logic set it
+                if (x != null) {
+                    sa.setXManaCostPaid(x);
+                    if (!ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        continue;
+                    }
+                }
+                // one target: every permanent, player or card it may target; several, or targets in later parts:
+                // Forge's selector, a few groups of them
+                final List<GameEntity> singles = single(sa) ? singleTargets(game, sa) : null;
+                final MultiTargetSelector selector = singles == null && targeting(sa) ? new MultiTargetSelector(sa, null) : null;
+                if (selector != null && (!selector.hasPossibleTargets() || divided(sa))) {
+                    break;
+                }
+                for (int i = 0; budget > 0; i++) {
+                    if (singles != null) {
+                        if (i >= singles.size()) {
+                            break;
+                        }
+                        sa.resetTargets();
+                        sa.getTargets().add(singles.get(i));
+                        if (!sa.isTargetNumberValid()) {
+                            continue;
+                        }
+                    } else if (selector != null && !selector.selectNextTargets()) {
+                        break;
+                    }
+                    if (selector != null && !targetsValid(sa)) {
+                        continue;
+                    }
+                    budget--;
+                    final int score = playOut(game, ai, sa);
+                    if (DEBUG) {
+                        System.out.println("[sim] " + sa.getHostCard() + (x != null ? " X=" + x : "")
+                                + (singles != null ? " -> " + singles.get(i) : selector != null ? " -> " + selector.getLastSelectedTargets() : "")
+                                + ": " + score + " vs " + base);
+                    }
+                    // every point of X is mana spent: it has to buy something (Blazing Shoal pumped for +2 when +0 did)
+                    // an answer to a spell must be worth it by far: the copy resolves everything on the stack and
+                    // plays the combat out, a lot to rest a guess on
+                    final int worth = score - (x != null ? 10 * x : 0) - (respond ? MARGIN : 0);
+                    if (worth > bestScore) {
+                        bestScore = worth;
+                        best = sa;
+                        bestIndex = selector != null ? i : -1;
+                        bestSingle = singles != null ? singles.get(i) : null;
+                        bestX = x;
+                    }
+                    if (selector == null && singles == null) {
+                        break;
+                    }
+                }
+            }
+            if (manaX(sa)) {
+                sa.setXManaCostPaid(null);
+            }
+            resetAllTargets(sa);
+        }
+        if (best != null) {
+            if (bestX != null) {
+                best.setXManaCostPaid(bestX);
+            }
+            if (bestSingle != null) {
+                best.resetTargets();
+                best.getTargets().add(bestSingle);
+            }
+            if (bestIndex >= 0 && !new MultiTargetSelector(best, null).selectTargetsByIndex(bestIndex)) {
+                resetAllTargets(best);
+                return null;
+            }
+        }
+        if (DEBUG && best != null) {
+            System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
+        }
+        return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
+    }
+
+    /**
+     * An egg or a sphere (Darkwater Egg, Chromatic Sphere): a mana ability that also draws a card, which Forge's logic only
+     * uses to pay for something. With nothing left to cast in its second main phase, the bot cracks it for the card.
+     */
+    private static SpellAbility crackForCard(final Player ai, final List<Integer> tried) {
+        for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
+            if (!FreedCards.forgeFlagged(c) || tried.contains(-c.getId())) {
+                continue;
+            }
+            for (SpellAbility sa : c.getSpellAbilities()) {
+                if (sa.getApi() != forge.game.ability.ApiType.Mana || !sa.isActivatedAbility()) {
+                    continue;
+                }
+                boolean draws = false;
+                for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+                    draws |= s.getApi() == forge.game.ability.ApiType.Draw;
+                }
+                if (!draws || sa.getPayCosts() == null || !sa.getPayCosts().hasSpecificCostType(forge.game.cost.CostSacrifice.class)) {
+                    continue;
+                }
+                sa.setActivatingPlayer(ai);
+                if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    tried.add(-c.getId());
+                    if (DEBUG) {
+                        System.out.println("[sim] cracks " + c + " for a card");
+                    }
+                    return sa;
+                }
+            }
+        }
+        // a tutor or card selection the evaluation can't see the worth of: with nothing else to cast in the second main
+        // phase and nothing in hand to cast next turn, it is the best use of the mana
+        if (!hasNextPlay(ai)) {
+            for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+                if (!FreedCards.forgeFlagged(c) || !(c.isSorcery() || c.isInstant()) || tried.contains(-c.getId())) {
+                    continue;
+                }
+                for (SpellAbility sa : c.getSpellAbilities()) {
+                    if (!sa.isSpell() || !tutor(sa)) {
+                        continue;
+                    }
+                    sa.setActivatingPlayer(ai);
+                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        tried.add(-c.getId());
+                        if (DEBUG) {
+                            System.out.println("[sim] tutors with " + c);
+                        }
+                        return sa;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Searches its owner's library for a card to hand or to the top, with no "pay later or lose" (Summoner's Pact). */
+    private static boolean tutor(final SpellAbility sa) {
+        if (sa.usesTargeting() || sa.costHasManaX()) {
+            return false;
+        }
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == forge.game.ability.ApiType.DelayedTrigger || s.getApi() == forge.game.ability.ApiType.LosesGame) {
+                return false;
+            }
+        }
+        // mana back and a card (Manamorphose): free to cast once nothing else needs the mana
+        if (sa.getApi() == ApiType.Mana && sa.getSubAbility() != null && sa.getSubAbility().getApi() == ApiType.Draw
+                && sa.getSubAbility().getSubAbility() == null) {
+            return true;
+        }
+        // surveil with nothing else (Contingency Plan): the lands it bins bring the next good draw closer
+        if (sa.getApi() == ApiType.Surveil && sa.getSubAbility() == null) {
+            return true;
+        }
+        final String origin = sa.getParamOrDefault("Origin", "");
+        final String dest = sa.getParamOrDefault("Destination", "");
+        return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")
+                && (dest.equals("Hand") || dest.equals("Library") || dest.equals("Exile"));
+    }
+
+    /** Something in hand the bot could cast next turn, with one more land. */
+    private static boolean hasNextPlay(final Player ai) {
+        final int mana = ai.getCardsIn(ZoneType.Battlefield).stream().filter(Card::isLand).mapToInt(c -> 1).sum() + 1;
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            if (!c.isLand() && c.getCMC() <= mana && !FreedCards.forgeFlagged(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** At most this many copies of the game are played out per decision: a real game must not wait on the bot. */
+    private static final int BUDGET = 48;
+
+    /** Only the spell itself targets, one thing. */
+    private static boolean single(final SpellAbility sa) {
+        if (!sa.usesTargeting() || sa.getTargetRestrictions().getMaxTargets(sa.getHostCard(), sa) != 1) {
+            return false;
+        }
+        for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * What the spell may target, asked of each card and player: Forge's own candidate list is drawn up with X still 0,
+     * and leaves out every creature a "power X or less" (Exert Influence) could take.
+     */
+    private static List<GameEntity> singleTargets(final Game game, final SpellAbility sa) {
+        final List<GameEntity> out = new ArrayList<>();
+        final List<ZoneType> zones = sa.getTargetRestrictions().getZone();
+        for (ZoneType z : zones == null || zones.isEmpty() ? List.of(ZoneType.Battlefield) : zones) {
+            if (z == ZoneType.Stack) {
+                continue;
+            }
+            for (Card t : game.getCardsIn(z)) {
+                if (sa.canTarget(t)) {
+                    out.add(t);
+                }
+            }
+        }
+        for (Player p : game.getPlayers()) {
+            if (sa.canTarget(p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** Damage or counters divided as the bot chooses: Forge's selector splits them evenly, rarely the right play. */
+    private static boolean divided(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.isDividedAsYouChoose()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean targeting(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean targetsValid(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting() && !s.isTargetNumberValid()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void resetAllTargets(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.usesTargeting()) {
+                s.resetTargets();
+            }
+        }
+    }
+
+    private static boolean manaX(final SpellAbility sa) {
+        return sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().countX() > 0;
+    }
+
+    /** No X: just the spell. With X: the most the bot can pay, and a smaller X or two (burn beyond lethal is waste). */
+    private static List<Integer> xValues(final SpellAbility sa, final Player ai) {
+        final List<Integer> out = new ArrayList<>();
+        if (!manaX(sa)) {
+            // an X that is not mana (Burn at the Stake taps X creatures) is the bot's to choose as it pays
+            out.add(null);
+            return out;
+        }
+        final int count = sa.getPayCosts().getTotalMana().countX();
+        sa.setXManaCostPaid(null);
+        final int max = ComputerUtilMana.determineLeftoverMana(sa, ai, false) / count;
+        if (mentions(sa, "cmcEQX") || mentions(sa, "cmcLEX")) {
+            // X picks what the spell hits (Postmortem Lunge returns a creature of mana value X, Forced March destroys
+            // those of X or less): every X, from the most
+            for (int x = Math.min(max, 8); x >= (mentions(sa, "cmcLEX") ? 0 : 1); x--) {
+                out.add(x);
+            }
+            return out;
+        }
+        for (int x : new int[] {max, (max + 1) / 2, 1}) {
+            if (x >= 1 && !out.contains(x)) {
+                out.add(x);
+            }
+        }
+        return out;
+    }
+
+    /** Some part of the spell has this in a parameter. */
+    private static boolean mentions(final SpellAbility sa, final String what) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            for (String v : s.getMapParams().values()) {
+                if (v.contains(what)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The bot's evaluation once the combat is over, in a copy of the game, after casting the spell (or nothing). The
+     * combat is played out in that same copy: Forge's evaluation would copy it again, and lose what the spell's
+     * effect does there (Forfend's "prevent all damage to creatures" did nothing in the second copy).
+     */
+    private static int playOut(final Game game, final Player ai, final SpellAbility sa) {
+        // the copy draws on its own random numbers, so that trying a spell never changes what happens in the real game
+        final java.util.Random real = forge.util.MyRandom.getRandom();
+        forge.util.MyRandom.setRandom(new java.util.Random(game.getPhaseHandler().getTurn() * 31L + game.getId()));
+        try {
+            final GameSimulator sim = new GameSimulator(game, ai);
+            carryAttacked(game, sim.getSimulatedGameState());
+            if (sa != null && !sim.applySpellAbility(sa)) {
+                return Integer.MIN_VALUE;
+            }
+            final Game g = sim.getSimulatedGameState();
+            final Player me = sim.getSimulatedAiPlayer();
+            final Player opp = me.getWeakestOpponent();
+            if (!g.getStack().isEmpty()) {
+                // what the opponent put on the stack resolves too, answered or not
+                GameSimulator.resolveStack(g, opp);
+            }
+            if (sa != null && ritual(sa) && !me.getManaPool().isEmpty()) {
+                // mana in the pool, in a copy that has not moved on yet: scored by the best play it pays for (each
+                // in a copy of its own), or by none
+                final int next = followUp(g, me);
+                return Math.max(next, finish(g, me));
+            }
+            return finish(g, me);
+        } catch (RuntimeException ex) {
+            if (DEBUG) {
+                ex.printStackTrace(System.out);
+            }
+            return Integer.MIN_VALUE;
+        } finally {
+            forge.util.MyRandom.setRandom(real);
+        }
+    }
+
+    /**
+     * Who attacked whom this combat, which the copy leaves out: spells cast "only if you've been attacked this step"
+     * (Warrior's Stand, Defiant Stand) could not be cast in it.
+     */
+    private static void carryAttacked(final Game game, final Game copy) {
+        for (Player p : game.getRegisteredPlayers()) {
+            final Player cp = byId(copy, p);
+            if (cp == null) {
+                continue;
+            }
+            for (Player q : p.getAttackedPlayersMyCombat()) {
+                final Player cq = byId(copy, q);
+                if (cq != null && !cp.getAttackedPlayersMyCombat().contains(cq)) {
+                    cp.getAttackedPlayersMyCombat().add(cq);
+                }
+            }
+        }
+    }
+
+    private static Player byId(final Game copy, final Player p) {
+        for (Player cp : copy.getRegisteredPlayers()) {
+            if (cp.getId() == p.getId()) {
+                return cp;
+            }
+        }
+        return null;
+    }
+
+    /** The rest of this turn's combat played out in the copy, and the bot's score in it. */
+    private static int finish(final Game g, final Player me) {
+        final Player opp = me.getWeakestOpponent();
+        final PhaseType now = g.getPhaseHandler().getPhase();
+        if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
+            // a combat still to come this turn is played out here, for the same reason
+            g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
+        }
+        return new GameStateEvaluator().getScoreForGameState(g, me).value;
+    }
+
+    /** A spell that makes mana or untaps lands: its worth is what the mana casts. */
+    private static boolean ritual(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.Mana || s.getApi() == ApiType.UntapAll) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRitual(final Card c) {
+        for (SpellAbility sa : c.getSpells()) {
+            if (ritual(sa)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The best score of the plays the mana in the pool pays for: each card in hand the bot can cast now, cast in a copy
+     * of its own (targets as the bot's logic picks them), resolved and the combat played out.
+     */
+    private static int followUp(final Game g, final Player me) {
+        int best = Integer.MIN_VALUE;
+        int budget = 8;
+        for (Card c : new ArrayList<>(me.getCardsIn(ZoneType.Hand))) {
+            if (c.isLand()) {
+                continue;
+            }
+            for (SpellAbility s2 : c.getSpells()) {
+                s2.setActivatingPlayer(me);
+                if (s2.isCastFaceDown() || !s2.canPlay() || !ComputerUtilMana.canPayManaCost(s2, me, 0, false)) {
+                    continue;
+                }
+                if (s2.usesTargeting() && me.getController() instanceof PlayerControllerAi
+                        && ((PlayerControllerAi) me.getController()).getAi().canPlaySa(s2) != AiPlayDecision.WillPlay) {
+                    continue;
+                }
+                try {
+                    final GameSimulator sim = new GameSimulator(g, me);
+                    if (sim.applySpellAbility(s2)) {
+                        final int score = finish(sim.getSimulatedGameState(), sim.getSimulatedAiPlayer());
+                        if (DEBUG) {
+                            System.out.println("[sim]   then " + s2.getHostCard() + ": " + score);
+                        }
+                        best = Math.max(best, score);
+                    }
+                } finally {
+                    s2.resetTargets();
+                }
+                if (--budget == 0) {
+                    return best;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Any spell one simulation can judge. Other costs (a sacrifice, a discard, life) are paid in the copy as the bot
+     * would pay them, so the score counts them; X is tried at a few values and targets in a few groups.
+     */
+    private static boolean fits(final SpellAbility sa) {
+        return sa.getApi() != null;
+    }
+}

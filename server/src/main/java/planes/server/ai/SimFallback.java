@@ -38,6 +38,22 @@ public final class SimFallback {
     static final int MARGIN = 40;
 
     /** Each card is tried once per combat step: game -> "turn/phase" -> tried card ids. */
+    /** Tried marks for a permanent's activated abilities: below the ids of the other battlefield tries. */
+    private static final int ABILITY = -2_000_000;
+
+    /**
+     * Abilities the bot's own logic already judges, with its timing: pumps, damage prevention, regeneration and
+     * protection. The copy would use them early (Putrid Leech paid life for a pump that won nothing, Righteous Aura
+     * shielded too soon). And coin flips, which the copy's own random numbers would decide (Goblin Archaeologist),
+     * and lands turned into creatures, which look good in a copy whose combat never comes (Ignition Team).
+     */
+    private static final java.util.Set<ApiType> OWN_LOGIC = java.util.EnumSet.of(ApiType.Pump, ApiType.PumpAll,
+            ApiType.FlipCoin, ApiType.Animate, ApiType.AnimateAll,
+            ApiType.ChooseSource, ApiType.PreventDamage, ApiType.Regenerate,
+            ApiType.Regeneration, ApiType.Protection, ApiType.ProtectionAll);
+
+    static final boolean ABILITIES = !Boolean.getBoolean("planes.ai.noabilities");
+
     private static final Map<Game, Map<String, List<Integer>>> TRIED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private SimFallback() {
@@ -66,13 +82,18 @@ public final class SimFallback {
         final boolean combat = game.getCombat() != null && (phase == PhaseType.COMBAT_DECLARE_BLOCKERS
                 || phase == PhaseType.COMBAT_DECLARE_ATTACKERS && !game.getPhaseHandler().isPlayerTurn(ai));
         final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
-        if (!combat && !main && !respond) {
+        // the opponent's end step, with all the bot's mana untapped: a looter's or a drawing permanent's turn
+        final boolean theirEnd = phase == PhaseType.END_OF_TURN && !game.getPhaseHandler().isPlayerTurn(ai) && !respond;
+        if (!combat && !main && !respond && !theirEnd) {
             return null;
         }
         final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase()
                 + (respond ? "/" + game.getStack().peekAbility().getId() : "");
         final List<Integer> tried = TRIED.computeIfAbsent(game, g -> new java.util.HashMap<>())
                 .computeIfAbsent(step, s -> new ArrayList<>());
+        if (theirEnd) {
+            return drawWith(ai, tried, false);
+        }
         final List<SpellAbility> candidates = new ArrayList<>();
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
             // and in the main phase, instants that make mana (a ritual: Sacrifice, Culling the Weak, Manamorphose), for
@@ -92,8 +113,27 @@ public final class SimFallback {
                 }
             }
         }
+        // the activated abilities of the bot's flagged permanents (a pinger, a looter): the same windows as instants,
+        // and the bot's main phases
+        if (ABILITIES) {
+            for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
+                if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
+                    continue;
+                }
+                tried.add(ABILITY - c.getId());
+                for (SpellAbility sa : c.getSpellAbilities()) {
+                    if (sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && !OWN_LOGIC.contains(sa.getApi())) {
+                        sa.setActivatingPlayer(ai);
+                        if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                            candidates.add(sa);
+                        }
+                    }
+                }
+            }
+        }
         if (candidates.isEmpty()) {
-            return phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried) : null;
+            return phase == PhaseType.MAIN2 && main && !respond ? crackForCard(ai, tried)
+                    : phase == PhaseType.MAIN1 && main && !respond ? drawWith(ai, tried, true) : null;
         }
         final int base = playOut(game, ai, null);
         if (base == Integer.MIN_VALUE) {
@@ -139,6 +179,14 @@ public final class SimFallback {
                     }
                     budget--;
                     final int score = playOut(game, ai, sa);
+                    if (score == Integer.MIN_VALUE) {
+                        // the copy couldn't play it: no score, and none to take the margin from (it overflowed into
+                        // the best score of all, and the bot played what the copy had failed at)
+                        if (selector == null && singles == null) {
+                            break;
+                        }
+                        continue;
+                    }
                     if (DEBUG) {
                         System.out.println("[sim] " + sa.getHostCard() + (x != null ? " X=" + x : "")
                                 + (singles != null ? " -> " + singles.get(i) : selector != null ? " -> " + selector.getLastSelectedTargets() : "")
@@ -181,6 +229,9 @@ public final class SimFallback {
         if (DEBUG && best != null) {
             System.out.println("[sim] casts " + best.getHostCard() + (bestX != null ? " X=" + bestX : "") + " " + best.getTargets());
         }
+        if (best == null && phase == PhaseType.MAIN1 && main && !respond) {
+            return drawWith(ai, tried, true);
+        }
         return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
     }
 
@@ -214,6 +265,10 @@ public final class SimFallback {
                 }
             }
         }
+        final SpellAbility draw = drawWith(ai, tried, false);
+        if (draw != null) {
+            return draw;
+        }
         // a tutor or card selection the evaluation can't see the worth of: with nothing else to cast in the second main
         // phase and nothing in hand to cast next turn, it is the best use of the mana
         if (!hasNextPlay(ai)) {
@@ -222,7 +277,7 @@ public final class SimFallback {
                     continue;
                 }
                 for (SpellAbility sa : c.getSpellAbilities()) {
-                    if (!sa.isSpell() || !tutor(sa)) {
+                    if (!sa.isSpell() || !(tutor(sa) || drawSpell(sa, ai))) {
                         continue;
                     }
                     sa.setActivatingPlayer(ai);
@@ -237,6 +292,60 @@ public final class SimFallback {
             }
         }
         return null;
+    }
+
+    /**
+     * Draws the caster cards and gives none back but one shuffled away or a little life (See Beyond, Sanguimancy): with
+     * nothing else to cast, cards are worth the mana.
+     */
+    private static boolean drawSpell(final SpellAbility sa, final Player ai) {
+        if (sa.costHasManaX() || sa.getApi() != ApiType.Draw || !"You".equals(sa.getParamOrDefault("Defined", "You"))) {
+            return false;
+        }
+        // an opponent named only to count something of theirs (Balance of Power: their hand; Dream Salvage: their
+        // discards): the one that gives the most cards
+        if (sa.usesTargeting()) {
+            if (!"You".equals(sa.getParam("Defined")) || sa.getTargetRestrictions().getMaxTargets(sa.getHostCard(), sa) != 1) {
+                return false;
+            }
+            Player most = null;
+            int mostCards = 0;
+            for (Player o : ai.getOpponents()) {
+                sa.resetTargets();
+                if (!sa.canTarget(o)) {
+                    continue;
+                }
+                sa.getTargets().add(o);
+                final int n = forge.game.ability.AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParamOrDefault("NumCards", "1"), sa);
+                if (n > mostCards) {
+                    most = o;
+                    mostCards = n;
+                }
+            }
+            sa.resetTargets();
+            if (most == null || sa.getSubAbility() != null) {
+                return false;
+            }
+            sa.getTargets().add(most);
+            return true;
+        }
+        if (sa.getPayCosts() != null && !sa.getPayCosts().getCostParts().stream()
+                .allMatch(part -> part instanceof forge.game.cost.CostPartMana)) {
+            return false;
+        }
+        final int n = forge.game.ability.AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParamOrDefault("NumCards", "1"), sa);
+        if (n < 1) {
+            return false;
+        }
+        for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+            final boolean putBack = s.getApi() == ApiType.ChangeZone && "Hand".equals(s.getParam("Origin"))
+                    && "Library".equals(s.getParam("Destination")) && n >= 2;
+            final boolean life = s.getApi() == ApiType.LoseLife && ai.getLife() - n > 8;
+            if (s.usesTargeting() || !(putBack || life)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Searches its owner's library for a card to hand or to the top, with no "pay later or lose" (Summoner's Pact). */
@@ -262,6 +371,98 @@ public final class SimFallback {
         final String dest = sa.getParamOrDefault("Destination", "");
         return sa.getApi() == forge.game.ability.ApiType.ChangeZone && origin.equals("Library")
                 && (dest.equals("Hand") || dest.equals("Library") || dest.equals("Exile"));
+    }
+
+    private static SpellAbility drawWith(final Player ai, final List<Integer> tried, final boolean beforeCombat) {
+        if (!DRAWERS) {
+            return null;
+        }
+        // before combat, only a small creature that taps to draw (Inspired Sprite): its card is worth more than the
+        // point or two it would deal, and once it attacks it stays tapped through the opponent's turn
+        // a permanent that draws (a looter, Jandor's Ring, Heart Warden): a card is worth more than unspent mana, but a
+        // card drawn is worth less to the evaluation than the margin. A tap ability draws every turn; a permanent that
+        // sacrifices itself goes only once the hand holds no spell and nothing waits to be cast
+        for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
+            if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(DRAWER - c.getId())) {
+                continue;
+            }
+            for (SpellAbility sa : c.getSpellAbilities()) {
+                if (!sa.isActivatedAbility() || sa.isManaAbility() || !drawsOnly(sa) || !cheapCost(sa, ai)) {
+                    continue;
+                }
+                // a card for each counter, with none yet (Culling Dais): nothing to draw
+                if (forge.game.ability.AbilityUtils.calculateAmount(c, sa.getParamOrDefault("NumCards", "1"), sa) < 1) {
+                    continue;
+                }
+                final boolean sacrifices = sa.getPayCosts().hasSpecificCostType(forge.game.cost.CostSacrifice.class);
+                if (beforeCombat && (sacrifices || !c.isCreature() || c.getNetPower() > 2 || c.isSick()
+                        || !sa.getPayCosts().hasTapCost())) {
+                    continue;
+                }
+                if (sacrifices && (ai.getCardsIn(ZoneType.Hand).stream().anyMatch(h -> !h.isLand()) || hasNextPlay(ai))) {
+                    continue;
+                }
+                sa.setActivatingPlayer(ai);
+                if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    tried.add(DRAWER - c.getId());
+                    if (DEBUG) {
+                        System.out.println("[sim] draws with " + c);
+                    }
+                    return sa;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static final int DRAWER = -3_000_000;
+    private static final boolean DRAWERS = !Boolean.getBoolean("planes.ai.nodrawers");
+
+    /** Draws its controller cards, perhaps with a discard after, and nothing else: no target, no harm. */
+    private static boolean drawsOnly(final SpellAbility sa) {
+        if (sa.usesTargeting() || sa.getApi() != ApiType.Draw || sa.costHasManaX()
+                || !"You".equals(sa.getParamOrDefault("Defined", "You"))) {
+            return false;
+        }
+        for (SpellAbility s = sa.getSubAbility(); s != null; s = s.getSubAbility()) {
+            final boolean putBack = s.getApi() == ApiType.ChangeZone && "Hand".equals(s.getParam("Origin"))
+                    && "Library".equals(s.getParam("Destination"));
+            if (s.usesTargeting() || (s.getApi() != ApiType.Discard && s.getApi() != ApiType.Draw
+                    && s.getApi() != ApiType.LoseLife && s.getApi() != ApiType.Token && !putBack)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Mana, a tap, a discard, a little life, or the permanent itself; never another permanent. */
+    private static boolean cheapCost(final SpellAbility sa, final Player ai) {
+        if (sa.getPayCosts() == null) {
+            return false;
+        }
+        for (forge.game.cost.CostPart part : sa.getPayCosts().getCostParts()) {
+            if (part instanceof forge.game.cost.CostPartMana || part instanceof forge.game.cost.CostTap
+                    || part instanceof forge.game.cost.CostUntap || part instanceof forge.game.cost.CostDiscard) {
+                continue;
+            }
+            if (part instanceof forge.game.cost.CostSacrifice && part.payCostFromSource()) {
+                continue;
+            }
+            if (part instanceof forge.game.cost.CostPayLife && ai.getLife() > 8) {
+                continue;
+            }
+            return false;
+        }
+        return ai.getLife() > 8 || !hasSub(sa, ApiType.LoseLife);
+    }
+
+    private static boolean hasSub(final SpellAbility sa, final ApiType api) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == api) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Something in hand the bot could cast next turn, with one more land. */

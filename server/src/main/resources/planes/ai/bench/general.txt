@@ -17814,3 +17814,241 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Soratami Cloudskater
 expect=improves 30
+
+[Vanishing: plays it when far behind and is better off two turns later]
+cards=Vanishing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Vanishing;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Vanishing
+expect=improves 30
+
+[Engineered Explosives: makes use of a full graveyard and is better off two turns later]
+cards=Engineered Explosives
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Forest;Plains;Swamp;Grizzly Bears
+aihand=Engineered Explosives
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Engineered Explosives
+expect=improves 30
+
+# four turns: the upkeep costs come due inside the test
+[Cyclone: plays it on a board with combat and is better off four turns later]
+cards=Cyclone
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Cyclone
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Cyclone
+expect=improves 30
+
+[Extravagant Spirit: plays it on a full board and is better off four turns later]
+cards=Extravagant Spirit
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Extravagant Spirit
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Extravagant Spirit
+expect=improves 30
+
+[Fettergeist: plays it on a full board and is better off four turns later]
+cards=Fettergeist
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Fettergeist
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Fettergeist
+expect=improves 30
+
+[Gallowbraid: plays it on a full board and is better off four turns later]
+cards=Gallowbraid
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Gallowbraid
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Gallowbraid
+expect=improves 30
+
+[Heat Wave: plays it on a full board and is better off four turns later]
+cards=Heat Wave
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Wall of Stone;Grizzly Bears
+aihand=Heat Wave
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Heat Wave
+expect=improves 30
+
+[Inner Sanctum: plays it on a full board and is better off four turns later]
+cards=Inner Sanctum
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Inner Sanctum
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Inner Sanctum
+expect=improves 30
+
+[Krovikan Whispers: plays it on a full board and is better off four turns later]
+cards=Krovikan Whispers
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
+aihand=Krovikan Whispers
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Krovikan Whispers
+expect=improves 30
+
+[Megatherium: plays it on a full board and is better off four turns later]
+cards=Megatherium
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Wall of Stone;Grizzly Bears
+aihand=Megatherium
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Megatherium
+expect=improves 30
+
+[Morinfen: plays it on a full board and is better off four turns later]
+cards=Morinfen
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Morinfen
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Morinfen
+expect=improves 30
+
+[Parallax Wave: plays it on a full board and is better off four turns later]
+cards=Parallax Wave
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Parallax Wave
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Parallax Wave
+expect=improves 30
+
+[Phyrexian Etchings: plays it on a full board and is better off four turns later]
+cards=Phyrexian Etchings
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Wall of Stone;Grizzly Bears
+aihand=Phyrexian Etchings
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:4
+expect=cast Phyrexian Etchings
+expect=improves 30
+
+[Saproling Burst: wins the game when the attack is one step short]
+cards=Saproling Burst
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Saproling Burst
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:4
+expect=cast Saproling Burst
+expect=improves 30
+
+[Kjeldoran Javelineer: wins the game when the attack is one step short]
+cards=Kjeldoran Javelineer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Kjeldoran Javelineer
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:4
+expect=cast Kjeldoran Javelineer
+expect=improves 30
+
+[Bösium Strip: plays it on a full board and is better off two turns later]
+cards=Bösium Strip
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Bösium Strip
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Bösium Strip
+expect=improves 30
+
+[Séance: plays it on a full board and is better off two turns later]
+cards=Séance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
+aihand=Séance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Séance
+expect=improves 30
+
+[Lim-Dûl's Vault: digs past the lands on top and is better off two turns later]
+cards=Lim-Dûl's Vault
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
+aihand=Lim-Dûl's Vault
+ailibrary=Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Lim-Dûl's Vault
+expect=improves 30

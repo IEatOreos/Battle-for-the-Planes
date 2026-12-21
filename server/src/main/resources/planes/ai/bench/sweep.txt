@@ -179,7 +179,7 @@ expect=zone Icy Manipulator Graveyard
 cards=Powder Keg
 activeplayer=ai
 activephase=MAIN1
-aibattlefield=Plains;Powder Keg
+aibattlefield=Plains;Powder Keg|Counters:FUSE=3
 humanbattlefield=Hypnotic Specter;Hypnotic Specter
 until=human:END_OF_TURN
 expect=cast Powder Keg

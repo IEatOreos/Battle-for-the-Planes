@@ -1803,3 +1803,58 @@ Contingency Plan
 Moonlight Bargain
 Soratami Cloudskater
 Taigam's Scheming
+
+# Wave 39: activated abilities of flagged permanents, tried in a copy of the game (bench: damage.txt, tap.txt,
+# zone-moves.txt, general.txt)
+Crater Elemental
+Engineered Explosives
+Entrancing Lyre
+Neurok Replica
+Soldier Replica
+Vanishing
+
+# Wave 40: slow drawbacks (cumulative upkeep, fading, upkeep costs) on boards that run four turns (bench: general.txt)
+Cyclone
+Extravagant Spirit
+Fettergeist
+Gallowbraid
+Heat Wave
+Inner Sanctum
+Kjeldoran Javelineer
+Krovikan Whispers
+Megatherium
+Morinfen
+Parallax Wave
+Phyrexian Etchings
+Saproling Burst
+
+# Wave 41: permanents that draw, used at the opponent's end step, before combat for a small tapping creature, and
+# for a sacrifice once the hand holds no spell (planes.server.ai.SimFallback; bench: draw.txt)
+Alchemist's Apprentice
+Bag of Holding
+Hapless Researcher
+Heart Warden
+Illuminated Wings
+Inspired Sprite
+Jandor's Ring
+Marker Beetles
+Moriok Replica
+Necromancer's Stockpile
+Ormos, Archive Keeper
+Slinking Skirge
+Survivor of the Unseen
+
+# Wave 42: its board now holds the fuse counters it needs (bench: sweep.txt)
+Powder Keg
+
+# Wave 43: draw spells cast once nothing else is worth the mana, an opponent named only to count their cards
+# (planes.server.ai.SimFallback; bench: draw.txt)
+Balance of Power
+Dream Salvage
+Sanguimancy
+See Beyond
+
+# Wave 44: re-tested against every general board after waves 41 to 43 (bench: general.txt)
+Bösium Strip
+Lim-Dûl's Vault
+Séance

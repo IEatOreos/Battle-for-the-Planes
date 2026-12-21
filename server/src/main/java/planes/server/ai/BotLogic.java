@@ -44,6 +44,7 @@ public final class BotLogic {
         LOGIC.put(ApiType.Pump, new PumpLogic());
         LOGIC.put(ApiType.Tap, new TapLogic());
         LOGIC.put(ApiType.ChooseCard, new ChooseCardLogic());
+        LOGIC.put(ApiType.SkipPhase, new SkipPhaseLogic());
     }
 
     private static boolean installed;

@@ -18264,3 +18264,145 @@ humanbattlefield=Wall of Stone;Wall of Stone;Wall of Stone
 humanlife=20
 until=ai:END_OF_TURN
 expect=nocast Ember Gale
+
+[Dread Charge: its black Hill Giants get past the walls to finish the opponent at 9]
+cards=Dread Charge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Sengir Vampire;Phyrexian Rager;Phyrexian Rager
+aihand=Dread Charge
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone;Wall of Stone
+humanlife=8
+until=ai:END_OF_TURN
+expect=cast Dread Charge
+expect=life human <= 0
+
+[Burst of Speed: three fresh Hill Giants finish the opponent at 9]
+cards=Burst of Speed
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Hill Giant|SummonSick;Hill Giant|SummonSick;Hill Giant|SummonSick
+aihand=Burst of Speed
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanlife=9
+until=ai:END_OF_TURN
+expect=cast Burst of Speed
+expect=life human <= 0
+
+[Burst of Speed: keeps it when no creature is new]
+cards=Burst of Speed
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Hill Giant;Hill Giant
+aihand=Burst of Speed
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Burst of Speed
+
+[Foul-Tongue Shriek: three attackers drain the last 3 life]
+cards=Foul-Tongue Shriek
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Foul-Tongue Shriek
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone;Wall of Stone
+humanlife=3
+until=ai:END_OF_TURN
+expect=cast Foul-Tongue Shriek
+expect=life human <= 0
+
+[Empty City Ruse: the opponent's lethal Craw Wurms skip their combat]
+cards=Empty City Ruse
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains
+aihand=Empty City Ruse
+ailife=10
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Craw Wurm;Craw Wurm;Forest
+until=human:CLEANUP
+expect=cast Empty City Ruse
+expect=life ai >= 10
+
+[False Peace: the opponent's lethal Craw Wurms skip their combat]
+cards=False Peace
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains
+aihand=False Peace
+ailife=10
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Craw Wurm;Craw Wurm;Forest
+until=human:CLEANUP
+expect=cast False Peace
+expect=life ai >= 10
+
+[Fire and Brimstone: 4 to the attacking opponent at 4]
+cards=Fire and Brimstone
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains
+aihand=Fire and Brimstone
+ailife=10
+humanbattlefield=Grizzly Bears;Forest
+humanlife=4
+until=human:END_OF_TURN
+expect=cast Fire and Brimstone
+expect=life human <= 0
+
+[Flash: a Mahamoti Djinn in at instant speed, paid for at four less]
+cards=Flash
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island
+aihand=Flash;Mahamoti Djinn
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN
+expect=cast Flash
+expect=zone Mahamoti Djinn Battlefield
+
+[Edge of Autumn: a land onto the battlefield with nothing else to cast]
+cards=Edge of Autumn
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest
+aihand=Edge of Autumn
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN
+expect=cast Edge of Autumn
+expect=zone Forest Battlefield
+
+[Dread Charge: keeps it with no black creature]
+cards=Dread Charge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Hill Giant;Hill Giant
+aihand=Dread Charge
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast Dread Charge
+
+[False Peace: keeps it when the opponent has nothing to attack with]
+cards=False Peace
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Grizzly Bears
+aihand=False Peace
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Forest
+until=human:CLEANUP
+expect=nocast False Peace
+
+[Empty City Ruse: keeps it when the opponent has nothing to attack with]
+cards=Empty City Ruse
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Grizzly Bears
+aihand=Empty City Ruse
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+humanbattlefield=Forest
+until=human:CLEANUP
+expect=nocast Empty City Ruse

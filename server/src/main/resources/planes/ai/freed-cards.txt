@@ -1901,3 +1901,14 @@ High Tide
 
 # Wave 51: Forge's logic chose it without a target, which barred it for the turn (planes.server.ai.BotPlayers; bench: general.txt)
 Ember Gale
+
+# Wave 52: one-off cards on hand-written boards; skipping the opponent's combat only against a real attack
+# (planes.server.ai.SkipPhaseLogic; bench: general.txt)
+Burst of Speed
+Dread Charge
+Edge of Autumn
+Empty City Ruse
+False Peace
+Fire and Brimstone
+Flash
+Foul-Tongue Shriek

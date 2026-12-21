@@ -609,7 +609,7 @@ def tap(name, path):
     return block, why
 
 
-def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False, ritual=False, selection=False):
+def general(name, path, combat=False, defense=False, rich=False, siege=False, respond=False, swarm=False, lethal=False, cantrip=False, tutor=False, graveyard=False, ritual=False, selection=False, usable=False):
     """Any other card: a rich board for both players, and the card in the bot's hand. It passes when the bot plays it
     and, two turns later, Forge's board evaluation has the bot better off than the same game without the card. With
     combat, there are no walls: both players have creatures to attack and block with, for combat tricks and the like."""
@@ -620,10 +620,13 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
     is_land = 'Land' in types.split()
     why = unfit(txt)
     # lands and planeswalkers get the same board: a land passes when the bot plays it and is better off for it
+    # (with usable, only whether the bot plays it at all: drawbacks and gambles are left to whoever builds the deck)
+    if usable and why and not why.startswith('planeswalker'):
+        why = None
     if why and not (why.startswith('planeswalker') and 'Vanguard' not in types):
         return None, why
     if any(t in types for t in ('Scheme', 'Plane ', 'Phenomenon', 'Conspiracy', 'Dungeon', 'Attraction', 'Contraption')) \
-            or types.strip() == 'Plane' or 'ALTERNATE' in txt or 'AlternateMode' in txt:
+            or types.strip() == 'Plane' or not usable and ('ALTERNATE' in txt or 'AlternateMode' in txt):
         return None, 'not a card for a normal deck'
     mana_cost = (re.search(r'^ManaCost:(.*)$', txt, re.M) or [None, ''])[1].strip()
     if is_land:
@@ -698,7 +701,7 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
                       humanbattlefield=['Craw Wurm', 'Hill Giant', 'Goblin Piker'] + ['Mountain'] * 4,
                       humanhand=['Grizzly Bears'])
         title = f'[{name}: plays it when the opponent attacks for lethal and is better off a turn later]'
-    elif rich:
+    elif rich or usable and not (defense or combat):
         # the opponent far ahead, with flyers, an artifact, an enchantment, a planeswalker, a full hand and graveyard:
         # hate cards, catch-up spells and cards that need targets of many kinds get something to work on
         board = _base(aibattlefield=lands + ['Grizzly Bears', 'Memnite'], aihand=[name, 'Plains', 'Forest'],
@@ -739,6 +742,18 @@ def general(name, path, combat=False, defense=False, rich=False, siege=False, re
         title = f'[{name}: uses it up for a card and is no worse off two turns later]'
         out[0] = title
         out += ['until=ai:END_OF_TURN:2', f'expect=zone {name} Graveyard', 'expect=improves 0']
+        return '\n'.join(out) + '\n', None
+    if usable and is_land:
+        # the land alone in hand, so the bot has no other land to play first
+        out = [l if not l.startswith('aihand=') else f'aihand={name}' for l in out]
+    if usable:
+        # only whether the bot can use the card at all: it casts it (or plays the land) within two turns, whatever it
+        # is worth; whether it belongs in a bot's deck is decided apart
+        kind = next((k for k, v in (('in combat', combat), ('when attacked', defense), ('when attacked for lethal', siege),
+                                    ("in answer to the opponent's spells", respond), ('with a full graveyard', graveyard),
+                                    ('with a creature to find', tutor)) if v), '')
+        out[0] = f'[{name}: the bot can use it' + (' ' + kind if kind else '') + ']'
+        out += ['until=ai:END_OF_TURN:2', f'expect=zone {name} Battlefield' if is_land else f'expect=cast {name}']
         return '\n'.join(out) + '\n', None
     if ritual:
         out += ['until=ai:END_OF_TURN', f'expect=cast {name}', 'expect=improves 30']
@@ -929,7 +944,14 @@ def main():
            'tutor': lambda n, p: general(n, p, tutor=True),
            'general-graveyard': lambda n, p: general(n, p, graveyard=True),
            'ritual': lambda n, p: general(n, p, ritual=True),
-           'selection': lambda n, p: general(n, p, selection=True)}[template]
+           'selection': lambda n, p: general(n, p, selection=True),
+           'usable': lambda n, p: general(n, p, usable=True),
+           'usable-combat': lambda n, p: general(n, p, usable=True, combat=True),
+           'usable-defense': lambda n, p: general(n, p, usable=True, defense=True),
+           'usable-siege': lambda n, p: general(n, p, usable=True, siege=True),
+           'usable-respond': lambda n, p: general(n, p, usable=True, respond=True),
+           'usable-graveyard': lambda n, p: general(n, p, usable=True, graveyard=True),
+           'usable-tutor': lambda n, p: general(n, p, usable=True, tutor=True)}[template]
     idx = index()
     blocks, skipped = [], []
     for name in [l.strip() for l in open(cards_file) if l.strip()]:

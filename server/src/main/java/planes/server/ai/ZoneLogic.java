@@ -43,7 +43,13 @@ public class ZoneLogic extends ChangeZoneAi {
     @Override
     protected AiAbilityDecision canPlay(final Player ai, final SpellAbility sa) {
         if (!handles(sa)) {
-            return super.canPlay(ai, sa);
+            try {
+                return super.canPlay(ai, sa);
+            } catch (NullPointerException ex) {
+                // a hidden move with no card type to look for (Fossil Find's card at random): Forge's logic can't read
+                // it, so it declines, and the simulation may still cast it
+                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+            }
         }
         // what Forge's own logic would do comes first (it pays a cost it likes, such as a 0/1 to sacrifice)
         FORGE.set(Boolean.TRUE);

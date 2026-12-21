@@ -69,7 +69,24 @@ public final class BotPlayers {
             }
             // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback)
             final SpellAbility sim = SimFallback.choose(getPlayer());
+            if (sim != null) {
+                forgetFailedCast(sim);
+            }
             return sim == null ? chosen : java.util.List.of(sim);
+        }
+
+        /**
+         * A cast Forge's own logic tried this turn without targets (Memory Plunder, Carom) is barred for the rest of the
+         * turn; the simulation's try, with its targets set, is a new one.
+         */
+        private void forgetFailedCast(final SpellAbility sa) {
+            try {
+                final java.lang.reflect.Field f = forge.ai.AiController.class.getDeclaredField("failedCasts");
+                f.setAccessible(true);
+                ((java.util.Map<?, ?>) f.get(getAi())).remove(forge.ai.AiController.castKey(sa));
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                // Forge changed: the bar stays, as before
+            }
         }
 
         /**

@@ -1891,3 +1891,6 @@ Mystic Reflection
 Prohibit
 Split Decision
 Summary Dismissal
+
+# Wave 49: re-tested on the other general boards (bench: general.txt)
+Shrine of Piercing Vision

@@ -18192,3 +18192,15 @@ humanhand=Serra Angel;Lightning Bolt
 until=ai:END_OF_TURN
 expect=cast Summary Dismissal
 expect=improves 30
+
+[Shrine of Piercing Vision: makes the mana to cast a bigger creature this turn]
+cards=Shrine of Piercing Vision
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears
+aihand=Shrine of Piercing Vision;Phyrexian Colossus;Ulamog's Crusher;Colossus of Sardia
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Shrine of Piercing Vision
+expect=improves 30

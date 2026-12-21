@@ -37,6 +37,20 @@ public final class SimFallback {
     /** How much better off (Forge's evaluation points) the bot must be: more than a card in hand, with a margin. */
     static final int MARGIN = 40;
 
+    /**
+     * Whether the bot can pay for it; false when Forge can't work its cost out (an X counted at cast time, as Spoils of
+     * War's, throws before the card is cast), so one odd card doesn't stop the bot's turn.
+     */
+    static boolean payable(final SpellAbility sa, final Player ai) {
+        try {
+            return ComputerUtilMana.canPayManaCost(sa, ai, 0, false);
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+    /** How much worse off a usable-only card may leave the bot (a card in hand is worth 5). */
+    static final int USABLE_SLACK = Integer.getInteger("planes.ai.usableslack", 5);
+
     /** Each card is tried once per combat step: game -> "turn/phase" -> tried card ids. */
     /** Tried marks for a permanent's activated abilities: below the ids of the other battlefield tries. */
     private static final int ABILITY = -2_000_000;
@@ -89,7 +103,10 @@ public final class SimFallback {
         final boolean main = (phase == PhaseType.MAIN1 || phase == PhaseType.MAIN2) && game.getPhaseHandler().isPlayerTurn(ai);
         // the opponent's end step, with all the bot's mana untapped: a looter's or a drawing permanent's turn
         final boolean theirEnd = phase == PhaseType.END_OF_TURN && !game.getPhaseHandler().isPlayerTurn(ai) && !respond;
-        if (!combat && !main && !respond && !theirEnd) {
+        // the opponent's turn before attackers, for the usable-only instants cast only then (Festival, Siren's Call)
+        final boolean theirEarly = USABLE_EARLY && !game.getPhaseHandler().isPlayerTurn(ai) && !respond
+                && (phase == PhaseType.UPKEEP || phase == PhaseType.MAIN1 || phase == PhaseType.COMBAT_BEGIN);
+        if (!combat && !main && !respond && !theirEnd && !theirEarly) {
             return null;
         }
         final String step = game.getPhaseHandler().getTurn() + "/" + game.getPhaseHandler().getPhase()
@@ -106,18 +123,20 @@ public final class SimFallback {
             // and at the opponent's end step, instants whose worth lasts: tokens, cards, removal (Masterful
             // Replication), not a pump or anything that comes back later
             // (and creatures with flash, in the same windows: Dawnfluke's prevention as the Shock comes)
-            final boolean fitsWindow = combat || respond ? c.isInstant() || c.isPermanent() && !c.isLand()
+            // (and a usable-only instant at their end step whatever it does, when the copy finds it worth it)
+            final boolean fitsWindow = theirEarly ? c.isInstant() && FreedCards.usableOnly(c) && opponentTurnOnly(c)
+                    : combat || respond ? c.isInstant() || c.isPermanent() && !c.isLand()
                     && c.hasKeyword(forge.game.keyword.Keyword.FLASH)
-                    : theirEnd ? c.isInstant() && lasting(c)
+                    : theirEnd ? c.isInstant() && (lasting(c) || FreedCards.usableOnly(c))
                     : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
             if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || theirEnd || !c.isInstant() || ritual(sa) || boost(sa))) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || theirEnd || theirEarly || !c.isInstant() || ritual(sa) || boost(sa))) {
                     sa.setActivatingPlayer(ai);
-                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false) && !UpkeepGate.blocks(sa)) {
+                    if (sa.canPlay() && payable(sa, ai) && !UpkeepGate.blocks(sa)) {
                         candidates.add(sa);
                     }
                 }
@@ -129,7 +148,7 @@ public final class SimFallback {
         // last points of damage (Lithatog, Chronatog), which Forge's logic won't pay an odd cost for
         final boolean afterBlocks = PUMPS_ON && phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null
                 && game.getPhaseHandler().isPlayerTurn(ai);
-        if (ABILITIES && !theirEnd) {
+        if (ABILITIES && !theirEnd && !theirEarly) {
             for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
                 if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
                     continue;
@@ -140,7 +159,7 @@ public final class SimFallback {
                     final boolean faceUp = MORPHS && c.isFaceDown() && sa.isTurnFaceUp();
                     if (faceUp || sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && (!OWN_LOGIC.contains(sa.getApi()) || afterBlocks && PUMPS.contains(sa.getApi()))) {
                         sa.setActivatingPlayer(ai);
-                        if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        if (sa.canPlay() && payable(sa, ai)) {
                             candidates.add(sa);
                         }
                     }
@@ -160,14 +179,17 @@ public final class SimFallback {
         Integer bestX = null;
         GameEntity bestSingle = null;
         SpellAbility bestStack = null;
-        int bestScore = base + MARGIN;
+        // a card the bots may use but that was not checked to be a good play: worth casting unless it leaves the bot
+        // worse off by more than the card itself
+        int bestScore = Integer.MIN_VALUE;
+        final int bar = base + MARGIN;
         int budget = BUDGET;
         for (SpellAbility sa : candidates) {
             for (Integer x : xValues(sa, ai)) {
                 // an X that is not mana is left as Forge's own logic set it
                 if (x != null) {
                     sa.setXManaCostPaid(x);
-                    if (!ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    if (!payable(sa, ai)) {
                         continue;
                     }
                 }
@@ -183,7 +205,7 @@ public final class SimFallback {
                         if (DEBUG) {
                             System.out.println("[sim] " + sa.getHostCard() + " -> " + top + ": " + score + " vs " + base);
                         }
-                        if (score != Integer.MIN_VALUE && score - MARGIN > bestScore) {
+                        if (score != Integer.MIN_VALUE && score - MARGIN > Math.max(bestScore, bar)) {
                             bestScore = score - MARGIN;
                             best = sa;
                             bestStack = top;
@@ -244,7 +266,7 @@ public final class SimFallback {
                         continue;
                     }
                     final int worth = score - (x != null ? 10 * x : 0) - (respond ? MARGIN : 0);
-                    if (worth > bestScore) {
+                    if (worth > bestScore && (worth > bar || FreedCards.usableOnly(sa.getHostCard()) && worth >= base - USABLE_SLACK)) {
                         bestScore = worth;
                         best = sa;
                         bestIndex = selector != null ? i : -1;
@@ -311,7 +333,7 @@ public final class SimFallback {
                     continue;
                 }
                 sa.setActivatingPlayer(ai);
-                if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                if (sa.canPlay() && payable(sa, ai)) {
                     tried.add(-c.getId());
                     if (DEBUG) {
                         System.out.println("[sim] cracks " + c + " for a card");
@@ -336,7 +358,7 @@ public final class SimFallback {
                         continue;
                     }
                     sa.setActivatingPlayer(ai);
-                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    if (sa.canPlay() && payable(sa, ai)) {
                         tried.add(-c.getId());
                         if (DEBUG) {
                             System.out.println("[sim] tutors with " + c);
@@ -357,7 +379,7 @@ public final class SimFallback {
                             continue;
                         }
                         sa.setActivatingPlayer(ai);
-                        if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                        if (sa.canPlay() && payable(sa, ai)) {
                             tried.add(CYCLE - c.getId());
                             if (DEBUG) {
                                 System.out.println("[sim] cycles " + c);
@@ -410,6 +432,17 @@ public final class SimFallback {
     private static final boolean TRACE = Boolean.getBoolean("planes.ai.simtrace");
     private static final boolean MORPHS = !Boolean.getBoolean("planes.ai.nomorphs");
     private static final boolean END_INSTANTS = !Boolean.getBoolean("planes.ai.noendinstants");
+    private static final boolean USABLE_EARLY = !Boolean.getBoolean("planes.ai.nousableearly");
+
+    /** An instant cast only on an opponent's turn (Festival, Reset, Siren's Call). */
+    private static boolean opponentTurnOnly(final Card c) {
+        for (SpellAbility sa : c.getSpells()) {
+            if (sa.getRestrictions() != null && sa.getRestrictions().getOpponentTurn()) {
+                return true;
+            }
+        }
+        return false;
+    }
     private static final java.util.Set<ApiType> LASTING = java.util.EnumSet.of(ApiType.Token, ApiType.Draw, ApiType.ChangeZone,
             ApiType.Destroy, ApiType.DealDamage, ApiType.PutCounter, ApiType.GainLife, ApiType.LoseLife, ApiType.Mill,
             ApiType.Discard, ApiType.Sacrifice, ApiType.CopyPermanent, ApiType.DestroyAll, ApiType.DamageAll,
@@ -579,7 +612,7 @@ public final class SimFallback {
                     continue;
                 }
                 sa.setActivatingPlayer(ai);
-                if (!sa.canPlay() || !ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                if (!sa.canPlay() || !payable(sa, ai)) {
                     continue;
                 }
                 if (base == Integer.MIN_VALUE) {
@@ -671,7 +704,7 @@ public final class SimFallback {
                     continue;
                 }
                 sa.setActivatingPlayer(ai);
-                if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                if (sa.canPlay() && payable(sa, ai)) {
                     tried.add(DRAWER - c.getId());
                     if (DEBUG) {
                         System.out.println("[sim] draws with " + c);
@@ -1093,7 +1126,7 @@ public final class SimFallback {
             }
             for (SpellAbility s2 : c.getSpells()) {
                 s2.setActivatingPlayer(me);
-                if (s2.isCastFaceDown() || !s2.canPlay() || !ComputerUtilMana.canPayManaCost(s2, me, 0, false)) {
+                if (s2.isCastFaceDown() || !s2.canPlay() || !payable(s2, me)) {
                     continue;
                 }
                 if (s2.usesTargeting() && me.getController() instanceof PlayerControllerAi

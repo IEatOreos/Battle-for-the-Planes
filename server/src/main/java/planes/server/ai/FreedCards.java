@@ -25,10 +25,32 @@ public final class FreedCards {
 
     static final String RESOURCE = "/planes/ai/freed-cards.txt";
 
+    /**
+     * Cards the bots can use (the bench shows them casting each one) but that were not checked to be good plays: their
+     * flag is cleared too, unless the system property planes.ai.usable is false or the environment variable
+     * PLANES_AI_USABLE is "off", which keeps them out of the bots' hands and decks.
+     */
+    static final String USABLE = "/planes/ai/usable-cards.txt";
+
     /** The card names in freed-cards.txt, in order. */
     public static List<String> names() {
+        return names(RESOURCE);
+    }
+
+    /** The card names in usable-cards.txt, in order. */
+    public static List<String> usableNames() {
+        return names(USABLE);
+    }
+
+    /** Whether the cards of usable-cards.txt lose their flag too. */
+    public static boolean usableOn() {
+        return !"false".equalsIgnoreCase(System.getProperty("planes.ai.usable"))
+                && !"off".equalsIgnoreCase(System.getenv("PLANES_AI_USABLE"));
+    }
+
+    private static List<String> names(final String resource) {
         final List<String> names = new ArrayList<>();
-        try (InputStream in = FreedCards.class.getResourceAsStream(RESOURCE)) {
+        try (InputStream in = FreedCards.class.getResourceAsStream(resource)) {
             if (in == null) {
                 return names;
             }
@@ -40,7 +62,7 @@ public final class FreedCards {
                 }
             }
         } catch (IOException ex) {
-            System.err.println("[planes] Could not read " + RESOURCE + ": " + ex);
+            System.err.println("[planes] Could not read " + resource + ": " + ex);
         }
         return names;
     }
@@ -60,12 +82,38 @@ public final class FreedCards {
                 || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
     }
 
+    /** The names in freed-cards.txt: the cards checked to be good plays. */
+    private static volatile java.util.Set<String> freedSet;
+
+    /**
+     * A flagged card the bots may use that was not checked to be a good play (usable-cards.txt, or one on the bench that
+     * is not in freed-cards.txt): the simulation casts it when it leaves the bot no worse off, not only when it gains.
+     */
+    public static boolean usableOnly(final forge.game.card.Card c) {
+        if (!forgeFlagged(c)) {
+            return false;
+        }
+        java.util.Set<String> freed = freedSet;
+        if (freed == null) {
+            freedSet = freed = new java.util.HashSet<>(names());
+        }
+        final String name = c.isFaceDown() ? c.getState(forge.card.CardStateName.Original).getName() : c.getName();
+        return !freed.contains(name);
+    }
+
     static void apply() {
         int freed = 0;
         for (String name : names()) {
             freed += unflag(name) ? 1 : 0;
         }
-        System.out.println("[planes] Bot logic installed; " + freed + " cards freed for the bots.");
+        int usable = 0;
+        if (usableOn()) {
+            for (String name : usableNames()) {
+                usable += unflag(name) ? 1 : 0;
+            }
+        }
+        System.out.println("[planes] Bot logic installed; " + freed + " cards freed for the bots"
+                + (usableOn() ? ", and " + usable + " more they can use (not checked as good plays)." : "; the usable-only cards stay flagged."));
     }
 
     /** Clears the AI:RemoveDeck:All flag of every card with this name; false if there is no such card. */
@@ -80,7 +128,7 @@ public final class FreedCards {
         data.attemptToLoadCard(name);
         final CardRules rules = data.getCommonCards().getRules(name, true);
         if (rules == null) {
-            System.err.println("[planes] freed-cards.txt names an unknown card: " + name);
+            System.err.println("[planes] The bot card lists name an unknown card: " + name);
             return false;
         }
         if (!removedFromAiDecks) {

@@ -1803,3 +1803,12 @@ Contingency Plan
 Moonlight Bargain
 Soratami Cloudskater
 Taigam's Scheming
+
+# Wave 39: activated abilities of flagged permanents, tried in a copy of the game (bench: damage.txt, tap.txt,
+# zone-moves.txt, general.txt)
+Crater Elemental
+Engineered Explosives
+Entrancing Lyre
+Neurok Replica
+Soldier Replica
+Vanishing

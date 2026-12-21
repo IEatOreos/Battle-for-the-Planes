@@ -17814,3 +17814,30 @@ humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Soratami Cloudskater
 expect=improves 30
+
+[Vanishing: plays it when far behind and is better off two turns later]
+cards=Vanishing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Vanishing;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Vanishing
+expect=improves 30
+
+[Engineered Explosives: makes use of a full graveyard and is better off two turns later]
+cards=Engineered Explosives
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Forest;Plains;Swamp;Grizzly Bears
+aihand=Engineered Explosives
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Engineered Explosives
+expect=improves 30

@@ -38,6 +38,22 @@ public final class SimFallback {
     static final int MARGIN = 40;
 
     /** Each card is tried once per combat step: game -> "turn/phase" -> tried card ids. */
+    /** Tried marks for a permanent's activated abilities: below the ids of the other battlefield tries. */
+    private static final int ABILITY = -2_000_000;
+
+    /**
+     * Abilities the bot's own logic already judges, with its timing: pumps, damage prevention, regeneration and
+     * protection. The copy would use them early (Putrid Leech paid life for a pump that won nothing, Righteous Aura
+     * shielded too soon). And coin flips, which the copy's own random numbers would decide (Goblin Archaeologist),
+     * and lands turned into creatures, which look good in a copy whose combat never comes (Ignition Team).
+     */
+    private static final java.util.Set<ApiType> OWN_LOGIC = java.util.EnumSet.of(ApiType.Pump, ApiType.PumpAll,
+            ApiType.FlipCoin, ApiType.Animate, ApiType.AnimateAll,
+            ApiType.ChooseSource, ApiType.PreventDamage, ApiType.Regenerate,
+            ApiType.Regeneration, ApiType.Protection, ApiType.ProtectionAll);
+
+    static final boolean ABILITIES = !Boolean.getBoolean("planes.ai.noabilities");
+
     private static final Map<Game, Map<String, List<Integer>>> TRIED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private SimFallback() {
@@ -88,6 +104,24 @@ public final class SimFallback {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
+                    }
+                }
+            }
+        }
+        // the activated abilities of the bot's flagged permanents (a pinger, a looter): the same windows as instants,
+        // and the bot's main phases
+        if (ABILITIES) {
+            for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
+                if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
+                    continue;
+                }
+                tried.add(ABILITY - c.getId());
+                for (SpellAbility sa : c.getSpellAbilities()) {
+                    if (sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && !OWN_LOGIC.contains(sa.getApi())) {
+                        sa.setActivatingPlayer(ai);
+                        if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                            candidates.add(sa);
+                        }
                     }
                 }
             }

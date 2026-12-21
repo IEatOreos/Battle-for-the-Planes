@@ -1858,3 +1858,10 @@ See Beyond
 Bösium Strip
 Lim-Dûl's Vault
 Séance
+
+# Wave 45: a creature's pump ability, once blockers are known on the bot's turn, only when it wins the game
+# (planes.server.ai.SimFallback; bench: pump.txt)
+Chronatog
+Mistform Stalker
+Mogg Cannon
+Questing Phelddagrif

@@ -52,6 +52,9 @@ public final class SimFallback {
             ApiType.ChooseSource, ApiType.PreventDamage, ApiType.Regenerate,
             ApiType.Regeneration, ApiType.Protection, ApiType.ProtectionAll);
 
+    private static final java.util.Set<ApiType> PUMPS = java.util.EnumSet.of(ApiType.Pump, ApiType.PumpAll);
+    private static final boolean PUMPS_ON = !Boolean.getBoolean("planes.ai.nopumps");
+
     static final boolean ABILITIES = !Boolean.getBoolean("planes.ai.noabilities");
 
     private static final Map<Game, Map<String, List<Integer>>> TRIED = Collections.synchronizedMap(new WeakHashMap<>());
@@ -115,6 +118,10 @@ public final class SimFallback {
         }
         // the activated abilities of the bot's flagged permanents (a pinger, a looter): the same windows as instants,
         // and the bot's main phases
+        // and pumps once the bot's blockers are known on its own turn, when the copy's combat is the real one: the
+        // last points of damage (Lithatog, Chronatog), which Forge's logic won't pay an odd cost for
+        final boolean afterBlocks = PUMPS_ON && phase == PhaseType.COMBAT_DECLARE_BLOCKERS && game.getCombat() != null
+                && game.getPhaseHandler().isPlayerTurn(ai);
         if (ABILITIES) {
             for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
                 if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
@@ -122,7 +129,7 @@ public final class SimFallback {
                 }
                 tried.add(ABILITY - c.getId());
                 for (SpellAbility sa : c.getSpellAbilities()) {
-                    if (sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && !OWN_LOGIC.contains(sa.getApi())) {
+                    if (sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && (!OWN_LOGIC.contains(sa.getApi()) || afterBlocks && PUMPS.contains(sa.getApi()))) {
                         sa.setActivatingPlayer(ai);
                         if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                             candidates.add(sa);
@@ -195,6 +202,14 @@ public final class SimFallback {
                     // every point of X is mana spent: it has to buy something (Blazing Shoal pumped for +2 when +0 did)
                     // an answer to a spell must be worth it by far: the copy resolves everything on the stack and
                     // plays the combat out, a lot to rest a guess on
+                    // a pump only to win the game: anything less, Forge's logic times better (Putrid Leech)
+                    if (sa.isActivatedAbility() && PUMPS.contains(sa.getApi()) && !(forge.ai.simulation.GameStateEvaluator.isWinning(score)
+                            && !forge.ai.simulation.GameStateEvaluator.isWinning(base))) {
+                        if (selector == null && singles == null) {
+                            break;
+                        }
+                        continue;
+                    }
                     final int worth = score - (x != null ? 10 * x : 0) - (respond ? MARGIN : 0);
                     if (worth > bestScore) {
                         bestScore = worth;

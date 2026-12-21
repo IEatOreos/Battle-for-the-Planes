@@ -60,7 +60,10 @@ public final class BotPlayers {
 
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
-            final java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
+            java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
+            if (chosen != null && UpkeepGate.blocks(chosen)) {
+                chosen = null;
+            }
             if (chosen != null && !chosen.isEmpty() && !untargeted(chosen)) {
                 return chosen;
             }

@@ -19328,3 +19328,161 @@ humanbattlefield=Hill Giant;Plains
 until=human:CLEANUP
 expect=cast Niveous Wisps
 expect=hand ai >= 1
+
+[Willbender: turns face up to send the Lightning Bolt back at the opponent's Grizzly Bears]
+cards=Willbender
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Serra Angel|Id:1;Willbender|FaceDown
+humanbattlefield=Grizzly Bears
+humanputonstack=Lightning Bolt->1
+until=human:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Voidmage Apprentice: turns face up to counter Craw Wurm]
+cards=Voidmage Apprentice
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Voidmage Apprentice|FaceDown
+humanputonstack=Craw Wurm
+until=human:END_OF_TURN
+expect=zone Craw Wurm Graveyard
+
+[Kheru Spellsnatcher: turns face up to steal Craw Wurm]
+cards=Kheru Spellsnatcher
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Kheru Spellsnatcher|FaceDown
+humanputonstack=Craw Wurm
+until=human:END_OF_TURN
+expect=zone Craw Wurm Exile
+
+[Toxic Deluge: 4 life wipes the opponent's board]
+cards=Toxic Deluge
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Toxic Deluge
+humanbattlefield=Serra Angel;Hill Giant
+until=ai:END_OF_TURN
+expect=cast Toxic Deluge
+expect=zone Serra Angel Graveyard
+
+[Toxic Deluge: keeps it when its own creatures are the bigger ones]
+cards=Toxic Deluge
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Serra Angel;Craw Wurm
+aihand=Toxic Deluge
+humanbattlefield=Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Toxic Deluge
+
+[Harsh Justice: the opponent's Craw Wurm hits them back for the last 6]
+cards=Harsh Justice
+activeplayer=human
+activephase=MAIN1
+humanlife=6
+aibattlefield=Plains;Plains;Plains
+aihand=Harsh Justice
+humanbattlefield=Craw Wurm
+until=human:CLEANUP
+expect=cast Harsh Justice
+expect=life human <= 0
+
+[Stunning Reversal: survives the opponent's lethal Lava Axe]
+cards=Stunning Reversal
+activeplayer=human
+activephase=MAIN1
+ailife=5
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Stunning Reversal
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains
+humanputonstack=Lava Axe->ai
+until=human:END_OF_TURN
+expect=cast Stunning Reversal
+expect=life ai >= 1
+
+[Spoils of Evil: the opponent's five dead creatures pay for a Craw Wurm and an Elvish Visionary]
+cards=Spoils of Evil
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Forest;Forest;Forest
+aihand=Spoils of Evil;Craw Wurm;Elvish Visionary
+humangraveyard=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Spoils of Evil
+expect=zone Elvish Visionary Battlefield
+
+[Stunning Reversal: keeps it when the Lava Axe isn't lethal]
+cards=Stunning Reversal
+activeplayer=human
+activephase=MAIN1
+ailife=15
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Stunning Reversal
+ailibrary=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains
+humanputonstack=Lava Axe->ai
+until=human:END_OF_TURN
+expect=nocast Stunning Reversal
+
+[Harsh Justice: keeps it when the attack doesn't threaten and the reflected damage doesn't win]
+cards=Harsh Justice
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Wall of Stone
+aihand=Harsh Justice
+humanbattlefield=Grizzly Bears
+until=human:CLEANUP
+expect=nocast Harsh Justice
+
+[Thing from the Deep: a 9/9 with Islands to spare]
+cards=Thing from the Deep
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island
+aihand=Thing from the Deep
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Thing from the Deep
+
+[Bog Elemental: a 5/4 with lands to spare]
+cards=Bog Elemental
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Bog Elemental
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=cast Bog Elemental
+
+[Cosmic Larva: a 7/6 trampler with lands to spare]
+cards=Cosmic Larva
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Cosmic Larva
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=cast Cosmic Larva
+
+[Cosmic Larva: keeps it with only three lands to feed it]
+cards=Cosmic Larva
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Cosmic Larva
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=nocast Cosmic Larva
+
+[Bog Elemental: keeps it with only five lands to feed it]
+cards=Bog Elemental
+activeplayer=ai
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Bog Elemental
+humanbattlefield=Serra Angel
+until=ai:END_OF_TURN
+expect=nocast Bog Elemental

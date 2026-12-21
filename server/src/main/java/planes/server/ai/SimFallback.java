@@ -117,7 +117,7 @@ public final class SimFallback {
             for (SpellAbility sa : c.getSpellAbilities()) {
                 if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || theirEnd || !c.isInstant() || ritual(sa) || boost(sa))) {
                     sa.setActivatingPlayer(ai);
-                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
+                    if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false) && !UpkeepGate.blocks(sa)) {
                         candidates.add(sa);
                     }
                 }
@@ -135,8 +135,10 @@ public final class SimFallback {
                     continue;
                 }
                 tried.add(ABILITY - c.getId());
-                for (SpellAbility sa : c.getSpellAbilities()) {
-                    if (sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && (!OWN_LOGIC.contains(sa.getApi()) || afterBlocks && PUMPS.contains(sa.getApi()))) {
+                for (SpellAbility sa : withFaceUp(c)) {
+                    // and a flagged morph turned face up, for what its trigger does then (Willbender, Voidmage Apprentice)
+                    final boolean faceUp = MORPHS && c.isFaceDown() && sa.isTurnFaceUp();
+                    if (faceUp || sa.isActivatedAbility() && !sa.isManaAbility() && fits(sa) && (!OWN_LOGIC.contains(sa.getApi()) || afterBlocks && PUMPS.contains(sa.getApi()))) {
                         sa.setActivatingPlayer(ai);
                         if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                             candidates.add(sa);
@@ -351,6 +353,20 @@ public final class SimFallback {
      * Draws the caster cards and gives none back but one shuffled away or a little life (See Beyond, Sanguimancy): with
      * nothing else to cast, cards are worth the mana.
      */
+    /** Its abilities, and if it is a face-down morph, turning it face up (kept on its face-up side). */
+    private static List<SpellAbility> withFaceUp(final Card c) {
+        final List<SpellAbility> out = new ArrayList<>(c.getSpellAbilities());
+        if (MORPHS && c.isFaceDown()) {
+            for (SpellAbility sa : c.getState(forge.card.CardStateName.Original).getNonManaAbilities()) {
+                if (sa.isTurnFaceUp()) {
+                    out.add(sa);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static final boolean MORPHS = !Boolean.getBoolean("planes.ai.nomorphs");
     private static final boolean END_INSTANTS = !Boolean.getBoolean("planes.ai.noendinstants");
     private static final java.util.Set<ApiType> LASTING = java.util.EnumSet.of(ApiType.Token, ApiType.Draw, ApiType.ChangeZone,
             ApiType.Destroy, ApiType.DealDamage, ApiType.PutCounter, ApiType.GainLife, ApiType.LoseLife, ApiType.Mill,
@@ -789,7 +805,24 @@ public final class SimFallback {
     }
 
     private static boolean manaX(final SpellAbility sa) {
-        return sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().countX() > 0;
+        return sa.getPayCosts() != null && (sa.getPayCosts().getTotalMana().countX() > 0 || otherX(sa) != null);
+    }
+
+    private static final boolean OTHER_X = !Boolean.getBoolean("planes.ai.nootherx");
+
+    /** An X paid in life or in cards from the hand, not mana (Toxic Deluge, Hatred, Sickening Dreams). */
+    private static forge.game.cost.CostPart otherX(final SpellAbility sa) {
+        if (!OTHER_X || sa.getPayCosts() == null || sa.getPayCosts().getTotalMana().countX() > 0
+                || !"Count$xPaid".equals(sa.getHostCard().getSVar("X"))) {
+            return null;
+        }
+        for (forge.game.cost.CostPart part : sa.getPayCosts().getCostParts()) {
+            if ("X".equals(part.getAmount()) && (part instanceof forge.game.cost.CostPayLife
+                    || part instanceof forge.game.cost.CostDiscard)) {
+                return part;
+            }
+        }
+        return null;
     }
 
     /** No X: just the spell. With X: the most the bot can pay, and a smaller X or two (burn beyond lethal is waste). */
@@ -798,6 +831,16 @@ public final class SimFallback {
         if (!manaX(sa)) {
             // an X that is not mana (Burn at the Stake taps X creatures) is the bot's to choose as it pays
             out.add(null);
+            return out;
+        }
+        final forge.game.cost.CostPart other = otherX(sa);
+        if (other != null) {
+            // life: up to all but the last few points; cards: up to every other card in the hand
+            final int max = other instanceof forge.game.cost.CostPayLife ? Math.min(ai.getLife() - 3, 10)
+                    : ai.getCardsIn(ZoneType.Hand).size() - 1;
+            for (int x = max; x >= 1; x--) {
+                out.add(x);
+            }
             return out;
         }
         final int count = sa.getPayCosts().getTotalMana().countX();

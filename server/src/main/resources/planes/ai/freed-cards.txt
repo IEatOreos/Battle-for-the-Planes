@@ -1991,3 +1991,16 @@ Tahngarth's Rage
 Time Elemental
 Verdant Rebirth
 Vitalize
+
+# Wave 56: morphs turned face up as answers; X paid in life; upkeep land sacrifices only with lands to spare
+# (planes.server.ai.SimFallback, UpkeepGate; bench: general.txt)
+Bog Elemental
+Cosmic Larva
+Harsh Justice
+Kheru Spellsnatcher
+Spoils of Evil
+Stunning Reversal
+Thing from the Deep
+Toxic Deluge
+Voidmage Apprentice
+Willbender

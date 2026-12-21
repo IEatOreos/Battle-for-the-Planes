@@ -54,7 +54,10 @@ public final class FreedCards {
      * plays keep its play.
      */
     public static boolean forgeFlagged(final forge.game.card.Card c) {
-        return CLEARED.contains(c.getName()) || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
+        // a face-down morph goes by its face-up name
+        return CLEARED.contains(c.getName()) || c.isFaceDown()
+                && CLEARED.contains(c.getState(forge.card.CardStateName.Original).getName())
+                || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
     }
 
     static void apply() {

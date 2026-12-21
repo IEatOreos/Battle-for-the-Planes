@@ -1865,3 +1865,221 @@ Chronatog
 Mistform Stalker
 Mogg Cannon
 Questing Phelddagrif
+
+# Wave 46: the bench's summoning-sick fodder now stays sick, so these boards test the pump (bench: pump.txt)
+Lithatog
+Phantatog
+Thaumatog
+
+# Wave 47: answers to a spell, judged in a copy of the game that holds that spell too
+# (planes.server.ai.SimFallback; bench: counter.txt, change-targets.txt)
+Hydromorph Guardian
+Hydromorph Gull
+Reject Imperfection
+Swift Silence
+Wild Ricochet
+Wizard Replica
+
+# Wave 48: answers to the opponent's spells, re-tested once the copy of the game held the spell (bench: general.txt)
+Aethersnatch
+Blood of the Martyr
+Commandeer
+Dispersal Shield
+Gather Specimens
+Hallow
+Mystic Reflection
+Prohibit
+Split Decision
+Summary Dismissal
+
+# Wave 49: re-tested on the other general boards (bench: general.txt)
+Shrine of Piercing Vision
+
+# Wave 50: more mana from the lands this turn, worth it when it casts more (planes.server.ai.SimFallback; bench: general.txt)
+Bubbling Muck
+High Tide
+
+# Wave 51: Forge's logic chose it without a target, which barred it for the turn (planes.server.ai.BotPlayers; bench: general.txt)
+Ember Gale
+
+# Wave 52: one-off cards on hand-written boards; skipping the opponent's combat only against a real attack
+# (planes.server.ai.SkipPhaseLogic; bench: general.txt)
+Burst of Speed
+Dread Charge
+Edge of Autumn
+Empty City Ruse
+False Peace
+Fire and Brimstone
+Flash
+Foul-Tongue Shriek
+
+# Wave 53: hand-written boards; a draw spell that names an opponent only to count their hand; instants at the
+# opponent's end step; a spell whose creatures come back at the end step (planes.server.ai.SimFallback; bench: general.txt)
+Aura Finesse
+Ebony Charm
+Evolution Charm
+Frantic Salvage
+Ghostway
+Gilded Light
+Haunting Misery
+Magnetic Theft
+Masterful Replication
+Radiant Flames
+Recurring Insight
+Rollick of Abandon
+
+# Wave 54: hand-written boards for instants, sorceries, creatures and enchantments; "each player sacrifices"
+# only when the opponent gives up more (planes.server.ai.SacrificeLogic; bench: general.txt)
+Balm of Restoration
+Bloodfire Infusion
+Burning Cloak
+Cagemail
+Claws of Gix
+Deadshot
+Detainment Spell
+Endemic Plague
+Flicker
+Ghoulcaller's Chant
+Hunt Down
+Kenrith's Transformation
+Krark-Clan Shaman
+Liliana's Indignation
+March of the Drowned
+Metamorphose
+Parallectric Feedback
+Rally the Troops
+Recantation
+Retraced Image
+Reverberation
+Run Away Together
+Rupture
+Sanguine Praetor
+Savage Beating
+Soul Kiss
+Splintering Wind
+Surge of Strength
+Teferi's Care
+Tergrid's Shadow
+Uncage the Menagerie
+Veteran's Voice
+Voidmage Prodigy
+Weight of Spires
+Winnow
+
+# Wave 55: flash creatures in the instant windows; mass removal at the opponent's end step; cantrips cast for their
+# card at the opponent's end step; hand-written boards (planes.server.ai.SimFallback; bench: general.txt)
+Argent Mutation
+Cerulean Wisps
+Cinderhaze Wretch
+Dawnfluke
+Disarm
+Firedrinker Satyr
+Illusion of Choice
+Niveous Wisps
+Ovinomancer
+Provoke
+Pteron Ghost
+Quicken
+Reality Spasm
+Scout's Warning
+Shadow of Doubt
+Skyshroud Blessing
+Spiritualize
+Strip Bare
+Sway of Illusion
+Tahngarth's Rage
+Time Elemental
+Verdant Rebirth
+Vitalize
+
+# Wave 56: morphs turned face up as answers; X paid in life; upkeep land sacrifices only with lands to spare
+# (planes.server.ai.SimFallback, UpkeepGate; bench: general.txt)
+Bog Elemental
+Cosmic Larva
+Harsh Justice
+Kheru Spellsnatcher
+Spoils of Evil
+Stunning Reversal
+Thing from the Deep
+Toxic Deluge
+Voidmage Apprentice
+Willbender
+
+# Wave 57: pacts only when the next upkeep can be paid; protection in answer to removal; hand-written boards
+# (bench: general.txt)
+Aura Barbs
+Autumn's Veil
+Brace for Impact
+Pact of Negation
+Slaughter Pact
+Veil of Secrecy
+
+# Wave 58: creatures and spells whose flag was too cautious; morphs, sacrifice pumps, converge, life swap
+# (bench: general.txt)
+Aether Snap
+Brave-Kin Duo
+Burr Grafter
+Civilized Scholar
+Dark Privilege
+Divebomber Griffin
+Esper Sojourners
+Gargantuan Gorilla
+Greenseeker
+Jeweled Spirit
+Kitsune Mystic
+Marshal's Anthem
+Master of the Veil
+Mischievous Quanar
+Mistform Seaswift
+Mistform Shrieker
+Mogg Raider
+Prismatic Ending
+Psychic Transfer
+Rock Hydra
+Rootrunner
+Sage of Ancient Lore
+Scuttling Death
+Soratami Seer
+Sunscape Apprentice
+Touch of Vitae
+Vision Charm
+Vizier of Tumbling Sands
+Weaver of Lies
+Wormfang Crab
+
+# Wave 59: mana lands and rocks, craft artifacts that keep their creatures, split cards; hand-written boards
+# (bench: general.txt)
+Altar of the Wretched
+Cabal Coffers
+Eye of Ojer Taq
+Give // Take
+Ore-Rich Stalactite
+Refuse // Cooperate
+Repudiate // Replicate
+Rhystic Cave
+Saheeli's Lattice
+
+# Wave 60: grounding fliers in combat, a pact that can be paid, symmetric discard kept when behind; hand-written boards
+# (bench: general.txt)
+Betrothed of Fire
+Invert the Skies
+Nature's Chosen
+Rakdos Augermage
+Summoner's Pact
+Whiteout
+
+# Wave 61: a card with nothing to target is cycled in the second main phase; hand-written boards
+# (bench: general.txt)
+Backslide
+Rapid Decay
+Rune of Protection: Lands
+
+# Wave 62: creatures whose abilities the bot leaves alone or uses with spare mana; hand-written boards
+# (bench: general.txt)
+A-Alrund, God of the Cosmos
+Alrund, God of the Cosmos
+Atalya, Samite Master
+Cabal Interrogator
+Dulcet Sirens
+Glissa Sunseeker
+Jetfire, Ingenious Scientist

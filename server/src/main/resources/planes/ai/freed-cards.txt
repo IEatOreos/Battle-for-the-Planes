@@ -1870,3 +1870,12 @@ Questing Phelddagrif
 Lithatog
 Phantatog
 Thaumatog
+
+# Wave 47: answers to a spell, judged in a copy of the game that holds that spell too
+# (planes.server.ai.SimFallback; bench: counter.txt, change-targets.txt)
+Hydromorph Guardian
+Hydromorph Gull
+Reject Imperfection
+Swift Silence
+Wild Ricochet
+Wizard Replica

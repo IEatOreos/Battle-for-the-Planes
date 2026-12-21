@@ -55,6 +55,8 @@ public final class SimFallback {
     private static final java.util.Set<ApiType> PUMPS = java.util.EnumSet.of(ApiType.Pump, ApiType.PumpAll);
     private static final boolean PUMPS_ON = !Boolean.getBoolean("planes.ai.nopumps");
 
+    private static final boolean STACK_COPY = !Boolean.getBoolean("planes.ai.nostackcopy");
+
     static final boolean ABILITIES = !Boolean.getBoolean("planes.ai.noabilities");
 
     private static final Map<Game, Map<String, List<Integer>>> TRIED = Collections.synchronizedMap(new WeakHashMap<>());
@@ -108,7 +110,7 @@ public final class SimFallback {
             }
             tried.add(c.getId());
             for (SpellAbility sa : c.getSpellAbilities()) {
-                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && (combat || respond || !c.isInstant() || ritual(sa))) {
+                if (sa.isSpell() && !sa.isCastFaceDown() && fits(sa) && !pact(sa) && (combat || respond || !c.isInstant() || ritual(sa))) {
                     sa.setActivatingPlayer(ai);
                     if (sa.canPlay() && ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         candidates.add(sa);
@@ -150,6 +152,7 @@ public final class SimFallback {
         int bestIndex = -1;
         Integer bestX = null;
         GameEntity bestSingle = null;
+        SpellAbility bestStack = null;
         int bestScore = base + MARGIN;
         int budget = BUDGET;
         for (SpellAbility sa : candidates) {
@@ -160,6 +163,29 @@ public final class SimFallback {
                     if (!ComputerUtilMana.canPayManaCost(sa, ai, 0, false)) {
                         continue;
                     }
+                }
+                // a counterspell (Reject Imperfection, Wizard Replica): the spell it answers is its one target, in a
+                // copy that holds that spell too
+                if (respond && stackOnly(sa)) {
+                    final SpellAbility top = game.getStack().peekAbility();
+                    sa.resetTargets();
+                    if (STACK_COPY && budget > 0 && top != null && sa.canTargetSpellAbility(top)) {
+                        sa.getTargets().add(top);
+                        budget--;
+                        final int score = playOut(game, ai, sa);
+                        if (DEBUG) {
+                            System.out.println("[sim] " + sa.getHostCard() + " -> " + top + ": " + score + " vs " + base);
+                        }
+                        if (score != Integer.MIN_VALUE && score - MARGIN > bestScore) {
+                            bestScore = score - MARGIN;
+                            best = sa;
+                            bestStack = top;
+                            bestIndex = -1;
+                            bestSingle = null;
+                            bestX = x;
+                        }
+                    }
+                    continue;
                 }
                 // one target: every permanent, player or card it may target; several, or targets in later parts:
                 // Forge's selector, a few groups of them
@@ -235,6 +261,10 @@ public final class SimFallback {
             if (bestSingle != null) {
                 best.resetTargets();
                 best.getTargets().add(bestSingle);
+            }
+            if (bestStack != null) {
+                best.resetTargets();
+                best.getTargets().add(bestStack);
             }
             if (bestIndex >= 0 && !new MultiTargetSelector(best, null).selectTargetsByIndex(bestIndex)) {
                 resetAllTargets(best);
@@ -532,6 +562,31 @@ public final class SimFallback {
         return out;
     }
 
+    /**
+     * "Pay at your next upkeep or lose the game" (Intervention Pact): left to the logic that checks the bot can pay.
+     * The copy, which ends before that upkeep, would cast it even when it can't (a loss later scores above a loss now).
+     */
+    private static boolean pact(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.DelayedTrigger) {
+                final SpellAbility exec = s.getAdditionalAbility("Execute");
+                if (exec != null && exec.getApi() == ApiType.LosesGame) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Targets one spell or ability on the stack, and nothing else. */
+    private static boolean stackOnly(final SpellAbility sa) {
+        if (!single(sa)) {
+            return false;
+        }
+        final List<ZoneType> zones = sa.getTargetRestrictions().getZone();
+        return zones != null && zones.size() == 1 && zones.get(0) == ZoneType.Stack;
+    }
+
     /** Damage or counters divided as the bot chooses: Forge's selector splits them evenly, rarely the right play. */
     private static boolean divided(final SpellAbility sa) {
         for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
@@ -621,7 +676,9 @@ public final class SimFallback {
         final java.util.Random real = forge.util.MyRandom.getRandom();
         forge.util.MyRandom.setRandom(new java.util.Random(game.getPhaseHandler().getTurn() * 31L + game.getId()));
         try {
-            final GameSimulator sim = new GameSimulator(game, ai);
+            // with the spell being answered in the copy too: without it, a counterspell saved nothing (the Murder was
+            // never there) and an answer looked worse than doing nothing
+            final GameSimulator sim = new GameSimulator(game, ai, STACK_COPY && !game.getStack().isEmpty());
             carryAttacked(game, sim.getSimulatedGameState());
             if (sa != null && !sim.applySpellAbility(sa)) {
                 return Integer.MIN_VALUE;

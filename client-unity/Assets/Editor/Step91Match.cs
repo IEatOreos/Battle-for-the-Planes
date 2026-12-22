@@ -678,7 +678,10 @@ namespace Planes.EditorTools
         static bool WhoStarts(JObject st) => Message(st).IndexOf("Who would you like to start", StringComparison.OrdinalIgnoreCase) >= 0
                                              || Message(st).IndexOf("won the coin toss", StringComparison.OrdinalIgnoreCase) >= 0;
         static bool Pending(JObject st) => DecisionOpen || ModeNow != "None" || OkOn(st) || CancelOn(st) || WhoStarts(st)
-                                           || Players(st).OfType<JObject>().Any(p => p.Value<bool?>("selectable") == true);
+                                           || Players(st).OfType<JObject>().Any(p => p.Value<bool?>("selectable") == true)
+                                           || Zone(Me(st), "Hand").Any(c => c.Value<bool?>("selectable") == true) || Discarding(st);
+        static bool Discarding(JObject st) => !Priority(st) && (Message(st).StartsWith("Cleanup", StringComparison.OrdinalIgnoreCase)
+                                              || Message(st).IndexOf("discard", StringComparison.OrdinalIgnoreCase) >= 0) && Zone(Me(st), "Hand").Count > 0;
 
         /// <summary>Plays until the result screen is up (or the plan says the game has done its job).</summary>
         static IEnumerator Play(Plan plan)
@@ -729,6 +732,21 @@ namespace Planes.EditorTools
             {
                 Note("who starts: " + msg.Replace("\n", " / "));
                 yield return ClickAvatar(You, "ours (we go first)");
+                yield break;
+            }
+            // the hand is over its limit in the cleanup step (or another choice among our hand cards): one of them is clicked
+            var pickable = Zone(Me(st), "Hand").Where(c => c.Value<bool?>("selectable") == true).ToList();
+            if (pickable.Count == 0 && Discarding(st)) pickable = Zone(Me(st), "Hand");
+            if (mode == "None" && pickable.Count > 0 && !Priority(st))
+            {
+                var pickCard = pickable.LastOrDefault(c => c.Value<bool?>("isLand") == true) ?? pickable.Last();
+                Note("hand choice (\"" + msg.Split('\n')[0] + "\"): " + pickCard.Value<string>("name"));
+                var w = Live(pickCard.Value<int>("id"));
+                if (w != null) yield return ClickCard(w, 0.4f, 0.2f);
+                yield return Drive.Wait(0.4f);
+                var after = St;
+                if (after != null && OkOn(after) && !Priority(after) && Zone(Me(after), "Hand").Any(c => c.Value<bool?>("selectable") == true))
+                    yield return ClickUi(Btn("okButton"), "confirm the hand choice", 0.4f, 0.12f);
                 yield break;
             }
             if (mode == "Attack")

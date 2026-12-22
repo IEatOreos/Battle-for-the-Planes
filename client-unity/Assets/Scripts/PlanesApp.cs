@@ -219,6 +219,7 @@ namespace Planes
                 case "printings":
                 case "sets":
                 case "editor_text":
+                case "editor_save_failed":  // ... a save that wrote nothing (the editor keeps the draft and says so)
                 case "pack_sets":       // packs: the sets, an opened pack, a set's size for the collection book
                 case "pack":
                 case "set_info":

@@ -8,6 +8,7 @@
 // This file: opening and closing, the frame, the collection and the deck panel.
 // DeckBuilderPopups.cs: the filter drawer, menus, dialogs, statistics, printings and the table view.
 // DeckBuilderCrafting.cs: the Craft button, the wildcards, craft mode and the craft windows.
+// DeckBuilderMotion.cs: the Step 3.8 motion and sound, and how each answer is matched to what asked for it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,11 +71,21 @@ namespace Planes
         /// <summary>Saves are numbered; Done closes the editor on the answer to its own save (closeOnSave), never
         /// on an earlier "Save now" still on its way. -1: nothing to close on.</summary>
         int saveSeq, closeOnSave = -1;
+        /// <summary>This editor's number, sent with editor_open and echoed in every answer: an answer for an editor
+        /// closed since is ignored.</summary>
+        static int sessionSeq;
+        int session;
+        /// <summary>The draft's revision in the last state taken (an older state arriving late is ignored).</summary>
+        int lastRevision = -1;
+        /// <summary>Saves on their way, by request: each answer is acted on once, and an older answer never
+        /// overwrites a newer one's news.</summary>
+        sealed class SaveRequest { public string AsName; public bool Close; public int Revision; }
+        readonly Dictionary<int, SaveRequest> pendingSaves = new Dictionary<int, SaveRequest>();
+        int lastFailedSave = -1, lastGoodSave = -1;
         /// <summary>A save renamed the deck: (old id, new id). The menu moves the deck Play uses along with it.</summary>
         public Action<string, string> Renamed;
         string tab = "main";
         bool tableView;
-        float listScrollY;
 
         // what the collection shows
         string query = "";
@@ -114,7 +125,8 @@ namespace Planes
             public Image Glow;
             public Text CountText;
             public Button Crown;
-            public float Width, Height;
+            public CellMotion Motion;
+            public float Width, Height, EnteredAt = -1f;
         }
 
         public bool IsOpen { get { return root != null; } }
@@ -140,7 +152,7 @@ namespace Planes
         public void Open(string id)
         {
             Begin();
-            send(new JObject { ["type"] = "editor_open", ["id"] = id });
+            send(new JObject { ["type"] = "editor_open", ["id"] = id, ["session"] = session });
         }
 
         /// <summary>Starts a new deck: kind "commander" or "constructed" (with a format); text (optional) is a pasted list.</summary>
@@ -149,7 +161,7 @@ namespace Planes
             Begin();
             pasteOnOpen = pasteFirst;
             pasted = !string.IsNullOrEmpty(text);           // a pasted list is worth asking about before leaving
-            var m = new JObject { ["type"] = "editor_open", ["kind"] = kind, ["name"] = name };
+            var m = new JObject { ["type"] = "editor_open", ["kind"] = kind, ["name"] = name, ["session"] = session };
             if (!string.IsNullOrEmpty(format)) m["format"] = format;
             if (!string.IsNullOrEmpty(text)) m["text"] = text;
             send(m);
@@ -161,12 +173,27 @@ namespace Planes
             deck = null;
             savedId = null;
             closeOnSave = -1;
+            session = ++sessionSeq;
+            lastRevision = -1;
+            pendingSaves.Clear();
+            lastFailedSave = lastGoodSave = -1;
+            pendingOps.Clear();
+            pendingCellPulse.Clear();
+            gridLocked = false;
+            lockedAt = dispatchedAt = -1f;
+            gridGroup = null;
+            pendingHint = null;
+            tablePlaces.Clear(); listPlaces.Clear(); rowCopies.Clear(); tableSlots.Clear();
+            tableLaid.Clear(); listLaid.Clear();
+            tableScroll = listScroll = null;
+            tableShownFor = listShownFor = null;
+            tableRing = null;
+            craftLive = bulkLive = 0;
             opened = false;
             pasted = false;
             pasteOnOpen = false;
             tab = "main";
             tableView = false;
-            listScrollY = 0;
             query = "";
             colors.Clear(); types.Clear(); manaValues.Clear(); rarities.Clear();
             setCode = setName = null;
@@ -200,11 +227,27 @@ namespace Planes
         }
 
         /// <summary>Messages from the engine while the editor is open. Returns true when the message was for the editor.</summary>
+        /// <summary>For the checks only (null in play): sees each engine message first and may keep it, to hand it
+        /// in later with Deliver (late, twice, or out of order).</summary>
+        public static Func<DeckBuilder, JObject, bool> Intercept;
+
+        /// <summary>Hands a kept message in, past Intercept.</summary>
+        public bool Deliver(JObject msg)
+        {
+            var keep = Intercept;
+            Intercept = null;
+            try { return OnMessage(msg); }
+            finally { Intercept = keep; }
+        }
+
         public bool OnMessage(JObject msg)
         {
             if (root == null) return false;
+            if (Intercept != null && Intercept(this, msg)) return true;
             CardImages.Learn(msg);                                              // where each card's picture is
-            switch (msg.Value<string>("type"))
+            string type = msg.Value<string>("type");
+            if ((type == "editor" || type == "editor_save_failed") && !ThisSession(msg)) return true;   // for an editor closed since
+            switch (type)
             {
                 case "editor":
                     OnEditor(msg);
@@ -216,11 +259,14 @@ namespace Planes
                             .Select(c => (c.Value<string>("name"), CardImages.SetOf(c))));
                         return true;
                     }
-                    if (msg.Value<int?>("tag") != searchTag) return true;       // an answer to an older search
+                    // an answer to an older search, or one that came while newer typing waits for its pause: the
+                    // cards on show stay as they are (dimmed if they are stale)
+                    if (!TakesPage(msg.Value<int?>("tag"), searchTag, searchAt > 0, sentIntent, intent)) return true;
                     results = msg["cards"] as JArray ?? new JArray();
                     total = msg.Value<int>("total");
                     offset = msg.Value<int>("offset");
                     ShowResults();
+                    Unlock();
                     return true;
                 case "printings":
                     ShowPrintings(msg);
@@ -233,12 +279,12 @@ namespace Planes
                     Notice("Decklist copied. Paste it anywhere with Ctrl+V.", Theme.Aether);
                     return true;
                 case "editor_save_failed":
-                    // nothing was written and nothing was lost: stay, with the draft and its id as they were
-                    if (msg.Value<int?>("request") == closeOnSave) closeOnSave = -1;
-                    Notice(msg.Value<string>("message") ?? "Couldn't save the deck. Try again.", Theme.Danger);
+                    OnSaveFailed(msg);
                     return true;
                 case "deck_error":
                 case "error":
+                    if (msg["opId"] != null) { pendingOps.Remove(msg.Value<int>("opId")); return true; }   // an edit the engine didn't know
+                    if (gridLocked && searchAt < 0) Unlock();                    // a search that failed: the cards work again
                     closeOnSave = -1;
                     if (opened) Notice(msg.Value<string>("message"), Theme.Danger);
                     else toast(msg.Value<string>("message"), Theme.Danger);
@@ -248,10 +294,37 @@ namespace Planes
             return false;
         }
 
+        /// <summary>An answer that carries an editor session belongs to this editor only if it is this one's.</summary>
+        bool ThisSession(JObject msg)
+        {
+            var s = msg["session"];
+            return s == null || s.Type == JTokenType.Null || s.Type != JTokenType.Integer || (int)s == session;
+        }
+
         void OnEditor(JObject msg)
         {
             var d = msg["deck"] as JObject;
             if (d == null) return;
+            int? revision = msg.Value<int?>("revision");
+            // the answer to one of this editor's edits: acted on once, and only if the edit took effect
+            PendingOp answered = null;
+            int? opId = msg.Value<int?>("opId");
+            if (opId != null && pendingOps.TryGetValue(opId.Value, out answered)) pendingOps.Remove(opId.Value);
+            else answered = null;
+            bool accepted = msg.Value<bool?>("accepted") == true;
+            if (revision != null && opened && revision.Value < lastRevision)
+            {
+                // an older state arriving after a newer one: the deck on show stays the newer one, but what this
+                // answer says is still heard, once (an edit that took effect, a save that was written)
+                DeckCues.Cue lateCue = default(DeckCues.Cue);
+                string lateName = answered != null && accepted ? CueFor(answered.Op, out lateCue) : null;
+                if (lateName != null) PlayCue(lateName, lateCue);
+                string late = msg.Value<string>("saved");
+                if (late != null && !OnSaved(msg, late)) RefreshPanel();
+                return;
+            }
+            if (revision != null) lastRevision = revision.Value;
+            var before = answered != null && accepted ? CopiesByKey(deck) : null;
             bool first = !opened;
             bool hadCommander = deck != null && Commanders().Count > 0;
             deck = d;
@@ -279,28 +352,76 @@ namespace Planes
             if (warnings != null && warnings.Count > 0) ShowNotes("Notes from the list", warnings.Select(w => (string)w).ToList());
 
             string saved = msg.Value<string>("saved");
-            if (saved != null)
-            {
-                savedId = saved;
-                string renamedFrom = msg.Value<string>("renamedFrom");
-                if (!string.IsNullOrEmpty(renamedFrom) && Renamed != null) Renamed(renamedFrom, saved);
-                if (ClosesOn(msg.Value<int?>("request"), closeOnSave, deck.Value<bool?>("dirty") == true)) { Close(); return; }
-                Notice("Saved \"" + deck.Value<string>("name") + "\"", Theme.Aether);
-            }
+            if (saved != null && OnSaved(msg, saved)) return;
 
             RefreshPanel();
             RefreshWallet();
             UpdateFilterMarks();
             if (tableView) BuildTable();
-            Search();                // the collection marks what is in the deck: ask again
+            if (before != null) Respond(answered, before, CopiesByKey(deck));
+            if (searchAt < 0) Search();      // the collection marks what is in the deck: ask again (typing waiting for its pause asks itself)
             if (first && pasteOnOpen) ImportPopup();
+        }
+
+        /// <summary>A save's answer. Acted on once, for a request of this editor: the id and a rename move on, one
+        /// 160 ms cue confirms it (before Done closes the editor; nothing waits for the sound). A late answer to an
+        /// older save never hides a newer failure. Returns true when the editor closed.</summary>
+        bool OnSaved(JObject msg, string saved)
+        {
+            int? request = msg.Value<int?>("request");
+            SaveRequest asked = null;
+            bool mine = request == null || pendingSaves.TryGetValue(request.Value, out asked);
+            if (request != null && mine) pendingSaves.Remove(request.Value);
+            if (!mine) return false;                                     // the same answer again: the state only
+            savedId = saved;
+            string renamedFrom = msg.Value<string>("renamedFrom");
+            if (!string.IsNullOrEmpty(renamedFrom) && Renamed != null) Renamed(renamedFrom, saved);
+            bool dirty = deck.Value<bool?>("dirty") == true;
+            // a newer save answered already (its failure note stays, or it said "Saved" itself): this one is quiet
+            bool older = request != null && (request.Value < lastFailedSave || request.Value < lastGoodSave);
+            if (request != null) lastGoodSave = Mathf.Max(lastGoodSave, request.Value);
+            if (ClosesOn(request, closeOnSave, dirty))
+            {
+                PlayCue("Saved", DeckCues.Saved);
+                Close();
+                return true;
+            }
+            if (request != null && request.Value == closeOnSave)
+            {
+                // Done's save answered, but the deck changed while it was on its way: stay, and Done works again
+                closeOnSave = -1;
+                PlayCue("Saved", DeckCues.Saved);
+                Notice("Saved \"" + deck.Value<string>("name") + "\". You changed it since: press Done to save that too.", Theme.Aether);
+                return false;
+            }
+            if (older) return false;
+            PlayCue("Saved", DeckCues.Saved);
+            Notice("Saved \"" + deck.Value<string>("name") + "\"", Theme.Aether);
+            return false;
+        }
+
+        /// <summary>A save that failed: nothing was written and nothing was lost (the draft and its id are as they
+        /// were). Its note stays, once; a pending Done is let go so that it can be pressed again.</summary>
+        void OnSaveFailed(JObject msg)
+        {
+            int? request = msg.Value<int?>("request");
+            if (request != null)
+            {
+                if (!pendingSaves.Remove(request.Value)) return;             // the same failure again: silent
+                if (request.Value == closeOnSave) closeOnSave = -1;
+                if (request.Value < lastGoodSave) return;                     // a newer save has succeeded since
+                lastFailedSave = Mathf.Max(lastFailedSave, request.Value);
+            }
+            else closeOnSave = -1;
+            Refusal(msg.Value<string>("message") ?? "Couldn't save the deck. Try again.");
         }
 
         /// <summary>Sends a save, numbered. asName: save a copy under that name. close: Done, leave on its answer.</summary>
         void SendSave(string asName = null, bool close = false)
         {
             saveSeq++;
-            var m = new JObject { ["type"] = "editor_save", ["request"] = saveSeq };
+            pendingSaves[saveSeq] = new SaveRequest { AsName = asName, Close = close, Revision = lastRevision };
+            var m = new JObject { ["type"] = "editor_save", ["request"] = saveSeq, ["revision"] = lastRevision };
             if (asName != null) m["as"] = asName;
             if (close) closeOnSave = saveSeq;
             send(m);
@@ -338,7 +459,13 @@ namespace Planes
 
         void Op(string op, JObject card = null, string section = null, Action<JObject> more = null)
         {
-            var m = new JObject { ["type"] = "editor_op", ["op"] = op };
+            int id = ++opSeq;
+            pendingOps[id] = new PendingOp
+            {
+                Op = op, Name = card != null ? card.Value<string>("name") : null, Set = card != null ? CardImages.SetOf(card) : null,
+                Section = section, At = Time.unscaledTime,
+            };
+            var m = new JObject { ["type"] = "editor_op", ["op"] = op, ["opId"] = id };
             if (card != null)
             {
                 m["card"] = card.Value<string>("name");
@@ -444,14 +571,17 @@ namespace Planes
 
             ticker = root.gameObject.AddComponent<Ticker>();
             ticker.Tick = Tick;
-            MenuKit.FadeIn(root, 0.20f, 0f);
+            Arrive(root, 0.20f, 0f);
         }
 
         /// <summary>A short message over the foot of the collection. (The app's own messages appear at the top
         /// of the screen, where they would cover the search bar.)</summary>
-        void Notice(string text, Color color)
+        /// <summary>lasting: a refusal or a failed write, whose text stays until something else is said (it gets a
+        /// 120 ms accent instead of going away after a few seconds).</summary>
+        void Notice(string text, Color color, bool lasting = false)
         {
             if (string.IsNullOrEmpty(text)) return;
+            Say("notice:" + text);
             if (notices == null) { toast(text, color); return; }
             UIKit.Clear(notices);
             var p = Stone.Plate("Notice", notices, new Color32(10, 12, 30, 248));
@@ -469,8 +599,16 @@ namespace Planes
             t.resizeTextForBestFit = true;
             t.resizeTextMinSize = 13;
             t.resizeTextMaxSize = 18;
-            MenuKit.FadeIn(p, 0.16f, -8f);
-            noticeUntil = Time.unscaledTime + 4.5f;
+            if (lasting)
+            {
+                noticeUntil = -1f;
+                if (!Calm) bar.gameObject.AddComponent<AccentFlare>().Begin();
+            }
+            else
+            {
+                Arrive(p, 0.16f, -8f);
+                noticeUntil = Time.unscaledTime + 4.5f;
+            }
         }
 
         Button PageArrow(string name, float x, string icon, Action onClick)
@@ -517,9 +655,12 @@ namespace Planes
             }
             searchBox.onValueChanged.AddListener(v =>
             {
+                if ((v ?? "") == query) return;
                 query = v ?? "";
-                searchAt = Time.unscaledTime + 0.22f;        // wait for a pause in the typing
+                Invalidate();                                   // the cards on show are for the old words now
+                searchAt = Time.unscaledTime + TypingPause;     // wait for a pause in the typing
             });
+            searchBox.gameObject.AddComponent<SearchFocusCue>().OnFocus = () => PlayCue("FocusSearch", DeckCues.FocusSearch);
             var glass = UIKit.Icon("Glass", well.transform, "search", Theme.TextDim, 22);
             glass.raycastTarget = false;
             glass.rectTransform.Place(-148, 0, 22, 22);
@@ -639,6 +780,7 @@ namespace Planes
         void NewSearch()
         {
             offset = 0;
+            Invalidate();
             Search();
         }
 
@@ -646,6 +788,8 @@ namespace Planes
         {
             if (!opened) return;
             searchTag++;
+            sentIntent = intent;                 // this request answers what the player asked for so far
+            dispatchedAt = Time.unscaledTime;
             var m = new JObject
             {
                 ["type"] = "card_search", ["tag"] = searchTag, ["q"] = query,
@@ -677,12 +821,12 @@ namespace Planes
 
         void Page(int delta)
         {
-            if (total == 0) return;
+            if (total == 0 || gridLocked) return;     // the page on show is stale: nothing to page from yet
             int size = PageSize;
             int next = Mathf.Clamp(offset + delta * size, 0, Mathf.Max(0, ((total - 1) / size) * size));
             if (next == offset) return;
             offset = next;
-            HidePreview();
+            Invalidate();
             Search();
         }
 
@@ -696,7 +840,8 @@ namespace Planes
             nextBtn.interactable = offset + size < total;
             bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
             hintLabel.text = craftMode ? "Click a card to craft it  ·  Greyed cards are not in your collection"
-                : tableView ? "Click a card above to add it  ·  Click one below to take it out"
+                : tableView ? (total > size ? "Page " + (offset / size + 1).ToString("N0") + " of " + pages.ToString("N0") + "  ·  " : "")
+                              + "Click above to add  ·  Click below to take out, right-click for more"
                 : pickLeader ? "Click a card to make it your commander"
                 : "Click a card to add it  ·  Right-click to take a copy out";
 
@@ -707,13 +852,22 @@ namespace Planes
                        && cells[i].Card.Value<string>("set") == results[i].Value<string>("set");
             if (same)
             {
-                for (int i = 0; i < cells.Count; i++) { cells[i].Card = (JObject)results[i]; Mark(cells[i]); }
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    cells[i].Card = (JObject)results[i];
+                    Mark(cells[i]);
+                    // an accepted edit's card: its marks pulse now that they show the new count
+                    if (pendingCellPulse.Remove(cells[i].Card.Value<string>("name") ?? "")) { Pulse(cells[i].Studs); Pulse(cells[i].CountText.transform); }
+                }
+                pendingCellPulse.Clear();
                 return;
             }
 
             UIKit.Clear(grid);
             cells.Clear();
             HidePreview();
+            pendingCellPulse.Clear();
+            pointerAtBuild = PointerPosition();             // cards built under a resting pointer make no sound
             if (results.Count == 0)
             {
                 // in the collection's own band: the whole left side, or the one row over the deck's table, so it
@@ -766,12 +920,12 @@ namespace Planes
             var bar = Stone.Plate("Bar", cell.Controls, new Color32(8, 10, 24, 236));
             bar.raycastTarget = false;
             bar.rectTransform.Fill();
-            Stone.IconButton("TakeOne", cell.Controls, "minus", -(w - 14) / 2 + 20, 0, 30, () => RemoveFromDeck(cell.Card));
-            Stone.IconButton("AddOne", cell.Controls, "plus", (w - 14) / 2 - 20, 0, 30, () => Add(cell.Card));
+            Stone.IconButton("TakeOne", cell.Controls, "minus", -(w - 14) / 2 + 20, 0, 30, () => { if (!gridLocked) RemoveFromDeck(cell.Card); });
+            Stone.IconButton("AddOne", cell.Controls, "plus", (w - 14) / 2 - 20, 0, 30, () => { if (!gridLocked) Add(cell.Card); });
             cell.CountText = UIKit.Label("InDeck", cell.Controls, "", 15, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             cell.CountText.rectTransform.Place(0, 0, w - 90, 30);
             cell.Controls.gameObject.SetActive(false);
-            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => Op("commander", cell.Card));
+            cell.Crown = Stone.IconButton("Crown", cell.Root, "crown", -w / 2 + 24, -13 + h / 2 - 24, 36, () => { if (!gridLocked) Op("commander", cell.Card); });
             cell.Crown.gameObject.SetActive(false);
             // its tip says what pressing it will do, as the engine worked it out: lead, add a partner or replace
             var crownHot = Hot.On(cell.Crown);
@@ -781,32 +935,39 @@ namespace Planes
             var hot = Hot.On(cell.Root);
             hot.Left = () =>
             {
+                if (gridLocked) return;                          // a stale card: nothing until the latest page
                 if (craftMode && cell.Card["owned"] != null) { CraftPopup(cell.Card); return; }
                 bool pickLeader = IsCommander && Commanders().Count == 0 && commandersOnly;
                 if (pickLeader && cell.Card.Value<bool?>("canCommand") == true) Op("commander", cell.Card);
                 else Add(cell.Card);
             };
-            hot.Right = () => RemoveFromDeck(cell.Card);
+            hot.Right = () => { if (!gridLocked) RemoveFromDeck(cell.Card); };
             hot.Scroll = d => Page(d > 0 ? -1 : 1);
             hot.Enter = () =>
             {
-                if (cell.Root == null) return;
+                if (cell.Root == null || gridLocked) return;
+                float now = Time.unscaledTime;
+                bool real = PointerMovedSinceBuild() && now - cell.EnteredAt > 0.075f;
+                cell.EnteredAt = now;
                 cell.Root.SetAsLastSibling();
                 cell.Controls.gameObject.SetActive(true);
-                cell.Glow.color = Color.white;
                 cell.Glow.gameObject.SetActive(true);
+                cell.Motion.Light(1f);                           // the highlight comes up over 80 ms
                 cell.Crown.gameObject.SetActive(CanCrown(cell.Card));
-                QueuePreview(cell.Card, cell.Face.Root, 0.28f);
+                QueuePreview(cell.Card, cell.Face.Root, PreviewDelay);
+                if (real) PlayCue("CardEnter", DeckCues.CardEnter);
             };
             hot.Exit = () =>
             {
                 if (cell.Root == null) return;
                 cell.Controls.gameObject.SetActive(false);
                 cell.Crown.gameObject.SetActive(false);
+                cell.Motion.StopFade();
                 UpdateFocus(cell);
                 HidePreview();
             };
-            cell.Root.gameObject.AddComponent<HoverPop>().Scale = 1.045f;
+            cell.Motion = cell.Root.gameObject.AddComponent<CellMotion>();
+            cell.Motion.Glow = cell.Glow;
             Mark(cell);
             return cell;
         }
@@ -912,8 +1073,8 @@ namespace Planes
 
         void ResetFilters()
         {
-            query = "";
             if (searchBox != null) searchBox.text = "";
+            query = "";
             colors.Clear(); types.Clear(); manaValues.Clear(); rarities.Clear();
             setCode = setName = null;
             commandersOnly = false;
@@ -932,8 +1093,8 @@ namespace Planes
         void RefreshPanel()
         {
             if (panel == null || deck == null) return;
-            var oldScroll = panel.GetComponentInChildren<ScrollRect>();
-            if (oldScroll != null && oldScroll.content != null) listScrollY = oldScroll.content.anchoredPosition.y;
+            CaptureList();          // the list being replaced keeps its place under its own section (not the one shown next)
+            listScroll = null;
             UIKit.Clear(panel);
             Tips.Hide();
 
@@ -1165,8 +1326,7 @@ namespace Planes
             b.onClick.AddListener(() =>
             {
                 if (tab == id) return;
-                tab = id;
-                listScrollY = 0;
+                tab = id;               // each section comes back to its own place
                 RefreshPanel();
                 if (tableView) BuildTable();
             });
@@ -1234,6 +1394,8 @@ namespace Planes
 
             var entries = Section(tab).ToList();
             float y = 4;
+            listLaid = new List<Laid>();
+            foreach (var key in rowCopies.Keys.Where(k => k.StartsWith(tab + "|")).ToList()) rowCopies.Remove(key);
             if (entries.Count == 0)
             {
                 string msg = tab == "sideboard" ? "The sideboard is empty.\n<size=15><color=#A0A2C0>With this tab open, cards you click go here.</color></size>"
@@ -1244,12 +1406,15 @@ namespace Planes
                 y = 140;
             }
             string group = null;
+            int groupNo = -1, inGroup = 0;
             foreach (var e in entries)
             {
                 string g = e.Value<string>("group");
                 if (g != group)
                 {
                     group = g;
+                    groupNo++;
+                    inGroup = 0;
                     int n = entries.Where(o => o.Value<string>("group") == g).Sum(o => o.Value<int>("count"));
                     var hd = UIKit.Label("Group", content, Stone.GroupName(g) + "   <color=#A0A2C0>" + n + "</color>", 16, Theme.Brass, TextAnchor.MiddleLeft, FontStyle.Bold);
                     hd.supportRichText = true;
@@ -1259,16 +1424,22 @@ namespace Planes
                     rule.rectTransform.PlaceTop(85, y + 10.5f, ListW - 190, 1);
                     y += 31;
                 }
-                Row(content, e, y);
+                var laid = new Laid { Key = EntryKey(tab, e), Pile = groupNo, Index = inGroup++, Top = y, Height = 36 };
+                listLaid.Add(laid);
+                Row(content, e, y, laid);
                 y += 39;
             }
             content.sizeDelta = new Vector2(0, y + 6);
-            content.anchoredPosition = new Vector2(0, Mathf.Clamp(listScrollY, 0, Mathf.Max(0, y + 6 - height)));
+            // the same card at the same height as before the rebuild (or its neighbour in the group), per section
+            var place = PlaceFor(listPlaces, tab);
+            content.anchoredPosition = new Vector2(0, Restore(place, listLaid, y + 6, height));
+            listScroll = scroll;
+            listShownFor = tab;
         }
 
         static readonly Color RowSlate = new Color32(23, 39, 57, 255), RowSlateHot = new Color32(36, 54, 78, 255);
 
-        void Row(RectTransform content, JObject e, float y)
+        void Row(RectTransform content, JObject e, float y, Laid laid)
         {
             string colorsOf = e.Value<string>("colors") ?? "";
             bool land = e.Value<string>("group") == "Lands";
@@ -1303,13 +1474,16 @@ namespace Planes
             nm.resizeTextForBestFit = true;
             nm.resizeTextMinSize = 11;
             nm.resizeTextMaxSize = 21;
+            rowCopies[laid.Key] = nt;
 
             var hot = Hot.On(plate);
-            hot.Left = () => Op("remove", e, e.Value<string>("section"));
-            hot.Right = () => RowMenu(e, plate.rectTransform);
+            var place = PlaceFor(listPlaces, tab);
+            hot.Left = () => { SetFocus(place, laid); Op("remove", e, e.Value<string>("section")); };
+            hot.Right = () => { SetFocus(place, laid); RowMenu(e, plate.rectTransform); };
             hot.Enter = () =>
             {
                 if (plate == null) return;
+                SetFocus(place, laid);
                 plate.color = RowSlateHot;
                 QueuePreview(e, plate.rectTransform, 0f);
             };
@@ -1406,7 +1580,7 @@ namespace Planes
                 NewSearch();
             }
             if (previewAt > 0 && Time.unscaledTime >= previewAt) ShowPreview();
-            TickCraft();
+            TickSearch();
             if (noticeUntil > 0 && Time.unscaledTime >= noticeUntil)
             {
                 noticeUntil = -1f;

@@ -42,6 +42,9 @@ final class DeckEditor {
     private int cleanDepth;
     private String note;        // something to tell the player once ("Only one copy of ... is allowed")
     private String noteLevel = "info";
+    /** Counts every change to the draft (an edit, an undo, a redo). The client matches an edit's answer, and a
+     *  save's, to the draft it was asked for; an edit that was refused leaves it as it was. */
+    private int revision;
 
     private record Snapshot(Deck deck, String format) { }
     private final Deque<Snapshot> undo = new ArrayDeque<>();
@@ -195,6 +198,7 @@ final class DeckEditor {
             cleanDepth = -1;        // the saved state was ahead, in the redo history this edit throws away
         }
         undo.push(new Snapshot(new Deck(deck, deck.getName()), format));
+        revision++;
         while (undo.size() > UNDO_LIMIT) {
             undo.removeLast();
             if (cleanDepth >= 0) {
@@ -548,6 +552,11 @@ final class DeckEditor {
         return true;
     }
 
+    /** The draft's revision: see {@link #revision}. */
+    int revision() {
+        return revision;
+    }
+
     boolean undo() {
         if (undo.isEmpty()) {
             return false;
@@ -556,6 +565,7 @@ final class DeckEditor {
         Snapshot s = undo.pop();
         deck = s.deck();
         format = s.format();
+        revision++;
         return true;
     }
 
@@ -567,6 +577,7 @@ final class DeckEditor {
         Snapshot s = redo.pop();
         deck = s.deck();
         format = s.format();
+        revision++;
         return true;
     }
 
@@ -807,6 +818,7 @@ final class DeckEditor {
 
         JsonObject o = Messages.of("editor");
         o.add("deck", d);
+        o.addProperty("revision", revision);
         if (note != null) {
             o.addProperty("note", note);
             o.addProperty("noteLevel", noteLevel);

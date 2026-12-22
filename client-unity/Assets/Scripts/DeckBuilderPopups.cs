@@ -23,7 +23,7 @@ namespace Planes
             MenuKit.Veil(popups, ClosePopups, veil);
             var win = MenuKit.Window(name, popups);
             win.Place(x, y, w, h);
-            if (animate) MenuKit.FadeIn(win, 0.14f, 8f);
+            if (animate) Arrive(win, ReviewOpenTime, 8f);
             return win;
         }
 
@@ -47,6 +47,8 @@ namespace Planes
 
         void ClosePopups()
         {
+            var fading = popups != null ? popups.GetComponent<PopupFade>() : null;
+            if (fading != null) fading.Stop();          // a window closing softly is gone now
             UIKit.Clear(popups);
             drawer = null;
             printingFor = null;
@@ -639,7 +641,9 @@ namespace Planes
             ClosePopups();
             if (tableView == on) return;
             int first = offset;
+            if (!on) CaptureTable();
             tableView = on;
+            PlayCue("ViewSwitch", DeckCues.ViewSwitch);
             tableHolder.gameObject.SetActive(on);
             float arrowsY = (GridTop + SplitY) / 2f;
             prevBtn.GetComponent<RectTransform>().anchoredPosition = on ? new Vector2(-922, arrowsY) : new Vector2(LeftX - 148, -493);
@@ -648,17 +652,23 @@ namespace Planes
             hintLabel.rectTransform.anchoredPosition = on ? new Vector2(-678, -520) : new Vector2(-678, -493);
             UpdateFilterMarks();
             if (on) BuildTable();
-            else UIKit.Clear(tableHolder);
+            else { UIKit.Clear(tableHolder); tableScroll = null; tableShownFor = null; tableRing = null; }
             // the page size changes: start on the page that holds the first card shown before
             offset = first - first % PageSize;
             cells.Clear();
-            if (results != null) Search();
+            if (results != null) { Invalidate(); Search(); }
         }
 
         void BuildTable()
         {
+            CaptureTable();             // where the piles stood, under the section they showed
             UIKit.Clear(tableHolder);
+            tableScroll = null;
+            tableRing = null;
+            tableShownFor = null;
             HidePreview();
+            foreach (var key in tableSlots.Keys.ToList()) tableSlots.Remove(key);
+            tableLaid = new List<Laid>();
             if (deck == null) return;
             var entries = Section(tab).ToList();
             const float areaW = 1392, top = TableTop, bottom = TableBottom;
@@ -723,15 +733,32 @@ namespace Planes
                         var bt = UIKit.Label("T", badge.transform, "×" + count, 15, Theme.Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
                         bt.rectTransform.Fill();
                     }
+                    var laid = new Laid { Key = EntryKey(tab, e), Pile = p, Index = i, Top = cardTop, Height = h };
+                    tableLaid.Add(laid);
+                    tableSlots[laid.Key] = slot;
+                    var place = PlaceFor(tablePlaces, tab);
+                    // left-click takes a copy out, right-click opens its menu; either keeps this card in focus
                     var hot = Hot.On(slot);
-                    hot.Left = () => Op("remove", e, e.Value<string>("section"));
-                    hot.Right = () => RowMenu(e, slot);
-                    hot.Enter = () => QueuePreview(e, slot, 0.15f);
+                    hot.Left = () => { SetFocus(place, laid); Op("remove", e, e.Value<string>("section")); };
+                    hot.Right = () => { SetFocus(place, laid); RowMenu(e, slot); };
+                    hot.Enter = () =>
+                    {
+                        SetFocus(place, laid);
+                        RingTable(tableLaid.FindIndex(l => l.Key == laid.Key));
+                        QueuePreview(e, slot, 0.15f);
+                    };
                     hot.Exit = HidePreview;
                     tallest = Mathf.Max(tallest, cardTop + h);
                 }
             }
             content.sizeDelta = new Vector2(0, tallest + 24);
+            // laid out: the same card back at the same height (or its neighbour in the pile), before it is shown
+            var here = PlaceFor(tablePlaces, tab);
+            content.anchoredPosition = new Vector2(0, Restore(here, tableLaid, tallest + 24, top - bottom));
+            scroll.StopMovement();
+            tableScroll = scroll;
+            tableShownFor = tab;
+            RingTable(RestoreFocus(here, tableLaid));
             FetchFaces(faces);
         }
     }

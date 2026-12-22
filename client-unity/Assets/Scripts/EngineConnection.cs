@@ -110,14 +110,22 @@ namespace Planes
 
         public static string JarPath => Path.Combine(RepoRoot, "server", "target", "planes-server.jar");
 
+        /// <summary>A disposable review sandbox (Tools > Battle for the Planes > Review sandbox, editor only): a folder
+        /// for the engine's decks and settings, so a review or a failure injected on purpose never touches the
+        /// player's own. The engine then runs with its test hooks on, and with the jar in that folder if there is one.
+        /// Null in normal play.</summary>
+        public static string Sandbox => Environment.GetEnvironmentVariable("PLANES_REVIEW_SANDBOX");
+
         public static bool IsRunning => process != null && !process.HasExited;
 
         public static bool Start()
         {
             if (IsRunning) return true;
-            if (!File.Exists(JarPath))
+            string sandbox = Sandbox;
+            string jar = !string.IsNullOrEmpty(sandbox) && File.Exists(Path.Combine(sandbox, "planes-server.jar")) ? Path.Combine(sandbox, "planes-server.jar") : JarPath;
+            if (!File.Exists(jar))
             {
-                LastError = "Engine not built yet. Run build-server.bat in the repository folder first.\n(" + JarPath + ")";
+                LastError = "Engine not built yet. Run build-server.bat in the repository folder first.\n(" + jar + ")";
                 return false;
             }
             string java = FindJava();
@@ -126,7 +134,8 @@ namespace Planes
                 var psi = new ProcessStartInfo
                 {
                     FileName = java,
-                    Arguments = "-Xmx2g -jar \"" + JarPath + "\"",
+                    Arguments = string.IsNullOrEmpty(sandbox) ? "-Xmx2g -jar \"" + jar + "\""
+                        : "-Xmx2g -Dplanes.testHooks=true -Duser.home=\"" + Path.Combine(sandbox, "home") + "\" -jar \"" + jar + "\"",
                     WorkingDirectory = RepoRoot,
                     UseShellExecute = false,
                     CreateNoWindow = true,
@@ -141,6 +150,12 @@ namespace Planes
                     psi.EnvironmentVariables["APPDATA"] = Path.Combine(appData, "BattleForThePlanes", "engine");
                 if (!string.IsNullOrEmpty(localAppData))
                     psi.EnvironmentVariables["LOCALAPPDATA"] = Path.Combine(localAppData, "BattleForThePlanes", "engine");
+                if (!string.IsNullOrEmpty(sandbox))
+                {
+                    foreach (var dir in new[] { "appdata", "localappdata", "home" }) Directory.CreateDirectory(Path.Combine(sandbox, dir));
+                    psi.EnvironmentVariables["APPDATA"] = Path.Combine(sandbox, "appdata");
+                    psi.EnvironmentVariables["LOCALAPPDATA"] = Path.Combine(sandbox, "localappdata");
+                }
                 process = Process.Start(psi);
                 process.OutputDataReceived += (s, e) => { if (e.Data != null && e.Data.StartsWith("[planes]")) Debug.Log("[engine] " + e.Data); };
                 process.ErrorDataReceived += (s, e) => { if (e.Data != null && e.Data.Contains("Exception")) Debug.LogWarning("[engine] " + e.Data); };

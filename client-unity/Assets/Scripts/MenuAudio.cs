@@ -7,6 +7,10 @@
 //   sounds going at once: a third steals the oldest.
 // - Later() starts a clip after a delay (a reward's shimmer while its tooltip stays open); Cancel() drops it if the
 //   pointer moves away first.
+// - Cue() plays a short cut of a clip (the deck editor's Step 3.8 cues): the cut is made once and kept in memory,
+//   with its DC removed, a 2 ms fade in and a cosine-squared fade out over a quarter of the cut (33.33 ms at most),
+//   on a small set of voices of its own. The fades are in the samples, so no timer ever stops a voice; the shared
+//   source files are left as they are.
 // A clip with no file is silent. The pack opening keeps its own cue player (PackSounds, PackPouch3D.cs).
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,11 +19,17 @@ namespace Planes
 {
     public static class MenuAudio
     {
-        const int Voices = 6, LidVoices = 2;
+        const int Voices = 6, LidVoices = 2, CueVoices = 4;
         const float Twice = 0.075f;
 
         static GameObject host;
-        static AudioSource[] voices, lids;
+        static AudioSource[] voices, lids, cueVoices;
+        static int nextCue;
+        static readonly Dictionary<string, AudioClip> cuts = new Dictionary<string, AudioClip>();
+
+        /// <summary>Every sound as it starts: the clip and the volume of its voice (a recording of the screen mixes
+        /// the same samples into its sound track).</summary>
+        public static System.Action<AudioClip, float> Started;
         static readonly Dictionary<string, AudioSource> channels = new Dictionary<string, AudioSource>();
         static int nextVoice, nextLid, nextTicket;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
@@ -64,6 +74,78 @@ namespace Planes
         /// <summary>The sound is off (Settings): nothing new starts.</summary>
         static bool Muted { get { return Settings.SoundVolume == 0; } }
 
+        /// <summary>Plays the samples [begin, end) of a clip (per channel, at the clip's own rate) with short fades,
+        /// once per call: whoever calls it decides that the event deserves a sound. Returns false when the sound is
+        /// off or the clip has no file.</summary>
+        public static bool Cue(string clip, int begin, int end, float volume, float gain = 1f)
+        {
+            if (Muted) return false;
+            var c = Cut(clip, begin, end, gain);
+            if (c == null) return false;
+            Host();
+            AudioSource v = null;
+            for (int i = 0; i < CueVoices && v == null; i++)
+            {
+                var candidate = cueVoices[(nextCue + i) % CueVoices];
+                if (!candidate.isPlaying) { v = candidate; nextCue = (nextCue + i + 1) % CueVoices; }
+            }
+            if (v == null) { v = cueVoices[nextCue]; nextCue = (nextCue + 1) % CueVoices; }      // the oldest gives way
+            v.Stop();
+            v.clip = c;
+            v.volume = Mathf.Clamp01(volume);
+            v.Play();
+            if (Started != null) Started(c, v.volume);
+            return true;
+        }
+
+        /// <summary>The cut of a clip, made once: DC removed per channel, 2 ms fade in, cosine-squared fade out over a
+        /// quarter of the cut, at most 33.33 ms, and gain (a level above a voice's unity) in its samples.</summary>
+        public static AudioClip Cut(string clip, int begin, int end, float gain = 1f)
+        {
+            string key = clip + "@" + begin + "-" + end + "x" + gain.ToString("0.###");
+            AudioClip cut;
+            if (cuts.TryGetValue(key, out cut)) return cut;
+            cuts[key] = null;
+            var src = Clip(clip);
+            if (src == null) return null;
+            if (src.loadState != AudioDataLoadState.Loaded) src.LoadAudioData();
+            int ch = Mathf.Max(1, src.channels), hz = src.frequency;
+            begin = Mathf.Clamp(begin, 0, src.samples);
+            end = Mathf.Clamp(end, begin, src.samples);
+            int frames = end - begin;
+            if (frames <= 0) return null;
+            var data = new float[frames * ch];
+            try { if (!src.GetData(data, begin)) return null; }
+            catch (System.Exception) { return null; }
+            for (int c = 0; c < ch; c++)
+            {
+                double mean = 0;
+                for (int i = 0; i < frames; i++) mean += data[i * ch + c];
+                mean /= frames;
+                for (int i = 0; i < frames; i++) data[i * ch + c] -= (float)mean;
+            }
+            int fadeIn = Mathf.Min(frames, Mathf.Max(1, Mathf.RoundToInt(0.002f * hz)));
+            int fadeOut = Mathf.Min(frames, Mathf.Max(1, Mathf.Min(frames / 4, Mathf.RoundToInt(0.03333f * hz))));
+            for (int i = 0; i < frames; i++)
+            {
+                float g = gain;
+                if (i < fadeIn) g *= (float)i / fadeIn;
+                int fromEnd = frames - 1 - i;
+                if (fromEnd < fadeOut)
+                {
+                    float k = 1f - (float)fromEnd / fadeOut;          // 0 where the fade starts, 1 at the last sample
+                    float cos = Mathf.Cos(k * Mathf.PI / 2f);
+                    g *= cos * cos;
+                }
+                if (g == 1f) continue;
+                for (int c = 0; c < ch; c++) data[i * ch + c] *= g;
+            }
+            cut = AudioClip.Create(src.name + "_" + begin + "_" + end, frames, ch, hz, false);
+            cut.SetData(data, 0);
+            cuts[key] = cut;
+            return cut;
+        }
+
         /// <summary>Plays a clip on a voice of its own name: whatever that voice was playing stops, so a run of quick
         /// steps (the pack strip scrolling) never has more than one sound going.</summary>
         public static bool Channel(string channel, string clip, float volume)
@@ -79,6 +161,7 @@ namespace Planes
             v.volume = Mathf.Clamp01(volume);
             v.Play();
             lastPlayed[clip] = Time.unscaledTime;
+            if (Started != null) Started(c, v.volume);
             return true;
         }
 
@@ -105,6 +188,7 @@ namespace Planes
             v.clip = c;
             v.volume = Mathf.Clamp01(volume);
             v.Play();
+            if (Started != null) Started(c, v.volume);
             return true;
         }
 
@@ -142,8 +226,10 @@ namespace Planes
             Object.DontDestroyOnLoad(host);
             voices = new AudioSource[Voices];
             lids = new AudioSource[LidVoices];
+            cueVoices = new AudioSource[CueVoices];
             for (int i = 0; i < Voices; i++) voices[i] = Voice();
             for (int i = 0; i < LidVoices; i++) lids[i] = Voice();
+            for (int i = 0; i < CueVoices; i++) cueVoices[i] = Voice();
             host.AddComponent<Clock>();
         }
 

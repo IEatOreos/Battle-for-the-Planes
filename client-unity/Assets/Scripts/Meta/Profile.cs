@@ -130,7 +130,15 @@ namespace Planes
         /// <summary>Short notes for the player ("Quest complete: ..."), shown as toasts.</summary>
         public static Action<string, Color> Notify;
 
-        static string FilePath { get { return PathOverride ?? Path.Combine(Application.persistentDataPath, "profile.json"); } }
+        static string FilePath { get { return PathOverride ?? ReviewPath("profile.json") ?? Path.Combine(Application.persistentDataPath, "profile.json"); } }
+
+        /// <summary>In the editor's disposable review sandbox (Tools > Battle for the Planes > Review sandbox) the file
+        /// lives in the sandbox's folder, whatever else happened to the editor's state; null in normal play.</summary>
+        static string ReviewPath(string file)
+        {
+            string box = System.Environment.GetEnvironmentVariable("PLANES_REVIEW_SANDBOX");
+            return string.IsNullOrEmpty(box) ? null : Path.Combine(box, file);
+        }
 
         public static ProfileData Data
         {

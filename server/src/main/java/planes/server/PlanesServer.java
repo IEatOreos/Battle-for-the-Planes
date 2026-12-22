@@ -129,6 +129,9 @@ public final class PlanesServer {
         private BridgeGuiGame gui;
         private HostedMatch match;
         private DeckEditor editor; // the deck open in the deck editor, if any
+        /** The client's number for the editor it opened ("session" in editor_open), echoed in every editor
+         *  answer so a late answer meant for an editor that was closed is told apart. */
+        private JsonElement editorSession;
 
         Session(Connection conn) {
             this.conn = conn;
@@ -164,7 +167,10 @@ public final class PlanesServer {
                         case "editor_op" -> editorOp(msg);
                         case "editor_save" -> editorSave(msg);
                         case "editor_text" -> editorText();
-                        case "editor_close" -> editor = null;
+                        case "editor_close" -> {
+                            editor = null;
+                            editorSession = null;
+                        }
                         case "debug_fail_writes" -> {
                             if (DeckLibrary.testHooks()) {
                                 DeckLibrary.failWrites = msg.has("n") ? msg.get("n").getAsInt() : 1;
@@ -360,6 +366,7 @@ public final class PlanesServer {
          */
         private void resetAccount() {
             editor = null;
+            editorSession = null;
             int n = DeckLibrary.deleteAllMine();
             LimitedEvents.dropAll();
             log("Account reset: deleted " + n + " of the player's decks.");
@@ -505,15 +512,27 @@ public final class PlanesServer {
                 warnings = ed.importText(text);
             }
             editor = ed;
+            editorSession = msg.get("session");
             sendEditor(warnings);
         }
 
         private void sendEditor(List<String> warnings) {
+            sendEditor(warnings, null);
+        }
+
+        /** The editor's state. extra (optional) adds to it, for example the answer to one edit. */
+        private void sendEditor(List<String> warnings, JsonObject extra) {
             JsonObject o = editor.state();
             if (warnings != null && !warnings.isEmpty()) {
                 JsonArray w = new JsonArray();
                 warnings.forEach(w::add);
                 o.add("warnings", w);
+            }
+            if (editorSession != null) {
+                o.add("session", editorSession);
+            }
+            if (extra != null) {
+                extra.entrySet().forEach(e -> o.add(e.getKey(), e.getValue()));
             }
             conn.send(o);
         }
@@ -528,6 +547,11 @@ public final class PlanesServer {
             String section = CardCatalog.str(msg, "section", DeckEditor.MAIN);
             int count = CardCatalog.integer(msg, "count", 1);
             List<String> warnings = null;
+            // the client numbers its edits ("opId"): the answer says which edit it is for and whether it took
+            // effect, so the client plays its response once, for an edit that was made, and never for a
+            // refusal or for the same answer seen twice
+            JsonElement opId = msg.get("opId");
+            int before = editor.revision();
             switch (op) {
                 case "add" -> editor.add(card, set, section, Math.max(1, count));
                 case "remove" -> editor.remove(card, set, section, count);
@@ -544,11 +568,22 @@ public final class PlanesServer {
                 case "undo" -> editor.undo();
                 case "redo" -> editor.redo();
                 default -> {
-                    conn.send(Messages.error("Unknown editor op: " + op));
+                    JsonObject err = Messages.error("Unknown editor op: " + op);
+                    if (opId != null) {
+                        err.add("opId", opId);
+                    }
+                    conn.send(err);
                     return;
                 }
             }
-            sendEditor(warnings);
+            JsonObject answer = null;
+            if (opId != null) {
+                answer = new JsonObject();
+                answer.add("opId", opId);
+                answer.addProperty("op", op);
+                answer.addProperty("accepted", editor.revision() != before);
+            }
+            sendEditor(warnings, answer);
         }
 
         /** Saves the deck in the editor ("as": under a new name, leaving the original untouched). */
@@ -570,6 +605,8 @@ public final class PlanesServer {
                 JsonObject o = Messages.of("editor_save_failed");
                 o.addProperty("message", "Couldn't save the deck. Your changes are still here; try again. (" + ex.getMessage() + ")");
                 if (request != null) o.add("request", request);
+                o.addProperty("revision", editor.revision());
+                if (editorSession != null) o.add("session", editorSession);
                 conn.send(o);
                 return;
             }
@@ -577,6 +614,7 @@ public final class PlanesServer {
             o.addProperty("saved", id);
             if (editor.renamedFrom != null) o.addProperty("renamedFrom", editor.renamedFrom);
             if (request != null) o.add("request", request);
+            if (editorSession != null) o.add("session", editorSession);
             conn.send(o);
             listDecks();
         }

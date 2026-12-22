@@ -202,7 +202,15 @@ namespace Planes
         static bool dirty;
         static DateTime lastSaved;
 
-        static string FilePath { get { return PathOverride ?? Path.Combine(Application.persistentDataPath, "ranked_ladder.dat"); } }
+        static string FilePath { get { return PathOverride ?? ReviewPath("ranked_ladder.dat") ?? Path.Combine(Application.persistentDataPath, "ranked_ladder.dat"); } }
+
+        /// <summary>In the editor's disposable review sandbox (Tools > Battle for the Planes > Review sandbox) the file
+        /// lives in the sandbox's folder, whatever else happened to the editor's state; null in normal play.</summary>
+        static string ReviewPath(string file)
+        {
+            string box = System.Environment.GetEnvironmentVariable("PLANES_REVIEW_SANDBOX");
+            return string.IsNullOrEmpty(box) ? null : Path.Combine(box, file);
+        }
 
         static JObject Cfg
         {

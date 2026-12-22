@@ -961,7 +961,7 @@ namespace Planes.EditorTools
                 if (rec == null && !attack && ModeNow == "Attack" && Zone(Me(st), "Battlefield").Any(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true))
                 { attack = true; return FirstAttack(st); }
                 if (rec == null && !block && ModeNow == "Block" && Zone(Me(st), "Battlefield").Any(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true))
-                { block = true; return FirstBlock(st); }
+                { block = true; return FirstBlock(st, "Step-9.1-Duel-Block", "duel-block"); }
                 // the winning turn: from the start of each of our turns once the AI is low, kept only if the game ends in it
                 var opp = Opps(st).FirstOrDefault();
                 if (!winRec && rec == null && OurTurn(st) && opp != null && opp.Value<int>("life") <= 9 && (Phase(st) == "UPKEEP" || Phase(st) == "DRAW" || Phase(st) == "MAIN1"))
@@ -1170,11 +1170,11 @@ namespace Planes.EditorTools
             yield return End();
         }
 
-        static IEnumerator FirstBlock(JObject st)
+        static IEnumerator FirstBlock(JObject st, string clip, string tag)
         {
-            yield return Begin("Step-9.1-Duel-Block");
+            yield return Begin(clip);
             yield return Drive.Wait(1.2f);
-            Still("duel-block-prompt");
+            Still(tag + "-prompt");
             var attackers = Opps(st).SelectMany(p => Zone(p, "Battlefield")).Where(c => c.Value<bool?>("attacking") == true).ToList();
             var blocker = Zone(Me(st), "Battlefield").Where(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true)
                                                      .OrderByDescending(c => c.Value<int?>("toughness") ?? 0).FirstOrDefault();
@@ -1188,13 +1188,13 @@ namespace Planes.EditorTools
                 yield return Drive.Wait(1.0f);
                 Note("block assigned: " + Buttons());
                 yield return Park();
-                Still("duel-block-assigned");
+                Still(tag + "-assigned");
                 yield return ClickUi(Btn("bottomPill"), "confirm blockers", 0.6f, 0.3f);
             }
             else yield return ClickUi(Btn("bottomPill"), "no blocks");
-            yield return Follow("block", 25f);
+            yield return Follow(tag, 25f);
             yield return Drive.Wait(1.5f);
-            Still("duel-block-after");
+            Still(tag + "-after");
             yield return End();
         }
 
@@ -1292,10 +1292,12 @@ namespace Planes.EditorTools
         public static IEnumerator Four()
         {
             Note("=== game 3: Four-Player Commander, Review Neheb against three AIs (their own decks)");
-            bool names = false, otherPriority = false, split = false;
+            bool names = false, otherPriority = false, split = false, fourBlock = false;
+            int splitTurn = -1;
             yield return StartFromSetup("Review Neheb", null, true, 0, null, null, null);
             var plan = new Plan { Label = "four", Attack = false, Cast = true, BurnFace = false, GiveUpTurn = 40 };
-            plan.Finished = () => split;
+            // done once the split attack is recorded and a block too (or eight turns after the split without one)
+            plan.Finished = () => split && (fourBlock || (St != null && Turn(St) > splitTurn + 8));
             plan.Hook = st =>
             {
                 if (!names && Players(st).Count >= 4 && Turn(st) >= 1 && !OkLabel(st).StartsWith("Keep") && !DecisionOpen)
@@ -1305,13 +1307,16 @@ namespace Planes.EditorTools
                 if (!split && rec == null && ModeNow == "Attack" && Opps(st).Count(Living) >= 2)
                 {
                     int able = Zone(Me(st), "Battlefield").Count(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true);
-                    if (able >= 2 || (able >= 1 && Turn(st) >= 18)) { split = true; return FourAttack(st); }
+                    if (able >= 2 || (able >= 1 && Turn(st) >= 18)) { split = true; splitTurn = Turn(st); return FourAttack(st); }
                 }
+                if (!fourBlock && rec == null && ModeNow == "Block" && Zone(Me(st), "Battlefield").Any(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true))
+                { fourBlock = true; return FirstBlock(st, "Step-9.1-Four-Block", "four-block"); }
                 return null;
             };
             yield return Play(plan);
             if (!otherPriority) Missing("four: our priority on another seat's turn with a spell waiting");
             if (!split) Missing("four: an attack split between two defenders");
+            if (!fourBlock) Missing("four: a block (no attack came at us while we had a creature free)");
             // the game has done its job: concede, leave the result
             if (B != null && ResultScreen() == null)
             {

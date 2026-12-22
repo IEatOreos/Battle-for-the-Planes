@@ -1,6 +1,6 @@
 # Battle for the Planes: where things stand
 
-_Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every change to the game._
+_Last updated 2026-12-21 after Claude's Step 4.1 Packs capture (no game change). Update this page after every change to the game._
 
 ## The current build
 
@@ -44,16 +44,18 @@ _Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every chan
 | Handoff 3.2, deck library and editor fixes | combined build |
 | Step 2.7, Play panel, deck shelves, battle setup, motion and sound | `claude/project-thread-8hbiiq` |
 | Review 3.6, safe saves and ownership | `claude/project-thread-9azl06` |
-| Step 3.8, Deck Builder motion and sound (3.7 study, approved) | `claude/project-thread-2kfhk2` at `dba4a76` (the 3.3 sidebar committed as `98d1478`) |
+| Step 3.8, Deck Builder motion and sound | `claude/project-thread-2kfhk2` at `dba4a76` (the 3.3 sidebar committed as `98d1478`) |
+
+**Phase 3 complete.** Marshall approved Step 3.8 on 2026-12-21 after the [Unity comparison](archive/2026-12-21-step-3-8-unity-reply/2026-12-21-step-3-8-deck-builder/). All 141 sandbox checks passed. The two readability suggestions remain optional.
 
 ## Open work
 
 - **Bots learning every card:** in progress on `claude/project-thread-wpc1vq` (wave 64 so far).
   The cards bots still can't play well are listed in the project files under `ai-card-flags/`.
 - **Unfinished game modes:** built and waiting for Marshall's review.
-- **Step 3.8 Deck Builder:** built and checked in Unity (141/141 on a disposable sandbox, 60 fps capture in
-  `to-creative-director/2026-12-21-step-3-8-deck-builder/`). Waiting for the creative director's comparison and
-  Marshall's visual approval; then Phase 4 Packs. On the PC with the rebuilt engine.
+- **Step 4.1 Packs review:** Claude's Unity capture of Aetherdrift Play and Collector is delivered
+  ([reply note](to-creative-director/2026-12-21-step-4-1-packs-capture.md): three 1080p 60 fps clips with directly
+  recorded sound, stills and timing). Waiting for the creative director's comparison and the 4.2 brief. No game change.
 - **Merging into main:** waiting for Marshall's go-ahead.
 
 ## Where to find things
@@ -62,4 +64,7 @@ _Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every chan
 - Art slots that still need art: `docs/art-slots.md` in the repo.
 - Design docs: `docs/` (avatar borders, pack opening, ranked play, wildcard crafting).
 - Reviewing in Unity without touching real saves: Tools > Battle for the Planes > Review sandbox (Step 3.8 checks,
-  stills and the route recording live there too).
+  stills and the route recording live there too). Step 4.1 adds the Packs capture there (editor tool `Step41Packs.cs`,
+  committed as `7714db9` on `claude/project-thread-kc87ji`; on the PC it sits in the working tree, not yet in the combined
+  branch). Its clips are written to `%TEMP%\PlanesReviewSandbox\Step41`, because Unity empties `client-unity/Temp` when it
+  starts or quits.

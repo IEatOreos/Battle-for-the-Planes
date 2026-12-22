@@ -1,0 +1,29 @@
+00.000  frame 0  recording Step-4.1-Packs-muted.mp4 at 1920x1080, reduced motion off, sound effects Off, quick openings off, recorded pack audio on; packs: DFT x1; centre DFT
+01.614  frame 96  hover the DFT pack (1 left)
+03.631  frame 217  press Open (DFT)
+03.731  frame 223  engine answered at 0.000 s on the opening's clock; tear at 1.355 s; recorded take SpiderMan, final reveal take 2
+03.731  frame 223    card 0: [last] Gastal Thrillroller (R, first copy, rules 237 chars)
+03.731  frame 223    card 1: Reef Roads (U, first copy, rules 270 chars)
+03.731  frame 223    card 2: Nesting Bot (U, first copy, rules 261 chars)
+03.731  frame 223    card 3: Kickoff Celebrations (C, first copy, rules 330 chars)
+03.731  frame 223    card 4: Hulldrifter (C, first copy, rules 186 chars)
+03.731  frame 223    card 5: Engine Rat (C, first copy, rules 46 chars)
+03.731  frame 223    card 6: Lightwheel Enhancements (C, rules 278 chars)
+03.731  frame 223    card 7: Camera Launcher (C, first copy, rules 163 chars)
+03.731  frame 223    the engine's card fields: name=Gastal Thrillroller, set=DFT, img=dft/129/en?format=image&version=normal, num=129, manaCost={2}{R}, mv, typeLine=Artifact - Vehicle, group=Artifacts, colors=R, identity=R, rarity=R, text=Trample, haste
+When this Vehicle enters, it becomes an artifact creature until end of turn.
+Crew 2
+{2}{R}, Discard a card: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only as a sorcery.
+06.865  frame 411  all cards down, face down where waiting (step Awaiting)
+08.165  frame 489  press Reveal all
+08.982  frame 538  every card face up: Continue offered
+10.182  frame 610  still muted-06-revealed.png
+10.793  frame 647  inspect Kickoff Celebrations (C, first copy, rules 330 chars)
+12.994  frame 779  still muted-07-inspect.png
+14.258  frame 855  press Continue
+14.858  frame 891  back on the Packs page 11.23 s after Open: centre DFT (no packs)
+16.458  frame 987  empty page (no packs)
+18.459  frame 1107  stopped: 1107 frames at 60 fps (1095 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 885760 samples captured for 885600 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

@@ -1,0 +1,35 @@
+00.000  frame 0  recording Step-4.1-Packs-reduced-motion.mp4 at 1920x1080, reduced motion on, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1; centre DFT_COLLECTOR
+01.015  frame 60  still calm-01-strip-collector.png
+01.621  frame 97  hover the DFT_COLLECTOR pack (1 left)
+03.621  frame 217  press Open (DFT_COLLECTOR)
+03.721  frame 223  engine answered at 0.000 s on the opening's clock; tear at 0.750 s; classic cues
+03.721  frame 223    card 0: [last] Kolodin, Triumph Caster (R, first copy, rules 208 chars)
+03.721  frame 223    card 1: Marketback Walker (R, first copy, rules 159 chars)
+03.721  frame 223    card 2: Rover Blades (U, first copy, rules 247 chars)
+03.721  frame 223    card 3: Rangers' Refueler (U, first copy, rules 320 chars)
+03.721  frame 223    card 4: Transit Mage (U wildcard, rules 154 chars)
+03.721  frame 223    card 5: Clamorous Ironclad (C, first copy, rules 261 chars)
+03.721  frame 223    card 6: Lotusguard Disciple (C, rules 113 chars)
+03.721  frame 223    card 7: Lightwheel Enhancements (C, first copy, rules 278 chars)
+03.721  frame 223    the engine's card fields: name=Kolodin, Triumph Caster, set=DFT, img=dft/364/en?format=image&version=normal, num=364, style=borderless, manaCost={R}{W}, mv, typeLine=Legendary Creature - Human Pilot, group=Creatures, colors=WR, identity=WR, rarity=R, text=Mounts and Vehicles you control have haste.
+Whenever a Mount you control enters, it becomes saddled until end of turn.
+Whenever a Vehicle you control enters, it becomes an artifact creature until end of turn., power=2, toughness=3
+04.017  frame 241  all cards down, face down where waiting (step Awaiting)
+05.017  frame 301  still calm-02-dealt.png
+05.717  frame 343  press Reveal all
+06.717  frame 403  every card face up: Continue offered
+07.917  frame 475  still calm-03-revealed.png
+08.524  frame 511  inspect Rangers' Refueler (U, first copy, rules 320 chars)
+10.724  frame 643  still calm-04-inspect.png
+11.979  frame 718  press Continue
+12.246  frame 734  back on the Packs page 8.62 s after Open: centre DFT (DFT x1)
+13.846  frame 830  back: centre DFT (DFT x1)
+13.846  frame 830  still calm-05-strip-after.png
+15.350  frame 921  stopped: 921 frames at 60 fps (889 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 737280 samples captured for 736800 in the video, peak -7.2 dBFS (before the sound setting: -7.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.75  -23.6
+05.84  -17.3
+11.71  -24.0
+12.06  -12.9
+12.22  -10.9

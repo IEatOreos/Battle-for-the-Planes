@@ -1,0 +1,109 @@
+00.000  frame 0  recording Step-4.1-Packs.mp4 at 1920x1080, reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x2, DFT_COLLECTOR x1; centre DFT
+01.206  frame 72  still 01-strip-play-centre.png
+01.818  frame 109  hover the DFT pack (2 left)
+03.818  frame 229  press Open (DFT)
+04.089  frame 245  still play-02-lift.png
+04.948  frame 296  engine answered at 1.030 s on the opening's clock; tear at 2.285 s; recorded take Hobbit, final reveal take 1
+04.948  frame 296    card 0: [last] Mu Yanling, Wind Rider (M, first copy, rules 219 chars)
+04.948  frame 296    card 1: Momentum Breaker (U, first copy, rules 347 chars)
+04.948  frame 296    card 2: Intimidation Tactics (U, first copy, rules 152 chars)
+04.948  frame 296    card 3: Flood the Engine (C, first copy, rules 169 chars)
+04.948  frame 296    card 4: Alacrian Jaguar (C, first copy, rules 245 chars)
+04.948  frame 296    card 5: Jibbirik Omnivore (C, first copy, rules 0 chars)
+04.948  frame 296    card 6: Gilded Ghoda (C, first copy, rules 307 chars)
+04.948  frame 296    card 7: Prowcatcher Specialist (C, first copy, rules 107 chars)
+04.948  frame 296    the engine's card fields: name=Mu Yanling, Wind Rider, set=DFT, img=dft/52/en?format=image&version=normal, num=52, manaCost={2}{U}{U}, mv, typeLine=Legendary Creature - Human Wizard Pilot, group=Creatures, colors=U, identity=U, rarity=M, text=When this creature enters, create a 3/2 colorless Vehicle artifact token with crew 1.
+Vehicles you control have flying.
+Whenever one or more creatures you control with flying deal combat damage to a player, draw a card., power=2, toughness=4
+06.148  frame 368  still play-03-tear.png
+07.293  frame 437  wrapper gone
+07.943  frame 476  all cards down, face down where waiting (step Awaiting)
+08.776  frame 526  seven cards face up; the last one waits
+08.776  frame 526  still play-04-cards-visible.png
+10.880  frame 652  over the last card (it rises, inviting the click)
+11.580  frame 694  click the last card: final reveal
+12.431  frame 745  every card face up: Continue offered
+13.631  frame 817  still play-06-revealed.png
+14.244  frame 854  inspect Momentum Breaker (U, first copy, rules 347 chars)
+18.745  frame 1124  still play-07-inspect.png
+19.657  frame 1179  inspect [last] Mu Yanling, Wind Rider (M, first copy, rules 219 chars)
+22.258  frame 1335  still play-08-inspect-rarest.png
+23.124  frame 1387  press Continue
+23.724  frame 1423  back on the Packs page 19.91 s after Open: centre DFT (DFT x1, DFT_COLLECTOR x1)
+26.774  frame 1606  select the Collector Booster from the strip
+28.241  frame 1694  centre DFT_COLLECTOR (DFT x1, DFT_COLLECTOR x1)
+28.241  frame 1694  still 05-strip-collector-centre.png
+28.846  frame 1730  hover the DFT_COLLECTOR pack (1 left)
+30.847  frame 1850  press Open (DFT_COLLECTOR)
+31.116  frame 1866  still collector-02-lift.png
+31.116  frame 1866  engine answered at 0.000 s on the opening's clock; tear at 1.255 s; recorded take Hobbit, final reveal take 1
+31.116  frame 1866    card 0: [last] Pyrewood Gearhulk (M, first copy, rules 168 chars)
+31.116  frame 1866    card 1: Bleachbone Verge (R, first copy, rules 77 chars)
+31.116  frame 1866    card 2: Guidelight Pathmaker (U, first copy, rules 214 chars)
+31.116  frame 1866    card 3: Rocketeer Boostbuggy (U, first copy, rules 270 chars)
+31.116  frame 1866    card 4: Hellish Sideswipe (U, first copy, rules 168 chars)
+31.116  frame 1866    card 5: Veloheart Bike (C, first copy, rules 212 chars)
+31.116  frame 1866    card 6: Gastal Blockbuster (C, first copy, rules 126 chars)
+31.116  frame 1866    card 7: Starting Column (C wildcard, rules 255 chars)
+31.116  frame 1866    the engine's card fields: name=Pyrewood Gearhulk, set=DFT, img=dft/488/en?format=image&version=normal, num=488, style=etched, manaCost={2}{R}{R}{G}{G}, mv, typeLine=Artifact Creature - Construct, group=Creatures, colors=RG, identity=RG, rarity=M, text=Vigilance, menace
+When this creature enters, other creatures you control get +2/+2 and gain vigilance and menace until end of turn. Damage can't be prevented this turn., power=7, toughness=7
+32.138  frame 1928  still collector-03-tear.png
+33.304  frame 1998  wrapper gone
+33.971  frame 2038  all cards down, face down where waiting (step Awaiting)
+34.837  frame 2090  seven cards face up; the last one waits
+34.837  frame 2090  still collector-04-cards-visible.png
+36.942  frame 2216  over the last card (it rises, inviting the click)
+37.642  frame 2258  click the last card: final reveal
+38.492  frame 2309  every card face up: Continue offered
+39.693  frame 2381  still collector-06-revealed.png
+40.305  frame 2418  inspect Rocketeer Boostbuggy (U, first copy, rules 270 chars)
+44.806  frame 2688  still collector-07-inspect.png
+45.719  frame 2743  inspect [last] Pyrewood Gearhulk (M, first copy, rules 168 chars)
+48.320  frame 2899  still collector-08-inspect-rarest.png
+49.173  frame 2950  press Continue
+49.773  frame 2986  back on the Packs page 18.93 s after Open: centre DFT (DFT x1)
+51.373  frame 3082  after the last Collector Booster: centre DFT (DFT x1)
+51.373  frame 3082  still 09-strip-after-last-collector.png
+52.779  frame 3166  hover the DFT pack (1 left)
+54.779  frame 3286  press Open (DFT)
+55.049  frame 3302  still skip-02-lift.png
+55.049  frame 3302  engine answered at 0.000 s on the opening's clock; tear at 1.355 s; recorded take SpiderMan, final reveal take 2
+55.049  frame 3302    card 0: [last] Zahur, Glory's Past (R, first copy, rules 321 chars)
+55.049  frame 3302    card 1: Gallant Strike (U, first copy, rules 103 chars)
+55.049  frame 3302    card 2: Spire Mechcycle (U, first copy, rules 252 chars)
+55.049  frame 3302    card 3: Trip Up (C, first copy, rules 146 chars)
+55.049  frame 3302    card 4: Dynamite Diver (C, first copy, rules 141 chars)
+55.049  frame 3302    card 5: Endrider Catalyzer (C, first copy, rules 173 chars)
+55.049  frame 3302    card 6: Lotusguard Disciple (C, first copy, rules 113 chars)
+55.049  frame 3302    card 7: Crash and Burn (C wildcard, rules 106 chars)
+55.049  frame 3302    the engine's card fields: name=Zahur, Glory's Past, set=DFT, img=dft/229/en?format=image&version=normal, num=229, manaCost={W}{B}, mv, typeLine=Legendary Creature - Zombie Cat Warrior, group=Creatures, colors=WB, identity=WB, rarity=R, text=Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)
+Sacrifice another creature: Surveil 1. Activate only once each turn.
+Max speed — Whenever a nontoken creature you control dies, create a tapped 2/2 black Zombie creature token., power=3, toughness=2
+56.472  frame 3388  tear under way (timeline 1.61): press Skip to end
+56.622  frame 3397  after Skip to end: step Awaiting, 8 cards down
+56.622  frame 3397  still skip-10-after-skip.png
+57.536  frame 3452  all cards down, face down where waiting (step Awaiting)
+58.836  frame 3530  press Reveal all
+59.669  frame 3580  every card face up: Continue offered
+60.869  frame 3652  still skip-06-revealed.png
+61.485  frame 3689  inspect [last] Zahur, Glory's Past (R, first copy, rules 321 chars)
+65.986  frame 3959  still skip-07-inspect.png
+67.248  frame 4034  press Continue
+67.848  frame 4070  back on the Packs page 13.07 s after Open: centre DFT (no packs)
+69.449  frame 4166  empty page: "No packs to open" shown (no packs)
+69.449  frame 4166  still 12-empty.png
+72.051  frame 4323  stopped: 4323 frames at 60 fps (4190 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 3453952 samples captured for 3458400 in the video, peak -3.1 dBFS (before the sound setting: -3.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.86  -23.6
+04.96  -7.7
+11.61  -5.9
+14.51  -16.2
+28.91  -23.6
+30.90  -14.6
+37.65  -5.9
+50.24  -21.4
+52.82  -23.6
+54.80  -14.6
+58.82  -6.6
+63.98  -26.7

@@ -1,0 +1,23 @@
+00.00  recording Step-9.1-Duel-Block.mp4 at 1920x1080, sound Full, reduced motion off
+01.20  still 1080-duel-block-prompt.png
+01.20  block: drag Raging Goblin onto Man-o'-War
+01.65  SCRIPTED hover Raging Goblin
+02.22  SCRIPTED pick up Raging Goblin
+03.32  SCRIPTED release Raging Goblin on Card 111
+04.32  block assigned: button "-" top "Cancel Blocks" bottom "1 Blocker|To Damage" modesub "To Damage"
+05.22  still 1080-duel-block-assigned.png
+06.12  SCRIPTED click confirm blockers ("1 Blocker|To Damage")
+07.14  not clicked: OK (the game moved on before the click)
+07.99  SCRIPTED click the turn button ("Pass|To Damage")
+08.95  SCRIPTED click the turn button ("Pass|To End")
+09.93  SCRIPTED click the turn button ("Pass|To End")
+10.03  duel-block followed to turn 9 MAIN2, active Forge AI, priority You, stack 1 (When Elvish Visionary enters, draw a card. [Zone Changer: Elvish Visionary (73)] by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "Undo", life You 17, Forge AI 20
+11.53  still 1080-duel-block-after.png
+
+stopped: 692 frames at 60 fps (678 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 560128 samples captured for 553600 in the video, peak -3.2 dBFS (before the sound setting: -3.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+03.41  -14.7
+08.07  -10.2
+08.34  -3.2
+10.93  -34.4

@@ -1,0 +1,20 @@
+00.00  recording Step-9.1-Duel-Attack.mp4 at 1920x1080, sound Full, reduced motion off
+01.00  still 1080-duel-attack-prompt.png
+01.92  SCRIPTED click card Monastery Swiftspear
+02.70  attackers chosen: button "-" top "Cancel Attacks" bottom "1 Attacker|To Blockers" modesub "To Blockers"
+03.60  still 1080-duel-attackers-chosen.png
+05.12  SCRIPTED click confirm attackers ("1 Attacker|To Blockers")
+06.14  not clicked: OK (the game moved on before the click)
+07.00  SCRIPTED click the turn button ("End Turn")
+07.97  not clicked: the turn button (the game moved on before the click)
+07.99  combat followed to turn 2 MAIN2, active Forge AI, priority You, stack 1 (Llanowar Elves - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19
+09.49  still 1080-duel-attack-after.png
+
+stopped: 570 frames at 60 fps (555 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 460800 samples captured for 456000 in the video, peak -6.3 dBFS (before the sound setting: -6.3 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.07  -11.7
+04.83  -32.4
+04.95  -23.2
+05.23  -13.1
+07.08  -11.4

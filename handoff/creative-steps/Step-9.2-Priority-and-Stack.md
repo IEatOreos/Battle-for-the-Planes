@@ -2,7 +2,7 @@
 
 **Astra Medium recommended** for this focused visual comparison. Marshall’s phase order remains **9 → 6 → 7 → 5 → 8 → 10**. Keep 4.7 separate. Resume Store only after Phase 7.
 
-Read [CURRENT.md](CURRENT.md), [STATUS.md](../STATUS.md), [incoming notes](../to-creative-director/), [9.1 findings](Review-9.1.md) and [the capture request](../to-claude/2026-12-21-step-9-1-full-match-review.md). Look in [archive](../archive/) by filename if Claude has moved the note. Preserve Phase 2 setup. No change from 9.1 has been approved.
+Read [CURRENT.md](CURRENT.md), [STATUS.md](../STATUS.md), [incoming notes](../to-creative-director/), [9.1 findings](Review-9.1.md) and [the capture request](../archive/2026-12-21-step-9-1-full-match-review.md). Look in [archive](../archive/) by filename if Claude has moved the note. Preserve Phase 2 setup. No change from 9.1 has been approved.
 
 ## What to compare
 

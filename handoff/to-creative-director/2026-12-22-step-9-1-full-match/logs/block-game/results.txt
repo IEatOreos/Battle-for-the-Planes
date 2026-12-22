@@ -1,0 +1,8 @@
+PASS battle setup offers Start for Review Red
+PASS the game began after Start (0.4 s)
+INFO action-button-trigger with an opposing item waiting: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"  (turn 7 MAIN1, active Forge AI, priority You, stack 1 (When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker (2)]]) [Zone Changer: Man-o'-War (111)] by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 20)
+INFO action-button-trigger after the stack emptied (no priority for us): button "-" bottom "No Blocks"  (turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode Block, prompt "Select creatures to block Centaur Courser (61) or select another attacker to declare blockers for." ok "OK", life You 20, Forge AI 20)
+INFO action-button-trigger with the stack empty again: button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"  (turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 20)
+PASS block-concede: the result screen came up
+PASS block-concede: Back to menu is offered
+INFO block-concede: Back to menu returned to page Decks

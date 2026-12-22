@@ -1,0 +1,25 @@
+00.00  recording Step-9.1-Duel-Target.mp4 at 1920x1080, sound Full, reduced motion off
+01.25  SCRIPTED hover Lightning Bolt
+02.12  SCRIPTED pick up Lightning Bolt
+03.02  SCRIPTED release Lightning Bolt
+04.07  target prompt: turn 3 MAIN1, active You, priority You, stack empty, mode Target, prompt "Lightning Bolt (13) - Lightning Bolt deals 3 damage to any target." ok off cancel "Cancel", life You 20, Forge AI 19  ||  button "-" top "Cancel" bottom "Submit 0"
+04.07  still 1080-duel-target-prompt.png
+05.67  still 1080-duel-target-hover.png
+05.90  SCRIPTED click card Llanowar Elves
+06.89  still 1080-duel-target-chosen.png
+06.89  no control for submit the target
+06.89  our spell waits, our priority: button "Next|To Combat" sub "To Combat" +pass-until-turn second "Undo" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT  ·  2 WAITING</b></size></color> / Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) [C…"
+07.89  still 1080-duel-target-own-spell-waiting.png
+08.32  SCRIPTED click the turn button ("Next|To Combat")
+08.46  our spell waits, our priority: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Lightning Bolt (13) - Lightning Bolt (13) deals 3 damage to Llanowar Elves (105)."
+09.46  still 1080-duel-target-own-spell-waiting.png
+09.90  SCRIPTED click the turn button ("Next|To Combat")
+
+stopped: 723 frames at 60 fps (676 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 579584 samples captured for 578400 in the video, peak -10.6 dBFS (before the sound setting: -10.7 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+06.13  -13.7
+08.22  -23.1
+08.34  -23.1
+08.45  -23.1
+10.03  -23.1

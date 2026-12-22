@@ -1,0 +1,14 @@
+00.00  recording Step-9.1-ActionButton.mp4 at 1920x1080, sound Full, reduced motion off
+01.21  still 1080-action-button-opposing-item.png
+01.83  SCRIPTED hover the stack: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+03.43  still 1080-action-button-stack-hover.png
+04.04  priority with 1 waiting: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+04.84  SCRIPTED click pass with "Pass|To End" showing ("Pass|To End")
+04.98  stack empty, our priority: turn 2 END_OF_TURN, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19  ||  button "Pass|To Next turn" sub "To Next turn" +pass-until-turn second "End Turn"
+06.48  still 1080-action-button-stack-empty.png
+08.50  still 1080-action-button-after.png
+
+stopped: 510 frames at 60 fps (489 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 413696 samples captured for 408000 in the video, peak -23.1 dBFS (before the sound setting: -23.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+04.95  -23.1

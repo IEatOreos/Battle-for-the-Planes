@@ -1,0 +1,26 @@
+00.00  recording Step-9.1-Duel-Result.mp4 at 1920x1080, sound Full, reduced motion off
+00.53  SCRIPTED pick up Mountain
+01.03  SCRIPTED release Mountain
+01.62  SCRIPTED pick up Lightning Strike
+02.12  SCRIPTED release Lightning Strike
+02.83  SCRIPTED click portrait target Forge AI
+03.87  SCRIPTED click the turn button ("Next|To Combat")
+04.43  SCRIPTED click the turn button ("Next|To Combat")
+05.14  not clicked: OK (the game moved on before the click)
+06.17  result screen up
+06.17  PASS duel: the result screen came up
+06.98  still 1080-duel-result-title.png
+10.19  still 1080-duel-result-earned.png
+10.19  result screen text: Result: VICTORY  ||  Winner: You wins the game  ||  Record: Review Red   ·   Your record: 4 wins, 5 losses  ||  Earned: +650 coins     +325 Mastery XP  ||  Label: Play again  ||  Label: Back to menu
+11.39  PASS duel: Back to menu is offered
+12.59  SCRIPTED click Back to menu ("Back to menu")
+15.27  returned to the menu: page Decks
+15.27  still 1080-duel-menu-return.png
+
+stopped: 1007 frames at 60 fps (984 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 805888 samples captured for 805600 in the video, peak -6.8 dBFS (before the sound setting: -6.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+03.86  -23.1
+03.99  -23.1
+04.56  -10.5
+12.79  -16.6

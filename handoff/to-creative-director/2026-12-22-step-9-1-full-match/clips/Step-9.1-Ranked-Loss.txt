@@ -1,0 +1,17 @@
+00.00  recording Step-9.1-Ranked-Loss.mp4 at 1920x1080, sound Full, reduced motion off
+00.44  not clicked: the turn button (the game moved on before the click)
+00.89  SCRIPTED click the turn button ("Pass|To Damage")
+00.99  result screen up
+00.99  PASS ranked-loss: the result screen came up
+01.79  still 1080-ranked-loss-result-title.png
+04.99  still 1080-ranked-loss-result-earned.png
+04.99  result screen text: Result: DEFEAT  ||  Winner: MerryPhoenix_34 wins the game  ||  Record: Review Lands   ·   Your record: 4 wins, 6 losses  ||  Earned: +50 Mastery XP  ||  RankChange: −5 BP   ·   Constructed Rank: Silver Tier 4  (25 / 50 BP)  ||  Label: Play again  ||  Label: Back to menu
+06.19  PASS ranked-loss: Back to menu is offered
+07.39  SCRIPTED click Back to menu ("Back to menu")
+10.06  returned to the menu: page Decks
+10.06  still 1080-ranked-loss-menu-return.png
+
+stopped: 694 frames at 60 fps (671 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 553984 samples captured for 555200 in the video, peak 1.0 dBFS (before the sound setting: -0.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+07.56  -16.6

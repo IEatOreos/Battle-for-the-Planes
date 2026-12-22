@@ -1,0 +1,21 @@
+PASS battle setup offers Start for Review Red
+PASS the game began after Start (0.4 s)
+INFO action-button with an opposing item waiting: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"  (turn 2 MAIN2, active Forge AI, priority You, stack 1 (Llanowar Elves - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19)
+INFO action-button with the stack empty again: button "Pass|To Next turn" sub "To Next turn" +pass-until-turn second "End Turn"  (turn 2 END_OF_TURN, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19)
+PASS duel: the result screen came up
+PASS duel: Back to menu is offered
+INFO duel: Back to menu returned to page Decks
+NOT CAPTURED  duel: an opposing triggered ability waiting while we held priority
+NOT CAPTURED  duel: a block (we never had a creature able to block an attack)
+PASS battle setup offers Start for Review Lands
+PASS the game began after Start (2.6 s)
+PASS ranked-loss: the result screen came up
+PASS ranked-loss: Back to menu is offered
+INFO ranked-loss: Back to menu returned to page Decks
+PASS battle setup offers Start for Review Neheb
+PASS the game began after Start (26.0 s)
+INFO four-player action button with another seat's spell waiting: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Serra Ascendant - Creature 1 / 1"  (turn 4 MAIN2, active Corrin, priority You, stack 1 (Serra Ascendant - Creature 1 / 1 by Corrin), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 40, Vesna 40, Corrin 40)
+NOT CAPTURED  four: a block (no attack came at us while we had a creature free)
+PASS four-concede: the result screen came up
+PASS four-concede: Back to menu is offered
+INFO four-concede: Back to menu returned to page Decks

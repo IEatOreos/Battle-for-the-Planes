@@ -1,0 +1,18 @@
+00.00  recording Step-9.1-Duel-FirstLand.mp4 at 1920x1080, sound Full, reduced motion off
+00.82  still 1080-duel-first-land-before.png
+01.27  SCRIPTED hover Mountain
+02.34  SCRIPTED pick up Mountain
+03.54  SCRIPTED release Mountain
+05.09  still 1080-duel-first-land-after.png
+05.09  cancelled drag: Lightning Strike
+05.55  SCRIPTED hover Lightning Strike
+06.22  SCRIPTED pick up Lightning Strike
+07.72  SCRIPTED carry Lightning Strike back
+08.62  SCRIPTED release Lightning Strike
+
+stopped: 608 frames at 60 fps (593 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 486400 samples captured for 486400 in the video, peak -10.6 dBFS (before the sound setting: -10.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.36  -13.6
+06.25  -12.0
+08.90  -34.1

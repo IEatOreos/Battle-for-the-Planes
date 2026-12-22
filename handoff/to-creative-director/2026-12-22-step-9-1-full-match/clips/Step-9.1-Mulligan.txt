@@ -1,0 +1,26 @@
+00.00  recording Step-9.1-Mulligan.mp4 at 1920x1080, sound Full, reduced motion off
+01.51  still 1080-mulligan-first-hand.png
+02.62  SCRIPTED click Mulligan ("Mulligan")
+04.25  after the mulligan: button "-" second "Auto"  turn 0 , active ?, priority -, stack empty, mode None, prompt "You, you are going first!" ok "Keep" cancel "Mulligan", life You 20, MerryPhoenix_34 20
+04.25  still 1080-mulligan-step-1.png
+04.38  no control for Keep
+05.88  after the mulligan: button "-" second "Auto"  turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 1 card(s) to the bottom of your library" ok off cancel "Auto", life You 20, MerryPhoenix_34 20
+05.88  still 1080-mulligan-step-2.png
+07.11  SCRIPTED click card Mountain
+08.19  still 1080-mulligan-bottom-picked.png
+09.11  SCRIPTED click confirm the bottom card ("OK")
+10.69  after the mulligan: button "Keep" second "Mulligan"  turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 0 card(s) to the bottom of your library" ok "OK", life You 20, MerryPhoenix_34 20
+10.69  still 1080-mulligan-step-3.png
+11.73  SCRIPTED click confirm the bottom card ("Keep")
+13.31  after the mulligan: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"  turn 0 , active ?, priority -, stack empty, mode None, prompt "You, you are going first!" ok "Keep" cancel "Mulligan", life You 20, MerryPhoenix_34 20
+13.31  still 1080-mulligan-step-4.png
+14.44  not clicked: Keep (the game moved on before the click)
+15.94  after the mulligan: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"  turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, MerryPhoenix_34 20
+15.94  still 1080-mulligan-step-5.png
+
+stopped: 1085 frames at 60 fps (1037 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 867328 samples captured for 868000 in the video, peak -10.8 dBFS (before the sound setting: -10.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.22  -32.7
+02.31  -32.7
+11.82  -13.8

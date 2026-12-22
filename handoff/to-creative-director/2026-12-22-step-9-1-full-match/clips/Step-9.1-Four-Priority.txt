@@ -1,0 +1,10 @@
+00.00  recording Step-9.1-Four-Priority.mp4 at 1920x1080, sound Full, reduced motion off
+01.52  four-player: our priority on another seat's turn: turn 4 MAIN2, active Corrin, priority You, stack 1 (Serra Ascendant - Creature 1 / 1 by Corrin), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 40, Vesna 40, Corrin 40  ||  button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Serra Ascendant - Creature 1 / 1"
+01.52  still 1080-four-other-seat-priority.png
+04.42  SCRIPTED click pass ("Pass|To End")
+11.52  still 1080-four-priority-after-pass.png
+
+stopped: 692 frames at 60 fps (683 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 560128 samples captured for 553600 in the video, peak -5.9 dBFS (before the sound setting: -5.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+04.54  -23.1

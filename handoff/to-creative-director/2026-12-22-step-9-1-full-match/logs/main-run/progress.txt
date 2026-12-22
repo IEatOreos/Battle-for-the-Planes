@@ -1,0 +1,430 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-100851  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-100851\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (step 4)
+0001.74  FIXTURE deck Review Red -> con:Review Red
+0002.27  FIXTURE deck Review Blue -> con:Review Blue
+0002.85  FIXTURE deck Review Lands -> con:Review Lands
+0003.40  FIXTURE deck Review Neheb -> my:Review Neheb
+0005.40  deck Review Red: cards , problem "", kind constructed
+0005.40  deck Review Blue: cards , problem "", kind constructed
+0005.40  deck Review Lands: cards , problem "", kind constructed
+0005.40  deck Review Neheb: cards , problem "", kind commander
+0006.91  === game 1: Bot Match, Review Red against Review Blue (Easy)
+0007.90  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice (set as the Play menu would)
+0010.49  [Step-9.1-Duel-Setup 00.00]  recording Step-9.1-Duel-Setup.mp4 at 1920x1080, sound Full, reduced motion off
+0010.49  [Step-9.1-Duel-Setup 00.00]  still 1080-Step-9.1-Duel-Setup-setup.png
+0010.49  [Step-9.1-Duel-Setup 00.00]  PASS battle setup offers Start for Review Red
+0010.49  [Step-9.1-Duel-Setup 00.00]  setup status lines: 
+0012.71  [Step-9.1-Duel-Setup 02.31]  SCRIPTED click Start ("Start Game")
+0013.21  [Step-9.1-Duel-Setup 02.73]  PASS the game began after Start (0.4 s)
+0013.21  [Step-9.1-Duel-Setup 02.73]  game_started
+0013.30  [Step-9.1-Duel-Setup 02.89]  first decision: an engine question
+0014.80  [Step-9.1-Duel-Setup 04.40]  still 1080-duel-first-decision.png
+0014.91  [Step-9.1-Duel-Setup 04.51]  engine question answered with the game's own default
+0016.61  [Step-9.1-Duel-Setup 06.21]  still 1080-duel-opening-hand.png
+0016.61  [Step-9.1-Duel-Setup 06.21]  opening hand: Mountain {no cost}, Lightning Strike {{1}{R}}, Lightning Bolt {{R}}, Lightning Strike {{1}{R}}, Lava Spike {{R}}, Monastery Swiftspear {{R}}, Valley Dasher {{1}{R}}
+0023.27  [Step-9.1-Duel-Setup 12.87]  SCRIPTED click keep ("Keep")
+0025.92  [Step-9.1-Duel-Setup 15.47]  stopped Step-9.1-Duel-Setup: 928 frames (15.5 s)
+0026.18  [Step-9.1-Duel-FirstLand 00.00]  recording Step-9.1-Duel-FirstLand.mp4 at 1920x1080, sound Full, reduced motion off
+0026.99  [Step-9.1-Duel-FirstLand 00.82]  still 1080-duel-first-land-before.png
+0027.44  [Step-9.1-Duel-FirstLand 01.27]  SCRIPTED hover Mountain
+0028.51  [Step-9.1-Duel-FirstLand 02.34]  SCRIPTED pick up Mountain
+0029.71  [Step-9.1-Duel-FirstLand 03.54]  SCRIPTED release Mountain
+0031.26  [Step-9.1-Duel-FirstLand 05.09]  still 1080-duel-first-land-after.png
+0031.26  [Step-9.1-Duel-FirstLand 05.09]  cancelled drag: Lightning Strike
+0031.72  [Step-9.1-Duel-FirstLand 05.55]  SCRIPTED hover Lightning Strike
+0032.39  [Step-9.1-Duel-FirstLand 06.22]  SCRIPTED pick up Lightning Strike
+0033.89  [Step-9.1-Duel-FirstLand 07.72]  SCRIPTED carry Lightning Strike back
+0034.79  [Step-9.1-Duel-FirstLand 08.62]  SCRIPTED release Lightning Strike
+0036.35  [Step-9.1-Duel-FirstLand 10.14]  stopped Step-9.1-Duel-FirstLand: 608 frames (10.1 s)
+0037.12  SCRIPTED pick up Monastery Swiftspear
+0037.62  SCRIPTED release Monastery Swiftspear
+0038.03  not clicked: pay automatically (the game moved on before the click)
+0038.45  SCRIPTED click the turn button ("Next|To Combat")
+0038.99  SCRIPTED click the turn button ("Next|To Combat")
+0039.14  [Step-9.1-Duel-Attack 00.00]  recording Step-9.1-Duel-Attack.mp4 at 1920x1080, sound Full, reduced motion off
+0040.11  [Step-9.1-Duel-Attack 01.00]  still 1080-duel-attack-prompt.png
+0041.03  [Step-9.1-Duel-Attack 01.92]  SCRIPTED click card Monastery Swiftspear
+0041.81  [Step-9.1-Duel-Attack 02.70]  attackers chosen: button "-" top "Cancel Attacks" bottom "1 Attacker|To Blockers" modesub "To Blockers"
+0042.71  [Step-9.1-Duel-Attack 03.60]  still 1080-duel-attackers-chosen.png
+0044.23  [Step-9.1-Duel-Attack 05.12]  SCRIPTED click confirm attackers ("1 Attacker|To Blockers")
+0045.25  [Step-9.1-Duel-Attack 06.14]  not clicked: OK (the game moved on before the click)
+0046.11  [Step-9.1-Duel-Attack 07.00]  SCRIPTED click the turn button ("End Turn")
+0047.08  [Step-9.1-Duel-Attack 07.97]  not clicked: the turn button (the game moved on before the click)
+0047.10  [Step-9.1-Duel-Attack 07.99]  combat followed to turn 2 MAIN2, active Forge AI, priority You, stack 1 (Llanowar Elves - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19
+0048.60  [Step-9.1-Duel-Attack 09.49]  still 1080-duel-attack-after.png
+0048.77  [Step-9.1-Duel-Attack 09.62]  stopped Step-9.1-Duel-Attack: 570 frames (9.5 s)
+0049.03  ACTION BUTTON (action-button): an opposing item waits and we hold priority: turn 2 MAIN2, active Forge AI, priority You, stack 1 (Llanowar Elves - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19  ||  button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+0050.52  Game view 1280x720
+0051.53  still 720-action-button-opposing-item.png
+0051.98  at 1280x720: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+0053.48  Game view 1920x1080
+0053.48  [Step-9.1-ActionButton 00.00]  recording Step-9.1-ActionButton.mp4 at 1920x1080, sound Full, reduced motion off
+0054.69  [Step-9.1-ActionButton 01.21]  still 1080-action-button-opposing-item.png
+0055.31  [Step-9.1-ActionButton 01.83]  SCRIPTED hover the stack: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+0056.91  [Step-9.1-ActionButton 03.43]  still 1080-action-button-stack-hover.png
+0057.52  [Step-9.1-ActionButton 04.04]  priority with 1 waiting: button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Llanowar Elves - Creature 1 / 1"
+0058.32  [Step-9.1-ActionButton 04.84]  SCRIPTED click pass with "Pass|To End" showing ("Pass|To End")
+0058.47  [Step-9.1-ActionButton 04.98]  stack empty, our priority: turn 2 END_OF_TURN, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 19  ||  button "Pass|To Next turn" sub "To Next turn" +pass-until-turn second "End Turn"
+0059.96  [Step-9.1-ActionButton 06.48]  still 1080-action-button-stack-empty.png
+0061.98  [Step-9.1-ActionButton 08.50]  still 1080-action-button-after.png
+0062.15  [Step-9.1-ActionButton 08.63]  stopped Step-9.1-ActionButton: 510 frames (8.5 s)
+0062.83  SCRIPTED click the turn button ("Pass|To Next turn")
+0062.95  [Step-9.1-Duel-Target 00.00]  recording Step-9.1-Duel-Target.mp4 at 1920x1080, sound Full, reduced motion off
+0064.19  [Step-9.1-Duel-Target 01.25]  SCRIPTED hover Lightning Bolt
+0065.06  [Step-9.1-Duel-Target 02.12]  SCRIPTED pick up Lightning Bolt
+0065.96  [Step-9.1-Duel-Target 03.02]  SCRIPTED release Lightning Bolt
+0067.01  [Step-9.1-Duel-Target 04.07]  target prompt: turn 3 MAIN1, active You, priority You, stack empty, mode Target, prompt "Lightning Bolt (13) - Lightning Bolt deals 3 damage to any target." ok off cancel "Cancel", life You 20, Forge AI 19  ||  button "-" top "Cancel" bottom "Submit 0"
+0067.01  [Step-9.1-Duel-Target 04.07]  still 1080-duel-target-prompt.png
+0068.61  [Step-9.1-Duel-Target 05.67]  still 1080-duel-target-hover.png
+0068.84  [Step-9.1-Duel-Target 05.90]  SCRIPTED click card Llanowar Elves
+0069.83  [Step-9.1-Duel-Target 06.89]  still 1080-duel-target-chosen.png
+0069.83  [Step-9.1-Duel-Target 06.89]  no control for submit the target
+0069.83  [Step-9.1-Duel-Target 06.89]  our spell waits, our priority: button "Next|To Combat" sub "To Combat" +pass-until-turn second "Undo" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT  ·  2 WAITING</b></size></color> / Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) [C…"
+0070.83  [Step-9.1-Duel-Target 07.89]  still 1080-duel-target-own-spell-waiting.png
+0071.26  [Step-9.1-Duel-Target 08.32]  SCRIPTED click the turn button ("Next|To Combat")
+0071.40  [Step-9.1-Duel-Target 08.46]  our spell waits, our priority: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Lightning Bolt (13) - Lightning Bolt (13) deals 3 damage to Llanowar Elves (105)."
+0072.40  [Step-9.1-Duel-Target 09.46]  still 1080-duel-target-own-spell-waiting.png
+0072.84  [Step-9.1-Duel-Target 09.90]  SCRIPTED click the turn button ("Next|To Combat")
+0075.04  [Step-9.1-Duel-Target 12.06]  stopped Step-9.1-Duel-Target: 723 frames (12.1 s)
+0075.72  SCRIPTED click the turn button ("Next|To Combat")
+0076.23  SCRIPTED click card Monastery Swiftspear
+0077.48  SCRIPTED click confirm attackers ("1 Attacker|To Blockers")
+0078.08  not clicked: no attacks (the game moved on before the click)
+0078.50  SCRIPTED click the turn button ("End Turn")
+0079.05  SCRIPTED click the turn button ("Pass|To Next turn")
+0079.68  SCRIPTED pick up Mountain
+0080.18  SCRIPTED release Mountain
+0080.74  SCRIPTED pick up Valley Dasher
+0081.24  SCRIPTED release Valley Dasher
+0081.65  not clicked: pay automatically (the game moved on before the click)
+0082.07  SCRIPTED click the turn button ("Next|To Combat")
+0082.61  SCRIPTED click the turn button ("Next|To Combat")
+0083.13  SCRIPTED click card Monastery Swiftspear
+0083.86  SCRIPTED click card Valley Dasher
+0085.11  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0085.71  not clicked: no attacks (the game moved on before the click)
+0086.14  SCRIPTED click the turn button ("End Turn")
+0086.68  not clicked: the turn button (the game moved on before the click)
+0087.11  SCRIPTED click the turn button ("Pass|To Next turn")
+0087.74  SCRIPTED pick up Mountain
+0088.24  SCRIPTED release Mountain
+0088.80  SCRIPTED pick up Lightning Strike
+0089.30  SCRIPTED release Lightning Strike
+0090.00  SCRIPTED click portrait target Forge AI
+0091.00  SCRIPTED click the turn button ("Next|To Combat")
+0091.55  SCRIPTED click the turn button ("Next|To Combat")
+0092.18  SCRIPTED pick up Lava Spike
+0092.68  SCRIPTED release Lava Spike
+0093.38  SCRIPTED click portrait target Forge AI
+0094.38  SCRIPTED click the turn button ("Next|To Combat")
+0094.93  SCRIPTED click the turn button ("Next|To Combat")
+0095.06  [Step-9.1-Duel-Result 00.00]  recording Step-9.1-Duel-Result.mp4 at 1920x1080, sound Full, reduced motion off
+0095.49  [Step-9.1-Duel-Result 00.43]  SCRIPTED click the turn button ("Next|To Combat")
+0096.02  [Step-9.1-Duel-Result 00.97]  SCRIPTED click card Monastery Swiftspear
+0096.76  [Step-9.1-Duel-Result 01.70]  SCRIPTED click card Valley Dasher
+0098.02  [Step-9.1-Duel-Result 02.97]  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0098.66  [Step-9.1-Duel-Result 03.60]  not clicked: no attacks (the game moved on before the click)
+0099.11  [Step-9.1-Duel-Result 04.05]  SCRIPTED click the turn button ("End Turn")
+0099.29  [Step-9.1-Duel-Result 04.20]  stopped Step-9.1-Duel-Result: 252 frames (4.2 s), discarded
+0099.98  SCRIPTED click the turn button ("Pass|To End")
+0100.52  SCRIPTED click the turn button ("Pass|To Next turn")
+0100.65  [Step-9.1-Duel-Result 00.00]  recording Step-9.1-Duel-Result.mp4 at 1920x1080, sound Full, reduced motion off
+0101.18  [Step-9.1-Duel-Result 00.53]  SCRIPTED pick up Mountain
+0101.68  [Step-9.1-Duel-Result 01.03]  SCRIPTED release Mountain
+0102.26  [Step-9.1-Duel-Result 01.62]  SCRIPTED pick up Lightning Strike
+0102.76  [Step-9.1-Duel-Result 02.12]  SCRIPTED release Lightning Strike
+0103.48  [Step-9.1-Duel-Result 02.83]  SCRIPTED click portrait target Forge AI
+0104.51  [Step-9.1-Duel-Result 03.87]  SCRIPTED click the turn button ("Next|To Combat")
+0105.08  [Step-9.1-Duel-Result 04.43]  SCRIPTED click the turn button ("Next|To Combat")
+0105.78  [Step-9.1-Duel-Result 05.14]  not clicked: OK (the game moved on before the click)
+0106.83  [Step-9.1-Duel-Result 06.17]  result screen up
+0106.83  [Step-9.1-Duel-Result 06.17]  PASS duel: the result screen came up
+0107.62  [Step-9.1-Duel-Result 06.98]  still 1080-duel-result-title.png
+0110.83  [Step-9.1-Duel-Result 10.19]  still 1080-duel-result-earned.png
+0110.83  [Step-9.1-Duel-Result 10.19]  result screen text: Result: VICTORY  ||  Winner: You wins the game  ||  Record: Review Red   ·   Your record: 4 wins, 5 losses  ||  Earned: +650 coins     +325 Mastery XP  ||  Label: Play again  ||  Label: Back to menu
+0112.03  [Step-9.1-Duel-Result 11.39]  PASS duel: Back to menu is offered
+0113.23  [Step-9.1-Duel-Result 12.59]  SCRIPTED click Back to menu ("Back to menu")
+0115.91  [Step-9.1-Duel-Result 15.27]  returned to the menu: page Decks
+0115.91  [Step-9.1-Duel-Result 15.27]  still 1080-duel-menu-return.png
+0117.48  [Step-9.1-Duel-Result 16.79]  stopped Step-9.1-Duel-Result: 1007 frames (16.8 s)
+0117.74  NOT CAPTURED duel: an opposing triggered ability waiting while we held priority
+0117.74  NOT CAPTURED duel: a block (we never had a creature able to block an attack)
+0119.24  === game 2: Constructed Ranked, Review Lands against a ranked bot
+0120.24  FIXTURE setup: deck Review Lands, ladder constructed, four-player False, AI deck the engine's choice, AI skill unchanged (set as the Play menu would)
+0122.74  still 1080-setup-Review-Lands.png
+0122.74  PASS battle setup offers Start for Review Lands
+0122.74  setup status lines: Win +20 BP, loss −5 BP
+0125.04  SCRIPTED click Start ("Start Game")
+0127.73  PASS the game began after Start (2.6 s)
+0127.73  game_started
+0128.51  engine question answered with the game's own default ("let the game decide")
+0128.56  [Step-9.1-Mulligan 00.00]  recording Step-9.1-Mulligan.mp4 at 1920x1080, sound Full, reduced motion off
+0130.06  [Step-9.1-Mulligan 01.51]  still 1080-mulligan-first-hand.png
+0131.17  [Step-9.1-Mulligan 02.62]  SCRIPTED click Mulligan ("Mulligan")
+0132.80  [Step-9.1-Mulligan 04.25]  after the mulligan: button "-" second "Auto"  turn 0 , active ?, priority -, stack empty, mode None, prompt "You, you are going first!" ok "Keep" cancel "Mulligan", life You 20, MerryPhoenix_34 20
+0132.80  [Step-9.1-Mulligan 04.25]  still 1080-mulligan-step-1.png
+0132.93  [Step-9.1-Mulligan 04.38]  no control for Keep
+0134.43  [Step-9.1-Mulligan 05.88]  after the mulligan: button "-" second "Auto"  turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 1 card(s) to the bottom of your library" ok off cancel "Auto", life You 20, MerryPhoenix_34 20
+0134.43  [Step-9.1-Mulligan 05.88]  still 1080-mulligan-step-2.png
+0135.66  [Step-9.1-Mulligan 07.11]  SCRIPTED click card Mountain
+0136.75  [Step-9.1-Mulligan 08.19]  still 1080-mulligan-bottom-picked.png
+0137.66  [Step-9.1-Mulligan 09.11]  SCRIPTED click confirm the bottom card ("OK")
+0139.25  [Step-9.1-Mulligan 10.69]  after the mulligan: button "Keep" second "Mulligan"  turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 0 card(s) to the bottom of your library" ok "OK", life You 20, MerryPhoenix_34 20
+0139.25  [Step-9.1-Mulligan 10.69]  still 1080-mulligan-step-3.png
+0140.28  [Step-9.1-Mulligan 11.73]  SCRIPTED click confirm the bottom card ("Keep")
+0141.86  [Step-9.1-Mulligan 13.31]  after the mulligan: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"  turn 0 , active ?, priority -, stack empty, mode None, prompt "You, you are going first!" ok "Keep" cancel "Mulligan", life You 20, MerryPhoenix_34 20
+0141.86  [Step-9.1-Mulligan 13.31]  still 1080-mulligan-step-4.png
+0142.99  [Step-9.1-Mulligan 14.44]  not clicked: Keep (the game moved on before the click)
+0144.49  [Step-9.1-Mulligan 15.94]  after the mulligan: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"  turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, MerryPhoenix_34 20
+0144.49  [Step-9.1-Mulligan 15.94]  still 1080-mulligan-step-5.png
+0146.69  [Step-9.1-Mulligan 18.09]  stopped Step-9.1-Mulligan: 1085 frames (18.1 s)
+0147.45  SCRIPTED pick up Mountain
+0147.95  SCRIPTED release Mountain
+0148.42  SCRIPTED click the turn button ("Next|To Combat")
+0148.95  SCRIPTED click the turn button ("End Turn")
+0149.50  SCRIPTED click the turn button ("Pass|To End")
+0150.03  SCRIPTED click the turn button ("Pass|To Next turn")
+0150.66  SCRIPTED pick up Mountain
+0151.16  SCRIPTED release Mountain
+0151.63  SCRIPTED click the turn button ("Next|To Combat")
+0152.16  SCRIPTED click the turn button ("End Turn")
+0152.71  SCRIPTED click the turn button ("Pass|To Next turn")
+0153.33  SCRIPTED pick up Mountain
+0153.84  SCRIPTED release Mountain
+0154.30  SCRIPTED click the turn button ("Next|To Combat")
+0154.84  SCRIPTED click the turn button ("End Turn")
+0155.38  SCRIPTED click the turn button ("Pass|To End")
+0155.93  SCRIPTED click the turn button ("Pass|To End")
+0156.47  SCRIPTED click the turn button ("Pass|To Next turn")
+0157.10  SCRIPTED pick up Mountain
+0157.60  SCRIPTED release Mountain
+0158.06  SCRIPTED click the turn button ("Next|To Combat")
+0158.60  SCRIPTED click the turn button ("End Turn")
+0159.14  SCRIPTED click the turn button ("Pass|To Combat")
+0159.69  SCRIPTED click the turn button ("Pass|To Combat")
+0160.23  SCRIPTED click the turn button ("Pass|To Combat")
+0160.77  not clicked: the turn button (the game moved on before the click)
+0161.20  SCRIPTED click the turn button ("Pass|To Combat")
+0161.74  not clicked: the turn button (the game moved on before the click)
+0162.16  SCRIPTED click the turn button ("Pass|To Damage")
+0162.69  SCRIPTED click the turn button ("Pass|To Next turn")
+0163.32  SCRIPTED pick up Mountain
+0163.83  SCRIPTED release Mountain
+0164.29  SCRIPTED click the turn button ("Next|To Combat")
+0164.83  SCRIPTED click the turn button ("End Turn")
+0165.37  not clicked: the turn button (the game moved on before the click)
+0165.79  SCRIPTED click the turn button ("Pass|To Combat")
+0166.34  not clicked: the turn button (the game moved on before the click)
+0166.77  SCRIPTED click the turn button ("Pass|To Damage")
+0167.30  SCRIPTED click the turn button ("Pass|To Next turn")
+0167.94  SCRIPTED pick up Mountain
+0168.44  SCRIPTED release Mountain
+0168.90  SCRIPTED click the turn button ("Next|To Combat")
+0169.45  SCRIPTED click the turn button ("End Turn")
+0170.35  engine question answered with the game's own default ("let the game decide")
+0170.81  SCRIPTED click the turn button ("Pass|To Draw")
+0171.36  SCRIPTED click the turn button ("Pass|To Draw")
+0171.89  SCRIPTED click the turn button ("Pass|To Damage")
+0172.44  SCRIPTED click the turn button ("Pass|To Next turn")
+0173.07  SCRIPTED pick up Mountain
+0173.57  SCRIPTED release Mountain
+0174.05  SCRIPTED click the turn button ("Next|To Combat")
+0174.58  SCRIPTED click the turn button ("End Turn")
+0175.13  SCRIPTED click the turn button ("Pass|To Damage")
+0175.27  [Step-9.1-Ranked-Loss 00.00]  recording Step-9.1-Ranked-Loss.mp4 at 1920x1080, sound Full, reduced motion off
+0175.69  [Step-9.1-Ranked-Loss 00.44]  SCRIPTED click the turn button ("Pass|To End")
+0176.27  [Step-9.1-Ranked-Loss 01.02]  SCRIPTED click the turn button ("Pass|To End")
+0176.84  [Step-9.1-Ranked-Loss 01.58]  SCRIPTED click the turn button ("Pass|To Next turn")
+0177.02  [Step-9.1-Ranked-Loss 01.73]  stopped Step-9.1-Ranked-Loss: 104 frames (1.7 s), discarded
+0177.80  SCRIPTED pick up Mountain
+0178.30  SCRIPTED release Mountain
+0178.77  SCRIPTED click the turn button ("Next|To Combat")
+0179.30  SCRIPTED click the turn button ("End Turn")
+0179.43  [Step-9.1-Ranked-Loss 00.00]  recording Step-9.1-Ranked-Loss.mp4 at 1920x1080, sound Full, reduced motion off
+0179.86  [Step-9.1-Ranked-Loss 00.44]  SCRIPTED click the turn button ("Pass|To Damage")
+0180.43  [Step-9.1-Ranked-Loss 01.00]  SCRIPTED click the turn button ("Pass|To Next turn")
+0180.61  [Step-9.1-Ranked-Loss 01.15]  stopped Step-9.1-Ranked-Loss: 69 frames (1.2 s), discarded
+0181.39  SCRIPTED pick up Mountain
+0181.89  SCRIPTED release Mountain
+0182.36  SCRIPTED click the turn button ("Next|To Combat")
+0182.90  SCRIPTED click the turn button ("End Turn")
+0183.03  [Step-9.1-Ranked-Loss 00.00]  recording Step-9.1-Ranked-Loss.mp4 at 1920x1080, sound Full, reduced motion off
+0183.45  [Step-9.1-Ranked-Loss 00.44]  not clicked: the turn button (the game moved on before the click)
+0183.90  [Step-9.1-Ranked-Loss 00.89]  SCRIPTED click the turn button ("Pass|To Damage")
+0184.06  [Step-9.1-Ranked-Loss 00.99]  result screen up
+0184.06  [Step-9.1-Ranked-Loss 00.99]  PASS ranked-loss: the result screen came up
+0184.81  [Step-9.1-Ranked-Loss 01.79]  still 1080-ranked-loss-result-title.png
+0188.01  [Step-9.1-Ranked-Loss 04.99]  still 1080-ranked-loss-result-earned.png
+0188.01  [Step-9.1-Ranked-Loss 04.99]  result screen text: Result: DEFEAT  ||  Winner: MerryPhoenix_34 wins the game  ||  Record: Review Lands   ·   Your record: 4 wins, 6 losses  ||  Earned: +50 Mastery XP  ||  RankChange: −5 BP   ·   Constructed Rank: Silver Tier 4  (25 / 50 BP)  ||  Label: Play again  ||  Label: Back to menu
+0189.21  [Step-9.1-Ranked-Loss 06.19]  PASS ranked-loss: Back to menu is offered
+0190.41  [Step-9.1-Ranked-Loss 07.39]  SCRIPTED click Back to menu ("Back to menu")
+0193.08  [Step-9.1-Ranked-Loss 10.06]  returned to the menu: page Decks
+0193.08  [Step-9.1-Ranked-Loss 10.06]  still 1080-ranked-loss-menu-return.png
+0194.64  [Step-9.1-Ranked-Loss 11.58]  stopped Step-9.1-Ranked-Loss: 694 frames (11.6 s)
+0196.40  === game 3: Four-Player Commander, Review Neheb against three AIs (their own decks)
+0197.40  FIXTURE setup: deck Review Neheb, ladder none, four-player True, AI deck the engine's choice, AI skill unchanged (set as the Play menu would)
+0199.90  still 1080-setup-Review-Neheb.png
+0199.90  PASS battle setup offers Start for Review Neheb
+0199.90  setup status lines: 
+0202.20  SCRIPTED click Start ("Start Game")
+0228.31  PASS the game began after Start (26.0 s)
+0228.31  game_started
+0228.31  who starts: You, you have won the coin toss. /  / Who would you like to start this game? (Click on the portrait.)
+0228.92  SCRIPTED click portrait ours (we go first)
+0229.06  who starts: You, you have won the coin toss. /  / Who would you like to start this game? (Click on the portrait.)
+0229.70  SCRIPTED click portrait ours (we go first)
+0230.30  SCRIPTED click keep ("Keep")
+0230.94  not clicked: keep (the game moved on before the click)
+0231.94  four-player table: You (you) id 0, Forge AI id 1, Vesna id 2, Corrin id 3; turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 40, Vesna 40, Corrin 40
+0231.94  still 1080-four-names.png
+0232.45  SCRIPTED pick up Mountain
+0232.95  SCRIPTED release Mountain
+0233.42  SCRIPTED click the turn button ("Next|To Combat")
+0233.95  not clicked: the turn button (the game moved on before the click)
+0234.38  SCRIPTED click the turn button ("End Turn")
+0234.91  not clicked: the turn button (the game moved on before the click)
+0235.34  SCRIPTED click the turn button ("Pass|To Next turn")
+0235.87  not clicked: the turn button (the game moved on before the click)
+0236.30  SCRIPTED click the turn button ("Pass|To Next turn")
+0236.85  not clicked: the turn button (the game moved on before the click)
+0236.86  [Step-9.1-Four-Priority 00.00]  recording Step-9.1-Four-Priority.mp4 at 1920x1080, sound Full, reduced motion off
+0238.37  [Step-9.1-Four-Priority 01.52]  four-player: our priority on another seat's turn: turn 4 MAIN2, active Corrin, priority You, stack 1 (Serra Ascendant - Creature 1 / 1 by Corrin), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 40, Vesna 40, Corrin 40  ||  button "Pass|To End" sub "To End" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / Serra Ascendant - Creature 1 / 1"
+0238.37  [Step-9.1-Four-Priority 01.52]  still 1080-four-other-seat-priority.png
+0241.28  [Step-9.1-Four-Priority 04.42]  SCRIPTED click pass ("Pass|To End")
+0248.37  [Step-9.1-Four-Priority 11.52]  still 1080-four-priority-after-pass.png
+0248.55  [Step-9.1-Four-Priority 11.65]  stopped Step-9.1-Four-Priority: 692 frames (11.5 s)
+0249.23  SCRIPTED click the turn button ("Pass|To Next turn")
+0249.76  not clicked: the turn button (the game moved on before the click)
+0250.28  SCRIPTED pick up Mountain
+0250.78  SCRIPTED release Mountain
+0251.34  SCRIPTED pick up Torch Fiend
+0251.84  SCRIPTED release Torch Fiend
+0252.25  not clicked: pay automatically (the game moved on before the click)
+0252.68  SCRIPTED click the turn button ("Next|To Combat")
+0253.21  SCRIPTED click the turn button ("Next|To Combat")
+0253.76  not clicked: the turn button (the game moved on before the click)
+0254.18  SCRIPTED click the turn button ("End Turn")
+0254.72  not clicked: the turn button (the game moved on before the click)
+0255.15  SCRIPTED click the turn button ("Pass|To End")
+0255.69  SCRIPTED click the turn button ("Pass|To Next turn")
+0256.24  not clicked: the turn button (the game moved on before the click)
+0256.67  SCRIPTED click the turn button ("Pass|To Next turn")
+0257.20  not clicked: the turn button (the game moved on before the click)
+0257.63  SCRIPTED click the turn button ("Pass|To Damage")
+0258.18  not clicked: the turn button (the game moved on before the click)
+0258.60  SCRIPTED click the turn button ("Pass|To End")
+0259.14  not clicked: the turn button (the game moved on before the click)
+0259.56  SCRIPTED click the turn button ("Pass|To Next turn")
+0260.10  not clicked: the turn button (the game moved on before the click)
+0260.61  SCRIPTED pick up Mountain
+0261.12  SCRIPTED release Mountain
+0261.68  SCRIPTED pick up Valley Dasher
+0262.18  SCRIPTED release Valley Dasher
+0262.59  not clicked: pay automatically (the game moved on before the click)
+0263.02  SCRIPTED click the turn button ("Next|To Combat")
+0263.55  SCRIPTED click the turn button ("Next|To Combat")
+0263.68  [Step-9.1-Four-Attack 00.00]  recording Step-9.1-Four-Attack.mp4 at 1920x1080, sound Full, reduced motion off
+0264.88  [Step-9.1-Four-Attack 01.20]  four-player attack prompt: button "-" top "No Attacks" bottom "All Attack" banner: Choose attackers:  attacking Forge AI.
+0264.88  [Step-9.1-Four-Attack 01.20]  still 1080-four-attack-prompt.png
+0265.78  [Step-9.1-Four-Attack 02.11]  SCRIPTED click card Torch Fiend
+0266.86  [Step-9.1-Four-Attack 03.19]  first attacker at Forge AI: Choose attackers:  attacking Forge AI.
+0267.86  [Step-9.1-Four-Attack 04.19]  SCRIPTED click portrait switch the defender to Vesna
+0269.15  [Step-9.1-Four-Attack 05.47]  defender switched: Choose attackers:  attacking Vesna.
+0270.05  [Step-9.1-Four-Attack 06.37]  still 1080-four-defender-switched.png
+0270.95  [Step-9.1-Four-Attack 07.28]  SCRIPTED click card Valley Dasher
+0272.23  [Step-9.1-Four-Attack 08.56]  attackers split: button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers"
+0273.13  [Step-9.1-Four-Attack 09.46]  still 1080-four-attack-split.png
+0273.32  [Step-9.1-Four-Attack 09.60]  stopped Step-9.1-Four-Attack: 568 frames (9.5 s)
+0275.07  Game view 1280x720
+0276.27  still 720-four-attack-split.png
+0278.23  Game view 1920x1080
+0278.25  [Step-9.1-Four-Attack-Confirm 00.00]  recording Step-9.1-Four-Attack-Confirm.mp4 at 1920x1080, sound Full, reduced motion off
+0280.13  [Step-9.1-Four-Attack-Confirm 01.90]  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0281.14  [Step-9.1-Four-Attack-Confirm 02.92]  not clicked: OK (the game moved on before the click)
+0282.00  [Step-9.1-Four-Attack-Confirm 03.77]  SCRIPTED click the turn button ("End Turn")
+0282.96  [Step-9.1-Four-Attack-Confirm 04.73]  not clicked: the turn button (the game moved on before the click)
+0282.98  [Step-9.1-Four-Attack-Confirm 04.75]  four-player combat followed to turn 10 MAIN1, active Forge AI, priority You, stack 1 (Oona's Blackguard - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 32, Vesna 38, Corrin 46
+0284.48  [Step-9.1-Four-Attack-Confirm 06.25]  still 1080-four-attack-after.png
+0284.65  [Step-9.1-Four-Attack-Confirm 06.39]  stopped Step-9.1-Four-Attack-Confirm: 376 frames (6.3 s)
+0285.34  SCRIPTED click the turn button ("Pass|To Combat")
+0285.87  not clicked: the turn button (the game moved on before the click)
+0286.30  SCRIPTED click the turn button ("Pass|To Blockers")
+0286.83  not clicked: the turn button (the game moved on before the click)
+0287.26  SCRIPTED click the turn button ("Pass|To Damage")
+0287.79  not clicked: the turn button (the game moved on before the click)
+0288.22  SCRIPTED click the turn button ("Pass|To Next turn")
+0288.76  not clicked: the turn button (the game moved on before the click)
+0289.18  SCRIPTED click the turn button ("Pass|To Next turn")
+0289.72  not clicked: the turn button (the game moved on before the click)
+0290.14  SCRIPTED click the turn button ("Pass|To Damage")
+0290.68  not clicked: the turn button (the game moved on before the click)
+0291.10  SCRIPTED click the turn button ("Pass|To End")
+0291.64  not clicked: the turn button (the game moved on before the click)
+0292.06  SCRIPTED click the turn button ("Pass|To Next turn")
+0292.60  SCRIPTED click the turn button ("Pass|To Next turn")
+0293.15  not clicked: the turn button (the game moved on before the click)
+0293.66  SCRIPTED pick up Mountain
+0294.16  SCRIPTED release Mountain
+0294.71  SCRIPTED pick up Borderland Marauder
+0295.21  SCRIPTED release Borderland Marauder
+0295.62  not clicked: pay automatically (the game moved on before the click)
+0296.05  SCRIPTED click the turn button ("Next|To Combat")
+0296.58  not clicked: the turn button (the game moved on before the click)
+0297.01  SCRIPTED click the turn button ("Next|To Combat")
+0297.64  SCRIPTED click no attacks ("No Attacks")
+0298.53  engine question answered with the game's own default ("let the game decide")
+0308.26  SCRIPTED click no attacks ("No Attacks")
+0309.14  engine question answered with the game's own default ("let the game decide")
+0318.35  No Attacks was refused twice this turn (a creature must attack): attacking with every creature
+0318.75  SCRIPTED click card Torch Fiend
+0319.48  SCRIPTED click card Valley Dasher
+0320.73  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0320.82  No Attacks was refused twice this turn (a creature must attack): attacking with every creature
+0321.34  not clicked: no attacks (the game moved on before the click)
+0321.76  SCRIPTED click the turn button ("End Turn")
+0322.31  not clicked: the turn button (the game moved on before the click)
+0322.73  SCRIPTED click the turn button ("Pass|To Blockers")
+0323.27  not clicked: the turn button (the game moved on before the click)
+0323.69  SCRIPTED click the turn button ("Pass|To Damage")
+0324.23  not clicked: the turn button (the game moved on before the click)
+0324.66  SCRIPTED click the turn button ("Pass|To End")
+0325.55  engine question answered with the game's own default ("let the game decide")
+0326.06  SCRIPTED click the turn button ("Pass|To Next turn")
+0326.60  not clicked: the turn button (the game moved on before the click)
+0327.03  SCRIPTED click the turn button ("Pass|To Next turn")
+0327.57  not clicked: the turn button (the game moved on before the click)
+0327.99  SCRIPTED click the turn button ("Pass|To Damage")
+0328.53  not clicked: the turn button (the game moved on before the click)
+0328.95  SCRIPTED click the turn button ("Pass|To End")
+0329.49  not clicked: the turn button (the game moved on before the click)
+0329.91  SCRIPTED click the turn button ("Pass|To Next turn")
+0330.45  not clicked: the turn button (the game moved on before the click)
+0330.97  SCRIPTED pick up Mountain
+0331.47  SCRIPTED release Mountain
+0331.93  SCRIPTED click the turn button ("Next|To Combat")
+0332.57  SCRIPTED click no attacks ("No Attacks")
+0333.46  engine question answered with the game's own default ("let the game decide")
+0343.18  SCRIPTED click no attacks ("No Attacks")
+0344.07  engine question answered with the game's own default ("let the game decide")
+0353.28  No Attacks was refused twice this turn (a creature must attack): attacking with every creature
+0353.68  SCRIPTED click card Torch Fiend
+0354.41  SCRIPTED click card Valley Dasher
+0355.14  SCRIPTED click card Borderland Marauder
+0356.39  SCRIPTED click confirm attackers ("3 Attackers|To Blockers")
+0356.48  No Attacks was refused twice this turn (a creature must attack): attacking with every creature
+0357.00  not clicked: no attacks (the game moved on before the click)
+0357.42  SCRIPTED click the turn button ("Next|To Blockers")
+0357.96  not clicked: the turn button (the game moved on before the click)
+0358.39  SCRIPTED click the turn button ("End Turn")
+0358.51  NOT CAPTURED four: a block (no attack came at us while we had a creature free)
+0358.51  conceding the four-player game (its part of the review is recorded)
+0358.52  PASS four-concede: the result screen came up
+0359.32  still 1080-four-concede-result-title.png
+0362.52  still 1080-four-concede-result-earned.png
+0362.52  result screen text: Result: DEFEAT  ||  Winner: You were knocked out in 4th place of 4  ||  Record: Review Neheb   ·   Your record: 4 wins, 7 losses  ||  Earned: +50 Mastery XP  ||  Label: Play again  ||  Label: Back to menu
+0363.72  PASS four-concede: Back to menu is offered
+0364.92  SCRIPTED click Back to menu ("Back to menu")
+0367.57  returned to the menu: page Decks
+0367.57  still 1080-four-concede-menu-return.png

@@ -43,4 +43,4 @@ The December 16 desktop clip ending in `17.49.01.15.mp4` shows Play and deck bro
 
 Source checkpoints in [Board.cs](../../client-unity/Assets/Scripts/Board.cs) include ApplyState, PlaceHand, MoveHandCard, WriteStackSign, Strike and OnGameOver. See also [phase track](../../client-unity/Assets/Scripts/PhaseTrack.cs), [arrows](../../client-unity/Assets/Scripts/Arrows.cs), [effects](../../client-unity/Assets/Scripts/BattleFx.cs), [match lifecycle](../../client-unity/Assets/Scripts/PlanesApp.cs) and [menu return](../../client-unity/Assets/Scripts/MainMenu.cs).
 
-[Capture request](../to-claude/2026-12-21-step-9-1-full-match-review.md) · [9.2 brief](Step-9.2-Priority-and-Stack.md)
+[Capture request](../archive/2026-12-21-step-9-1-full-match-review.md) · [9.2 brief](Step-9.2-Priority-and-Stack.md)

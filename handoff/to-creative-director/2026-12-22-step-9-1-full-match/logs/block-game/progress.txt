@@ -1,0 +1,107 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-102247  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-102247\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (step 4)
+0001.75  FIXTURE deck Review Red -> con:Review Red
+0002.28  FIXTURE deck Review Blue -> con:Review Blue
+0002.85  FIXTURE deck Review Lands -> con:Review Lands
+0003.40  FIXTURE deck Review Neheb -> my:Review Neheb
+0005.41  deck Review Red: cards , problem "", kind constructed
+0005.41  deck Review Blue: cards , problem "", kind constructed
+0005.41  deck Review Lands: cards , problem "", kind constructed
+0005.41  deck Review Neheb: cards , problem "", kind commander
+0006.91  === game 1b: Bot Match, Review Red against Review Blue (Easy); we cast creatures only and never attack by choice
+0007.91  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice (set as the Play menu would)
+0010.41  still 1080-setup-Review-Red.png
+0010.41  PASS battle setup offers Start for Review Red
+0010.41  setup status lines: 
+0012.71  SCRIPTED click Start ("Start Game")
+0013.15  PASS the game began after Start (0.4 s)
+0013.15  game_started
+0013.89  SCRIPTED click keep ("Keep")
+0014.54  not clicked: keep (the game moved on before the click)
+0014.97  SCRIPTED click the turn button ("Pass|To Next turn")
+0015.60  SCRIPTED pick up Mountain
+0016.10  SCRIPTED release Mountain
+0016.66  SCRIPTED pick up Raging Goblin
+0017.16  SCRIPTED release Raging Goblin
+0017.58  not clicked: pay automatically (the game moved on before the click)
+0018.00  SCRIPTED click the turn button ("Next|To Combat")
+0018.54  SCRIPTED click the turn button ("Next|To Combat")
+0019.18  SCRIPTED click no attacks ("No Attacks")
+0019.72  SCRIPTED click the turn button ("End Turn")
+0020.26  not clicked: the turn button (the game moved on before the click)
+0020.69  SCRIPTED click the turn button ("Pass|To Next turn")
+0021.31  SCRIPTED pick up Mountain
+0021.81  SCRIPTED release Mountain
+0022.37  SCRIPTED pick up Goblin Piker
+0022.87  SCRIPTED release Goblin Piker
+0023.29  not clicked: pay automatically (the game moved on before the click)
+0023.71  SCRIPTED click the turn button ("Next|To Combat")
+0024.25  SCRIPTED click the turn button ("Next|To Combat")
+0024.89  SCRIPTED click no attacks ("No Attacks")
+0025.43  SCRIPTED click the turn button ("End Turn")
+0025.97  not clicked: the turn button (the game moved on before the click)
+0026.39  SCRIPTED click the turn button ("Pass|To End")
+0026.93  SCRIPTED click the turn button ("Pass|To Next turn")
+0027.56  SCRIPTED pick up Mountain
+0028.06  SCRIPTED release Mountain
+0028.52  SCRIPTED click the turn button ("Next|To Combat")
+0029.16  SCRIPTED click no attacks ("No Attacks")
+0029.70  SCRIPTED click the turn button ("End Turn")
+0030.25  SCRIPTED click the turn button ("Pass|To Combat")
+0030.39  ACTION BUTTON (action-button-trigger): an opposing item waits and we hold priority: turn 7 MAIN1, active Forge AI, priority You, stack 1 (When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker (2)]]) [Zone Changer: Man-o'-War (111)] by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 20  ||  button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+0031.87  Game view 1280x720
+0032.87  still 720-action-button-trigger-opposing-item.png
+0033.32  at 1280x720: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+0034.82  Game view 1920x1080
+0034.91  [Step-9.1-ActionButton-Trigger 00.00]  recording Step-9.1-ActionButton-Trigger.mp4 at 1920x1080, sound Full, reduced motion off
+0036.02  [Step-9.1-ActionButton-Trigger 01.20]  still 1080-action-button-trigger-opposing-item.png
+0036.64  [Step-9.1-ActionButton-Trigger 01.82]  SCRIPTED hover the stack: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+0038.24  [Step-9.1-ActionButton-Trigger 03.42]  still 1080-action-button-trigger-stack-hover.png
+0038.84  [Step-9.1-ActionButton-Trigger 04.02]  priority with 1 waiting: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+0039.64  [Step-9.1-ActionButton-Trigger 04.82]  SCRIPTED click pass with "Pass|To Combat" showing ("Pass|To Combat")
+0040.31  [Step-9.1-ActionButton-Trigger 05.49]  SCRIPTED click no blocks ("No Blocks")
+0040.39  [Step-9.1-ActionButton-Trigger 05.57]  stack empty, the game moves on: turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode Block, prompt "Select creatures to block Centaur Courser (61) or select another attacker to declare blockers for." ok "OK", life You 20, Forge AI 20  ||  button "-" bottom "No Blocks"
+0040.44  [Step-9.1-ActionButton-Trigger 05.62]  stack empty, our priority: turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 20  ||  button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+0041.94  [Step-9.1-ActionButton-Trigger 07.12]  still 1080-action-button-trigger-stack-empty.png
+0043.96  [Step-9.1-ActionButton-Trigger 09.14]  still 1080-action-button-trigger-after.png
+0044.13  [Step-9.1-ActionButton-Trigger 09.27]  stopped Step-9.1-ActionButton-Trigger: 549 frames (9.2 s)
+0044.81  SCRIPTED click the turn button ("Pass|To Damage")
+0045.34  SCRIPTED click the turn button ("Pass|To Next turn")
+0045.98  SCRIPTED pick up Mountain
+0046.48  SCRIPTED release Mountain
+0047.03  SCRIPTED pick up Goblin Piker
+0047.53  SCRIPTED release Goblin Piker
+0047.94  not clicked: pay automatically (the game moved on before the click)
+0048.37  SCRIPTED click the turn button ("Next|To Combat")
+0048.90  SCRIPTED click the turn button ("Next|To Combat")
+0049.55  SCRIPTED click no attacks ("No Attacks")
+0050.10  SCRIPTED click the turn button ("End Turn")
+0050.64  SCRIPTED click the turn button ("Pass|To Combat")
+0051.18  SCRIPTED click the turn button ("Pass|To Combat")
+0051.31  [Step-9.1-Duel-Block 00.00]  recording Step-9.1-Duel-Block.mp4 at 1920x1080, sound Full, reduced motion off
+0052.50  [Step-9.1-Duel-Block 01.20]  still 1080-duel-block-prompt.png
+0052.50  [Step-9.1-Duel-Block 01.20]  block: drag Raging Goblin onto Man-o'-War
+0052.95  [Step-9.1-Duel-Block 01.65]  SCRIPTED hover Raging Goblin
+0053.52  [Step-9.1-Duel-Block 02.22]  SCRIPTED pick up Raging Goblin
+0054.62  [Step-9.1-Duel-Block 03.32]  SCRIPTED release Raging Goblin on Card 111
+0055.62  [Step-9.1-Duel-Block 04.32]  block assigned: button "-" top "Cancel Blocks" bottom "1 Blocker|To Damage" modesub "To Damage"
+0056.52  [Step-9.1-Duel-Block 05.22]  still 1080-duel-block-assigned.png
+0057.42  [Step-9.1-Duel-Block 06.12]  SCRIPTED click confirm blockers ("1 Blocker|To Damage")
+0058.44  [Step-9.1-Duel-Block 07.14]  not clicked: OK (the game moved on before the click)
+0059.29  [Step-9.1-Duel-Block 07.99]  SCRIPTED click the turn button ("Pass|To Damage")
+0060.25  [Step-9.1-Duel-Block 08.95]  SCRIPTED click the turn button ("Pass|To End")
+0061.23  [Step-9.1-Duel-Block 09.93]  SCRIPTED click the turn button ("Pass|To End")
+0061.33  [Step-9.1-Duel-Block 10.03]  duel-block followed to turn 9 MAIN2, active Forge AI, priority You, stack 1 (When Elvish Visionary enters, draw a card. [Zone Changer: Elvish Visionary (73)] by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "Undo", life You 17, Forge AI 20
+0062.83  [Step-9.1-Duel-Block 11.53]  still 1080-duel-block-after.png
+0063.01  [Step-9.1-Duel-Block 11.66]  stopped Step-9.1-Duel-Block: 692 frames (11.5 s)
+0063.26  conceding the block game (its part of the review is recorded)
+0063.28  PASS block-concede: the result screen came up
+0064.07  still 1080-block-concede-result-title.png
+0067.27  still 1080-block-concede-result-earned.png
+0067.27  result screen text: Result: DEFEAT  ||  Winner: Forge AI wins the game  ||  Record: Review Red   ·   Your record: 4 wins, 8 losses  ||  Earned: +100 coins     +50 Mastery XP  ||  Label: Play again  ||  Label: Back to menu
+0068.47  PASS block-concede: Back to menu is offered
+0069.67  SCRIPTED click Back to menu ("Back to menu")
+0072.31  returned to the menu: page Decks
+0072.31  still 1080-block-concede-menu-return.png

@@ -1,0 +1,15 @@
+00.00  recording Step-9.1-Four-Attack-Confirm.mp4 at 1920x1080, sound Full, reduced motion off
+01.90  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+02.92  not clicked: OK (the game moved on before the click)
+03.77  SCRIPTED click the turn button ("End Turn")
+04.73  not clicked: the turn button (the game moved on before the click)
+04.75  four-player combat followed to turn 10 MAIN1, active Forge AI, priority You, stack 1 (Oona's Blackguard - Creature 1 / 1 by Forge AI), mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 40, Forge AI 32, Vesna 38, Corrin 46
+06.25  still 1080-four-attack-after.png
+
+stopped: 376 frames at 60 fps (375 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 305152 samples captured for 300800 in the video, peak -3.9 dBFS (before the sound setting: -3.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.59  -32.4
+01.70  -13.9
+01.98  -10.6
+03.84  -16.3

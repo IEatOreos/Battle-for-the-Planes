@@ -1,0 +1,18 @@
+00.00  recording Step-9.1-ActionButton-Trigger.mp4 at 1920x1080, sound Full, reduced motion off
+01.20  still 1080-action-button-trigger-opposing-item.png
+01.82  SCRIPTED hover the stack: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+03.42  still 1080-action-button-trigger-stack-hover.png
+04.02  priority with 1 waiting: button "Pass|To Combat" sub "To Combat" +pass-until-turn second "End Turn" stacksign "<color=#DEB868><size=13><b>RESOLVES NEXT</b></size></color> / When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker …"
+04.82  SCRIPTED click pass with "Pass|To Combat" showing ("Pass|To Combat")
+05.49  SCRIPTED click no blocks ("No Blocks")
+05.57  stack empty, the game moves on: turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode Block, prompt "Select creatures to block Centaur Courser (61) or select another attacker to declare blockers for." ok "OK", life You 20, Forge AI 20  ||  button "-" bottom "No Blocks"
+05.62  stack empty, our priority: turn 7 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn", life You 20, Forge AI 20  ||  button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+07.12  still 1080-action-button-trigger-stack-empty.png
+09.14  still 1080-action-button-trigger-after.png
+
+stopped: 549 frames at 60 fps (523 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 440320 samples captured for 439200 in the video, peak -13.8 dBFS (before the sound setting: -14.5 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+04.34  -32.4
+04.46  -32.4
+04.86  -18.6

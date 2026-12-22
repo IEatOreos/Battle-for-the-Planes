@@ -1,0 +1,33 @@
+000.000  f0  recording Step-4.6-Strip-720.mp4 at 1280x720 (canvas scale 0.667), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1, DSK x1, BLB x1, FDN x1, OTJ x1, MKM x1; centre DFT_COLLECTOR
+000.000  f0  PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+000.000  f0  known sets: TRK, FRA, HOB, MSH, SOS, TMT, ECL, TLA, SPM, EOE, FIN, TDM
+001.014  f60  plate for DFT: "Aetherdrift / PLAY BOOSTER" at x 640-1280, y 111-221
+001.014  f60  PASS 720  strip DFT: plate shows names only
+001.014  f60  still 720-strip-DFT.png
+002.016  f120  plate for DFT_COLLECTOR: "Aetherdrift / COLLECTOR BOOSTER" at x 640-1280, y 111-221
+002.016  f120  PASS 720  strip DFT_COLLECTOR: plate shows names only
+002.016  f120  still 720-strip-DFT_COLLECTOR.png
+003.018  f181  plate for DSK: "Duskmourn: House of Horror" at x 640-1280, y 111-227
+003.018  f181  PASS 720  strip DSK: plate shows names only
+003.018  f181  still 720-strip-DSK.png
+003.018  f181  Packs credit "Maestros  ·  art by Olena Richards  ·  SNC 2022" 21 px at x 1546-1884, y 1012-1044; fade x 1260-1920, y 942-1080
+003.018  f181  PASS 720  credit: 21 px, 36 from the right and bottom
+003.018  f181  PASS 720  credit: the 660 x 138 fade is under it
+003.018  f181  still 720-credit-drift-0.png
+009.031  f541  still 720-credit-drift-1.png
+015.047  f902  still 720-credit-drift-2.png
+015.960  f957  SCRIPTED: click the credit (the wallpaper picker)
+017.016  f1020  still 720-credit-picker.png
+017.016  f1020  PASS 720  credit: the click opens the wallpaper picker
+017.619  f1057  FIXTURE: next wallpaper (the crossfade)
+017.928  f1075  still 720-credit-crossfade.png
+019.132  f1147  credit after the crossfade: "Loyal Warhound  ·  art by Dmitry Burmak  ·  AFR 2021"
+019.132  f1147  still 720-credit-next-wallpaper.png
+019.132  f1147  UNTESTED a valid set logo (no set logo art exists; the missing-logo path is the one shown)
+019.132  f1147  UNTESTED a long or absent wallpaper credit, and the missing wrapper fallback
+020.335  f1220  PASS 720  other pages: Home keeps the small credit and no fade (15 px)
+020.335  f1220  still 720-home-credit.png
+021.367  f1282  stopped: 1282 frames at 60 fps (1253 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1024000 samples captured for 1025600 in the video, peak -15.4 dBFS (before the sound setting: -16.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+20.31  -17.5

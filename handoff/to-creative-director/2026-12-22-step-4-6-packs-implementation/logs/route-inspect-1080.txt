@@ -1,0 +1,174 @@
+000.000  f0  recording Step-4.6-Inspect-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT_COLLECTOR x1, DFT x1; centre DFT_COLLECTOR
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.800  f47  PASS 1080  fixture: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+000.800  f47  PASS 1080  fixture: no art key on the plate
+001.300  f77  SCRIPTED: hover the DFT_COLLECTOR pack (1 left)
+002.800  f168  SCRIPTED: press Open (DFT_COLLECTOR)
+002.884  f173  [game] open tag 1 DFT_COLLECTOR: one pack taken (0 of it left, 1 in all)
+003.893  f233  FIXTURE: the engine's answer for tag 1 held back; its 8 cards replaced by the fixture cards (engine card data)
+003.893  f233  [game] reply tag 1: 8 cards added and saved; 1 reward note(s) held (milestone:collector@2); dealing
+003.893  f233  [game] hold note 1|milestone|collector@2: Collector milestone +Sleeve: Prismatic
+003.893  f233  FIXTURE: the engine's own answer delivered again afterwards (a duplicate reply)
+003.893  f233  [game] reply tag 1: not waited for (a repeat): ignored
+003.893  f233  engine answered at 1.009 s on the opening's clock; tear at 2.264
+003.893  f233    card 0: [last] Pyrewood Gearhulk (M, cost {2}{R}{R}{G}{G}, 7/7, Artifact Creature - Construct, first copy, rules 168 chars)
+003.893  f233    card 1: Momentum Breaker (U, cost {1}{B}, Enchantment, repeat copy, rules 347 chars)
+003.893  f233    card 2: Rocketeer Boostbuggy (U, cost {R}{G}, 3/2, Artifact - Vehicle, first copy, rules 270 chars)
+003.893  f233    card 3: Rangers' Refueler (U, cost {1}{U}, 3/3, Artifact - Vehicle, first copy, rules 320 chars)
+003.893  f233    card 4: Chandra, Spark Hunter (M, cost {3}{R}, loyalty 4, Legendary Planeswalker - Chandra, first copy, rules 401 chars)
+003.893  f233    card 5: Captain Howler, Sea Scourge (R, cost {2}{U}{R}, 5/4, Legendary Creature - Shark Pirate, first copy, rules 223 chars)
+003.893  f233    card 6: Zahur, Glory's Past (R, cost {W}{B}, 3/2, Legendary Creature - Zombie Cat Warrior, first copy, rules 321 chars)
+003.893  f233    card 7: Mendicant Core, Guidelight (C wildcard, cost {W}{U}, */3, Legendary Artifact Creature - Robot, repeat copy, rules 330 chars)
+003.958  f234  heading "Aetherdrift / Collector Booster" alpha 1.00, plate alpha 0.00
+003.958  f234  PASS 1080  fixture: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+006.912  f414  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+006.912  f414  PASS 1080  fixture: the opened product's heading has taken the plate's place
+007.746  f464  seven cards face up; the last one waits
+008.046  f482  still 1080-fixture-before-last.png
+008.046  f482  PASS 1080  fixture: no notice over the cards before the last turn (0 toasts)
+008.751  f525  SCRIPTED: inspect Momentum Breaker (U, cost {1}{B}, Enchantment, repeat copy, rules 347 chars)
+011.755  f705  FAIL 1080  fixture-pre-1: preview of Momentum Breaker shown
+012.455  f747  SCRIPTED: inspect Zahur, Glory's Past (R, cost {W}{B}, 3/2, Legendary Creature - Zombie Cat Warrior, first copy, rules 321 chars)
+013.472  f808  preview after 1.02 s: print x 1230-1590, y 84-588, panel x 646-1214, y 84-588; title "Zahur, Glory's Past"; 3 paragraph(s) at 24.0 screen px; symbols [B W]; footer "Rare   ·   First copy", stats "3 / 2"
+013.472  f808  PASS 1080  fixture-pre-6: print and panel are the hovered card (Zahur, Glory's Past)
+013.472  f808  FAIL 1080  fixture-pre-6: the preview opens after the 450 ms dwell (1.02 s)
+013.472  f808  PASS 1080  fixture-pre-6: print and panel inside the screen, under the tab bar
+013.472  f808  PASS 1080  fixture-pre-6: clear of the heading (x 52-328, y 240-376)
+013.472  f808  PASS 1080  fixture-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+013.472  f808  PASS 1080  fixture-pre-6: no raycast targets in the preview
+013.472  f808  PASS 1080  fixture-pre-6: stats 3/2 from the engine shown
+013.472  f808  PASS 1080  fixture-pre-6: footer "Rare   ·   First copy" matches a first copy
+013.472  f808  still 1080-fixture-pre-6.png
+013.582  f809  PASS 1080  fixture-pre-6: the preview is still up when the still is written
+015.382  f922  SCRIPTED: over the last card
+015.982  f958  PASS 1080  fixture: face-down inspection stays blocked (no preview over the last card)
+015.982  f958  SCRIPTED: click the last card: final reveal
+016.832  f1009  every card face up: Continue offered; toasts on screen 0
+016.832  f1009  PASS 1080  fixture: no reward notice during the reveal (0 toasts on screen)
+017.734  f1064  still 1080-fixture-revealed.png
+018.450  f1106  SCRIPTED: inspect Momentum Breaker (U, cost {1}{B}, Enchantment, repeat copy, rules 347 chars)
+019.050  f1143  preview after 0.60 s: print x 330-690, y 480-984, panel x 706-1274, y 480-984; title "Momentum Breaker"; 3 paragraph(s) at 24.0 screen px; symbols [B 1 2]; footer "Uncommon", no stats
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: print and panel are the hovered card (Momentum Breaker)
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: the preview opens after the 450 ms dwell (0.60 s)
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: print and panel inside the screen, under the tab bar
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: clear of the heading (x 52-328, y 240-376)
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: clear of Continue (x 1610-1890, y 945-1015)
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: rules at 24.0 px (16 at 720p, 24 at 1080p)
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: no raycast targets in the preview
+019.050  f1143  PASS 1080  fixture-inspect-MomentumBreaker: footer "Uncommon" matches a repeat copy
+019.050  f1143  still 1080-fixture-inspect-MomentumBreaker.png
+019.162  f1144  PASS 1080  fixture-inspect-MomentumBreaker: the preview is still up when the still is written
+021.062  f1263  SCRIPTED: inspect Rangers' Refueler (U, cost {1}{U}, 3/3, Artifact - Vehicle, first copy, rules 320 chars)
+021.663  f1299  preview after 0.60 s: print x 630-990, y 480-984, panel x 1006-1574, y 480-984; title "Rangers' Refueler"; 3 paragraph(s) at 24.0 screen px; symbols [U 1 4]; footer "Uncommon   ·   First copy", stats "3 / 3"
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: print and panel are the hovered card (Rangers' Refueler)
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: the preview opens after the 450 ms dwell (0.60 s)
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: print and panel inside the screen, under the tab bar
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: clear of the heading (x 52-328, y 240-376)
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: clear of Continue (x 1610-1890, y 945-1015)
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: rules at 24.0 px (16 at 720p, 24 at 1080p)
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: no raycast targets in the preview
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: stats 3/3 from the engine shown
+021.663  f1299  PASS 1080  fixture-inspect-RangersRefueler: footer "Uncommon   ·   First copy" matches a first copy
+021.663  f1299  still 1080-fixture-inspect-RangersRefueler.png
+021.772  f1300  PASS 1080  fixture-inspect-RangersRefueler: the preview is still up when the still is written
+023.672  f1420  SCRIPTED: inspect Chandra, Spark Hunter (M, cost {3}{R}, loyalty 4, Legendary Planeswalker - Chandra, first copy, rules 401 chars)
+024.272  f1456  preview after 0.60 s: print x 930-1290, y 84-588, panel x 346-914, y 84-588; title "Chandra, Spark Hunter"; 4 paragraph(s) at 24.0 screen px; symbols [R 3]; footer "Mythic rare   ·   First copy", stats "Loyalty 4"
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: print and panel are the hovered card (Chandra, Spark Hunter)
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: the preview opens after the 450 ms dwell (0.60 s)
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: print and panel inside the screen, under the tab bar
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: clear of the heading (x 52-328, y 240-376)
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: clear of Continue (x 1610-1890, y 945-1015)
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: rules at 24.0 px (16 at 720p, 24 at 1080p)
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: no raycast targets in the preview
+024.272  f1456  PASS 1080  fixture-inspect-ChandraSparkHunter: footer "Mythic rare   ·   First copy" matches a first copy
+024.272  f1456  still 1080-fixture-inspect-ChandraSparkHunter.png
+024.382  f1457  PASS 1080  fixture-inspect-ChandraSparkHunter: the preview is still up when the still is written
+025.832  f1549  FIXTURE: card pictures unavailable for this inspection (missing art)
+026.283  f1576  SCRIPTED: inspect Captain Howler, Sea Scourge (R, cost {2}{U}{R}, 5/4, Legendary Creature - Shark Pirate, first copy, rules 223 chars)
+026.883  f1612  preview after 0.60 s: print x 930-1290, y 480-984, panel x 346-914, y 480-984; title "Captain Howler, Sea Scourge"; 2 paragraph(s) at 24.0 screen px; symbols [R U 2 2]; footer "Rare   ·   First copy", stats "5 / 4"
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: print and panel are the hovered card (Captain Howler, Sea Scourge)
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: the preview opens after the 450 ms dwell (0.60 s)
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: print and panel inside the screen, under the tab bar
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: clear of the heading (x 52-328, y 240-376)
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: clear of Continue (x 1610-1890, y 945-1015)
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: rules at 24.0 px (16 at 720p, 24 at 1080p)
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: no raycast targets in the preview
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: stats 5/4 from the engine shown
+026.883  f1612  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: footer "Rare   ·   First copy" matches a first copy
+026.883  f1612  still 1080-fixture-inspect-CaptainHowlerSeaScourge.png
+026.988  f1613  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: the preview is still up when the still is written
+026.988  f1613  PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: with no picture the print shows the card's name ("Captain Howler, Sea Scourge")
+028.889  f1733  SCRIPTED: inspect Zahur, Glory's Past (R, cost {W}{B}, 3/2, Legendary Creature - Zombie Cat Warrior, first copy, rules 321 chars)
+029.489  f1769  preview after 0.60 s: print x 1230-1590, y 84-588, panel x 646-1214, y 84-588; title "Zahur, Glory's Past"; 3 paragraph(s) at 24.0 screen px; symbols [B W]; footer "Rare   ·   First copy", stats "3 / 2"
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: print and panel are the hovered card (Zahur, Glory's Past)
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: the preview opens after the 450 ms dwell (0.60 s)
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: print and panel inside the screen, under the tab bar
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: clear of the heading (x 52-328, y 240-376)
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: clear of Continue (x 1610-1890, y 945-1015)
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: rules at 24.0 px (16 at 720p, 24 at 1080p)
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: no raycast targets in the preview
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: stats 3/2 from the engine shown
+029.489  f1769  PASS 1080  fixture-inspect-ZahurGlorysPast: footer "Rare   ·   First copy" matches a first copy
+029.489  f1769  still 1080-fixture-inspect-ZahurGlorysPast.png
+029.597  f1770  PASS 1080  fixture-inspect-ZahurGlorysPast: the preview is still up when the still is written
+031.498  f1889  SCRIPTED: inspect Mendicant Core, Guidelight (C wildcard, cost {W}{U}, */3, Legendary Artifact Creature - Robot, repeat copy, rules 330 chars)
+032.098  f1925  preview after 0.60 s: print x 1230-1590, y 480-984, panel x 646-1214, y 480-984; title "Common wildcard"; 2 paragraph(s) at 24.0 screen px; symbols []; footer "Common wildcard", no stats
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: print and panel are the hovered card (Common wildcard)
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: the preview opens after the 450 ms dwell (0.60 s)
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: print and panel inside the screen, under the tab bar
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: clear of the heading (x 52-328, y 240-376)
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: clear of Continue (x 1610-1890, y 945-1015)
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: rules at 24.0 px (16 at 720p, 24 at 1080p)
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: no raycast targets in the preview
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: a wildcard shows no card stats and no casting cost (symbols [])
+032.098  f1925  PASS 1080  fixture-inspect-MendicantCoreGuidelight: footer "Common wildcard" matches a repeat copy
+032.098  f1925  still 1080-fixture-inspect-MendicantCoreGuidelight.png
+032.208  f1926  PASS 1080  fixture-inspect-MendicantCoreGuidelight: the preview is still up when the still is written
+033.408  f2004  Pyrewood: last turn done True, Pyrewood turned True, landed True
+034.108  f2046  SCRIPTED: inspect Rocketeer Boostbuggy (U, cost {R}{G}, 3/2, Artifact - Vehicle, first copy, rules 270 chars)
+037.109  f2226  FAIL 1080  fixture-pyrewood-1-boostbuggy: preview of Rocketeer Boostbuggy shown
+037.809  f2268  SCRIPTED: inspect [last] Pyrewood Gearhulk (M, cost {2}{R}{R}{G}{G}, 7/7, Artifact Creature - Construct, first copy, rules 168 chars)
+038.409  f2304  preview after 0.60 s: print x 330-690, y 84-588, panel x 706-1274, y 84-588; title "Pyrewood Gearhulk"; 2 paragraph(s) at 24.0 screen px; symbols [G G R R 2]; footer "Mythic rare   ·   First copy", stats "7 / 7"
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: print and panel are the hovered card (Pyrewood Gearhulk)
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: the preview opens after the 450 ms dwell (0.60 s)
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: print and panel inside the screen, under the tab bar
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: clear of the heading (x 52-328, y 240-376)
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: clear of Continue (x 1610-1890, y 945-1015)
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: rules at 24.0 px (16 at 720p, 24 at 1080p)
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: no raycast targets in the preview
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: stats 7/7 from the engine shown
+038.409  f2304  PASS 1080  fixture-pyrewood-2-pyrewood: footer "Mythic rare   ·   First copy" matches a first copy
+038.409  f2304  still 1080-fixture-pyrewood-2-pyrewood.png
+038.518  f2305  FAIL 1080  fixture-pyrewood-2-pyrewood: the preview is still up when the still is written
+040.018  f2401  PASS 1080  fixture: Pyrewood preview gone on exit
+040.719  f2443  SCRIPTED: inspect [last] Pyrewood Gearhulk (M, cost {2}{R}{R}{G}{G}, 7/7, Artifact Creature - Construct, first copy, rules 168 chars)
+041.319  f2479  preview after 0.60 s: print x 330-690, y 84-588, panel x 706-1274, y 84-588; title "Pyrewood Gearhulk"; 2 paragraph(s) at 24.0 screen px; symbols [G G R R 2]; footer "Mythic rare   ·   First copy", stats "7 / 7"
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: print and panel are the hovered card (Pyrewood Gearhulk)
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: the preview opens after the 450 ms dwell (0.60 s)
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: print and panel inside the screen, under the tab bar
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: clear of the heading (x 52-328, y 240-376)
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: clear of Continue (x 1610-1890, y 945-1015)
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: rules at 24.0 px (16 at 720p, 24 at 1080p)
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: no raycast targets in the preview
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: stats 7/7 from the engine shown
+041.319  f2479  PASS 1080  fixture-pyrewood-3-reenter: footer "Mythic rare   ·   First copy" matches a first copy
+041.319  f2479  still 1080-fixture-pyrewood-3-reenter.png
+041.431  f2480  PASS 1080  fixture-pyrewood-3-reenter: the preview is still up when the still is written
+042.631  f2557  UNTESTED OS-CURSOR Pyrewood (not in a single-route rerun: it moves the real mouse)
+042.931  f2575  PASS 1080  fixture: a fast exit takes the preview away
+043.632  f2617  still 1080-fixture-continue.png
+043.632  f2617  SCRIPTED: press Continue (twice)
+044.282  f2656  [game] closed tag 1 (1 packs left)
+044.299  f2657  back on the Packs page: centre DFT (DFT x1), plate "Aetherdrift / PLAY BOOSTER"
+044.299  f2657  PASS 1080  fixture: the heading went with the opening
+044.299  f2657  PASS 1080  fixture: exactly one DFT_COLLECTOR used (1 -> 0)
+044.499  f2669  [game] summary shown: "Pack rewards", Collector milestone +Sleeve: Prismatic
+045.816  f2748  stopped: 2748 frames at 60 fps (2663 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 2195456 samples captured for 2198400 in the video, peak -3.2 dBFS (before the sound setting: -3.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.35  -23.6
+03.92  -14.4
+12.03  -26.7
+15.98  -6.2
+32.03  -26.7
+43.35  -28.5

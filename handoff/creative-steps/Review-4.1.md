@@ -16,4 +16,24 @@
 
 **Recommendation.** Keep the selected booster name in a small, stationary heading through Continue, using the opening's product key. Let the returning strip take over with its actual selection. Preserve the art and sound.
 
-No current Unity recording received. Thumbnail alignment, foil edges, sound sync, text fit, return clarity, skip, reduced motion and mute remain unverified in play. [Capture request](../to-claude/2026-12-21-step-4-1-packs-capture.md). Code references in client-unity/Assets/Scripts include MainMenuPacks.cs (selection, UseTake, Apply, ShowPreview), PackWrap.cs, PackPouch3D.cs, PackFx.cs, Meta/PackProducts.cs and Settings.cs.
+## Unity follow-up • 21 December 2026
+
+Reviewed the [sandbox reply](../archive/2026-12-21-step-4-1-packs-reply/2026-12-21-step-4-1-packs-capture.md), its [recordings and timing logs](../archive/2026-12-21-step-4-1-packs-reply/2026-12-21-step-4-1-packs-capture/) and the selected frames. The game was `local/combined-2026-12-21` at `dba4a76`. The separate editor recorder was `7714db9`. All three clips use 1080p at 60 fps, scripted input, music off and quick opening off. Times below are seconds from the start of each clip.
+
+| Opening | What the recording shows |
+|---|---|
+| Play · DFT | Open 3.82, lift 4.09, tear 6.15, wrapper gone by 7.3. Seven cards show at 8.78. Last card clicked at 11.58. Continue appears at 12.43. Momentum Breaker fits at 18.75. At 23.72 Play ×1 remains selected beside Collector ×1. |
+| Collector · DFT_COLLECTOR | Centred 28.24, Open 30.85, lift 31.12, tear 32.14, wrapper gone by 33.3. Last card still down at 34.84, clicked at 37.64. Continue appears at 38.49. Inspect Rocketeer Boostbuggy at 44.81 and Pyrewood Gearhulk at 48.32. At 49.77 the strip correctly selects Play ×1. |
+| Last Play · Skip | Open 54.78, Skip 56.47. The frame at 56.62 shows seven faces and one back despite the log label. Reveal all at 58.84. Zahur fits at 65.99. Continue 67.25, empty page 69.45. Preserve this skip result for 4.2. |
+| Reduced motion · Collector | Open 3.62, eight identical backs by 4.0, no wrapper. Reveal all 5.72, inspection 10.72, return to Play 12.2. |
+| Sound off · Play | Inspection at 10.18 and 12.99. Empty by 16.0. The recorder reports silence across the clip. |
+
+Both fronts carry through the lift and split without an obvious jump in the sampled frames. Both final hits are audible close to the click. The capture log places them at 11.61 and 37.65, about 30 and 10 ms after input. Reduced motion has no audible Open cue per the capture report, with the first turn sound around 5.84. Preserve audio for this study.
+
+### Ranked findings
+
+1. The booster name disappears before inspection in both products. Reduced motion removes even the wrapper clue. [Study one persistent heading](../archive/2026-12-21-step-4-2-booster-identity/Booster-4.2.png).
+2. At 8.78 two achievements cover card names and announce a mythic before the click. At 56.62 a wildcard notice covers the top row. Review notification timing separately.
+3. The strip shows the missing logo key `set/DFT/logo`. The rules panel prints raw mana tokens. A clipped credit is visible near the bottom. Track these separately from identity. The new selection and empty state are clear.
+
+Open checks include native 720p and other resolutions, physical pointer and keyboard interaction, quick openings, alternate last-card rewards, cross-set return, interruption and refund, recorded pack audio disabled in full motion and the intended reduced-motion Open cue. No purchase or save test requested.

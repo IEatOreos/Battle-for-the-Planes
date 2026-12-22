@@ -1,0 +1,64 @@
+000.000  f0  recording Step-4.6-Packs-reduced-motion-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion on, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1; centre DFT_COLLECTOR
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  PASS 1080  calm: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+000.000  f0  PASS 1080  calm: no art key on the plate
+000.514  f30  SCRIPTED: hover the DFT_COLLECTOR pack (1 left)
+002.014  f120  SCRIPTED: press Open (DFT_COLLECTOR)
+002.097  f125  [game] open tag 15 DFT_COLLECTOR: one pack taken (0 of it left, 1 in all)
+002.131  f127  [game] reply tag 15: 8 cards added and saved; 1 reward note(s) held (track:U:18); dealing
+002.131  f127  [game] hold note 15|track|U:18: Uncommon wildcard +1
+002.131  f127  engine answered at 0.017 s on the opening's clock; tear at 0.750
+002.131  f127    card 0: [last] Skyseer's Chariot (R, cost {1}{W}, 3/3, Artifact - Vehicle, first copy, rules 144 chars)
+002.131  f127    card 1: Muraganda Raceway (R, cost , Land, repeat copy, rules 187 chars)
+002.131  f127    card 2: Earthrumbler (U, cost {4}{G}, 7/6, Artifact - Vehicle, first copy, rules 273 chars)
+002.131  f127    card 3: Cloudspire Skycycle (U, cost {2}{R}{W}, 2/3, Artifact - Vehicle, first copy, rules 138 chars)
+002.131  f127    card 4: Transit Mage (U, cost {2}{U}, 2/2, Creature - Human Wizard, first copy, rules 154 chars)
+002.131  f127    card 5: Midnight Mangler (C, cost {1}{U}, 3/3, Artifact - Vehicle, repeat copy, rules 206 chars)
+002.131  f127    card 6: Aetherjacket (C, cost {3}, 2/1, Artifact Creature - Thopter, first copy, rules 113 chars)
+002.131  f127    card 7: Ride's End (C, cost {4}{W}, Instant, first copy, rules 101 chars)
+002.148  f128  heading "Aetherdrift / Collector Booster" alpha 1.00, plate alpha 0.89
+002.148  f128  PASS 1080  calm: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+002.148  f128  PASS 1080  calm: reduced motion: the heading is there on the first dealt frame (alpha 1.00)
+002.415  f144  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+002.415  f144  PASS 1080  calm: the opened product's heading has taken the plate's place
+003.215  f192  still 1080-calm-dealt.png
+003.619  f217  SCRIPTED: press Reveal all
+003.685  f221  SCRIPTED: press Reveal all again (does nothing)
+004.619  f277  every card face up: Continue offered; toasts on screen 0
+004.619  f277  PASS 1080  calm: no reward notice during the reveal (0 toasts on screen)
+005.519  f331  still 1080-calm-revealed.png
+006.226  f373  SCRIPTED: inspect Earthrumbler (U, cost {4}{G}, 7/6, Artifact - Vehicle, first copy, rules 273 chars)
+006.826  f409  preview after 0.60 s: print x 630-990, y 84-588, panel x 1006-1574, y 84-588; title "Earthrumbler"; 3 paragraph(s) at 24.0 screen px; symbols [G 4]; footer "Uncommon   ·   First copy", stats "7 / 6"
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: print and panel are the hovered card (Earthrumbler)
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: the preview opens after the 450 ms dwell (0.60 s)
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: print and panel inside the screen, under the tab bar
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: clear of the heading (x 52-328, y 240-376)
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: clear of Continue (x 1610-1890, y 945-1015)
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: rules at 24.0 px (16 at 720p, 24 at 1080p)
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: no raycast targets in the preview
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: stats 7/6 from the engine shown
+006.826  f409  PASS 1080  calm-inspect-Earthrumbler: footer "Uncommon   ·   First copy" matches a first copy
+006.826  f409  still 1080-calm-inspect-Earthrumbler.png
+006.949  f410  PASS 1080  calm-inspect-Earthrumbler: the preview is still up when the still is written
+008.449  f506  PASS 1080  calm: a fast exit takes the preview away
+009.150  f548  still 1080-calm-continue.png
+009.150  f548  SCRIPTED: press Continue (twice)
+009.474  f568  [game] closed tag 15 (1 packs left)
+009.491  f569  back on the Packs page: centre DFT (DFT x1), plate "Aetherdrift / PLAY BOOSTER"
+009.491  f569  PASS 1080  calm: the heading went with the opening
+009.491  f569  PASS 1080  calm: exactly one DFT_COLLECTOR used (1 -> 0)
+009.691  f581  [game] summary shown (cut in, reduced motion): "Wildcard Track", Uncommon wildcard +1
+009.691  f581  summary appears 0.22 s after the opening closed: Wildcard Track | +1 | Uncommon wildcard at x 56-566, y 899-1008
+009.691  f581  PASS 1080  calm-return: 1 rows (Wildcard Track | +1 | Uncommon wildcard)
+009.691  f581  PASS 1080  calm-return: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+010.091  f605  still 1080-calm-return-summary.png
+013.705  f822  [game] summary done after 4.01 s: 15|track|U:18
+013.705  f822  PASS 1080  calm-return: summary on screen 4.01 s (4 s with its fades)
+014.305  f858  PASS 1080  calm-return: nothing repeats after it
+014.321  f859  stopped: 859 frames at 60 fps (827 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 687104 samples captured for 687200 in the video, peak -9.5 dBFS (before the sound setting: -9.5 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.64  -23.6
+03.73  -17.4
+08.96  -24.0
+09.29  -15.8

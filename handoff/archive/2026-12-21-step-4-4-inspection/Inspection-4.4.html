@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><title>4.4 | Card inspection</title>
+<style>
+body{margin:0;background:#090c17;color:#ffecd1;font:16px system-ui;text-align:center}nav{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px}select,button{font:inherit;color:inherit;border:1px solid #816440;background:#151a2b;padding:7px 12px;border-radius:6px;cursor:pointer}button[aria-pressed=true]{background:#efd19c;color:#171928}img{max-width:100%;max-height:calc(100vh - 128px);display:block;margin:auto}p{margin:6px;color:#c7cfe4}strong{color:#e9bd7f}
+</style>
+<nav><strong>4.4　PACKS</strong><select aria-label="Card" id="card"><option>Momentum Breaker</option><option>Rocketeer Boostbuggy</option><option>Pyrewood Gearhulk</option><option>Zahur, Glory's Past</option><option>Rangers' Refueler</option></select>
+<button>Capture · 1080p</button><button>Simulation · 1080p</button><button>Simulation · 720p</button></nav>
+<p id="note"></p><img alt="Inspection review" id="view"><p>Use ← → to change cards and Space to compare with the capture. Click the image for actual size.</p>
+<script>
+const buttons=[...document.querySelectorAll('button')],card=document.querySelector('select'),view=document.querySelector('img')
+let mode=2,last=2
+function draw(n){mode=n;if(n)last=n;let i=card.selectedIndex;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===n))
+view.src=['Momentum','Rocketeer','Pyrewood','Zahur','Rangers'][i]+'-'+['before','after','720'][n]+'.png'
+document.querySelector('#note').textContent=['Play  ·  18.75 s   /   Activation cost','Collector  ·  44.81 s   /   Tap and exhaust costs','Collector  ·  48.32 s   /   No panel in capture. Proposed panel uses the recorded card data.','Play after Skip  ·  65.99 s   /   Long type line and three abilities','Collector with reduced motion  ·  10.72 s   /   Exhaust and crew'][i]}
+buttons.forEach((b,i)=>b.onclick=()=>{draw(i);b.blur()});card.onchange=()=>{draw(mode);card.blur()}
+view.onclick=()=>view.style.cssText=view.style.cssText?'':'max-height:none;max-width:none'
+onkeydown=e=>{if(e.target.matches('select,button'))return;if(e.key==' '){e.preventDefault();draw(mode?0:last)}else if(['ArrowLeft','ArrowRight'].includes(e.key)){card.selectedIndex=(card.selectedIndex+(e.key=='ArrowLeft'?4:1))%5;draw(mode)}}
+draw(mode)
+</script>

@@ -1,0 +1,33 @@
+000.000  f0  recording Step-4.6-Strip-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1, DSK x1, BLB x1, FDN x1, OTJ x1, MKM x1; centre DFT_COLLECTOR
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  known sets: TRK, FRA, HOB, MSH, SOS, TMT, ECL, TLA, SPM, EOE, FIN, TDM
+001.001  f60  plate for DFT: "Aetherdrift / PLAY BOOSTER" at x 640-1280, y 111-221
+001.001  f60  PASS 1080  strip DFT: plate shows names only
+001.001  f60  still 1080-strip-DFT.png
+002.001  f120  plate for DFT_COLLECTOR: "Aetherdrift / COLLECTOR BOOSTER" at x 640-1280, y 111-221
+002.001  f120  PASS 1080  strip DFT_COLLECTOR: plate shows names only
+002.001  f120  still 1080-strip-DFT_COLLECTOR.png
+003.006  f180  plate for DSK: "Duskmourn: House of Horror" at x 640-1280, y 111-227
+003.006  f180  PASS 1080  strip DSK: plate shows names only
+003.006  f180  still 1080-strip-DSK.png
+003.006  f180  Packs credit "Ulamog, The Defiler  ·  art by Chase Stone  ·  MH3 2024" 21 px at x 1476-1884, y 1012-1044; fade x 1260-1920, y 942-1080
+003.006  f180  PASS 1080  credit: 21 px, 36 from the right and bottom
+003.006  f180  PASS 1080  credit: the 660 x 138 fade is under it
+003.006  f180  still 1080-credit-drift-0.png
+009.018  f541  still 1080-credit-drift-1.png
+015.025  f901  still 1080-credit-drift-2.png
+015.932  f955  SCRIPTED: click the credit (the wallpaper picker)
+016.996  f1019  still 1080-credit-picker.png
+016.996  f1019  PASS 1080  credit: the click opens the wallpaper picker
+017.600  f1056  FIXTURE: next wallpaper (the crossfade)
+017.909  f1074  still 1080-credit-crossfade.png
+019.110  f1146  credit after the crossfade: "Maestros  ·  art by Olena Richards  ·  SNC 2022"
+019.110  f1146  still 1080-credit-next-wallpaper.png
+019.110  f1146  UNTESTED a valid set logo (no set logo art exists; the missing-logo path is the one shown)
+019.110  f1146  UNTESTED a long or absent wallpaper credit, and the missing wrapper fallback
+020.320  f1219  PASS 1080  other pages: Home keeps the small credit and no fade (15 px)
+020.320  f1219  still 1080-home-credit.png
+021.351  f1281  stopped: 1281 frames at 60 fps (1205 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1025024 samples captured for 1024800 in the video, peak -15.4 dBFS (before the sound setting: -16.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+20.33  -17.5

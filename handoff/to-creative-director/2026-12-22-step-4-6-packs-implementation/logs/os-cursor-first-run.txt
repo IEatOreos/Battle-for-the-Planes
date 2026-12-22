@@ -1,0 +1,15 @@
+First full run (same game code as commit 2a5dbd2; only the editor tool's own checks changed before the final run).
+The Windows cursor was moved with SetCursorPos and read by Unity's own input module, at native 1920 x 1080, on the
+fixture Collector after the last turn. The final run's OS-cursor step failed because another app's window was in front
+of Unity when it ran (the cursor moved over that window, so Unity received no hover); its other checks are in results.txt.
+The first run's route log and stills were replaced by the final run, so these lines are copied from it.
+
+036.176  f2170  OS-CURSOR: map (768.00, 442.60) -> (726.49, 693.24), (1152.00, 624.40) -> (1193.51, 471.89) (scale 1.216, -1.218)
+036.509  f2190  OS-CURSOR: cursor to boostbuggy (Unity mouse (809.19, 738.24, 0.00))
+036.993  f2219  PASS 1080  fixture: OS-CURSOR boostbuggy: print and panel of Rocketeer Boostbuggy after 0.48 s
+038.042  f2282  OS-CURSOR: cursor to pyrewood (Unity mouse (510.00, 738.24, 0.00))
+038.492  f2309  PASS 1080  fixture: OS-CURSOR pyrewood: print and panel of Pyrewood Gearhulk after 0.45 s
+039.537  f2372  OS-CURSOR: cursor to away (Unity mouse (726.49, 1058.11, 0.00))
+040.037  f2402  PASS 1080  fixture: OS-CURSOR exit takes the preview away
+040.371  f2422  OS-CURSOR: cursor to reenter (Unity mouse (510.00, 738.24, 0.00))
+040.771  f2446  PASS 1080  fixture: OS-CURSOR reenter: print and panel of Pyrewood Gearhulk after 0.40 s

@@ -1,0 +1,52 @@
+000.000  f0  recording Step-4.6-Summary-720.mp4 at 1280x720 (canvas scale 0.667), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1; centre DFT
+000.000  f0  PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+000.000  f0  FIXTURE notes "none": 0 held under tag 16301
+003.016  f180  PASS 720  fixture-none: no summary (expected none)
+003.016  f180  FIXTURE notes "mixed": 2 held under tag 16302
+003.016  f180  [game] hold note 16302|achievement|fx_a: Open a pack +100 coins
+003.016  f180  [game] hold note 16302|track|U:fx: Uncommon wildcard +1
+003.232  f193  [game] summary shown: "Pack rewards", Open a pack +100 coins; Uncommon wildcard +1
+003.232  f193  summary appears 0.22 s after the opening closed: Pack rewards | +100 coins | Open a pack | +1 | Wildcard Track: uncommon wildcard at x 56-566, y 860-1008
+003.232  f193  PASS 720  fixture-mixed: 2 rows (Pack rewards | +100 coins | Open a pack | +1 | Wildcard Track: uncommon wildcard)
+003.232  f193  PASS 720  fixture-mixed: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+003.633  f217  still 720-fixture-mixed-summary.png
+007.240  f434  [game] summary done after 4.01 s: 16302|achievement|fx_a, 16302|track|U:fx
+007.240  f434  PASS 720  fixture-mixed: summary on screen 4.01 s (4 s with its fades)
+007.841  f470  PASS 720  fixture-mixed: nothing repeats after it
+007.841  f470  FIXTURE notes "equal": 2 held under tag 16303
+007.841  f470  [game] hold note 16303|achievement|fx_b: Open a pack +100 coins
+007.841  f470  [game] hold note 16303|milestone|fx@1: Collector milestone +100 coins
+007.841  f470  FIXTURE: the same two notes held again (a repeat callback)
+007.841  f470  [game] note 16303|achievement|fx_b already held: ignored
+007.841  f470  [game] note 16303|milestone|fx@1 already held: ignored
+008.057  f483  [game] summary shown: "Pack rewards", Open a pack +100 coins; Collector milestone +100 coins
+008.057  f483  summary appears 0.22 s after the opening closed: Pack rewards | +100 coins | Open a pack | +100 coins | Collector milestone at x 56-566, y 860-1008
+008.057  f483  PASS 720  fixture-equal: 2 rows (Pack rewards | +100 coins | Open a pack | +100 coins | Collector milestone)
+008.057  f483  PASS 720  fixture-equal: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+008.457  f507  still 720-fixture-equal-summary.png
+012.064  f723  [game] summary done after 4.01 s: 16303|achievement|fx_b, 16303|milestone|fx@1
+012.064  f723  PASS 720  fixture-equal: summary on screen 4.01 s (4 s with its fades)
+012.664  f759  PASS 720  fixture-equal: nothing repeats after it
+012.664  f759  FIXTURE notes "overflow": 5 held under tag 16304
+012.664  f759  [game] hold note 16304|achievement|fx_c1: Open a pack +100 coins
+012.664  f759  [game] hold note 16304|achievement|fx_c2: Open 10 packs +200 coins
+012.664  f759  [game] hold note 16304|achievement|fx_c3: Open a mythic rare +150 coins
+012.664  f759  [game] hold note 16304|milestone|fx@2: Packs milestone +300 coins
+012.664  f759  [game] hold note 16304|track|U:fx2: Uncommon wildcard +1
+012.881  f772  [game] summary shown: "Pack rewards", Open a pack +100 coins; Open 10 packs +200 coins; Open a mythic rare +150 coins (2 more on the next page)
+012.881  f772  summary appears 0.22 s after the opening closed: Pack rewards | +100 coins | Open a pack | +200 coins | Open 10 packs | +150 coins | Open a mythic rare at x 56-566, y 821-1008
+012.881  f772  PASS 720  fixture-overflow: 3 rows (Pack rewards | +100 coins | Open a pack | +200 coins | Open 10 packs | +150 coins | Open a mythic rare)
+012.881  f772  PASS 720  fixture-overflow: at left 56, bottom 72, width 510 (x 56-566, y 821-1008)
+013.281  f796  still 720-fixture-overflow-summary.png
+016.889  f1013  [game] summary done after 4.01 s: 16304|achievement|fx_c1, 16304|achievement|fx_c2, 16304|achievement|fx_c3
+016.889  f1013  [game] summary shown: "Pack rewards", Packs milestone +300 coins; Uncommon wildcard +1
+016.889  f1013  the next page took its place in the same spot: Pack rewards | +300 coins | Packs milestone | +1 | Wildcard Track: uncommon wildcard
+016.889  f1013  PASS 720  fixture-overflow: the rest pages in place (Pack rewards | +300 coins | Packs milestone | +1 | Wildcard Track: uncommon wildcard)
+017.389  f1043  still 720-fixture-overflow-page2.png
+017.389  f1043  PASS 720  fixture-overflow: summary on screen 4.01 s (4 s with its fades)
+020.899  f1253  [game] summary done after 4.01 s: 16304|milestone|fx@2, 16304|track|U:fx2
+021.500  f1289  PASS 720  fixture-overflow: nothing repeats after it
+021.516  f1290  stopped: 1290 frames at 60 fps (1280 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1032192 samples captured for 1032000 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

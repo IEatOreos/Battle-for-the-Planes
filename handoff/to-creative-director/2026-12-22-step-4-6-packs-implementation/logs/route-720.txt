@@ -1,0 +1,249 @@
+000.000  f0  recording Step-4.6-Packs-720.mp4 at 1280x720 (canvas scale 0.667), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x2, DFT_COLLECTOR x1; centre DFT
+000.000  f0  PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+001.011  f60  still 720-01-strip-play.png
+001.011  f60  plate x 640-1280, y 111-221: "Aetherdrift / PLAY BOOSTER"
+001.011  f60  PASS 720  play: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+001.011  f60  PASS 720  play: no art key on the plate
+001.526  f91  SCRIPTED: hover the DFT pack (2 left)
+003.027  f181  SCRIPTED: press Open (DFT)
+003.110  f186  [game] open tag 5 DFT: one pack taken (1 of it left, 2 in all)
+003.127  f187  [game] reply tag 5: 8 cards added and saved; 2 reward note(s) held (achievement:first_pack, achievement:packs10); dealing
+003.127  f187  [game] hold note 5|achievement|first_pack: Open a pack +100 coins
+003.127  f187  [game] hold note 5|achievement|packs10: Open 10 packs +200 coins
+003.127  f187  engine answered at 0.000 s on the opening's clock; tear at 1.355
+003.127  f187    card 0: [last] Marketback Walker (R, cost {X}{X}, 0/0, Artifact Creature - Construct, first copy, rules 159 chars)
+003.127  f187    card 1: Nesting Bot (U, cost {W}, 1/1, Artifact Creature - Robot, first copy, rules 261 chars)
+003.127  f187    card 2: Foul Roads (U wildcard, cost , Land, repeat copy, rules 270 chars)
+003.127  f187    card 3: Loxodon Surveyor (C, cost {2}{G}, 3/3, Creature - Elephant Scout, first copy, rules 211 chars)
+003.127  f187    card 4: Jibbirik Omnivore (C, cost {1}{G}, 3/2, Creature - Beast, first copy, rules 0 chars)
+003.127  f187    card 5: Alacrian Jaguar (C, cost {4}{G}, 4/4, Creature - Cat Mount, first copy, rules 245 chars)
+003.127  f187    card 6: Hazard of the Dunes (C, cost {3}{G}, 4/4, Creature - Wurm, first copy, rules 118 chars)
+003.127  f187    card 7: Stall Out (C, cost {1}{U}, Sorcery, repeat copy, rules 206 chars)
+003.159  f188  heading "Aetherdrift / Play Booster" alpha 0.05, plate alpha 0.95
+003.159  f188  PASS 720  play: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+006.260  f375  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+006.260  f375  PASS 720  play: the opened product's heading has taken the plate's place
+007.061  f423  seven cards face up; the last one waits
+007.361  f441  still 720-play-before-last.png
+007.361  f441  PASS 720  play: no notice over the cards before the last turn (0 toasts)
+008.064  f483  SCRIPTED: inspect Nesting Bot (U, cost {W}, 1/1, Artifact Creature - Robot, first copy, rules 261 chars)
+008.665  f519  preview after 0.60 s: print x 330-690, y 480-984, panel x 706-1274, y 480-984; title "Nesting Bot"; 3 paragraph(s) at 16.0 screen px; symbols [W]; footer "Uncommon   ·   First copy", stats "1 / 1"
+008.665  f519  PASS 720  play-pre-1: print and panel are the hovered card (Nesting Bot)
+008.665  f519  PASS 720  play-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+008.665  f519  PASS 720  play-pre-1: print and panel inside the screen, under the tab bar
+008.665  f519  PASS 720  play-pre-1: clear of the heading (x 52-328, y 240-376)
+008.665  f519  PASS 720  play-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+008.665  f519  PASS 720  play-pre-1: no raycast targets in the preview
+008.665  f519  PASS 720  play-pre-1: stats 1/1 from the engine shown
+008.665  f519  PASS 720  play-pre-1: footer "Uncommon   ·   First copy" matches a first copy
+008.665  f519  still 720-play-pre-1.png
+008.716  f520  PASS 720  play-pre-1: the preview is still up when the still is written
+009.916  f594  SCRIPTED: inspect Hazard of the Dunes (C, cost {3}{G}, 4/4, Creature - Wurm, first copy, rules 118 chars)
+010.516  f630  preview after 0.60 s: print x 1230-1590, y 84-588, panel x 646-1214, y 84-588; title "Hazard of the Dunes"; 2 paragraph(s) at 16.0 screen px; symbols [G 3 6 G]; footer "Common   ·   First copy", stats "4 / 4"
+010.516  f630  PASS 720  play-pre-6: print and panel are the hovered card (Hazard of the Dunes)
+010.516  f630  PASS 720  play-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+010.516  f630  PASS 720  play-pre-6: print and panel inside the screen, under the tab bar
+010.516  f630  PASS 720  play-pre-6: clear of the heading (x 52-328, y 240-376)
+010.516  f630  PASS 720  play-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+010.516  f630  PASS 720  play-pre-6: no raycast targets in the preview
+010.516  f630  PASS 720  play-pre-6: stats 4/4 from the engine shown
+010.516  f630  PASS 720  play-pre-6: footer "Common   ·   First copy" matches a first copy
+010.516  f630  still 720-play-pre-6.png
+010.568  f631  PASS 720  play-pre-6: the preview is still up when the still is written
+012.369  f742  SCRIPTED: over the last card
+012.969  f778  PASS 720  play: face-down inspection stays blocked (no preview over the last card)
+012.969  f778  SCRIPTED: click the last card: final reveal
+013.802  f828  every card face up: Continue offered; toasts on screen 0
+013.802  f828  PASS 720  play: no reward notice during the reveal (0 toasts on screen)
+014.702  f882  still 720-play-revealed.png
+015.405  f924  SCRIPTED: inspect Nesting Bot (U, cost {W}, 1/1, Artifact Creature - Robot, first copy, rules 261 chars)
+016.005  f960  preview after 0.60 s: print x 330-690, y 480-984, panel x 706-1274, y 480-984; title "Nesting Bot"; 3 paragraph(s) at 16.0 screen px; symbols [W]; footer "Uncommon   ·   First copy", stats "1 / 1"
+016.005  f960  PASS 720  play-inspect-NestingBot: print and panel are the hovered card (Nesting Bot)
+016.005  f960  PASS 720  play-inspect-NestingBot: the preview opens after the 450 ms dwell (0.60 s)
+016.005  f960  PASS 720  play-inspect-NestingBot: print and panel inside the screen, under the tab bar
+016.005  f960  PASS 720  play-inspect-NestingBot: clear of the heading (x 52-328, y 240-376)
+016.005  f960  PASS 720  play-inspect-NestingBot: clear of Continue (x 1610-1890, y 945-1015)
+016.005  f960  PASS 720  play-inspect-NestingBot: rules at 16.0 px (16 at 720p, 24 at 1080p)
+016.005  f960  PASS 720  play-inspect-NestingBot: no raycast targets in the preview
+016.005  f960  PASS 720  play-inspect-NestingBot: stats 1/1 from the engine shown
+016.005  f960  PASS 720  play-inspect-NestingBot: footer "Uncommon   ·   First copy" matches a first copy
+016.005  f960  still 720-play-inspect-NestingBot.png
+016.056  f961  PASS 720  play-inspect-NestingBot: the preview is still up when the still is written
+017.557  f1053  PASS 720  play: a fast exit takes the preview away
+018.257  f1095  still 720-play-continue.png
+018.257  f1095  SCRIPTED: press Continue (twice)
+018.859  f1131  [game] closed tag 5 (2 packs left)
+018.875  f1132  back on the Packs page: centre DFT (DFT x1, DFT_COLLECTOR x1), plate "Aetherdrift / PLAY BOOSTER"
+018.875  f1132  PASS 720  play: the heading went with the opening
+018.875  f1132  PASS 720  play: exactly one DFT used (2 -> 1)
+019.075  f1144  [game] summary shown: "Achievements", Open a pack +100 coins; Open 10 packs +200 coins
+019.075  f1144  summary appears 0.22 s after the opening closed: Achievements | +100 coins | Open a pack | +200 coins | Open 10 packs at x 56-566, y 860-1008
+019.075  f1144  PASS 720  play-return: -1 rows (Achievements | +100 coins | Open a pack | +200 coins | Open 10 packs)
+019.075  f1144  PASS 720  play-return: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+019.475  f1168  still 720-play-return-summary.png
+021.041  f1262  SCRIPTED: select DFT_COLLECTOR during the summary
+021.391  f1283  PASS 720  play-return: changing the selection keeps the same summary (no replay, no restart); centre DFT_COLLECTOR
+021.391  f1283  still 720-play-return-summary-after-select.png
+023.089  f1385  [game] summary done after 4.01 s: 5|achievement|first_pack, 5|achievement|packs10
+023.089  f1385  PASS 720  play-return: summary on screen 4.01 s (4 s with its fades)
+023.689  f1421  PASS 720  play-return: nothing repeats after it
+023.689  f1421  PASS 720  play-return: the selection moved to the Collector during the summary
+024.289  f1457  still 720-05-strip-collector.png
+024.289  f1457  FIXTURE counters: packsOpened 10, first_pack/packs10 done, mythic1 done, uncommon track 1/6, rare track 3/6
+024.289  f1457  PASS 720  collector: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+024.289  f1457  PASS 720  collector: no art key on the plate
+024.792  f1487  SCRIPTED: hover the DFT_COLLECTOR pack (1 left)
+026.293  f1577  SCRIPTED: press Open (DFT_COLLECTOR)
+026.376  f1582  [game] open tag 6 DFT_COLLECTOR: one pack taken (0 of it left, 1 in all)
+026.393  f1583  [game] reply tag 6: 8 cards added and saved; 0 reward note(s) held; dealing
+026.393  f1583  engine answered at 0.000 s on the opening's clock; tear at 1.355
+026.393  f1583    card 0: [last] Muraganda Raceway (R, cost , Land, first copy, rules 187 chars)
+026.393  f1583    card 1: Far Fortune, End Boss (R, cost {2}{B}{R}, 4/5, Legendary Creature - Human Mercenary, first copy, rules 358 chars)
+026.393  f1583    card 2: Detention Chariot (U, cost {4}{W}{W}, 6/6, Artifact - Vehicle, first copy, rules 312 chars)
+026.393  f1583    card 3: Haunted Hellride (U, cost {1}{U}{B}, 3/3, Artifact - Vehicle, first copy, rules 247 chars)
+026.393  f1583    card 4: Boosted Sloop (U wildcard, cost {1}{U}{R}, 3/3, Artifact - Vehicle, repeat copy, rules 199 chars)
+026.393  f1583    card 5: Midnight Mangler (C, cost {1}{U}, 3/3, Artifact - Vehicle, first copy, rules 206 chars)
+026.393  f1583    card 6: Howler's Heavy (C, cost {3}{U}, 3/4, Creature - Seal Pirate, first copy, rules 160 chars)
+026.393  f1583    card 7: Dynamite Diver (C, cost {R}, 1/1, Creature - Goblin Pilot, first copy, rules 141 chars)
+026.417  f1584  heading "Aetherdrift / Collector Booster" alpha 0.04, plate alpha 0.96
+026.417  f1584  PASS 720  collector: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+029.539  f1772  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+029.539  f1772  PASS 720  collector: the opened product's heading has taken the plate's place
+030.389  f1823  seven cards face up; the last one waits
+030.689  f1841  still 720-collector-before-last.png
+030.689  f1841  PASS 720  collector: no notice over the cards before the last turn (0 toasts)
+031.394  f1883  SCRIPTED: inspect Far Fortune, End Boss (R, cost {2}{B}{R}, 4/5, Legendary Creature - Human Mercenary, first copy, rules 358 chars)
+031.994  f1919  preview after 0.60 s: print x 330-690, y 480-984, panel x 706-1274, y 480-984; title "Far Fortune, End Boss"; 3 paragraph(s) at 16.0 screen px; symbols [R B 2]; footer "Rare   ·   First copy", stats "4 / 5"
+031.994  f1919  PASS 720  collector-pre-1: print and panel are the hovered card (Far Fortune, End Boss)
+031.994  f1919  PASS 720  collector-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+031.994  f1919  PASS 720  collector-pre-1: print and panel inside the screen, under the tab bar
+031.994  f1919  PASS 720  collector-pre-1: clear of the heading (x 52-328, y 240-376)
+031.994  f1919  PASS 720  collector-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+031.994  f1919  PASS 720  collector-pre-1: no raycast targets in the preview
+031.994  f1919  PASS 720  collector-pre-1: stats 4/5 from the engine shown
+031.994  f1919  PASS 720  collector-pre-1: footer "Rare   ·   First copy" matches a first copy
+031.994  f1919  still 720-collector-pre-1.png
+032.048  f1920  PASS 720  collector-pre-1: the preview is still up when the still is written
+033.248  f1994  SCRIPTED: inspect Howler's Heavy (C, cost {3}{U}, 3/4, Creature - Seal Pirate, first copy, rules 160 chars)
+033.849  f2030  preview after 0.60 s: print x 1230-1590, y 84-588, panel x 646-1214, y 84-588; title "Howler's Heavy"; 2 paragraph(s) at 16.0 screen px; symbols [U 3 1 U 1 U]; footer "Common   ·   First copy", stats "3 / 4"
+033.849  f2030  PASS 720  collector-pre-6: print and panel are the hovered card (Howler's Heavy)
+033.849  f2030  PASS 720  collector-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+033.849  f2030  PASS 720  collector-pre-6: print and panel inside the screen, under the tab bar
+033.849  f2030  PASS 720  collector-pre-6: clear of the heading (x 52-328, y 240-376)
+033.849  f2030  PASS 720  collector-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+033.849  f2030  PASS 720  collector-pre-6: no raycast targets in the preview
+033.849  f2030  PASS 720  collector-pre-6: stats 3/4 from the engine shown
+033.849  f2030  PASS 720  collector-pre-6: footer "Common   ·   First copy" matches a first copy
+033.849  f2030  still 720-collector-pre-6.png
+033.902  f2031  PASS 720  collector-pre-6: the preview is still up when the still is written
+035.702  f2142  SCRIPTED: over the last card
+036.302  f2178  PASS 720  collector: face-down inspection stays blocked (no preview over the last card)
+036.302  f2178  SCRIPTED: click the last card: final reveal
+037.136  f2228  every card face up: Continue offered; toasts on screen 0
+037.136  f2228  PASS 720  collector: no reward notice during the reveal (0 toasts on screen)
+038.036  f2282  still 720-collector-revealed.png
+038.742  f2324  SCRIPTED: inspect Far Fortune, End Boss (R, cost {2}{B}{R}, 4/5, Legendary Creature - Human Mercenary, first copy, rules 358 chars)
+039.343  f2360  preview after 0.60 s: print x 330-690, y 480-984, panel x 706-1274, y 480-984; title "Far Fortune, End Boss"; 3 paragraph(s) at 16.0 screen px; symbols [R B 2]; footer "Rare   ·   First copy", stats "4 / 5"
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: print and panel are the hovered card (Far Fortune, End Boss)
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: the preview opens after the 450 ms dwell (0.60 s)
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: print and panel inside the screen, under the tab bar
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: clear of the heading (x 52-328, y 240-376)
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: clear of Continue (x 1610-1890, y 945-1015)
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: rules at 16.0 px (16 at 720p, 24 at 1080p)
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: no raycast targets in the preview
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: stats 4/5 from the engine shown
+039.343  f2360  PASS 720  collector-inspect-FarFortuneEndBoss: footer "Rare   ·   First copy" matches a first copy
+039.343  f2360  still 720-collector-inspect-FarFortuneEndBoss.png
+039.395  f2361  PASS 720  collector-inspect-FarFortuneEndBoss: the preview is still up when the still is written
+040.896  f2453  PASS 720  collector: a fast exit takes the preview away
+041.596  f2495  still 720-collector-continue.png
+041.596  f2495  SCRIPTED: press Continue (twice)
+042.198  f2531  [game] closed tag 6 (1 packs left)
+042.215  f2532  back on the Packs page: centre DFT (DFT x1), plate "Aetherdrift / PLAY BOOSTER"
+042.215  f2532  PASS 720  collector: the heading went with the opening
+042.215  f2532  PASS 720  collector: exactly one DFT_COLLECTOR used (1 -> 0)
+042.215  f2532  PASS 720  collector-return: the last Collector returns to Play x1 (DFT, DFT x1)
+045.215  f2712  PASS 720  collector-return: no summary (expected none)
+045.215  f2712  still 720-09-strip-after-last-collector.png
+045.215  f2712  FIXTURE counters: packsOpened 11, first_pack/packs10 done, mythic1 done, uncommon track 5/6, rare track 3/6
+045.215  f2712  PASS 720  skip: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+045.215  f2712  PASS 720  skip: no art key on the plate
+045.731  f2743  SCRIPTED: hover the DFT pack (1 left)
+047.231  f2833  SCRIPTED: press Open (DFT)
+047.314  f2838  [game] open tag 7 DFT: one pack taken (0 of it left, 0 in all)
+047.331  f2839  [game] reply tag 7: 8 cards added and saved; 1 reward note(s) held (track:U:11); dealing
+047.331  f2839  [game] hold note 7|track|U:11: Uncommon wildcard +1
+047.331  f2839  engine answered at 0.000 s on the opening's clock; tear at 1.355
+047.331  f2839    card 0: [last] Mendicant Core, Guidelight (R, cost {W}{U}, */3, Legendary Artifact Creature - Robot, first copy, rules 330 chars)
+047.331  f2839    card 1: Elvish Refueler (U, cost {2}{G}, 2/3, Creature - Elf Druid, first copy, rules 253 chars)
+047.331  f2839    card 2: Haunt the Network (U, cost {3}{U}{B}, Sorcery, first copy, rules 199 chars)
+047.331  f2839    card 3: Venomsac Lagac (C, cost {1}{G}, 2/1, Creature - Lizard Mount, first copy, rules 246 chars)
+047.331  f2839    card 4: Leonin Surveyor (C, cost {1}{W}, 2/2, Creature - Cat Scout, first copy, rules 261 chars)
+047.331  f2839    card 5: Glitch Ghost Surveyor (C, cost {2}{U}, 2/2, Creature - Spirit Scout, first copy, rules 218 chars)
+047.331  f2839    card 6: Broadcast Rambler (C, cost {4}{W}, 5/4, Artifact - Vehicle, first copy, rules 231 chars)
+047.331  f2839    card 7: Starting Column (C, cost {3}, Artifact, first copy, rules 255 chars)
+047.348  f2840  heading "Aetherdrift / Play Booster" alpha 0.03, plate alpha 0.97
+047.348  f2840  PASS 720  skip: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+048.926  f2935  SCRIPTED: press Skip to end (timeline 1.61)
+049.076  f2944  PASS 720  skip: recorded Skip leaves seven faces and one back, the rarest (7 faces, 1 backs)
+049.076  f2944  PASS 720  skip: the heading is there after Skip (alpha 1.00)
+049.076  f2944  still 720-skip-after-skip.png
+049.076  f2944  SCRIPTED: press Skip to end again (does nothing)
+049.882  f2992  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+049.882  f2992  PASS 720  skip: the opened product's heading has taken the plate's place
+050.383  f3022  still 720-skip-dealt.png
+050.784  f3047  SCRIPTED: press Reveal all
+050.850  f3051  SCRIPTED: press Reveal all again (does nothing)
+051.617  f3097  every card face up: Continue offered; toasts on screen 0
+051.617  f3097  PASS 720  skip: no reward notice during the reveal (0 toasts on screen)
+052.518  f3151  still 720-skip-revealed.png
+053.220  f3193  SCRIPTED: inspect [last] Mendicant Core, Guidelight (R, cost {W}{U}, */3, Legendary Artifact Creature - Robot, first copy, rules 330 chars)
+053.820  f3229  preview after 0.60 s: print x 330-690, y 84-588, panel x 706-1274, y 84-588; title "Mendicant Core, Guidelight"; 3 paragraph(s) at 16.0 screen px; symbols [U W 1]; footer "Rare   ·   First copy", stats "* / 3"
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: print and panel are the hovered card (Mendicant Core, Guidelight)
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: the preview opens after the 450 ms dwell (0.60 s)
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: print and panel inside the screen, under the tab bar
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: clear of the heading (x 52-328, y 240-376)
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: clear of Continue (x 1610-1890, y 945-1015)
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: rules at 16.0 px (16 at 720p, 24 at 1080p)
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: no raycast targets in the preview
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: stats */3 from the engine shown
+053.820  f3229  PASS 720  skip-inspect-MendicantCoreGuidelight: footer "Rare   ·   First copy" matches a first copy
+053.820  f3229  still 720-skip-inspect-MendicantCoreGuidelight.png
+053.872  f3230  PASS 720  skip-inspect-MendicantCoreGuidelight: the preview is still up when the still is written
+055.372  f3322  PASS 720  skip: a fast exit takes the preview away
+056.072  f3364  still 720-skip-continue.png
+056.072  f3364  SCRIPTED: press Continue (twice)
+056.675  f3400  [game] closed tag 7 (0 packs left)
+056.692  f3401  back on the Packs page: centre DFT (no packs), plate "(no plate)"
+056.692  f3401  PASS 720  skip: the heading went with the opening
+056.692  f3401  PASS 720  skip: exactly one DFT used (1 -> 0)
+056.692  f3401  PASS 720  empty: no plate, no Open; the empty hint and Visit the Store remain
+056.892  f3413  [game] summary shown: "Wildcard Track", Uncommon wildcard +1
+056.892  f3413  summary appears 0.22 s after the opening closed: Wildcard Track | +1 | Uncommon wildcard at x 56-566, y 899-1008
+056.892  f3413  PASS 720  empty-return: 1 rows (Wildcard Track | +1 | Uncommon wildcard)
+056.892  f3413  PASS 720  empty-return: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+057.292  f3437  still 720-empty-return-summary.png
+060.904  f3654  [game] summary done after 4.01 s: 7|track|U:11
+060.904  f3654  PASS 720  empty-return: summary on screen 4.01 s (4 s with its fades)
+061.504  f3690  PASS 720  empty-return: nothing repeats after it
+061.504  f3690  Visit the Store at x 810-1110, y 613-679
+061.504  f3690  still 720-12-empty.png
+062.336  f3740  stopped: 3740 frames at 60 fps (3686 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 2991104 samples captured for 2992000 in the video, peak -4.2 dBFS (before the sound setting: -4.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.65  -23.6
+03.13  -14.6
+07.51  -18.2
+12.29  -26.7
+13.06  -6.3
+21.08  -16.2
+21.55  -23.2
+24.90  -23.6
+26.41  -14.6
+26.52  -9.3
+36.39  -6.3
+42.74  -21.4
+45.85  -23.6
+47.33  -14.6
+47.45  -9.3
+50.86  -6.7

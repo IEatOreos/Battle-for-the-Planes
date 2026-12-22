@@ -1,0 +1,599 @@
+INFO data  engine card Pyrewood Gearhulk: cost {2}{R}{R}{G}{G}, Artifact Creature - Construct, power/toughness 7/7
+INFO data  engine card Momentum Breaker: cost {1}{B}, Enchantment, no power/toughness
+INFO data  engine card Rocketeer Boostbuggy: cost {R}{G}, Artifact - Vehicle, power/toughness 3/2
+INFO data  engine card Rangers' Refueler: cost {1}{U}, Artifact - Vehicle, power/toughness 3/3
+INFO data  engine card Chandra, Spark Hunter: cost {3}{R}, Legendary Planeswalker - Chandra, no power/toughness, loyalty 4
+INFO data  engine card Captain Howler, Sea Scourge: cost {2}{U}{R}, Legendary Creature - Shark Pirate, power/toughness 5/4
+INFO data  engine card Zahur, Glory's Past: cost {W}{B}, Legendary Creature - Zombie Cat Warrior, power/toughness 3/2
+INFO data  engine card Mendicant Core, Guidelight: cost {W}{U}, Legendary Artifact Creature - Robot, power/toughness */3
+PASS data  Rocketeer Boostbuggy sent as 3/2 by the engine (its card rules: PT:3/2)
+PASS data  Rangers' Refueler sent as 3/3 by the engine (its card rules: PT:3/3)
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  play: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 1080  play: no art key on the plate
+PASS 1080  play: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 1080  play: the opened product's heading has taken the plate's place
+PASS 1080  play: no notice over the cards before the last turn (0 toasts)
+PASS 1080  play-pre-1: print and panel are the hovered card (Push the Limit)
+PASS 1080  play-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  play-pre-1: print and panel inside the screen, under the tab bar
+PASS 1080  play-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 1080  play-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  play-pre-1: no raycast targets in the preview
+PASS 1080  play-pre-1: footer "Uncommon   ·   First copy" matches a first copy
+PASS 1080  play-pre-1: the preview is still up when the still is written
+PASS 1080  play-pre-6: print and panel are the hovered card (Wreck Remover)
+PASS 1080  play-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  play-pre-6: print and panel inside the screen, under the tab bar
+PASS 1080  play-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 1080  play-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  play-pre-6: no raycast targets in the preview
+PASS 1080  play-pre-6: stats 3/4 from the engine shown
+PASS 1080  play-pre-6: footer "Common   ·   First copy" matches a first copy
+PASS 1080  play-pre-6: the preview is still up when the still is written
+PASS 1080  play: face-down inspection stays blocked (no preview over the last card)
+PASS 1080  play: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  play-inspect-GildedGhoda: print and panel are the hovered card (Gilded Ghoda)
+PASS 1080  play-inspect-GildedGhoda: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  play-inspect-GildedGhoda: print and panel inside the screen, under the tab bar
+PASS 1080  play-inspect-GildedGhoda: clear of the heading (x 52-328, y 240-376)
+PASS 1080  play-inspect-GildedGhoda: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  play-inspect-GildedGhoda: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  play-inspect-GildedGhoda: no raycast targets in the preview
+PASS 1080  play-inspect-GildedGhoda: stats 2/2 from the engine shown
+PASS 1080  play-inspect-GildedGhoda: footer "Common   ·   First copy" matches a first copy
+PASS 1080  play-inspect-GildedGhoda: the preview is still up when the still is written
+PASS 1080  play: a fast exit takes the preview away
+PASS 1080  play: the heading went with the opening
+PASS 1080  play: exactly one DFT used (2 -> 1)
+PASS 1080  play-return: -1 rows (Pack rewards | +100 coins | Open a pack | +200 coins | Open 10 packs | +Sleeve: Prismatic | Collector milestone)
+PASS 1080  play-return: at left 56, bottom 72, width 510 (x 56-566, y 821-1008)
+PASS 1080  play-return: changing the selection keeps the same summary (no replay, no restart); centre DFT_COLLECTOR
+PASS 1080  play-return: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  play-return: nothing repeats after it
+PASS 1080  play-return: the selection moved to the Collector during the summary
+PASS 1080  collector: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 1080  collector: no art key on the plate
+PASS 1080  collector: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 1080  collector: the opened product's heading has taken the plate's place
+PASS 1080  collector: no notice over the cards before the last turn (0 toasts)
+PASS 1080  collector-pre-1: print and panel are the hovered card (Boommobile)
+PASS 1080  collector-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  collector-pre-1: print and panel inside the screen, under the tab bar
+PASS 1080  collector-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 1080  collector-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  collector-pre-1: no raycast targets in the preview
+PASS 1080  collector-pre-1: stats 5/5 from the engine shown
+PASS 1080  collector-pre-1: footer "Rare   ·   First copy" matches a first copy
+PASS 1080  collector-pre-1: the preview is still up when the still is written
+PASS 1080  collector-pre-6: print and panel are the hovered card (Burner Rocket)
+PASS 1080  collector-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  collector-pre-6: print and panel inside the screen, under the tab bar
+PASS 1080  collector-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 1080  collector-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  collector-pre-6: no raycast targets in the preview
+PASS 1080  collector-pre-6: stats 3/1 from the engine shown
+PASS 1080  collector-pre-6: footer "Common   ·   First copy" matches a first copy
+PASS 1080  collector-pre-6: the preview is still up when the still is written
+PASS 1080  collector: face-down inspection stays blocked (no preview over the last card)
+PASS 1080  collector: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  collector-inspect-RangersRefueler: print and panel are the hovered card (Rangers' Refueler)
+PASS 1080  collector-inspect-RangersRefueler: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  collector-inspect-RangersRefueler: print and panel inside the screen, under the tab bar
+PASS 1080  collector-inspect-RangersRefueler: clear of the heading (x 52-328, y 240-376)
+PASS 1080  collector-inspect-RangersRefueler: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  collector-inspect-RangersRefueler: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  collector-inspect-RangersRefueler: no raycast targets in the preview
+PASS 1080  collector-inspect-RangersRefueler: stats 3/3 from the engine shown
+PASS 1080  collector-inspect-RangersRefueler: footer "Uncommon   ·   First copy" matches a first copy
+PASS 1080  collector-inspect-RangersRefueler: the preview is still up when the still is written
+PASS 1080  collector: a fast exit takes the preview away
+PASS 1080  collector: the heading went with the opening
+PASS 1080  collector: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 1080  collector-return: the last Collector returns to Play x1 (DFT, DFT x1)
+PASS 1080  collector-return: no summary (expected none)
+PASS 1080  skip: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 1080  skip: no art key on the plate
+PASS 1080  skip: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 1080  skip: recorded Skip leaves seven faces and one back, the rarest (7 faces, 1 backs)
+PASS 1080  skip: the heading is there after Skip (alpha 1.00)
+PASS 1080  skip: the opened product's heading has taken the plate's place
+PASS 1080  skip: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  skip-inspect-BackonTrack: print and panel are the hovered card (Back on Track)
+PASS 1080  skip-inspect-BackonTrack: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  skip-inspect-BackonTrack: print and panel inside the screen, under the tab bar
+PASS 1080  skip-inspect-BackonTrack: clear of the heading (x 52-328, y 240-376)
+PASS 1080  skip-inspect-BackonTrack: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  skip-inspect-BackonTrack: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  skip-inspect-BackonTrack: no raycast targets in the preview
+PASS 1080  skip-inspect-BackonTrack: footer "Uncommon   ·   First copy" matches a first copy
+PASS 1080  skip-inspect-BackonTrack: the preview is still up when the still is written
+PASS 1080  skip: a fast exit takes the preview away
+PASS 1080  skip: the heading went with the opening
+PASS 1080  skip: exactly one DFT used (1 -> 0)
+PASS 1080  empty: no plate, no Open; the empty hint and Visit the Store remain
+PASS 1080  empty-return: 1 rows (Wildcard Track | +1 | Uncommon wildcard)
+PASS 1080  empty-return: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+PASS 1080  empty-return: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  empty-return: nothing repeats after it
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  fixture: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 1080  fixture: no art key on the plate
+PASS 1080  fixture: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 1080  fixture: the opened product's heading has taken the plate's place
+PASS 1080  fixture: no notice over the cards before the last turn (0 toasts)
+PASS 1080  fixture-pre-1: print and panel are the hovered card (Momentum Breaker)
+PASS 1080  fixture-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-pre-1: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  fixture-pre-1: no raycast targets in the preview
+PASS 1080  fixture-pre-1: footer "Uncommon" matches a repeat copy
+PASS 1080  fixture-pre-1: the preview is still up when the still is written
+PASS 1080  fixture-pre-6: print and panel are the hovered card (Zahur, Glory's Past)
+PASS 1080  fixture-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-pre-6: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 1080  fixture-pre-6: no raycast targets in the preview
+PASS 1080  fixture-pre-6: stats 3/2 from the engine shown
+PASS 1080  fixture-pre-6: footer "Rare   ·   First copy" matches a first copy
+PASS 1080  fixture-pre-6: the preview is still up when the still is written
+PASS 1080  fixture: face-down inspection stays blocked (no preview over the last card)
+PASS 1080  fixture: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  fixture-inspect-MomentumBreaker: print and panel are the hovered card (Momentum Breaker)
+PASS 1080  fixture-inspect-MomentumBreaker: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-MomentumBreaker: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-MomentumBreaker: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-MomentumBreaker: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-MomentumBreaker: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-MomentumBreaker: no raycast targets in the preview
+PASS 1080  fixture-inspect-MomentumBreaker: footer "Uncommon" matches a repeat copy
+PASS 1080  fixture-inspect-MomentumBreaker: the preview is still up when the still is written
+PASS 1080  fixture-inspect-RangersRefueler: print and panel are the hovered card (Rangers' Refueler)
+PASS 1080  fixture-inspect-RangersRefueler: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-RangersRefueler: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-RangersRefueler: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-RangersRefueler: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-RangersRefueler: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-RangersRefueler: no raycast targets in the preview
+PASS 1080  fixture-inspect-RangersRefueler: stats 3/3 from the engine shown
+PASS 1080  fixture-inspect-RangersRefueler: footer "Uncommon" matches a repeat copy
+PASS 1080  fixture-inspect-RangersRefueler: the preview is still up when the still is written
+PASS 1080  fixture-inspect-ChandraSparkHunter: print and panel are the hovered card (Chandra, Spark Hunter)
+PASS 1080  fixture-inspect-ChandraSparkHunter: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-ChandraSparkHunter: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-ChandraSparkHunter: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-ChandraSparkHunter: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-ChandraSparkHunter: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-ChandraSparkHunter: no raycast targets in the preview
+PASS 1080  fixture-inspect-ChandraSparkHunter: footer "Mythic rare   ·   First copy" matches a first copy
+PASS 1080  fixture-inspect-ChandraSparkHunter: the preview is still up when the still is written
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: print and panel are the hovered card (Captain Howler, Sea Scourge)
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: no raycast targets in the preview
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: stats 5/4 from the engine shown
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: footer "Rare   ·   First copy" matches a first copy
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: the preview is still up when the still is written
+PASS 1080  fixture-inspect-CaptainHowlerSeaScourge: with no picture the print shows the card's name ("Captain Howler, Sea Scourge")
+PASS 1080  fixture-inspect-ZahurGlorysPast: print and panel are the hovered card (Zahur, Glory's Past)
+PASS 1080  fixture-inspect-ZahurGlorysPast: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-ZahurGlorysPast: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-ZahurGlorysPast: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-ZahurGlorysPast: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-ZahurGlorysPast: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-ZahurGlorysPast: no raycast targets in the preview
+PASS 1080  fixture-inspect-ZahurGlorysPast: stats 3/2 from the engine shown
+PASS 1080  fixture-inspect-ZahurGlorysPast: footer "Rare   ·   First copy" matches a first copy
+PASS 1080  fixture-inspect-ZahurGlorysPast: the preview is still up when the still is written
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: print and panel are the hovered card (Common wildcard)
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: no raycast targets in the preview
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: a wildcard shows no card stats
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: footer "Common wildcard" matches a repeat copy
+PASS 1080  fixture-inspect-MendicantCoreGuidelight: the preview is still up when the still is written
+PASS 1080  fixture-pyrewood-1-boostbuggy: print and panel are the hovered card (Rocketeer Boostbuggy)
+PASS 1080  fixture-pyrewood-1-boostbuggy: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-pyrewood-1-boostbuggy: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-pyrewood-1-boostbuggy: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-pyrewood-1-boostbuggy: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-pyrewood-1-boostbuggy: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-pyrewood-1-boostbuggy: no raycast targets in the preview
+PASS 1080  fixture-pyrewood-1-boostbuggy: stats 3/2 from the engine shown
+PASS 1080  fixture-pyrewood-1-boostbuggy: footer "Uncommon   ·   First copy" matches a first copy
+PASS 1080  fixture-pyrewood-1-boostbuggy: the preview is still up when the still is written
+PASS 1080  fixture-pyrewood-2-pyrewood: print and panel are the hovered card (Pyrewood Gearhulk)
+PASS 1080  fixture-pyrewood-2-pyrewood: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-pyrewood-2-pyrewood: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-pyrewood-2-pyrewood: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-pyrewood-2-pyrewood: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-pyrewood-2-pyrewood: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-pyrewood-2-pyrewood: no raycast targets in the preview
+PASS 1080  fixture-pyrewood-2-pyrewood: stats 7/7 from the engine shown
+PASS 1080  fixture-pyrewood-2-pyrewood: footer "Mythic rare   ·   First copy" matches a first copy
+PASS 1080  fixture-pyrewood-2-pyrewood: the preview is still up when the still is written
+PASS 1080  fixture: Pyrewood preview gone on exit
+PASS 1080  fixture-pyrewood-3-reenter: print and panel are the hovered card (Pyrewood Gearhulk)
+PASS 1080  fixture-pyrewood-3-reenter: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  fixture-pyrewood-3-reenter: print and panel inside the screen, under the tab bar
+PASS 1080  fixture-pyrewood-3-reenter: clear of the heading (x 52-328, y 240-376)
+PASS 1080  fixture-pyrewood-3-reenter: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  fixture-pyrewood-3-reenter: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  fixture-pyrewood-3-reenter: no raycast targets in the preview
+PASS 1080  fixture-pyrewood-3-reenter: stats 7/7 from the engine shown
+PASS 1080  fixture-pyrewood-3-reenter: footer "Mythic rare   ·   First copy" matches a first copy
+PASS 1080  fixture-pyrewood-3-reenter: the preview is still up when the still is written
+FAIL 1080  fixture: OS-CURSOR boostbuggy: print and panel of Rocketeer Boostbuggy after 3.00 s
+FAIL 1080  fixture: OS-CURSOR pyrewood: print and panel of Pyrewood Gearhulk after 3.02 s
+PASS 1080  fixture: OS-CURSOR exit takes the preview away
+FAIL 1080  fixture: OS-CURSOR reenter: print and panel of Pyrewood Gearhulk after 3.00 s
+PASS 1080  fixture: a fast exit takes the preview away
+PASS 1080  fixture: the heading went with the opening
+PASS 1080  fixture: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  strip DFT: plate shows names only
+PASS 1080  strip DFT_COLLECTOR: plate shows names only
+PASS 1080  strip DSK: plate shows names only
+PASS 1080  credit: 21 px, 36 from the right and bottom
+PASS 1080  credit: the 660 x 138 fade is under it
+PASS 1080  credit: the click opens the wallpaper picker
+UNTESTED 1080  a valid set logo (no set logo art exists; the missing-logo path is the one shown)
+UNTESTED 1080  a long or absent wallpaper credit, and the missing wrapper fallback
+PASS 1080  other pages: Home keeps the small credit and no fade (15 px)
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  fixture-none: no summary (expected none)
+PASS 1080  fixture-mixed: 2 rows (Pack rewards | +100 coins | Open a pack | +1 | Wildcard Track: uncommon wildcard)
+PASS 1080  fixture-mixed: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 1080  fixture-mixed: summary on screen 4.00 s (4 s with its fades)
+PASS 1080  fixture-mixed: nothing repeats after it
+PASS 1080  fixture-equal: 2 rows (Pack rewards | +100 coins | Open a pack | +100 coins | Collector milestone)
+PASS 1080  fixture-equal: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 1080  fixture-equal: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  fixture-equal: nothing repeats after it
+PASS 1080  fixture-overflow: 3 rows (Pack rewards | +100 coins | Open a pack | +200 coins | Open 10 packs | +150 coins | Open a mythic rare)
+PASS 1080  fixture-overflow: at left 56, bottom 72, width 510 (x 56-566, y 821-1008)
+PASS 1080  fixture-overflow: the rest pages in place (Pack rewards | +300 coins | Packs milestone | +1 | Wildcard Track: uncommon wildcard)
+PASS 1080  fixture-overflow: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  fixture-overflow: nothing repeats after it
+PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+PASS 720  play: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 720  play: no art key on the plate
+PASS 720  play: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 720  play: the opened product's heading has taken the plate's place
+PASS 720  play: no notice over the cards before the last turn (0 toasts)
+PASS 720  play-pre-1: print and panel are the hovered card (Nesting Bot)
+PASS 720  play-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  play-pre-1: print and panel inside the screen, under the tab bar
+PASS 720  play-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 720  play-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  play-pre-1: no raycast targets in the preview
+PASS 720  play-pre-1: stats 1/1 from the engine shown
+PASS 720  play-pre-1: footer "Uncommon   ·   First copy" matches a first copy
+PASS 720  play-pre-1: the preview is still up when the still is written
+PASS 720  play-pre-6: print and panel are the hovered card (Hazard of the Dunes)
+PASS 720  play-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  play-pre-6: print and panel inside the screen, under the tab bar
+PASS 720  play-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 720  play-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  play-pre-6: no raycast targets in the preview
+PASS 720  play-pre-6: stats 4/4 from the engine shown
+PASS 720  play-pre-6: footer "Common   ·   First copy" matches a first copy
+PASS 720  play-pre-6: the preview is still up when the still is written
+PASS 720  play: face-down inspection stays blocked (no preview over the last card)
+PASS 720  play: no reward notice during the reveal (0 toasts on screen)
+PASS 720  play-inspect-NestingBot: print and panel are the hovered card (Nesting Bot)
+PASS 720  play-inspect-NestingBot: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  play-inspect-NestingBot: print and panel inside the screen, under the tab bar
+PASS 720  play-inspect-NestingBot: clear of the heading (x 52-328, y 240-376)
+PASS 720  play-inspect-NestingBot: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  play-inspect-NestingBot: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  play-inspect-NestingBot: no raycast targets in the preview
+PASS 720  play-inspect-NestingBot: stats 1/1 from the engine shown
+PASS 720  play-inspect-NestingBot: footer "Uncommon   ·   First copy" matches a first copy
+PASS 720  play-inspect-NestingBot: the preview is still up when the still is written
+PASS 720  play: a fast exit takes the preview away
+PASS 720  play: the heading went with the opening
+PASS 720  play: exactly one DFT used (2 -> 1)
+PASS 720  play-return: -1 rows (Achievements | +100 coins | Open a pack | +200 coins | Open 10 packs)
+PASS 720  play-return: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 720  play-return: changing the selection keeps the same summary (no replay, no restart); centre DFT_COLLECTOR
+PASS 720  play-return: summary on screen 4.01 s (4 s with its fades)
+PASS 720  play-return: nothing repeats after it
+PASS 720  play-return: the selection moved to the Collector during the summary
+PASS 720  collector: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 720  collector: no art key on the plate
+PASS 720  collector: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 720  collector: the opened product's heading has taken the plate's place
+PASS 720  collector: no notice over the cards before the last turn (0 toasts)
+PASS 720  collector-pre-1: print and panel are the hovered card (Far Fortune, End Boss)
+PASS 720  collector-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  collector-pre-1: print and panel inside the screen, under the tab bar
+PASS 720  collector-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 720  collector-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  collector-pre-1: no raycast targets in the preview
+PASS 720  collector-pre-1: stats 4/5 from the engine shown
+PASS 720  collector-pre-1: footer "Rare   ·   First copy" matches a first copy
+PASS 720  collector-pre-1: the preview is still up when the still is written
+PASS 720  collector-pre-6: print and panel are the hovered card (Howler's Heavy)
+PASS 720  collector-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  collector-pre-6: print and panel inside the screen, under the tab bar
+PASS 720  collector-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 720  collector-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  collector-pre-6: no raycast targets in the preview
+PASS 720  collector-pre-6: stats 3/4 from the engine shown
+PASS 720  collector-pre-6: footer "Common   ·   First copy" matches a first copy
+PASS 720  collector-pre-6: the preview is still up when the still is written
+PASS 720  collector: face-down inspection stays blocked (no preview over the last card)
+PASS 720  collector: no reward notice during the reveal (0 toasts on screen)
+PASS 720  collector-inspect-FarFortuneEndBoss: print and panel are the hovered card (Far Fortune, End Boss)
+PASS 720  collector-inspect-FarFortuneEndBoss: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  collector-inspect-FarFortuneEndBoss: print and panel inside the screen, under the tab bar
+PASS 720  collector-inspect-FarFortuneEndBoss: clear of the heading (x 52-328, y 240-376)
+PASS 720  collector-inspect-FarFortuneEndBoss: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  collector-inspect-FarFortuneEndBoss: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  collector-inspect-FarFortuneEndBoss: no raycast targets in the preview
+PASS 720  collector-inspect-FarFortuneEndBoss: stats 4/5 from the engine shown
+PASS 720  collector-inspect-FarFortuneEndBoss: footer "Rare   ·   First copy" matches a first copy
+PASS 720  collector-inspect-FarFortuneEndBoss: the preview is still up when the still is written
+PASS 720  collector: a fast exit takes the preview away
+PASS 720  collector: the heading went with the opening
+PASS 720  collector: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 720  collector-return: the last Collector returns to Play x1 (DFT, DFT x1)
+PASS 720  collector-return: no summary (expected none)
+PASS 720  skip: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 720  skip: no art key on the plate
+PASS 720  skip: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 720  skip: recorded Skip leaves seven faces and one back, the rarest (7 faces, 1 backs)
+PASS 720  skip: the heading is there after Skip (alpha 1.00)
+PASS 720  skip: the opened product's heading has taken the plate's place
+PASS 720  skip: no reward notice during the reveal (0 toasts on screen)
+PASS 720  skip-inspect-MendicantCoreGuidelight: print and panel are the hovered card (Mendicant Core, Guidelight)
+PASS 720  skip-inspect-MendicantCoreGuidelight: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  skip-inspect-MendicantCoreGuidelight: print and panel inside the screen, under the tab bar
+PASS 720  skip-inspect-MendicantCoreGuidelight: clear of the heading (x 52-328, y 240-376)
+PASS 720  skip-inspect-MendicantCoreGuidelight: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  skip-inspect-MendicantCoreGuidelight: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  skip-inspect-MendicantCoreGuidelight: no raycast targets in the preview
+PASS 720  skip-inspect-MendicantCoreGuidelight: stats */3 from the engine shown
+PASS 720  skip-inspect-MendicantCoreGuidelight: footer "Rare   ·   First copy" matches a first copy
+PASS 720  skip-inspect-MendicantCoreGuidelight: the preview is still up when the still is written
+PASS 720  skip: a fast exit takes the preview away
+PASS 720  skip: the heading went with the opening
+PASS 720  skip: exactly one DFT used (1 -> 0)
+PASS 720  empty: no plate, no Open; the empty hint and Visit the Store remain
+PASS 720  empty-return: 1 rows (Wildcard Track | +1 | Uncommon wildcard)
+PASS 720  empty-return: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+PASS 720  empty-return: summary on screen 4.01 s (4 s with its fades)
+PASS 720  empty-return: nothing repeats after it
+PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+PASS 720  fixture: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 720  fixture: no art key on the plate
+PASS 720  fixture: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 720  fixture: the opened product's heading has taken the plate's place
+PASS 720  fixture: no notice over the cards before the last turn (0 toasts)
+PASS 720  fixture-pre-1: print and panel are the hovered card (Momentum Breaker)
+PASS 720  fixture-pre-1: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-pre-1: print and panel inside the screen, under the tab bar
+PASS 720  fixture-pre-1: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-pre-1: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  fixture-pre-1: no raycast targets in the preview
+PASS 720  fixture-pre-1: footer "Uncommon" matches a repeat copy
+PASS 720  fixture-pre-1: the preview is still up when the still is written
+PASS 720  fixture-pre-6: print and panel are the hovered card (Zahur, Glory's Past)
+PASS 720  fixture-pre-6: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-pre-6: print and panel inside the screen, under the tab bar
+PASS 720  fixture-pre-6: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-pre-6: clear of RevealAll (x 1610-1890, y 945-1015)
+PASS 720  fixture-pre-6: no raycast targets in the preview
+PASS 720  fixture-pre-6: stats 3/2 from the engine shown
+PASS 720  fixture-pre-6: footer "Rare" matches a repeat copy
+PASS 720  fixture-pre-6: the preview is still up when the still is written
+PASS 720  fixture: face-down inspection stays blocked (no preview over the last card)
+PASS 720  fixture: no reward notice during the reveal (0 toasts on screen)
+PASS 720  fixture-inspect-MomentumBreaker: print and panel are the hovered card (Momentum Breaker)
+PASS 720  fixture-inspect-MomentumBreaker: the preview opens after the 450 ms dwell (0.62 s)
+PASS 720  fixture-inspect-MomentumBreaker: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-MomentumBreaker: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-MomentumBreaker: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-MomentumBreaker: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-MomentumBreaker: no raycast targets in the preview
+PASS 720  fixture-inspect-MomentumBreaker: footer "Uncommon" matches a repeat copy
+PASS 720  fixture-inspect-MomentumBreaker: the preview is still up when the still is written
+PASS 720  fixture-inspect-RangersRefueler: print and panel are the hovered card (Rangers' Refueler)
+PASS 720  fixture-inspect-RangersRefueler: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-inspect-RangersRefueler: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-RangersRefueler: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-RangersRefueler: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-RangersRefueler: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-RangersRefueler: no raycast targets in the preview
+PASS 720  fixture-inspect-RangersRefueler: stats 3/3 from the engine shown
+PASS 720  fixture-inspect-RangersRefueler: footer "Uncommon" matches a repeat copy
+PASS 720  fixture-inspect-RangersRefueler: the preview is still up when the still is written
+PASS 720  fixture-inspect-ChandraSparkHunter: print and panel are the hovered card (Chandra, Spark Hunter)
+PASS 720  fixture-inspect-ChandraSparkHunter: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-inspect-ChandraSparkHunter: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-ChandraSparkHunter: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-ChandraSparkHunter: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-ChandraSparkHunter: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-ChandraSparkHunter: no raycast targets in the preview
+PASS 720  fixture-inspect-ChandraSparkHunter: footer "Mythic rare" matches a repeat copy
+PASS 720  fixture-inspect-ChandraSparkHunter: the preview is still up when the still is written
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: print and panel are the hovered card (Captain Howler, Sea Scourge)
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: no raycast targets in the preview
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: stats 5/4 from the engine shown
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: footer "Rare" matches a repeat copy
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: the preview is still up when the still is written
+PASS 720  fixture-inspect-CaptainHowlerSeaScourge: with no picture the print shows the card's name ("Captain Howler, Sea Scourge")
+PASS 720  fixture-inspect-ZahurGlorysPast: print and panel are the hovered card (Zahur, Glory's Past)
+PASS 720  fixture-inspect-ZahurGlorysPast: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-inspect-ZahurGlorysPast: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-ZahurGlorysPast: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-ZahurGlorysPast: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-ZahurGlorysPast: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-ZahurGlorysPast: no raycast targets in the preview
+PASS 720  fixture-inspect-ZahurGlorysPast: stats 3/2 from the engine shown
+PASS 720  fixture-inspect-ZahurGlorysPast: footer "Rare" matches a repeat copy
+PASS 720  fixture-inspect-ZahurGlorysPast: the preview is still up when the still is written
+PASS 720  fixture-inspect-MendicantCoreGuidelight: print and panel are the hovered card (Common wildcard)
+PASS 720  fixture-inspect-MendicantCoreGuidelight: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-inspect-MendicantCoreGuidelight: print and panel inside the screen, under the tab bar
+PASS 720  fixture-inspect-MendicantCoreGuidelight: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-inspect-MendicantCoreGuidelight: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-inspect-MendicantCoreGuidelight: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-inspect-MendicantCoreGuidelight: no raycast targets in the preview
+PASS 720  fixture-inspect-MendicantCoreGuidelight: a wildcard shows no card stats
+PASS 720  fixture-inspect-MendicantCoreGuidelight: footer "Common wildcard" matches a repeat copy
+PASS 720  fixture-inspect-MendicantCoreGuidelight: the preview is still up when the still is written
+PASS 720  fixture-pyrewood-1-boostbuggy: print and panel are the hovered card (Rocketeer Boostbuggy)
+PASS 720  fixture-pyrewood-1-boostbuggy: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-pyrewood-1-boostbuggy: print and panel inside the screen, under the tab bar
+PASS 720  fixture-pyrewood-1-boostbuggy: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-pyrewood-1-boostbuggy: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-pyrewood-1-boostbuggy: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-pyrewood-1-boostbuggy: no raycast targets in the preview
+PASS 720  fixture-pyrewood-1-boostbuggy: stats 3/2 from the engine shown
+PASS 720  fixture-pyrewood-1-boostbuggy: footer "Uncommon" matches a repeat copy
+PASS 720  fixture-pyrewood-1-boostbuggy: the preview is still up when the still is written
+PASS 720  fixture-pyrewood-2-pyrewood: print and panel are the hovered card (Pyrewood Gearhulk)
+PASS 720  fixture-pyrewood-2-pyrewood: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-pyrewood-2-pyrewood: print and panel inside the screen, under the tab bar
+PASS 720  fixture-pyrewood-2-pyrewood: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-pyrewood-2-pyrewood: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-pyrewood-2-pyrewood: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-pyrewood-2-pyrewood: no raycast targets in the preview
+PASS 720  fixture-pyrewood-2-pyrewood: stats 7/7 from the engine shown
+PASS 720  fixture-pyrewood-2-pyrewood: footer "Mythic rare" matches a repeat copy
+PASS 720  fixture-pyrewood-2-pyrewood: the preview is still up when the still is written
+PASS 720  fixture: Pyrewood preview gone on exit
+PASS 720  fixture-pyrewood-3-reenter: print and panel are the hovered card (Pyrewood Gearhulk)
+PASS 720  fixture-pyrewood-3-reenter: the preview opens after the 450 ms dwell (0.60 s)
+PASS 720  fixture-pyrewood-3-reenter: print and panel inside the screen, under the tab bar
+PASS 720  fixture-pyrewood-3-reenter: clear of the heading (x 52-328, y 240-376)
+PASS 720  fixture-pyrewood-3-reenter: clear of Continue (x 1610-1890, y 945-1015)
+PASS 720  fixture-pyrewood-3-reenter: rules at 16.0 px (16 at 720p, 24 at 1080p)
+PASS 720  fixture-pyrewood-3-reenter: no raycast targets in the preview
+PASS 720  fixture-pyrewood-3-reenter: stats 7/7 from the engine shown
+PASS 720  fixture-pyrewood-3-reenter: footer "Mythic rare" matches a repeat copy
+PASS 720  fixture-pyrewood-3-reenter: the preview is still up when the still is written
+UNTESTED 720  OS-CURSOR Pyrewood (run at 1080p only)
+PASS 720  fixture: a fast exit takes the preview away
+PASS 720  fixture: the heading went with the opening
+PASS 720  fixture: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+PASS 720  strip DFT: plate shows names only
+PASS 720  strip DFT_COLLECTOR: plate shows names only
+PASS 720  strip DSK: plate shows names only
+PASS 720  credit: 21 px, 36 from the right and bottom
+PASS 720  credit: the 660 x 138 fade is under it
+PASS 720  credit: the click opens the wallpaper picker
+UNTESTED 720  a valid set logo (no set logo art exists; the missing-logo path is the one shown)
+UNTESTED 720  a long or absent wallpaper credit, and the missing wrapper fallback
+PASS 720  other pages: Home keeps the small credit and no fade (15 px)
+PASS 720  Game view renders natively at 1280x720 (got 1280x720)
+PASS 720  fixture-none: no summary (expected none)
+PASS 720  fixture-mixed: 2 rows (Pack rewards | +100 coins | Open a pack | +1 | Wildcard Track: uncommon wildcard)
+PASS 720  fixture-mixed: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 720  fixture-mixed: summary on screen 4.01 s (4 s with its fades)
+PASS 720  fixture-mixed: nothing repeats after it
+PASS 720  fixture-equal: 2 rows (Pack rewards | +100 coins | Open a pack | +100 coins | Collector milestone)
+PASS 720  fixture-equal: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 720  fixture-equal: summary on screen 4.01 s (4 s with its fades)
+PASS 720  fixture-equal: nothing repeats after it
+PASS 720  fixture-overflow: 3 rows (Pack rewards | +100 coins | Open a pack | +200 coins | Open 10 packs | +150 coins | Open a mythic rare)
+PASS 720  fixture-overflow: at left 56, bottom 72, width 510 (x 56-566, y 821-1008)
+PASS 720  fixture-overflow: the rest pages in place (Pack rewards | +300 coins | Packs milestone | +1 | Wildcard Track: uncommon wildcard)
+PASS 720  fixture-overflow: summary on screen 4.01 s (4 s with its fades)
+PASS 720  fixture-overflow: nothing repeats after it
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  crossset: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 1080  crossset: no art key on the plate
+PASS 1080  crossset: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 1080  crossset: the opened product's heading has taken the plate's place
+PASS 1080  crossset: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  crossset: a fast exit takes the preview away
+PASS 1080  crossset: the heading went with the opening
+PASS 1080  crossset: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 1080  crossset: the last Collector returns to the other set's pack (DSK)
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  lifecycle: rapid selection settles on one product
+PASS 1080  lifecycle: a double press takes one pack (5 -> 4)
+PASS 1080  lifecycle: Esc after the grant keeps the cards and the pack stays used (4 packs)
+PASS 1080  lifecycle: the late answer says nothing over the running opening (0 toasts)
+PASS 1080  lifecycle-late: -1 rows (Pack rewards | +8 cards | Aetherdrift Play Booster | +1 | Wildcard Track: rare wildcard)
+PASS 1080  lifecycle-late: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+PASS 1080  lifecycle-late: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  lifecycle-late: nothing repeats after it
+PASS 1080  lifecycle: a failed pack is given back (2 -> 2), its error said at once
+PASS 1080  lifecycle: no success summary after a failure
+PASS 1080  lifecycle: a new opening hides the summary at once
+PASS 1080  lifecycle-carried: -1 rows (Achievement | +100 coins | Open a pack)
+PASS 1080  lifecycle-carried: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+PASS 1080  lifecycle-carried: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  lifecycle-carried: nothing repeats after it
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  calm: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+PASS 1080  calm: no art key on the plate
+PASS 1080  calm: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+PASS 1080  calm: reduced motion: the heading is there on the first dealt frame (alpha 1.00)
+PASS 1080  calm: the opened product's heading has taken the plate's place
+PASS 1080  calm: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  calm-inspect-Earthrumbler: print and panel are the hovered card (Earthrumbler)
+PASS 1080  calm-inspect-Earthrumbler: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  calm-inspect-Earthrumbler: print and panel inside the screen, under the tab bar
+PASS 1080  calm-inspect-Earthrumbler: clear of the heading (x 52-328, y 240-376)
+PASS 1080  calm-inspect-Earthrumbler: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  calm-inspect-Earthrumbler: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  calm-inspect-Earthrumbler: no raycast targets in the preview
+PASS 1080  calm-inspect-Earthrumbler: stats 7/6 from the engine shown
+PASS 1080  calm-inspect-Earthrumbler: footer "Uncommon   ·   First copy" matches a first copy
+PASS 1080  calm-inspect-Earthrumbler: the preview is still up when the still is written
+PASS 1080  calm: a fast exit takes the preview away
+PASS 1080  calm: the heading went with the opening
+PASS 1080  calm: exactly one DFT_COLLECTOR used (1 -> 0)
+PASS 1080  calm-return: 1 rows (Wildcard Track | +1 | Uncommon wildcard)
+PASS 1080  calm-return: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+PASS 1080  calm-return: summary on screen 4.01 s (4 s with its fades)
+PASS 1080  calm-return: nothing repeats after it
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  quick: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 1080  quick: no art key on the plate
+PASS 1080  quick: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 1080  quick: the opened product's heading has taken the plate's place
+PASS 1080  quick: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  quick-inspect-GuidelightPathmaker: print and panel are the hovered card (Guidelight Pathmaker)
+PASS 1080  quick-inspect-GuidelightPathmaker: the preview opens after the 450 ms dwell (0.60 s)
+PASS 1080  quick-inspect-GuidelightPathmaker: print and panel inside the screen, under the tab bar
+PASS 1080  quick-inspect-GuidelightPathmaker: clear of the heading (x 52-328, y 240-376)
+PASS 1080  quick-inspect-GuidelightPathmaker: clear of Continue (x 1610-1890, y 945-1015)
+PASS 1080  quick-inspect-GuidelightPathmaker: rules at 24.0 px (16 at 720p, 24 at 1080p)
+PASS 1080  quick-inspect-GuidelightPathmaker: no raycast targets in the preview
+PASS 1080  quick-inspect-GuidelightPathmaker: stats 6/5 from the engine shown
+PASS 1080  quick-inspect-GuidelightPathmaker: footer "Uncommon" matches a repeat copy
+PASS 1080  quick-inspect-GuidelightPathmaker: the preview is still up when the still is written
+PASS 1080  quick: a fast exit takes the preview away
+PASS 1080  quick: the heading went with the opening
+PASS 1080  quick: exactly one DFT used (1 -> 0)
+PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+PASS 1080  muted: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+PASS 1080  muted: no art key on the plate
+PASS 1080  muted: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+PASS 1080  muted: recorded Skip leaves seven faces and one back, the rarest (7 faces, 1 backs)
+PASS 1080  muted: the heading is there after Skip (alpha 1.00)
+PASS 1080  muted: the opened product's heading has taken the plate's place
+PASS 1080  muted: no reward notice during the reveal (0 toasts on screen)
+PASS 1080  muted: a fast exit takes the preview away
+PASS 1080  muted: the heading went with the opening
+PASS 1080  muted: exactly one DFT used (1 -> 0)

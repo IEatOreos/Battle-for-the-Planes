@@ -1,0 +1,43 @@
+000.000  f0  recording Step-4.6-CrossSet-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT_COLLECTOR x1, DSK x1; centre DFT_COLLECTOR
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  PASS 1080  crossset: DFT_COLLECTOR selected; plate reads "Aetherdrift / COLLECTOR BOOSTER"
+000.000  f0  PASS 1080  crossset: no art key on the plate
+000.514  f30  SCRIPTED: hover the DFT_COLLECTOR pack (1 left)
+002.014  f120  SCRIPTED: press Open (DFT_COLLECTOR)
+002.098  f125  [game] open tag 9 DFT_COLLECTOR: one pack taken (0 of it left, 1 in all)
+002.116  f126  [game] reply tag 9: 8 cards added and saved; 0 reward note(s) held; dealing
+002.116  f126  engine answered at 0.000 s on the opening's clock; tear at 1.255
+002.116  f126    card 0: [last] The Aetherspark (M, cost {4}, loyalty 4, Legendary Artifact Planeswalker - Equipment, first copy, rules 382 chars)
+002.116  f126    card 1: Caradora, Heart of Alacria (R, cost {2}{G}{W}, 4/2, Legendary Creature - Human Knight, first copy, rules 264 chars)
+002.116  f126    card 2: Rocketeer Boostbuggy (U, cost {R}{G}, 3/2, Artifact - Vehicle, repeat copy, rules 270 chars)
+002.116  f126    card 3: Spire Mechcycle (U, cost {4}{R}, 5/4, Artifact - Vehicle, first copy, rules 252 chars)
+002.116  f126    card 4: Greasewrench Goblin (U, cost {R}, 2/1, Creature - Goblin Artificer, first copy, rules 150 chars)
+002.116  f126    card 5: Broadcast Rambler (C wildcard, cost {4}{W}, 5/4, Artifact - Vehicle, repeat copy, rules 231 chars)
+002.116  f126    card 6: Bounce Off (C, cost {U}, Instant, first copy, rules 54 chars)
+002.116  f126    card 7: Glitch Ghost Surveyor (C, cost {2}{U}, 2/2, Creature - Spirit Scout, repeat copy, rules 218 chars)
+002.143  f127  heading "Aetherdrift / Collector Booster" alpha 0.05, plate alpha 0.95
+002.143  f127  PASS 1080  crossset: the heading reads "Aetherdrift / Collector Booster" ("Aetherdrift / Collector Booster")
+005.146  f308  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+005.146  f308  PASS 1080  crossset: the opened product's heading has taken the plate's place
+005.647  f338  still 1080-crossset-dealt.png
+006.061  f363  SCRIPTED: press Reveal all
+006.128  f367  SCRIPTED: press Reveal all again (does nothing)
+006.895  f413  every card face up: Continue offered; toasts on screen 0
+006.895  f413  PASS 1080  crossset: no reward notice during the reveal (0 toasts on screen)
+007.795  f467  still 1080-crossset-revealed.png
+008.107  f486  PASS 1080  crossset: a fast exit takes the preview away
+008.807  f528  still 1080-crossset-continue.png
+008.807  f528  SCRIPTED: press Continue (twice)
+009.464  f567  [game] closed tag 9 (1 packs left)
+009.481  f568  back on the Packs page: centre DSK (DSK x1), plate "Duskmourn: House of Horror"
+009.481  f568  PASS 1080  crossset: the heading went with the opening
+009.481  f568  PASS 1080  crossset: exactly one DFT_COLLECTOR used (1 -> 0)
+009.481  f568  PASS 1080  crossset: the last Collector returns to the other set's pack (DSK)
+010.681  f640  plate now "Duskmourn: House of Horror"
+010.681  f640  still 1080-crossset-return.png
+010.811  f641  stopped: 641 frames at 60 fps (620 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 518144 samples captured for 512800 in the video, peak -3.1 dBFS (before the sound setting: -3.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.64  -23.6
+02.12  -14.5
+09.02  -16.2

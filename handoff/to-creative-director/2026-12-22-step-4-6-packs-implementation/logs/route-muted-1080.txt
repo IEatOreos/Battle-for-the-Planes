@@ -1,0 +1,43 @@
+000.000  f0  recording Step-4.6-Packs-muted-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Off, quick openings off, recorded pack audio on; packs: DFT x1; centre DFT
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  PASS 1080  muted: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+000.000  f0  PASS 1080  muted: no art key on the plate
+000.514  f30  SCRIPTED: hover the DFT pack (1 left)
+002.031  f121  SCRIPTED: press Open (DFT)
+002.114  f126  [game] open tag 17 DFT: one pack taken (0 of it left, 0 in all)
+002.131  f127  [game] reply tag 17: 8 cards added and saved; 0 reward note(s) held; dealing
+002.131  f127  engine answered at 0.000 s on the opening's clock; tear at 1.355
+002.131  f127    card 0: [last] Captain Howler, Sea Scourge (R, cost {2}{U}{R}, 5/4, Legendary Creature - Shark Pirate, repeat copy, rules 223 chars)
+002.131  f127    card 1: Rocky Roads (U, cost , Land, first copy, rules 270 chars)
+002.131  f127    card 2: Endrider Spikespitter (U, cost {3}{R}, 3/4, Creature - Human Mercenary, first copy, rules 265 chars)
+002.131  f127    card 3: Venomsac Lagac (C, cost {1}{G}, 2/1, Creature - Lizard Mount, repeat copy, rules 246 chars)
+002.131  f127    card 4: Grim Bauble (C, cost {B}, Artifact, repeat copy, rules 285 chars)
+002.131  f127    card 5: Lightshield Parry (C, cost {W}, Instant, first copy, rules 96 chars)
+002.131  f127    card 6: Keen Buccaneer (C, cost {2}{U}, 2/3, Creature - Octopus Pirate, first copy, rules 142 chars)
+002.131  f127    card 7: Burner Rocket (C, cost {1}{R}, 3/1, Artifact - Vehicle, repeat copy, rules 245 chars)
+002.147  f128  heading "Aetherdrift / Play Booster" alpha 0.03, plate alpha 0.97
+002.147  f128  PASS 1080  muted: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+003.719  f223  SCRIPTED: press Skip to end (timeline 1.61)
+003.869  f232  PASS 1080  muted: recorded Skip leaves seven faces and one back, the rarest (7 faces, 1 backs)
+003.869  f232  PASS 1080  muted: the heading is there after Skip (alpha 1.00)
+003.869  f232  still 1080-muted-after-skip.png
+003.869  f232  SCRIPTED: press Skip to end again (does nothing)
+004.676  f280  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+004.676  f280  PASS 1080  muted: the opened product's heading has taken the plate's place
+005.176  f310  still 1080-muted-dealt.png
+005.581  f334  SCRIPTED: press Reveal all
+005.648  f338  SCRIPTED: press Reveal all again (does nothing)
+006.398  f383  every card face up: Continue offered; toasts on screen 0
+006.398  f383  PASS 1080  muted: no reward notice during the reveal (0 toasts on screen)
+007.298  f437  still 1080-muted-revealed.png
+007.600  f456  PASS 1080  muted: a fast exit takes the preview away
+008.301  f498  still 1080-muted-continue.png
+008.301  f498  SCRIPTED: press Continue (twice)
+008.956  f537  [game] closed tag 17 (0 packs left)
+008.972  f538  back on the Packs page: centre DFT (no packs), plate "(no plate)"
+008.972  f538  PASS 1080  muted: the heading went with the opening
+008.972  f538  PASS 1080  muted: exactly one DFT used (1 -> 0)
+010.490  f629  stopped: 629 frames at 60 fps (603 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 504832 samples captured for 503200 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

@@ -1,0 +1,57 @@
+000.000  f0  recording Step-4.6-Packs-quick-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Full, quick openings on, recorded pack audio on; packs: DFT x1, DFT_COLLECTOR x1; centre DFT
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  PASS 1080  quick: DFT selected; plate reads "Aetherdrift / PLAY BOOSTER"
+000.000  f0  PASS 1080  quick: no art key on the plate
+000.514  f30  SCRIPTED: hover the DFT pack (1 left)
+002.014  f120  SCRIPTED: press Open (DFT)
+002.098  f125  [game] open tag 16 DFT: one pack taken (0 of it left, 1 in all)
+002.118  f126  [game] reply tag 16: 8 cards added and saved; 0 reward note(s) held; dealing
+002.118  f126  engine answered at 0.000 s on the opening's clock; tear at 0.750
+002.118  f126    card 0: [last] Monument to Endurance (R, cost {3}, Artifact, first copy, rules 147 chars)
+002.118  f126    card 1: Caelorna, Coral Tyrant (U, cost {1}{U}, 0/8, Legendary Creature - Octopus, first copy, rules 0 chars)
+002.118  f126    card 2: Guidelight Pathmaker (U, cost {4}{W}{U}, 6/5, Artifact - Vehicle, repeat copy, rules 214 chars)
+002.118  f126    card 3: Lotusguard Disciple (C wildcard, cost {2}{W}, 2/2, Creature - Bird Cleric, repeat copy, rules 113 chars)
+002.118  f126    card 4: Syphon Fuel (C, cost {4}{B}, Instant, first copy, rules 62 chars)
+002.118  f126    card 5: Flood the Engine (C, cost {2}{U}, Enchantment - Aura, first copy, rules 169 chars)
+002.118  f126    card 6: Howler's Heavy (C, cost {3}{U}, 3/4, Creature - Seal Pirate, repeat copy, rules 160 chars)
+002.118  f126    card 7: Guidelight Optimizer (C, cost {1}{U}, 2/1, Artifact Creature - Robot, first copy, rules 84 chars)
+002.150  f128  heading "Aetherdrift / Play Booster" alpha 0.22, plate alpha 0.78
+002.150  f128  PASS 1080  quick: the heading reads "Aetherdrift / Play Booster" ("Aetherdrift / Play Booster")
+003.034  f182  all cards down (step Awaiting); heading alpha 1.00, plate alpha 0.00, toasts on screen 0
+003.034  f182  PASS 1080  quick: the opened product's heading has taken the plate's place
+003.534  f212  still 1080-quick-dealt.png
+003.950  f237  SCRIPTED: press Reveal all
+004.017  f241  SCRIPTED: press Reveal all again (does nothing)
+004.750  f285  every card face up: Continue offered; toasts on screen 0
+004.750  f285  PASS 1080  quick: no reward notice during the reveal (0 toasts on screen)
+005.650  f339  still 1080-quick-revealed.png
+006.353  f381  SCRIPTED: inspect Guidelight Pathmaker (U, cost {4}{W}{U}, 6/5, Artifact - Vehicle, repeat copy, rules 214 chars)
+006.953  f417  preview after 0.60 s: print x 630-990, y 84-588, panel x 1006-1574, y 84-588; title "Guidelight Pathmaker"; 3 paragraph(s) at 24.0 screen px; symbols [U W 4]; footer "Uncommon", stats "6 / 5"
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: print and panel are the hovered card (Guidelight Pathmaker)
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: the preview opens after the 450 ms dwell (0.60 s)
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: print and panel inside the screen, under the tab bar
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: clear of the heading (x 52-328, y 240-376)
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: clear of Continue (x 1610-1890, y 945-1015)
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: rules at 24.0 px (16 at 720p, 24 at 1080p)
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: no raycast targets in the preview
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: stats 6/5 from the engine shown
+006.953  f417  PASS 1080  quick-inspect-GuidelightPathmaker: footer "Uncommon" matches a repeat copy
+006.953  f417  still 1080-quick-inspect-GuidelightPathmaker.png
+007.071  f418  PASS 1080  quick-inspect-GuidelightPathmaker: the preview is still up when the still is written
+008.572  f514  PASS 1080  quick: a fast exit takes the preview away
+009.272  f556  still 1080-quick-continue.png
+009.272  f556  SCRIPTED: press Continue (twice)
+009.658  f579  [game] closed tag 16 (1 packs left)
+009.674  f580  back on the Packs page: centre DFT_COLLECTOR (DFT_COLLECTOR x1), plate "Aetherdrift / COLLECTOR BOOSTER"
+009.674  f580  PASS 1080  quick: the heading went with the opening
+009.674  f580  PASS 1080  quick: exactly one DFT used (1 -> 0)
+011.191  f671  stopped: 671 frames at 60 fps (646 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 536576 samples captured for 536800 in the video, peak -7.0 dBFS (before the sound setting: -7.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.64  -23.6
+02.15  -18.8
+02.85  -19.7
+03.34  -18.6
+04.23  -9.0
+09.40  -12.8
+09.55  -12.8

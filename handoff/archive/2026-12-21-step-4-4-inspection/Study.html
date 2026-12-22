@@ -1,0 +1,42 @@
+<!doctype html><meta charset=utf-8><title>4.4 • Simulated inspection</title>
+<style>
+@font-face{font-family:a;src:url(../../../client-unity/Assets/Resources/Fonts/AlegreyaSans-Regular.ttf)}
+@font-face{font-family:a;font-weight:bold;src:url(../../../client-unity/Assets/Resources/Fonts/AlegreyaSans-Bold.ttf)}
+@font-face{font-family:c;src:url(../../../client-unity/Assets/Resources/Fonts/Cinzel-Medium.ttf)}
+body{margin:0;background:#080915;color:#fff5df;font:24px/28px a;overflow:hidden}
+main{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
+aside{position:absolute;left:52px;top:240px;width:276px;padding:32px 0;text-align:center;background:radial-gradient(ellipse,#080b1fef,transparent 73%);font:bold 30px/38px a}
+small{display:block;font:20px/30px c;color:#f0cd90}small:before,small:after{content:"─◆";font:12px serif;margin:0 9px;vertical-align:middle}small:after{content:"◆─"}
+section{position:absolute;box-sizing:border-box;width:568px;height:504px;border:2px solid #a77d41;border-radius:13px;background:linear-gradient(155deg,#191c32,#090b19 60%);box-shadow:0 7px 26px #000b,inset 0 0 0 4px #090b16;padding:19px 25px;color:#f6f4ec}
+header,footer{display:flex;justify-content:space-between;align-items:center;color:#f4ca7d;font:bold 31px/36px a}
+article{font:22px/28px a;color:#ccd4e7;padding:2px 0 11px;border-bottom:1px solid #8e734d}
+p{margin:13px 0 0}
+footer{position:absolute;bottom:14px;left:25px;right:25px;font: bold 22px/30px a;border-top:1px solid #665338;padding-top:10px}
+i{display:inline-block;width:24px;height:24px;vertical-align:-3px;text-align:center;font:bold 20px/24px Arial;color:#171624;border-radius:100%;background:#e2ddd2;margin:0 1px}
+header i{width:29px;height:29px;font-size:23px;line-height:29px}
+b{color:#fff6dd}span{white-space:nowrap;display:flex;align-items:center}
+label{position:absolute;left:48px;bottom:32px;font: bold 18px a;color:#e2cfab;letter-spacing:2px}
+</style><main><aside><small>Aetherdrift</small></aside><section></section><label>4.4　 /　 SIMULATED INSPECTION</label></main>
+<script>
+const speed="Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)"
+const vehicle="This Vehicle becomes an artifact creature. Put a +1/+1 counter on it. (Activate each exhaust ability only once.)"
+const rows={
+Momentum:[706,480,"Momentum Breaker","1B","Enchantment","Uncommon","",speed,"When this enchantment enters, each opponent sacrifices a creature or Vehicle of their choice. Each opponent who can't discards a card.","{2}, Sacrifice this enchantment: You gain life equal to your speed."],
+Rocketeer:[1006,480,"Rocketeer Boostbuggy","RG","Artifact — Vehicle","Uncommon","3 / 2",'Whenever this Vehicle attacks, create a Treasure token. (It\'s an artifact with "{T}, Sacrifice this token: Add one mana of any color.")',"Exhaust — {3}: "+vehicle,"Crew 1"],
+Pyrewood:[706,84,"Pyrewood Gearhulk","2RRGG","Artifact Creature — Construct","Mythic rare","7 / 7","Vigilance, menace","When this creature enters, other creatures you control get +2/+2 and gain vigilance and menace until end of turn. Damage can't be prevented this turn."],
+Zahur:[706,84,"Zahur, Glory's Past","WB","Legendary Creature — Zombie Cat Warrior","Rare","3 / 2",speed,"Sacrifice another creature: Surveil 1. Activate only once each turn.","Max speed — Whenever a nontoken creature you control dies, create a tapped 2/2 black Zombie creature token."],
+Rangers:[1006,492,"Rangers' Refueler","1U","Artifact — Vehicle","Uncommon","3 / 3","Whenever you activate an exhaust ability, draw a card.","Exhaust — {4}: "+vehicle,"Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)"]}
+let key=location.search.slice(1)||'Momentum', [x,y,title,cost,type,r,pt,...rules]=rows[key]
+let m=document.querySelector('main'),s=document.querySelector('section')
+m.style.background='url('+key+'-before.png)'
+document.querySelector('aside').append((x==706&&key!='Pyrewood'?'Play':'Collector')+' Booster')
+s.style.left=x+'px';s.style.top=y+'px'
+function pip(c){let n="WUBRG".indexOf(c),ui='../../../client-unity/Assets/Resources/UI/'
+if(n>=0)return '<i style="background:url('+ui+'mana_flat.png) '+(100*(409.6+n*307.2-126)/(2048-252))+'% '+(100*437/(1152-252))+'% / 812.7% auto"></i>'
+if(c=='T')return '<i style="background:#dbdae1 url('+ui+'icon_tap.png) center/84% no-repeat;background-blend-mode:difference"></i>'
+return '<i>'+c+'</i>'}
+s.innerHTML='<header>'+title+'<span>'+[...cost].map(pip).join('')+'</span></header><article>'+type+'</article>'+rules.map(t=>'<p>'+t.replace(/\{(.)\}/g,(_,c)=>pip(c))+'</p>').join('')+'<footer>'+r+'　·　First copy<b>'+pt+'</b></footer>'
+if(key=='Pyrewood')document.querySelector('label').innerText='4.4　 /　 PANEL SIMULATION ONLY';onresize=()=>m.style.transform='scale('+Math.min(innerWidth/1920,innerHeight/1080)+')';onresize()
+</script>
+
+

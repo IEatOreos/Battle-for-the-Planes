@@ -1,0 +1,69 @@
+000.000  f0  recording Step-4.6-Lifecycle-1080.mp4 at 1920x1080 (canvas scale 1.000), reduced motion off, sound effects Full, quick openings off, recorded pack audio on; packs: DFT x3, DFT_COLLECTOR x2; centre DFT
+000.000  f0  PASS 1080  Game view renders natively at 1920x1080 (got 1920x1080)
+000.000  f0  SCRIPTED: quick select PackDFT_COLLECTOR
+000.048  f2  SCRIPTED: quick select PackDFT
+000.098  f5  SCRIPTED: quick select PackDFT_COLLECTOR
+000.148  f8  SCRIPTED: quick select PackDFT
+000.998  f59  after rapid selection: centre DFT, plate "Aetherdrift / PLAY BOOSTER"
+000.998  f59  PASS 1080  lifecycle: rapid selection settles on one product
+001.998  f119  SCRIPTED: press Open twice quickly
+002.031  f121  [game] open tag 10 DFT: one pack taken (2 of it left, 4 in all)
+002.048  f122  [game] reply tag 10: 8 cards added and saved; 0 reward note(s) held; dealing
+002.079  f123  PASS 1080  lifecycle: a double press takes one pack (5 -> 4)
+002.479  f148  SCRIPTED: Esc after the grant
+002.479  f148  [game] closed tag 10 (4 packs left)
+003.279  f196  still 1080-lifecycle-esc-after-grant.png
+003.279  f196  PASS 1080  lifecycle: Esc after the grant keeps the cards and the pack stays used (4 packs)
+003.279  f196  SCRIPTED: press Open, then Esc before the engine answers
+003.406  f197  [game] open tag 11 DFT: one pack taken (1 of it left, 3 in all)
+003.406  f197  [game] closed tag 11 (3 packs left)
+004.230  f253  SCRIPTED: open another pack; FIXTURE: the late answer delivered while it runs
+004.280  f256  [game] open tag 12 DFT: one pack taken (0 of it left, 2 in all)
+004.296  f257  [game] reply tag 12: 8 cards added and saved; 0 reward note(s) held; dealing
+004.583  f274  [game] reply tag 11: 8 cards added and saved; 1 reward note(s) held (track:R:16); the opening had closed
+004.583  f274  [game] hold note 11|pack|cards: Aetherdrift Play Booster +8 cards
+004.583  f274  [game] hold note 11|track|R:16: Rare wildcard +1
+004.883  f292  PASS 1080  lifecycle: the late answer says nothing over the running opening (0 toasts)
+004.883  f292  FIXTURE: the same late answer again (a duplicate)
+004.883  f292  [game] reply tag 11: not waited for (a repeat): ignored
+008.817  f529  [game] closed tag 12 (2 packs left)
+009.050  f543  [game] summary shown: "Pack rewards", Aetherdrift Play Booster +8 cards; Rare wildcard +1
+009.050  f543  summary appears 0.23 s after the opening closed: Pack rewards | +8 cards | Aetherdrift Play Booster | +1 | Wildcard Track: rare wildcard at x 56-566, y 860-1008
+009.050  f543  PASS 1080  lifecycle-late: -1 rows (Pack rewards | +8 cards | Aetherdrift Play Booster | +1 | Wildcard Track: rare wildcard)
+009.050  f543  PASS 1080  lifecycle-late: at left 56, bottom 72, width 510 (x 56-566, y 860-1008)
+009.450  f567  still 1080-lifecycle-late-summary.png
+013.064  f783  [game] summary done after 4.01 s: 11|pack|cards, 11|track|R:16
+013.064  f783  PASS 1080  lifecycle-late: summary on screen 4.01 s (4 s with its fades)
+013.664  f819  PASS 1080  lifecycle-late: nothing repeats after it
+013.664  f819  SCRIPTED: press Open; FIXTURE: the engine's answer replaced by a failure
+013.714  f822  [game] open tag 13 DFT_COLLECTOR: one pack taken (1 of it left, 1 in all)
+013.731  f823  [game] reply tag 13: no cards: one DFT_COLLECTOR pack given back (2 of it now), the opening closes
+013.731  f823  [game] closed tag 13 (2 packs left)
+014.131  f847  still 1080-lifecycle-failed.png
+014.131  f847  PASS 1080  lifecycle: a failed pack is given back (2 -> 2), its error said at once
+015.140  f908  PASS 1080  lifecycle: no success summary after a failure
+015.140  f908  FIXTURE note held under tag 9201: Open a pack
+015.140  f908  [game] hold note 9201|achievement|fx_9201: Open a pack +100 coins
+015.357  f921  [game] summary shown: "Achievement", Open a pack +100 coins
+015.657  f939  SCRIPTED: reopen 0.3 s into a summary
+015.707  f942  [game] summary hidden after 0.35 s (a new opening): kept for the next return
+015.707  f942  [game] open tag 14 DFT_COLLECTOR: one pack taken (1 of it left, 1 in all)
+015.707  f942  PASS 1080  lifecycle: a new opening hides the summary at once
+015.741  f944  [game] reply tag 14: 8 cards added and saved; 0 reward note(s) held; dealing
+020.214  f1212  [game] closed tag 14 (1 packs left)
+020.431  f1225  [game] summary shown: "Achievement", Open a pack +100 coins
+020.431  f1225  summary appears 0.22 s after the opening closed: Achievement | +100 coins | Open a pack at x 56-566, y 899-1008
+020.431  f1225  PASS 1080  lifecycle-carried: -1 rows (Achievement | +100 coins | Open a pack)
+020.431  f1225  PASS 1080  lifecycle-carried: at left 56, bottom 72, width 510 (x 56-566, y 899-1008)
+020.831  f1249  still 1080-lifecycle-carried-summary.png
+024.441  f1466  [game] summary done after 4.01 s: 9201|achievement|fx_9201
+024.441  f1466  PASS 1080  lifecycle-carried: summary on screen 4.01 s (4 s with its fades)
+025.041  f1502  PASS 1080  lifecycle-carried: nothing repeats after it
+025.058  f1503  stopped: 1503 frames at 60 fps (1473 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1202176 samples captured for 1202400 in the video, peak -2.3 dBFS (before the sound setting: -2.3 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.42  -24.8
+02.04  -14.6
+04.28  -14.5
+09.35  -21.4
+15.73  -14.6

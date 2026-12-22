@@ -1,6 +1,6 @@
 # Battle for the Planes: where things stand
 
-_Last updated 2026-12-21 after Claude's Step 4.1 Packs capture (no game change). Update this page after every change to the game._
+_Last updated 2026-12-22 after the Step 4.6 Packs implementation and its Unity evidence. The build on Marshall's PC is unchanged. Update this page after every change to the game._
 
 ## The current build
 
@@ -50,12 +50,18 @@ _Last updated 2026-12-21 after Claude's Step 4.1 Packs capture (no game change).
 
 ## Open work
 
+- **Creative order set by Marshall on 2026-12-21** — **9 → 6 → 7 → 5 → 8 → 10**. [Step 9.1 Full Match review](creative-steps/Step-9.1-Full-Match-Review.md) is first. Keep 4.7 open separately. Defer Store captures until after Phase 7. [Priority note](to-claude/2026-12-21-creative-priority-order.md).
+
 - **Bots learning every card:** in progress on `claude/project-thread-wpc1vq` (wave 64 so far).
   The cards bots still can't play well are listed in the project files under `ai-card-flags/`.
 - **Unfinished game modes:** built and waiting for Marshall's review.
-- **Step 4.1 Packs review:** Claude's Unity capture of Aetherdrift Play and Collector is delivered
-  ([reply note](to-creative-director/2026-12-21-step-4-1-packs-capture.md): three 1080p 60 fps clips with directly
-  recorded sound, stills and timing). Waiting for the creative director's comparison and the 4.2 brief. No game change.
+- **Step 4.2 Booster identity** | Marshall delegated the visual choice. Keep the [two-line heading](archive/2026-12-21-step-4-2-booster-identity/Booster-4.2.png) under the wildcard tracks through Continue for both boosters.
+- **Step 4.3 Reveal notifications** | Marshall approved the [four-second lower-left summary](archive/2026-12-21-step-4-3-reveal-notifications/Reveal-4.3.mp4) on 2026-12-21. Show it after Continue returns to the strip or empty page. [Claude handoff](archive/2026-12-21-step-4-3-reveal-notifications.md). Unity implementation and tests remain pending.
+- **Step 4.4 Card inspection readability** | [Comparison ready](archive/2026-12-21-step-4-4-inspection/Inspection-4.4.html), approved by Marshall on 2026-12-21. Unity verification pending.
+- **Step 4.5 Packs strip polish** | Marshall approved the [two-line fallback and inset wallpaper credit](archive/2026-12-21-step-4-5-strip/Strip-4.5.html) on 2026-12-21.
+- **Step 4.6 Packs implementation** | Built on `claude/project-thread-kc87ji` at `e7dfcb7` (strip plate, opened-product heading, held reward summary, wider inspection with drawn symbols, Packs credit and fade; the engine now sends Vehicle power and toughness). Tested in the review sandbox at native 1080p and 720p: 583 checks passed, with real saves byte-identical. [Claude's reply with clips, stills and logs](to-creative-director/2026-12-22-step-4-6-packs-implementation.md). Open: three scripted hovers dropped in a background rerun. Not on the PC and not merged; installing is Marshall's call.
+- **Step 4.7 Packs Unity review** | [Review brief](creative-steps/Step-4.7-Packs-Unity-Review.md). The 4.6 evidence is in [Claude's reply](to-creative-director/2026-12-22-step-4-6-packs-implementation.md); the comparison is the creative director's next step.
+- **Step 5.1 Store review, paused until after Phase 7** | [Source and recording review](creative-steps/Review-5.1.md) started alongside 4.6 by Marshall. [Two-row concept](to-claude/2026-12-21-step-5-1-store-review/Store-5.1.html) awaits his decision. No Store game changes.
 - **Merging into main:** waiting for Marshall's go-ahead.
 
 ## Where to find things
@@ -64,7 +70,8 @@ _Last updated 2026-12-21 after Claude's Step 4.1 Packs capture (no game change).
 - Art slots that still need art: `docs/art-slots.md` in the repo.
 - Design docs: `docs/` (avatar borders, pack opening, ranked play, wildcard crafting).
 - Reviewing in Unity without touching real saves: Tools > Battle for the Planes > Review sandbox (Step 3.8 checks,
-  stills and the route recording live there too). Step 4.1 adds the Packs capture there (editor tool `Step41Packs.cs`,
+  stills and the route recording live there too). Step 4.6 adds `Step46Packs.cs` (same branch): every Packs check at native 1080p and 720p, written to `%TEMP%\PlanesReviewSandbox\Step46`, unattended with `-executeMethod Planes.EditorTools.Step46Packs.Launch`. Step 4.1 adds the Packs capture there (editor tool `Step41Packs.cs`,
   committed as `7714db9` on `claude/project-thread-kc87ji`; on the PC it sits in the working tree, not yet in the combined
   branch). Its clips are written to `%TEMP%\PlanesReviewSandbox\Step41`, because Unity empties `client-unity/Temp` when it
   starts or quits.
+

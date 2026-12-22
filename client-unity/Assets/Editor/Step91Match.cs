@@ -171,7 +171,7 @@ namespace Planes.EditorTools
         // the review decks (made in the sandbox engine's own folder)
         static readonly string[] Red =
         {
-            "20 Mountain", "4 Raging Goblin", "4 Monastery Swiftspear", "4 Valley Dasher", "4 Shock", "4 Lightning Bolt", "4 Lava Spike",
+            "20 Mountain", "4 Raging Goblin", "4 Monastery Swiftspear", "4 Valley Dasher", "4 Goblin Piker", "4 Shock", "4 Lightning Bolt", "4 Lava Spike",
             "4 Lightning Strike", "4 Searing Spear", "4 Lava Axe",
         };
         static readonly string[] Blue =
@@ -669,6 +669,7 @@ namespace Planes.EditorTools
         }
 
         static JObject acted;
+        static readonly Dictionary<int, int> noAttackTries = new Dictionary<int, int>();
         static float actedAt;
         static readonly HashSet<string> tried = new HashSet<string>();
         static bool mulliganed;
@@ -683,6 +684,7 @@ namespace Planes.EditorTools
         {
             acted = null;
             tried.Clear();
+            noAttackTries.Clear();
             mulliganed = false;
             lastLogged = null;
             lastShown = "";
@@ -734,13 +736,22 @@ namespace Planes.EditorTools
                 // the sturdiest creature stays home to block while the AI has creatures of its own
                 if (plan.KeepOneBack && mine.Count > 1 && Opps(st).SelectMany(p => Zone(p, "Battlefield")).Any(c => c.Value<bool?>("isCreature") == true))
                     mine = mine.OrderBy(c => c.Value<int?>("toughness") ?? 0).Take(mine.Count - 1).ToList();
-                if (plan.Attack && mine.Count > 0)
+                // a creature that must attack (Valley Dasher) turns "No Attacks" down: after two refusals everything attacks
+                int refused;
+                noAttackTries.TryGetValue(Turn(st), out refused);
+                bool forced = !plan.Attack && refused >= 2;
+                if (forced) Note("No Attacks was refused twice this turn (a creature must attack): attacking with every creature");
+                if ((plan.Attack || forced) && mine.Count > 0)
                 {
                     foreach (var c in mine) { var w = Live(c.Value<int>("id")); if (w != null) { yield return ClickCard(w, 0.3f, 0.1f); yield return Drive.Wait(0.25f); } }
                     yield return Drive.Wait(0.4f);
                     yield return ClickUi(Btn("bottomPill"), "confirm attackers");
                 }
-                else yield return ClickUi(Btn("topPill"), "no attacks", 0.4f, 0.12f, st);
+                else
+                {
+                    noAttackTries[Turn(st)] = refused + 1;
+                    yield return ClickUi(Btn("topPill"), "no attacks", 0.4f, 0.12f, st);
+                }
                 yield break;
             }
             if (mode == "Block") { yield return BlockOrNot(st, plan); yield break; }

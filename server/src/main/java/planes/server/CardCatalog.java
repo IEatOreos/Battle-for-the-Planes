@@ -233,7 +233,9 @@ final class CardCatalog {
         o.addProperty("rarity", rarityLetter(pc.getRarity()));
         String text = r.getOracleText();
         o.addProperty("text", text == null ? "" : text.replace("\\n", "\n"));
-        if (r.getType().isCreature()) {
+        // a Vehicle (or Spacecraft) prints its power and toughness too: the card rules carry it (PT:3/2) even
+        // though it is not a creature until it is crewed
+        if (r.getType().isCreature() || (r.getPower() != null && !r.getPower().isEmpty() && r.getToughness() != null)) {
             o.addProperty("power", r.getPower());
             o.addProperty("toughness", r.getToughness());
         }

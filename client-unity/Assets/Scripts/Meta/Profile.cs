@@ -224,6 +224,29 @@ namespace Planes
 
         static void Say(string text, Color color) { if (Notify != null) Notify(text, color); }
 
+        /// <summary>One reward note, as raised at its source: what gave it ("achievement", "milestone", "track",
+        /// "mastery", "border", "vault"), that source's own id (an achievement's id, "group@at", a track step), the
+        /// line to show and what it actually gave. Text and Color are the plain toast the note is otherwise.</summary>
+        public sealed class RewardNotice
+        {
+            public string Source, Id, Label, Text;
+            public JArray Rewards = new JArray();
+            public Color Color;
+        }
+
+        // the notes raised inside AddPack(product, cards, out notices): held for that one opening, never said
+        static List<RewardNotice> capture;
+
+        /// <summary>A reward note: kept for the pack being added while one is (AddPack with notices), else said at once.</summary>
+        static void Notice(string source, string id, string label, JArray rewards, string text, Color color)
+        {
+            if (capture == null) { Say(text, color); return; }
+            capture.Add(new RewardNotice { Source = source, Id = id, Label = label, Text = text, Color = color,
+                Rewards = rewards != null ? (JArray)rewards.DeepClone() : new JArray() });
+        }
+
+        static JArray One(JObject r) { return r != null ? new JArray(r.DeepClone()) : new JArray(); }
+
         // ------------------------------------------------------------------ days and weeks
 
         public static string Today { get { return Now().ToString("yyyy-MM-dd"); } }
@@ -351,7 +374,7 @@ namespace Planes
             {
                 d.MasteryClaimed = lv;
                 foreach (var r in Catalog.MasteryRewards(lv).OfType<JObject>()) Apply(r, announce);
-                if (announce) Say("Mastery level " + lv + "!  " + Catalog.Describe(Catalog.MasteryRewards(lv)), Theme.Brass);
+                if (announce) Notice("mastery", "level:" + lv, "Mastery level " + lv, Catalog.MasteryRewards(lv), "Mastery level " + lv + "!  " + Catalog.Describe(Catalog.MasteryRewards(lv)), Theme.Brass);
             }
             if (after >= Catalog.MaxLevel)
             {
@@ -361,7 +384,7 @@ namespace Planes
                 {
                     d.InfinityClaimed++;
                     foreach (var r in Catalog.EcoRewards("infinityReward").OfType<JObject>()) Apply(r, false);
-                    if (announce) Say("Beyond level " + Catalog.MaxLevel + ": " + Catalog.Describe(Catalog.EcoRewards("infinityReward")), Theme.Brass);
+                    if (announce) Notice("mastery", "beyond:" + d.InfinityClaimed, "Beyond level " + Catalog.MaxLevel, Catalog.EcoRewards("infinityReward"), "Beyond level " + Catalog.MaxLevel + ": " + Catalog.Describe(Catalog.EcoRewards("infinityReward")), Theme.Brass);
                 }
             }
             return after - before;
@@ -402,7 +425,7 @@ namespace Planes
                 if (!earned) continue;
                 d.Borders.Add(id);
                 added = true;
-                if (announce) Say("New avatar border: " + b.Value<string>("name") + ". Equip it on your Profile.", Theme.Brass);
+                if (announce) Notice("border", id, "New avatar border: " + b.Value<string>("name"), null, "New avatar border: " + b.Value<string>("name") + ". Equip it on your Profile.", Theme.Brass);
             }
             return added;
         }
@@ -474,6 +497,23 @@ namespace Planes
         /// the list, for the opening to show). Returns, for each card, whether it is the first copy. product is the
         /// pack's product key (PackProducts): the cards count under its card set.</summary>
         public static List<bool> AddPack(string product, JArray cards)
+        {
+            List<RewardNotice> ignored;
+            return AddPack(product, cards, out ignored);
+        }
+
+        /// <summary>AddPack, keeping the reward notes this pack raises (achievements, milestones, Wildcard Track steps
+        /// and what they lead to) for the caller to show when it chooses, instead of saying them now. Everything is
+        /// given and saved exactly as before.</summary>
+        public static List<bool> AddPack(string product, JArray cards, out List<RewardNotice> notices)
+        {
+            var outer = capture;
+            capture = new List<RewardNotice>();
+            try { return AddPackNow(product, cards); }
+            finally { notices = capture; capture = outer; }
+        }
+
+        static List<bool> AddPackNow(string product, JArray cards)
         {
             string set = PackProducts.SetOf(product);
             var first = new List<bool>();
@@ -672,7 +712,7 @@ namespace Planes
                         d.Achieved.Add(id);
                         var r = goal["reward"] as JObject;
                         if (r != null) Apply(r, true);
-                        Say("Achievement: " + goal.Value<string>("text") + (r != null ? "   " + Catalog.Describe(r) : ""), Theme.Brass);
+                        Notice("achievement", id, goal.Value<string>("text"), One(r), "Achievement: " + goal.Value<string>("text") + (r != null ? "   " + Catalog.Describe(r) : ""), Theme.Brass);
                         again = true;
                     }
                     int done = Achievements.Completed(g);
@@ -683,7 +723,7 @@ namespace Planes
                         d.TrackClaimed.Add(key);
                         var r = t["reward"] as JObject;
                         if (r != null) Apply(r, true);
-                        Say(g.Value<string>("name") + " milestone: " + Catalog.Describe(r), Theme.Brass);
+                        Notice("milestone", key, g.Value<string>("name") + " milestone", One(r), g.Value<string>("name") + " milestone: " + Catalog.Describe(r), Theme.Brass);
                         again = true;
                     }
                 }

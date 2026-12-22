@@ -52,6 +52,7 @@ namespace Planes
 
             pageHolder = UIKit.Rect("Pages", layer).Fill();
             footer = UIKit.Rect("Footer", layer).Fill();
+            noticeHolder = UIKit.Rect("PackNotices", layer).Fill();     // the Packs page's reward summary (MainMenuPackNotices)
             tipLayer = UIKit.Rect("Tips", layer).Fill();
             tip = new Tooltip(tipLayer);
             BuildTopBar();
@@ -80,6 +81,7 @@ namespace Planes
             if (page == Page.Decks) LibraryTick();
             BladeTick(Time.unscaledDeltaTime);
             SetupTick(Time.unscaledDeltaTime);
+            PackNoticeTick();
         }
 
         /// <summary>Esc: closes the tooltip, then the top overlay, then a pop-up window, one per press.</summary>
@@ -443,7 +445,12 @@ namespace Planes
             MarkSeen(p);
             UpdateNav();
             BuildFooter();
-            if (backdrop != null) backdrop.ShowMenu(BackdropFor(p), p == Page.Home ? 0.34f : 0.50f);
+            if (backdrop != null)
+            {
+                backdrop.ShowMenu(BackdropFor(p), p == Page.Home ? 0.34f : 0.50f);
+                backdrop.PacksCredit(p == Page.Packs);     // the larger credit over its fade: the Packs page only
+            }
+            if (p != Page.Packs) InterruptPackNotice(false);
             switch (p)
             {
                 case Page.Home: BuildHome(); break;

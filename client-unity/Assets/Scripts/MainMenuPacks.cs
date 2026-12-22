@@ -20,7 +20,8 @@
 // Track wheel, which fills smoothly to the saved progress and pops when it gives a wildcard. Hovering a card lifts
 // it 12 px and grows it 6%; a turned one then shows large with its rules. Continue lifts, gathers and sweeps the
 // cards toward Decks and the lights come back.
-// Skip to end, Reveal all and Continue can be pressed any number of times; Quick pack openings (Settings) run the
+// Skip to end (a recorded opening: its seven automatic turns finish face up, the rarest card stays down), Reveal all
+// and Continue can be pressed any number of times; Quick pack openings (Settings) run the
 // same timeline at double speed; Reduced motion crossfades straight to the dealt cards, face down, turned the same way.
 // Fog, dust, embers, rays, radial light and a vignette are separate layers (PackFx); sounds are cues on the clock
 // (PackSounds), silent until their files exist.
@@ -158,12 +159,7 @@ namespace Planes
                 next.GetComponent<RectTransform>().Place(860, 20, 56, 56);
             }
 
-            string logoSet = PackProducts.SetOf(packSet);
-            var logo = new ArtSlot("SetLogo", content, "set/" + logoSet + "/logo", new Color(0, 0, 0, 0.35f), "set/" + logoSet + "/logo");
-            logo.Root.Place(0, 410, 640, 110);
-            var ln = UIKit.Title("SetName", logo.TextLayer, PackName(packSet), 34, Theme.Text);
-            ln.rectTransform.Fill(8);
-            MenuKit.Shadowed(ln, 1f);
+            BuildPackPlate(packSet);
 
             string chosen = packSet;
             var open = MenuKit.Btn("OpenPack", content, "Open", () => OpenPack(chosen), 30, null, true);
@@ -175,6 +171,90 @@ namespace Planes
             var reward = UIKit.Label("PackReward", content, "Each pack adds up to " + CardsPerPack + " cards to your collection", 18, Theme.Brass,
                 TextAnchor.MiddleCenter, FontStyle.Italic);
             reward.rectTransform.Place(0, -448, 600, 26);
+        }
+
+        /// <summary>The plate over the strip (Step 4.5): the selected product's set once, by the set's logo when there
+        /// is one, else its name in Cinzel; below it, once, the product's own kind ("Play Booster") in gold. A set with
+        /// one product shows its name alone, centred. A long name wraps and drops the ornaments before it shrinks, the
+        /// plate growing down to hold it. Never an art key. Named "SetLogo", so the opening fades it with the controls.</summary>
+        void BuildPackPlate(string product)
+        {
+            string set = PackProducts.SetOf(product);
+            string variant = PackProducts.Variant(product);
+            const float W = 640f, Inner = 600f, Top = 8f, SetLine = 46f, VariantLine = 34f;
+            var plate = UIKit.Rect("SetLogo", content);
+            var back = MenuKit.RoundPanel("Back", plate, new Color32(12, 13, 30, 238));
+            back.raycastTarget = false;
+            back.rectTransform.Fill();
+            var edge = UIKit.Sliced("Edge", plate, "frame", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.30f));
+            edge.fillCenter = false;
+            edge.raycastTarget = false;
+            edge.rectTransform.Fill(-1);
+
+            var logoTex = ArtSlots.Texture("set/" + set + "/logo");
+            float H, setH;
+            Text name = null;
+            int lines = 1;
+            if (logoTex != null)
+            {
+                setH = variant != null ? 58f : 86f;
+                H = 110f;
+            }
+            else
+            {
+                name = UIKit.Title("SetName", plate, SetName(set), 38, new Color32(255, 249, 235, 255));
+                name.horizontalOverflow = HorizontalWrapMode.Overflow;
+                float wide = name.preferredWidth;
+                int size = 38;
+                if (wide > Inner)
+                {
+                    // wrap first (two lines at most), shrink only when two lines are not enough
+                    name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    lines = 2;
+                    while (size > 22 && wide > Inner * 2f - 40f)
+                    {
+                        size -= 2;
+                        name.fontSize = size;
+                        name.horizontalOverflow = HorizontalWrapMode.Overflow;
+                        wide = name.preferredWidth;
+                        name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    }
+                }
+                name.verticalOverflow = VerticalWrapMode.Overflow;
+                setH = lines * SetLine * size / 38f;
+                H = variant != null ? Mathf.Max(110f, Top + setH + VariantLine + 14f) : Mathf.Max(110f, setH + 24f);
+            }
+            plate.Place(0, 410 + 55f - H / 2f, W, H);
+            float setY = variant != null ? H / 2f - Top - setH / 2f - 4f : 0f;
+            if (logoTex != null)
+            {
+                var logo = MenuKit.Art("Logo", plate);
+                logo.texture = logoTex;
+                logo.color = Color.white;
+                float k = Mathf.Min(Inner / logoTex.width, setH / logoTex.height);
+                logo.rectTransform.Place(0, setY, logoTex.width * k, logoTex.height * k);
+            }
+            else
+            {
+                name.rectTransform.Place(0, setY, Inner, setH + 8f);
+                MenuKit.Shadowed(name, 1f);
+            }
+            if (variant == null) return;
+            float vy = -H / 2f + 14f + VariantLine / 2f;
+            var v = UIKit.Label("Variant", plate, PackArtKit.Spaced(variant.ToUpperInvariant(), Theme.Font), 26, new Color32(244, 207, 138, 255));
+            v.horizontalOverflow = HorizontalWrapMode.Overflow;
+            v.rectTransform.Place(0, vy, Inner, VariantLine + 6f);
+            MenuKit.Shadowed(v, 0.8f);
+            // the fine gold rules either side, when the name has room for them
+            float half = v.preferredWidth / 2f;
+            if (lines == 1 && half + 16f + 90f <= Inner / 2f)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var rule = UIKit.Panel(side < 0 ? "RuleL" : "RuleR", plate, new Color32(189, 150, 91, 255), PackArtKit.FadeX);
+                    rule.raycastTarget = false;
+                    rule.rectTransform.Place(side * (half + 16f + 45f), vy, 90f, 1f);
+                    rule.rectTransform.localScale = new Vector3(side < 0 ? 1f : -1f, 1f, 1f);
+                }
         }
 
         void Meter(Transform parent, string name, float x, string label, string value, string help)
@@ -327,12 +407,19 @@ namespace Planes
             if (!Profile.TakePack(set) && !(set == Profile.NewestSet && Profile.TakePack(""))) return;
             if (tip != null) tip.Hide();
             packTag++;
+            // the opening is accepted: its product and tag are fixed from here, and a summary still on screen goes
+            InterruptPackNotice(true);
+            Trace("open tag " + packTag + " " + set + ": one pack taken (" + Profile.PackCount(set) + " of it left, " + Profile.TotalPacks + " in all)");
+            int tag = packTag;
             // no veil yet: the strip stays as it is while the engine answers; the opening dims it later
             var l = layers.Push("PackOpening", 0f, () =>
             {
                 if (opening != null) opening.Close();
                 opening = null;
-                ShowPage(Page.Packs);       // back to the chosen set while it is still owned
+                Trace("closed tag " + tag + " (" + Profile.TotalPacks + " packs left)");
+                // back to the chosen product while it is still owned, else the first one left (PackStrip); the held
+                // reward notes show once this page has finished appearing (PackNoticeTick)
+                ShowPage(Page.Packs);
             }, false);
             opening = new PackOpening(this, l, set, packTag);
             pendingPacks[packTag] = set;
@@ -345,24 +432,30 @@ namespace Planes
         {
             int tag = msg.Value<int?>("tag") ?? -1;
             string set;     // the product asked for under this tag (the engine's answer names only the card set)
-            if (!pendingPacks.TryGetValue(tag, out set)) return;   // each pack is counted once
+            if (!pendingPacks.TryGetValue(tag, out set)) { Trace("reply tag " + tag + ": not waited for (a repeat): ignored"); return; }   // each pack is counted once
             pendingPacks.Remove(tag);
             bool watching = opening != null && opening.Tag == tag;
             var cards = msg["cards"] as JArray;
             if (cards == null || cards.Count == 0)
             {
+                // errors and refunds are said at once: the pack is back, and there is nothing to celebrate later
                 Profile.ReturnPack(set);
+                Trace("reply tag " + tag + ": no cards: one " + set + " pack given back (" + Profile.PackCount(set) + " of it now)" + (watching ? ", the opening closes" : ""));
                 toast(msg.Value<string>("error") ?? "That pack could not be opened. It is back with your packs.", Theme.Danger);
                 if (watching) layers.Pop();
                 return;
             }
             var track = new TrackStep { Every = Profile.TrackEvery, U0 = Profile.Data.TrackUncommon, R0 = Profile.Data.TrackRare, RareKind = Profile.NextTrackRare };
-            var first = Profile.AddPack(set, cards);   // saved now: the animation only shows it
+            List<Profile.RewardNotice> notices;
+            var first = Profile.AddPack(set, cards, out notices);   // saved now: the animation only shows it
+            Trace("reply tag " + tag + ": " + cards.Count + " cards added and saved; " + notices.Count + " reward note(s) held" +
+                  (notices.Count > 0 ? " (" + string.Join(", ", notices.Select(n => n.Source + ":" + n.Id)) + ")" : "") + (watching ? "; dealing" : "; the opening had closed"));
             track.U1 = Profile.Data.TrackUncommon;
             track.R1 = Profile.Data.TrackRare;
             if (watching) opening.Deal(cards, first, track);
             RefreshPackMeters();
-            if (!watching) toast("Your " + PackName(set) + " pack is in your collection: " + cards.Count + " cards.", Theme.Aether);
+            if (watching) HoldPackNotices(tag, set, notices, 0);
+            else LatePackDone(tag, set, cards.Count, notices);
         }
 
         /// <summary>One pack's step on the Wildcard Tracks, read from the profile around AddPack (the animation
@@ -442,7 +535,8 @@ namespace Planes
             public readonly int Tag;
             readonly MainMenu menu;
             readonly RectTransform layer, root, chamberLayer, raysLayer, backLayer, shadowLayer, glowLayer, cardsLayer, foilLayer,
-                sparkLayer, inspectLayer, buttons;
+                sparkLayer, headingLayer, inspectLayer, buttons;
+            CanvasGroup headingFade;
             readonly Image veil, spinner;
             readonly PackFront front;
             readonly PackSounds sounds;
@@ -551,9 +645,11 @@ namespace Planes
                 cardsFade = cardsLayer.gameObject.AddComponent<CanvasGroup>();
                 foilLayer = UIKit.Rect("Foil", root).Fill();
                 sparkLayer = UIKit.Rect("Sparks", root).Fill();
+                headingLayer = UIKit.Rect("Heading", root).Fill();
                 inspectLayer = UIKit.Rect("Inspect", root).Fill();
                 buttons = UIKit.Rect("Buttons", root).Fill();
                 FindStrip();
+                BuildHeading();
                 spinner = UIKit.Panel("Spinner", root, new Color(1f, 0.86f, 0.55f, 0f), Skin.Sprite("orb_ring"));
                 spinner.raycastTarget = false;
                 // where the cards will be (reduced motion), else under the floating pouch, clear of its picture
@@ -618,6 +714,80 @@ namespace Planes
                     var c = content.Find(name);
                     if (c != null) controls.Add(PackFx.Ensure<CanvasGroup>(c.gameObject));
                 }
+            }
+
+            /// <summary>The opened product, stationary below the Wildcard Track wheels from the lift to Continue (Step 4.2):
+            /// the set in small gold capitals between fine rules and diamonds, and the product's kind below it
+            /// ("Collector Booster"), over a soft navy fade. Fixed when the opening is accepted (Set), never read from the
+            /// cards, the hover or what is left. Under the inspection, ignoring the pointer; it goes with the opening.</summary>
+            void BuildHeading()
+            {
+                // 1920 x 1080 from the top left: both lines centred on x 190, the set on y 287, the kind on y 321; the
+                // fade within x 52-328, y 240-376; the ink within x 76-304
+                var h = UIKit.Rect("OpenedProduct", headingLayer);
+                h.Place(190f - 960f, 540f - 308f, 276f, 136f);
+                headingFade = h.gameObject.AddComponent<CanvasGroup>();
+                headingFade.blocksRaycasts = false;
+                headingFade.interactable = false;
+                headingFade.alpha = 0f;
+                var fade = UIKit.Panel("Fade", h, new Color32(8, 11, 31, 236), Skin.Sprite("glow"));
+                fade.raycastTarget = false;
+                fade.rectTransform.Fill();
+                const float Ink = 228f;
+                string setName = menu.SetName(PackProducts.SetOf(Set));
+                string kind = PackProducts.Variant(Set);
+                var gold = new Color32(240, 205, 144, 255);
+                if (kind == null)
+                {
+                    // a set's only product: its name alone, in the larger line, centred where the pair would be
+                    var only = UIKit.Label("Kind", h, setName, 30, new Color32(255, 245, 223, 255));
+                    only.font = Theme.FontBold;
+                    only.rectTransform.Place(0f, 0f, Ink, 80f);
+                    only.resizeTextForBestFit = true;
+                    only.resizeTextMinSize = 18;
+                    only.resizeTextMaxSize = 30;
+                    MenuKit.Shadowed(only, 1f);
+                    return;
+                }
+                var line = UIKit.Label("Set", h, setName, 20, gold);
+                line.font = PackArtKit.CinzelMedium;
+                line.horizontalOverflow = HorizontalWrapMode.Overflow;
+                float w = line.preferredWidth;
+                float y = 308f - 287f;
+                if (w + 2f * (9f + 6f + 14f) <= Ink)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var dm = UIKit.Panel(side < 0 ? "DiamondL" : "DiamondR", h, gold);
+                        dm.raycastTarget = false;
+                        dm.rectTransform.Place(side * (w / 2f + 9f + 3f), y, 6f, 6f);
+                        dm.rectTransform.localEulerAngles = new Vector3(0, 0, 45f);
+                        var rule = UIKit.Panel(side < 0 ? "RuleL" : "RuleR", h, gold, PackArtKit.FadeX);
+                        rule.raycastTarget = false;
+                        rule.rectTransform.Place(side * (w / 2f + 9f + 6f + 2f + 7f), y, 14f, 1f);
+                        rule.rectTransform.localScale = new Vector3(side < 0 ? 1f : -1f, 1f, 1f);
+                    }
+                    line.rectTransform.Place(0f, y, Ink, 30f);
+                }
+                else
+                {
+                    // a long set name: no ornaments, two lines if it must, smaller only after that
+                    line.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    line.verticalOverflow = VerticalWrapMode.Overflow;
+                    line.resizeTextForBestFit = true;
+                    line.resizeTextMinSize = 14;
+                    line.resizeTextMaxSize = 20;
+                    line.rectTransform.Place(0f, y + 6f, Ink, 42f);
+                }
+                MenuKit.Shadowed(line, 0.8f);
+                var k = UIKit.Label("Kind", h, kind, 30, new Color32(255, 245, 223, 255));
+                k.font = Theme.FontBold;
+                k.rectTransform.Place(0f, 308f - 321f, Ink, 40f);
+                k.horizontalOverflow = HorizontalWrapMode.Wrap;
+                k.resizeTextForBestFit = true;
+                k.resizeTextMinSize = 20;
+                k.resizeTextMaxSize = 30;
+                MenuKit.Shadowed(k, 1f);
             }
 
             // ------------------------------------------------------------------ the reply
@@ -1097,8 +1267,11 @@ namespace Planes
                 if (name == "Continue") ContinueSound(b, take != null);
             }
 
-            /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place and face down (a card
-            /// already clicked finishes its turn). Pressing it again does nothing.</summary>
+            /// <summary>Finishes the deal at once: no foil, light or sparks, every card in place, and every turn already
+            /// on the clock finished. A recorded opening has already scheduled its seven automatic turns, so they end face
+            /// up and only the rarest card waits face down; the other openings (quick, reduced motion, no recording) leave
+            /// every card face down except one already clicked. The sounds still to come are cancelled. Pressing it again
+            /// does nothing.</summary>
             void SkipToEnd()
             {
                 if (step != Step.Opening) return;
@@ -1230,6 +1403,8 @@ namespace Planes
                     neighbourFades[i].alpha = 1f - intro;
                 }
                 foreach (var c in controls) if (c != null) c.alpha = 1f - intro;
+                // the opened product takes the plate's place as it fades; reduced motion: there from the first dealt frame
+                if (headingFade != null) headingFade.alpha = (calm ? (step != Step.Waiting ? 1f : 0f) : intro) * (1f - leave);
 
                 if (!calm && step == Step.Waiting)
                 {
@@ -1877,16 +2052,22 @@ namespace Planes
                 }
             }
 
+            /// <summary>The card shown large (360 x 504) beside its rules (Step 4.4): a 568-wide navy panel, top-aligned
+            /// with the print, 16 apart; the two left columns look right, the two right columns left. The panel reads the
+            /// card's own data: the title (wrapping) with its ordered casting cost drawn as symbols, the type, the rules in
+            /// 24 px on 28 px lines with 13 px between paragraphs and their mana and tap symbols drawn, and a footer with
+            /// the rarity, "First copy" for a real first copy, and the printed power and toughness or loyalty. Dense rules
+            /// make it taller, within the screen. Nothing in it takes the pointer.</summary>
             void ShowPreview(Card c)
             {
                 HidePreview();
                 shown = c;
                 InspectTick(c);
-                const float bigW = 360f, bigH = 504f, infoW = 340f, gap = 16f;
+                const float bigW = 360f, bigH = 504f, infoW = 568f, gap = 16f, pad = 25f;
                 var at = (Vector2)inspectLayer.InverseTransformPoint(c.Holder.position);
                 var area = inspectLayer.rect.size;
                 float halfW = area.x / 2f - 24f, top = area.y / 2f - 84f, bottom = -area.y / 2f + 24f;
-                bool infoRight = at.x + bigW / 2f + gap + infoW < halfW;
+                bool infoRight = c.Target.x <= 0f;
                 float x = infoRight ? Mathf.Clamp(at.x, -halfW + bigW / 2f, halfW - bigW / 2f - gap - infoW)
                                     : Mathf.Clamp(at.x, -halfW + bigW / 2f + gap + infoW, halfW - bigW / 2f);
                 float y = Mathf.Clamp(at.y + 30f, bottom + bigH / 2f, top - bigH / 2f);
@@ -1895,6 +2076,7 @@ namespace Planes
                 previewFade = preview.gameObject.AddComponent<CanvasGroup>();
                 previewFade.alpha = 0f;
                 previewFade.blocksRaycasts = false;
+                previewFade.interactable = false;
                 previewAt = real;
                 var shadow = UIKit.Sliced("Shadow", preview, "shadow", new Color(0, 0, 0, 0.7f));
                 shadow.raycastTarget = false;
@@ -1905,40 +2087,100 @@ namespace Planes
                 big.rectTransform.Place(x, y, bigW, bigH);
                 previewBig = big.rectTransform;
                 var data = WildcardArt.AsCard(c.Data);     // a wildcard describes itself
-                var name = data.Value<string>("name");
-                var fallback = UIKit.Title("Name", big.transform, name, 26, Theme.Text);   // until the picture arrives
+                var name = data.Value<string>("name") ?? "";
+                var fallback = UIKit.Title("Name", big.transform, name, 26, Theme.Text);   // until the picture arrives, or if it never does
                 fallback.rectTransform.Fill(20);
                 var pic = MenuKit.Art("Picture", big.transform);
                 pic.rectTransform.Fill();
                 if (!WildcardArt.Draw(big.transform, c.Data))
                     MenuKit.LoadArt(pic, name, CardImages.SetOf(c.Data) ?? PackProducts.SetOf(Set), "normal", 1f, 1f, true);
 
-                var info = MenuKit.RoundPanel("Info", preview, new Color32(8, 9, 22, 246));
-                info.raycastTarget = false;
-                float ix = infoRight ? x + bigW / 2f + gap + infoW / 2f : x - bigW / 2f - gap - infoW / 2f;
-                info.rectTransform.Place(ix, y + bigH / 2f - 170f, infoW, 340f);
-                previewInfo = info.rectTransform;
-                var edge = UIKit.Sliced("Edge", info.transform, "frame", new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0.55f));
+                // the panel: built from its top left down, then sized to what it holds
+                var info = UIKit.Rect("Info", preview);
+                float ix = infoRight ? x + bigW / 2f + gap : x - bigW / 2f - gap - infoW;
+                info.anchorMin = info.anchorMax = new Vector2(0.5f, 0.5f);
+                info.pivot = new Vector2(0f, 1f);
+                previewInfo = info;
+                var ishadow = UIKit.Sliced("Shadow", info, "shadow", new Color(0, 0, 0, 0.72f));
+                ishadow.raycastTarget = false;
+                var back = MenuKit.RoundPanel("Back", info, new Color32(14, 16, 34, 250));
+                back.raycastTarget = false;
+                back.rectTransform.Fill();
+                var sheen = UIKit.Panel("Light", back.transform, new Color32(30, 33, 58, 150), MenuKit.FadeUp);
+                sheen.raycastTarget = false;
+                sheen.rectTransform.Fill(3);
+                sheen.rectTransform.localScale = new Vector3(1f, -1f, 1f);       // lighter at the top, as the study
+                var edge = UIKit.Sliced("Edge", info, "frame", new Color32(167, 125, 65, 235));
                 edge.fillCenter = false;
                 edge.raycastTarget = false;
                 edge.rectTransform.Fill(-1);
-                float ty = 150f;
-                var title = UIKit.Label("Title", info.transform, name, 22, Theme.Brass, TextAnchor.UpperLeft, FontStyle.Bold);
-                title.rectTransform.Place(0, ty - 4, infoW - 36, 30);
+                var body = UIKit.Rect("Body", info);
+                body.anchorMin = new Vector2(0, 1); body.anchorMax = new Vector2(0, 1); body.pivot = new Vector2(0, 1);
+                body.anchoredPosition = Vector2.zero;
+                body.sizeDelta = new Vector2(infoW, bigH);
+                float inner = infoW - 2f * pad, cy = 19f;
+
+                var titleGold = new Color32(244, 202, 125, 255);
+                float costW = PackArtKit.Cost(body, data.Value<string>("manaCost"), infoW - pad, cy + 18f, 29f);
+                var title = UIKit.Label("Title", body, name, 31, titleGold, TextAnchor.UpperLeft);
+                title.font = Theme.FontBold;
+                title.verticalOverflow = VerticalWrapMode.Overflow;
+                PackArtKit.LineHeight(title, 36f);
+                float tw = inner - (costW > 0f ? costW + 12f : 0f);
+                PackArtKit.TopLeft(title.rectTransform, pad, cy, tw, 36f);
+                float th = Mathf.Max(36f, title.preferredHeight);
+                title.rectTransform.sizeDelta = new Vector2(tw, th);
+                cy += th + 4f;
                 string type = data.Value<string>("typeLine") ?? "";
-                var typeLine = UIKit.Label("Type", info.transform, type, 17, Theme.TextDim, TextAnchor.UpperLeft, FontStyle.Italic);
-                typeLine.rectTransform.Place(0, ty - 40, infoW - 36, 24);
+                var typeLine = UIKit.Label("Type", body, type, 22, new Color32(204, 212, 231, 255), TextAnchor.UpperLeft);
+                typeLine.verticalOverflow = VerticalWrapMode.Overflow;
+                PackArtKit.LineHeight(typeLine, 28f);
+                PackArtKit.TopLeft(typeLine.rectTransform, pad, cy, inner, 28f);
+                float yh = Mathf.Max(28f, typeLine.preferredHeight);
+                typeLine.rectTransform.sizeDelta = new Vector2(inner, yh);
+                cy += yh + 11f;
+                var rule = UIKit.Panel("Rule", body, new Color32(142, 115, 77, 255));
+                rule.raycastTarget = false;
+                PackArtKit.TopLeft(rule.rectTransform, pad, cy, inner, 1f);
+                cy += 1f;
                 string rules = data.Value<string>("text") ?? "";
-                if (data["power"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + data.Value<string>("power") + " / " + data.Value<string>("toughness");
-                if (data["loyalty"] != null) rules += (rules.Length > 0 ? "\n\n" : "") + "Loyalty " + data.Value<string>("loyalty");
-                var body = UIKit.Label("Rules", info.transform, rules, 17, Theme.Text, TextAnchor.UpperLeft);
-                body.rectTransform.Place(0, ty - 60 - 100, infoW - 36, 200);
-                body.resizeTextForBestFit = true;
-                body.resizeTextMinSize = 12;
-                body.resizeTextMaxSize = 17;
-                string foot = (WildcardArt.Of(c.Data) != null ? RarityName(c.Rarity) + " wildcard" : RarityName(c.Rarity)) + (c.First ? "  ·  First copy" : "");
-                var footer = UIKit.Label("Footer", info.transform, foot, 16, c.First ? new Color(1f, 0.78f, 0.45f) : Theme.Aether, TextAnchor.LowerLeft, FontStyle.Italic);
-                footer.rectTransform.Place(0, -150, infoW - 36, 24);
+                int pi = 0;
+                foreach (var para in rules.Replace("\r", "").Split('\n'))
+                {
+                    if (para.Trim().Length == 0) continue;
+                    cy += 13f;
+                    cy += PackArtKit.Rules(body, "Rules" + pi++, para.Trim(), pad, cy, inner, 24, 28f, new Color32(246, 244, 236, 255), 24f);
+                }
+
+                // the footer, kept clear first: rarity (a wildcard says so) and a real first copy on the left, the
+                // printed stats on the right (a Vehicle's too, when the engine sends them; never guessed)
+                const float footH = 30f, footBottom = 14f, footTop = 10f;
+                float needed = cy + 14f + footTop + footH + footBottom;
+                float h = Mathf.Min(Mathf.Max(bigH, needed), top - bottom);
+                float itop = y + bigH / 2f;
+                if (itop - h < bottom) itop = bottom + h;
+                info.anchoredPosition = new Vector2(ix, itop);
+                info.sizeDelta = new Vector2(infoW, h);
+                body.sizeDelta = new Vector2(infoW, h);
+                ishadow.rectTransform.anchorMin = Vector2.zero; ishadow.rectTransform.anchorMax = Vector2.one;
+                ishadow.rectTransform.offsetMin = new Vector2(-26, -34); ishadow.rectTransform.offsetMax = new Vector2(26, 18);
+                var footLine = UIKit.Panel("FooterRule", body, new Color32(102, 83, 56, 255));
+                footLine.raycastTarget = false;
+                PackArtKit.TopLeft(footLine.rectTransform, pad, h - footBottom - footH - footTop, inner, 1f);
+                bool wild = WildcardArt.Of(c.Data) != null;
+                string foot = (wild ? RarityName(c.Rarity) + " wildcard" : RarityName(c.Rarity)) + (c.First ? "   \u00B7   First copy" : "");
+                var footer = UIKit.Label("Footer", body, foot, 22, titleGold, TextAnchor.MiddleLeft);
+                footer.font = Theme.FontBold;
+                PackArtKit.TopLeft(footer.rectTransform, pad, h - footBottom - footH, inner, footH);
+                string stats = null;
+                if (data["power"] != null && data["toughness"] != null) stats = data.Value<string>("power") + " / " + data.Value<string>("toughness");
+                else if (data["loyalty"] != null) stats = "Loyalty " + data.Value<string>("loyalty");
+                if (stats != null)
+                {
+                    var pt = UIKit.Label("Stats", body, stats, 22, new Color32(255, 246, 221, 255), TextAnchor.MiddleRight);
+                    pt.font = Theme.FontBold;
+                    PackArtKit.TopLeft(pt.rectTransform, pad, h - footBottom - footH, inner, footH);
+                }
             }
 
             static string RarityName(string r)

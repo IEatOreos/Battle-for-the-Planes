@@ -482,6 +482,9 @@ namespace Planes.EditorTools
 
         public void StillNext(string path) { stills.Add(path); }
 
+        /// <summary>Stills asked for and not yet written (a route holds a hover until its still is on disk).</summary>
+        public int PendingStills => stills.Count;
+
         void Update() { if (tap != null) tap.Volume = AudioListener.volume; }
 
         IEnumerator Loop()

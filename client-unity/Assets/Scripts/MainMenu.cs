@@ -122,9 +122,14 @@ namespace Planes
             ShowPage(page);
         }
 
+        /// <summary>For the editor's review tools only (null in the game): sees each engine message before the menu;
+        /// true keeps it from the menu (a test holds a pack's answer back, or reads a card search).</summary>
+        public static Func<JObject, bool> Peek;
+
         /// <summary>Messages from the engine about decks.</summary>
         public void OnMessage(JObject msg)
         {
+            if (Peek != null && Peek(msg)) return;
             if (OnMetaMessage(msg)) return;
             if (OnEventMessage(msg)) return;
             if (BuilderOpen && builder.OnMessage(msg)) return;
@@ -956,7 +961,7 @@ namespace Planes
             setupOpen = false;
             watchOpen = false;
             MenuUnderSetup(true);
-            if (backdrop != null) backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f);
+            if (backdrop != null) { backdrop.ShowMenu(BackdropFor(page), page == Page.Home ? 0.34f : 0.50f); backdrop.PacksCredit(page == Page.Packs); }
             // opened from the Play menu: the Play menu again, as it was left, in the same frame (Home never shows)
             if (backToBlade) ReturnToBlade();
         }

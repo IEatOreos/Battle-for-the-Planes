@@ -231,7 +231,7 @@ namespace Planes
             {
                 d.TrackUncommon = 0;
                 AddWildcards("U", 1);
-                Say("Wildcard Track: an uncommon wildcard!", RarityColor("U"));
+                Notice("track", "U:" + Stat("packsOpened"), "Uncommon wildcard", TrackReward("U"), "Wildcard Track: an uncommon wildcard!", RarityColor("U"));
             }
             d.TrackRare++;
             if (d.TrackRare >= every)
@@ -241,15 +241,20 @@ namespace Planes
                 {
                     d.TrackRares = 0;
                     AddWildcards("M", 1);
-                    Say("Wildcard Track: a mythic wildcard!", RarityColor("M"));
+                    Notice("track", "R:" + Stat("packsOpened"), "Mythic wildcard", TrackReward("M"), "Wildcard Track: a mythic wildcard!", RarityColor("M"));
                 }
                 else
                 {
                     d.TrackRares++;
                     AddWildcards("R", 1);
-                    Say("Wildcard Track: a rare wildcard!", RarityColor("R"));
+                    Notice("track", "R:" + Stat("packsOpened"), "Rare wildcard", TrackReward("R"), "Wildcard Track: a rare wildcard!", RarityColor("R"));
                 }
             }
+        }
+
+        static JArray TrackReward(string rarity)
+        {
+            return new JArray(new JObject { ["kind"] = "wildcard", ["rarity"] = rarity, ["n"] = 1 });
         }
 
         /// <summary>Packs still to open for the track's next wildcard, and which rarity that is.</summary>
@@ -278,7 +283,7 @@ namespace Planes
                         new JObject { ["kind"] = "wildcard", ["rarity"] = "R", ["n"] = 2 },
                         new JObject { ["kind"] = "wildcard", ["rarity"] = "U", ["n"] = 3 });
                     AddMessage("The Vault opened", "Extra copies of commons and uncommons filled your Vault. Here are the wildcards it held.", reward);
-                    Say("The Vault is full: claim its wildcards in your inbox.", RarityColor("M"));
+                    Notice("vault", "vault:" + Stat("vaultsOpened"), "The Vault opened: claim it in your inbox", null, "The Vault is full: claim its wildcards in your inbox.", RarityColor("M"));
                 }
             }
             else if (rarity == "R" || rarity == "M")

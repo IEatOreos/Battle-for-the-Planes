@@ -13,7 +13,7 @@ namespace Planes
     {
         sealed class Product
         {
-            public string Key, Set, Label;
+            public string Key, Set, Label, Variant;
             public bool Collector;
         }
 
@@ -21,8 +21,8 @@ namespace Planes
         // they are shown (Play before Collector).
         static readonly Product[] Named =
         {
-            new Product { Key = "DFT", Set = "DFT", Label = "Aetherdrift Play Booster" },
-            new Product { Key = "DFT_COLLECTOR", Set = "DFT", Label = "Aetherdrift Collector Booster", Collector = true },
+            new Product { Key = "DFT", Set = "DFT", Label = "Aetherdrift Play Booster", Variant = "Play Booster" },
+            new Product { Key = "DFT_COLLECTOR", Set = "DFT", Label = "Aetherdrift Collector Booster", Variant = "Collector Booster", Collector = true },
         };
 
         static Product Find(string key)
@@ -69,6 +69,14 @@ namespace Planes
         {
             var p = Find(key);
             return p != null ? p.Label : setName;
+        }
+
+        /// <summary>The product's own kind, without the set ("Play Booster", "Collector Booster"), or null for a
+        /// set's only product (its set name is all there is to say).</summary>
+        public static string Variant(string key)
+        {
+            var p = Find(key);
+            return p != null ? p.Variant : null;
         }
 
         /// <summary>Unopened packs of every product of a set.</summary>

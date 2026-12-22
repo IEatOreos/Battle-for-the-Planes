@@ -23,6 +23,9 @@ namespace Planes
         Text credit;
         Button creditBtn;
         Action openPicker;
+        bool packsCredit;           // the Packs page's own credit: larger, inset, over a navy fade (Step 4.5)
+        Image creditFade;
+        static Sprite cornerFade;
 
         /// <summary>Creates a backdrop that fills <paramref name="parent"/> and shows the picture called name.</summary>
         /// <summary>With menu set, shows the player's menu wallpaper (see MenuWallpapers) and only uses the picture
@@ -59,8 +62,46 @@ namespace Planes
             PaintCredit();
         }
 
+        /// <summary>The Packs page's credit (Step 4.5): 21 px italic on 32 px lines, 36 from the right and bottom edges,
+        /// wrapping upward, only the words clickable, over a navy fade in the lower right corner that hides the
+        /// lettering some wallpapers carry there. Every other page has the small credit as before.</summary>
+        public void PacksCredit(bool on)
+        {
+            if (packsCredit == on) return;
+            packsCredit = on;
+            PaintCredit();
+        }
+
+        /// <summary>660 x 138, transparent at its top and left edges, opaque from 28% across and 51% down.</summary>
+        static Sprite CornerFade
+        {
+            get
+            {
+                if (cornerFade != null) return cornerFade;
+                const int w = 132, h = 28;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float across = (x + 0.5f) / w, down = 1f - (y + 0.5f) / h;
+                        float a = Mathf.SmoothStep(0f, 1f, across / 0.28f) * Mathf.SmoothStep(0f, 1f, down / 0.51f);
+                        tex.SetPixel(x, y, new Color(1, 1, 1, a));
+                    }
+                tex.Apply();
+                cornerFade = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+                return cornerFade;
+            }
+        }
+
         void BuildCredit(RectTransform root)
         {
+            creditFade = UIKit.Panel("CreditFade", root, new Color32(8, 9, 22, 255), CornerFade);
+            creditFade.raycastTarget = false;
+            var cf = creditFade.rectTransform;
+            cf.anchorMin = cf.anchorMax = cf.pivot = new Vector2(1, 0);
+            cf.anchoredPosition = Vector2.zero;
+            cf.sizeDelta = new Vector2(660, 138);
+            creditFade.gameObject.SetActive(false);
             var holder = UIKit.Rect("Credit", root);
             holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(1, 0);
             holder.anchoredPosition = new Vector2(-22, 12);
@@ -83,10 +124,41 @@ namespace Planes
         {
             if (credit == null) return;
             bool on = menuArt && MenuWallpapers.Active && MenuWallpapers.Current != null;
-            credit.transform.parent.gameObject.SetActive(on);
+            string text = on ? MenuWallpapers.Credit(MenuWallpapers.CurrentFile) : null;
+            if (string.IsNullOrEmpty(text)) on = false;
+            var holder = (RectTransform)credit.transform.parent;
+            holder.gameObject.SetActive(on);
+            // the fade belongs to the Packs page's wallpaper whether or not it has a credit
+            if (creditFade != null) creditFade.gameObject.SetActive(packsCredit && menuArt);
             if (!on) return;
-            credit.text = MenuWallpapers.Credit(MenuWallpapers.CurrentFile);
+            credit.text = text;
             creditBtn.GetComponent<Image>().raycastTarget = openPicker != null;
+            if (packsCredit)
+            {
+                credit.fontSize = 21;
+                PackArtKit.LineHeight(credit, 32f);
+                credit.alignment = TextAnchor.LowerRight;
+                credit.horizontalOverflow = HorizontalWrapMode.Wrap;
+                credit.verticalOverflow = VerticalWrapMode.Overflow;
+                // the hit area is the words themselves: as wide as the longest line (at most 600), as tall as its lines
+                credit.horizontalOverflow = HorizontalWrapMode.Overflow;
+                float w = Mathf.Min(600f, credit.preferredWidth + 2f);
+                credit.horizontalOverflow = HorizontalWrapMode.Wrap;
+                holder.anchoredPosition = new Vector2(-36, 36);
+                holder.sizeDelta = new Vector2(w, 32f);
+                float hgt = Mathf.Max(32f, credit.preferredHeight);
+                holder.sizeDelta = new Vector2(w, hgt);
+            }
+            else
+            {
+                credit.fontSize = 15;
+                credit.lineSpacing = 1f;
+                credit.alignment = TextAnchor.MiddleRight;
+                credit.horizontalOverflow = HorizontalWrapMode.Wrap;
+                credit.verticalOverflow = VerticalWrapMode.Truncate;
+                holder.anchoredPosition = new Vector2(-22, 12);
+                holder.sizeDelta = new Vector2(900, 30);
+            }
         }
 
         void OnEnable() { MenuWallpapers.Changed += OnWallpaper; }

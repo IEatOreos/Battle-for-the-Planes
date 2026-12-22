@@ -6,7 +6,7 @@ _Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every chan
 
 | | |
 |---|---|
-| **Build on Marshall's PC** | `local/combined-2026-12-21`, commit `aa36fdb`: every feature branch combined, plus the bot card logic. |
+| **Build on Marshall's PC** | `local/combined-2026-12-21`, commit `dba4a76`: every feature branch combined, the bot card logic and Step 3.8. Engine rebuilt. |
 | **Engine** | Builds cleanly (`build-server.bat`). The bots can play 1,928 more cards than stock Forge, and 428 more "usable" ones. |
 | **Main branch** | `main` is from December 14 and far behind. Nothing merges into it until Marshall says so. |
 | **Backup** | `pc-backup/2026-12-21` on GitHub keeps every local branch and stash that was on the PC. |
@@ -28,7 +28,7 @@ _Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every chan
 - **Deck editor:** the Astral Archive look, search and filters, list and table views, statistics,
   printings, paste and copy of decklists. Step 3.8 adds its motion and sound: stale search pages wait for the
   latest one, one response per accepted edit or purchase, piles and lists that keep their place, lasting refusal
-  and save-failure notes, and a Have, Cost and After review before crafting (branch below, not yet on the PC).
+  and save-failure notes, and a Have, Cost and After review before crafting (on the PC since 2026-12-21).
 - **Packs:** pack wrappers for the newest sets, Aetherdrift Play and Collector Boosters, and the
   rebuilt pack opening with rare and uncommon reveal sounds. Packs cost 1,000 coins, Collector
   Boosters 2,500.
@@ -53,7 +53,7 @@ _Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every chan
 - **Unfinished game modes:** built and waiting for Marshall's review.
 - **Step 3.8 Deck Builder:** built and checked in Unity (141/141 on a disposable sandbox, 60 fps capture in
   `to-creative-director/2026-12-21-step-3-8-deck-builder/`). Waiting for the creative director's comparison and
-  Marshall's visual approval; then Phase 4 Packs. Needs the rebuilt engine on the PC (ask Marshall first).
+  Marshall's visual approval; then Phase 4 Packs. On the PC with the rebuilt engine.
 - **Merging into main:** waiting for Marshall's go-ahead.
 
 ## Where to find things

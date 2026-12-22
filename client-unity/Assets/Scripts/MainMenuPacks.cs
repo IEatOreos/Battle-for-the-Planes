@@ -2121,7 +2121,8 @@ namespace Planes
                 float inner = infoW - 2f * pad, cy = 19f;
 
                 var titleGold = new Color32(244, 202, 125, 255);
-                float costW = PackArtKit.Cost(body, data.Value<string>("manaCost"), infoW - pad, cy + 18f, 29f);
+                bool wildcard = WildcardArt.Of(c.Data) != null;      // a wildcard has no casting cost of its own
+                float costW = wildcard ? 0f : PackArtKit.Cost(body, data.Value<string>("manaCost"), infoW - pad, cy + 18f, 29f);
                 var title = UIKit.Label("Title", body, name, 31, titleGold, TextAnchor.UpperLeft);
                 title.font = Theme.FontBold;
                 title.verticalOverflow = VerticalWrapMode.Overflow;
@@ -2167,8 +2168,7 @@ namespace Planes
                 var footLine = UIKit.Panel("FooterRule", body, new Color32(102, 83, 56, 255));
                 footLine.raycastTarget = false;
                 PackArtKit.TopLeft(footLine.rectTransform, pad, h - footBottom - footH - footTop, inner, 1f);
-                bool wild = WildcardArt.Of(c.Data) != null;
-                string foot = (wild ? RarityName(c.Rarity) + " wildcard" : RarityName(c.Rarity)) + (c.First ? "   \u00B7   First copy" : "");
+                string foot = (wildcard ? RarityName(c.Rarity) + " wildcard" : RarityName(c.Rarity)) + (c.First ? "   \u00B7   First copy" : "");
                 var footer = UIKit.Label("Footer", body, foot, 22, titleGold, TextAnchor.MiddleLeft);
                 footer.font = Theme.FontBold;
                 PackArtKit.TopLeft(footer.rectTransform, pad, h - footBottom - footH, inner, footH);

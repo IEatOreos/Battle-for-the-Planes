@@ -28,7 +28,19 @@ namespace Planes.EditorTools
 {
     public static class Step46Packs
     {
-        public static string OutDir => Path.Combine(Path.GetTempPath(), "PlanesReviewSandbox", "Step46");
+        /// <summary>"-step46only inspect" on the command line runs that one route (both sizes) into Step46-inspect,
+        /// without the OS-cursor part (it moves the real mouse).</summary>
+        public static string Only
+        {
+            get
+            {
+                var a = Environment.GetCommandLineArgs();
+                int i = Array.IndexOf(a, "-step46only");
+                return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+            }
+        }
+
+        public static string OutDir => Path.Combine(Path.GetTempPath(), "PlanesReviewSandbox", "Step46" + (Only != null ? "-" + Only : ""));
         const string KeyAuto = "planes.step46.auto", KeyQuit = "planes.step46.quit";
 
         [MenuItem("Tools/Battle for the Planes/Review sandbox/Step 4.6 - Play and record the Packs")]
@@ -117,7 +129,11 @@ namespace Planes.EditorTools
             Settings.RecordedPackAudio = true;
             R.Hooks(true);
             yield return R.Safe("data", R.FetchFixtureCards());
-            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
+            if (Only == "inspect")
+            {
+                foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) }) yield return R.Safe("inspect " + size.y, R.Inspect(size));
+            }
+            else foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
             {
                 yield return R.Safe("main " + size.y, R.Main(size));
                 yield return R.Safe("inspect " + size.y, R.Inspect(size));
@@ -125,11 +141,14 @@ namespace Planes.EditorTools
                 yield return R.Safe("notices " + size.y, R.Notices(size));
             }
             var hd = new Vector2Int(1920, 1080);
-            yield return R.Safe("crossset", R.CrossSet(hd));
-            yield return R.Safe("lifecycle", R.Lifecycle(hd));
-            yield return R.Safe("calm", R.Calm(hd));
-            yield return R.Safe("quick", R.Quick(hd));
-            yield return R.Safe("muted", R.Muted(hd));
+            if (Only == null)
+            {
+                yield return R.Safe("crossset", R.CrossSet(hd));
+                yield return R.Safe("lifecycle", R.Lifecycle(hd));
+                yield return R.Safe("calm", R.Calm(hd));
+                yield return R.Safe("quick", R.Quick(hd));
+                yield return R.Safe("muted", R.Muted(hd));
+            }
             R.Hooks(false);
             Settings.ReducedMotion = false;
             Settings.QuickPacks = false;
@@ -736,7 +755,7 @@ namespace Planes.EditorTools
             Check(info.GetComponentsInChildren<Graphic>(true).All(g => !g.raycastTarget) && big.GetComponentsInChildren<Graphic>(true).All(g => !g.raycastTarget), still + ": no raycast targets in the preview");
             var d = F<JObject>(card, "Data");
             bool isWild = WildcardArt.Of(d) != null;
-            if (isWild) Check(stats == null, still + ": a wildcard shows no card stats");
+            if (isWild) Check(stats == null && syms.Count == 0, still + ": a wildcard shows no card stats and no casting cost (symbols [" + string.Join(" ", syms) + "])");
             else if (d["power"] != null) Check(stats != null && stats.text == d.Value<string>("power") + " / " + d.Value<string>("toughness"), still + ": stats " + d["power"] + "/" + d["toughness"] + " from the engine shown");
             bool first = F<bool>(card, "First");
             Check(foot != null && foot.text.Contains("First copy") == first, still + ": footer \"" + (foot != null ? foot.text : "-") + "\" matches " + (first ? "a first copy" : "a repeat copy"));
@@ -786,6 +805,7 @@ namespace Planes.EditorTools
         static IEnumerator PhysicalPyrewood(object o, object boost, object pyre, string label)
         {
             if (Screen.height != 1080) { Untested("OS-CURSOR Pyrewood (run at 1080p only)"); yield break; }
+            if (Step46Packs.Only != null) { Untested("OS-CURSOR Pyrewood (not in a single-route rerun: it moves the real mouse)"); yield break; }
             POINT home;
             GetCursorPos(out home);
             var gvType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");

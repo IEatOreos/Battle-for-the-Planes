@@ -132,6 +132,7 @@ namespace Planes.EditorTools
             yield return M.Safe("seed", M.Seed());
             string only = Only;
             if (only == null || only == "duel") yield return M.Safe("duel", M.Duel());
+            if (only == null || only == "block") yield return M.Safe("block", M.BlockGame());
             if (only == null || only == "loss") yield return M.Safe("loss", M.Loss());
             if (only == null || only == "four") yield return M.Safe("four", M.Four());
             File.WriteAllLines(Path.Combine(OutDir, "results.txt"), M.Results);
@@ -1227,6 +1228,35 @@ namespace Planes.EditorTools
                 yield return null;
             }
             Note(what + " followed to " + (St != null ? Describe(St) : "the end"));
+        }
+
+        // ---------------------------------------------------------------- game 1b: holding back, so the AI attacks into us
+
+        public static IEnumerator BlockGame()
+        {
+            Note("=== game 1b: Bot Match, Review Red against Review Blue (Easy); we cast creatures only and never attack by choice");
+            bool blocked = false;
+            bool trig = false;
+            yield return StartFromSetup("Review Red", null, false, 2, "Review Blue", "apprentice", null);
+            var plan = new Plan { Label = "block", Attack = false, HoldBurn = () => true };
+            plan.Finished = () => blocked && (trig || (St != null && Turn(St) > 16));
+            plan.Hook = st =>
+            {
+                if (!trig && Priority(st) && OkOn(st) && OppAbilityWaiting(st))
+                { trig = true; return ActionButton(st, "Step-9.1-ActionButton-Trigger", "action-button-trigger"); }
+                if (rec == null && !blocked && ModeNow == "Block" && Zone(Me(st), "Battlefield").Any(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true))
+                { blocked = true; return FirstBlock(st, "Step-9.1-Duel-Block", "duel-block"); }
+                return null;
+            };
+            yield return Play(plan);
+            if (!blocked) Missing("block game: a block (no attack came at us while we had a creature free)");
+            if (!trig) Missing("block game: an opposing triggered ability");
+            if (B != null && ResultScreen() == null)
+            {
+                Note("conceding the block game (its part of the review is recorded)");
+                Drive.Call(B, "Concede");
+            }
+            yield return ResultAndBack("block-concede");
         }
 
         // ---------------------------------------------------------------- game 2: a ranked defeat

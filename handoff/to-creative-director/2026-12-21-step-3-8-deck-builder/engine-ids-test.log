@@ -1,0 +1,30 @@
+Edits answer with their own number
+  ok    the editor's state carries the session it was opened with
+  ok    a new draft starts at revision 0
+  ok    an accepted add: its number, op and accepted
+  ok    ...the revision moves on by one
+  ok    ...and the session is still there
+  ok    a fifth copy is refused: accepted false, with a note
+  ok    ...and the revision stays
+  ok    an accepted remove
+  ok    removing a card the deck doesn't hold is refused
+  ok    undo is accepted and moves the revision
+  ok    redo is accepted and moves the revision
+  ok    redo with nothing to redo is refused
+  ok    an edit sent without a number gets no number back
+  ok    an unknown edit's error names its number
+
+The collection changing sends the state without any edit's number
+  ok    a collection refresh carries no opId
+
+Saves carry their request, the session and the revision
+  ok    a save answers with its request and the session
+  ok    ...and the revision of the draft it wrote
+  ok    a failed save: its request, the session and the revision
+  ok    the retry: one result for its own request
+
+A new editor session
+  ok    opening again: the new session, revision 0
+  ok    the test's decks are gone from disk
+
+ALL PASSED

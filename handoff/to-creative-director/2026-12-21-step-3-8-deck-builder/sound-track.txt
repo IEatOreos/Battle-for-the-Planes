@@ -1,0 +1,1 @@
+peak 0.000 over 0 samples; 1560 frames at 60 fps, 1512 of them rendered (the rest held over a slow frame)

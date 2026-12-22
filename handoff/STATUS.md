@@ -1,6 +1,6 @@
 # Battle for the Planes: where things stand
 
-_Last updated 2026-12-21 by Claude. Update this page after every change to the game._
+_Last updated 2026-12-21 by Claude (Step 3.8). Update this page after every change to the game._
 
 ## The current build
 
@@ -26,7 +26,9 @@ _Last updated 2026-12-21 by Claude. Update this page after every change to the g
   Azorius Highcourt and Izzet Stormcoil), art-first board pieces, the stack, battle audio (46 sounds),
   25 unlockable avatar borders and 19 sleeves.
 - **Deck editor:** the Astral Archive look, search and filters, list and table views, statistics,
-  printings, paste and copy of decklists.
+  printings, paste and copy of decklists. Step 3.8 adds its motion and sound: stale search pages wait for the
+  latest one, one response per accepted edit or purchase, piles and lists that keep their place, lasting refusal
+  and save-failure notes, and a Have, Cost and After review before crafting (branch below, not yet on the PC).
 - **Packs:** pack wrappers for the newest sets, Aetherdrift Play and Collector Boosters, and the
   rebuilt pack opening with rare and uncommon reveal sounds. Packs cost 1,000 coins, Collector
   Boosters 2,500.
@@ -42,12 +44,16 @@ _Last updated 2026-12-21 by Claude. Update this page after every change to the g
 | Handoff 3.2, deck library and editor fixes | combined build |
 | Step 2.7, Play panel, deck shelves, battle setup, motion and sound | `claude/project-thread-8hbiiq` |
 | Review 3.6, safe saves and ownership | `claude/project-thread-9azl06` |
+| Step 3.8, Deck Builder motion and sound (3.7 study, approved) | `claude/project-thread-2kfhk2` at `dba4a76` (the 3.3 sidebar committed as `98d1478`) |
 
 ## Open work
 
 - **Bots learning every card:** in progress on `claude/project-thread-wpc1vq` (wave 64 so far).
   The cards bots still can't play well are listed in the project files under `ai-card-flags/`.
 - **Unfinished game modes:** built and waiting for Marshall's review.
+- **Step 3.8 Deck Builder:** built and checked in Unity (141/141 on a disposable sandbox, 60 fps capture in
+  `to-creative-director/2026-12-21-step-3-8-deck-builder/`). Waiting for the creative director's comparison and
+  Marshall's visual approval; then Phase 4 Packs. Needs the rebuilt engine on the PC (ask Marshall first).
 - **Merging into main:** waiting for Marshall's go-ahead.
 
 ## Where to find things
@@ -55,3 +61,5 @@ _Last updated 2026-12-21 by Claude. Update this page after every change to the g
 - Game code and its README: <https://github.com/IEatOreos/Battle-for-the-Planes>
 - Art slots that still need art: `docs/art-slots.md` in the repo.
 - Design docs: `docs/` (avatar borders, pack opening, ranked play, wildcard crafting).
+- Reviewing in Unity without touching real saves: Tools > Battle for the Planes > Review sandbox (Step 3.8 checks,
+  stills and the route recording live there too).

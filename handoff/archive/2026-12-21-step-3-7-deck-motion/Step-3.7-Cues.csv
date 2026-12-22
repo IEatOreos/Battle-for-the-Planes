@@ -1,0 +1,34 @@
+Time (s),Event,Resources/Audio/menu file,In (ms),Out (ms),Gain (dB),Visual and trigger
+0.850,Focus search,59_PlayTabFocus.wav,0,130.0,5.84,One focus event
+0.900,Edit query,Silent,,,,Lock previous results immediately
+1.100,Final letter,Silent,,,,Last input resets the 220 ms debounce
+1.320,Dispatch,Silent,,,,Latest query only
+1.580,Accept page,Silent,,,,No focus sound from recycled cards
+2.090,Enter Alloy Animist,77_CardFocus_01.wav,0,125.0,11.23,"80 ms highlight, preview at 2.370 s"
+3.160,Press add,Silent,,,,"50 ms down, 90 ms release, wait for acceptance"
+3.400,Add accepted,36B_decks_goblins_everywhere_lift.wav,0,220.0,-2.38,"Quantity 1 to 2, 140 ms pulse"
+3.940,Clear query,Silent,,,,Simulated cached page at 4.110 s
+4.400,Switch to table,59_PlayTabFocus.wav,0,130.0,6.84,Restore focus after layout
+5.450,Remove input,Silent,,,,Right-click the pile
+5.600,Removal accepted,37_decks_graveyard_gifts_return.wav,0,260.0,-4.51,"Quantity 2 to 1, 140 ms pulse"
+5.800,Table refreshed,Silent,,,,"No new cue, retain anchor"
+6.700,Choose undo,Silent,,,,No sound until the change is accepted
+6.850,Undo accepted,36B_decks_goblins_everywhere_lift.wav,0,200.0,-3.61,"Quantity 1 to 2, 140 ms pulse"
+7.900,Switch to list,59_PlayTabFocus.wav,0,130.0,6.84,No card focus on refresh
+8.900,Enter craft mode,80_WildcardsOpen.wav,0,70.0,2.04,Keep wallet visible
+9.950,Review one copy,78_DeckDetails.wav,0,260.0,-2.54,Open over 150 ms
+11.350,Confirm one,Silent,,,,"Pending, no success audio"
+11.600,One copy granted,04B_rewards_quest_1_shimmer.wav,0,550.0,2.19,220 ms uncommon glint once
+12.750,Review remaining five,78_DeckDetails.wav,0,260.0,-2.54,Open over 150 ms
+14.000,Cancel,Silent,,,,"Close in 100 ms, no spend"
+15.000,Reopen bulk,78_DeckDetails.wav,0,260.0,-2.54,New quote
+16.200,Confirm quote,Silent,,,,Wait for result
+16.400,Quote refused,26_options_gameplay_hover.wav,0,120.0,2.19,"120 ms accent, keep wallet intact"
+17.500,Review refreshed cost,78_DeckDetails.wav,0,260.0,-2.54,"New quote, same sample totals"
+18.400,Confirm five,Silent,,,,Wait for commit
+18.600,Five copies granted,04B_rewards_quest_1_shimmer.wav,0,550.0,3.19,One 220 ms rare glint and one chime
+19.100,Duplicate reply,Silent,,,,"Silent, no change"
+20.600,Done,Silent,,,,No optimistic success
+20.900,Save failed,26_options_gameplay_hover.wav,0,120.0,2.19,"120 ms accent, keep edits and ownership"
+22.800,Retry Done,Silent,,,,New request with current revision
+23.100,Save acknowledged,79_HeaderGlint.wav,0,160.0,1.25,"160 ms cue, focus visible Stompy, Play stays Riverlight"

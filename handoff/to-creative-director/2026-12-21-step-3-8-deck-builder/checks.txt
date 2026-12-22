@@ -1,0 +1,191 @@
+Step 3.8 checks, 2026-12-21 21:13, build aa36fdb + working tree
+persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261221-211252  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261221-211252\profile.json
+
+S  the sandbox keeps the player's own data apart
+  pass  S the profile is a scratch file   (C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261221-211252\profile.json)
+  pass  S the engine keeps its decks in the sandbox   (C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261221-211252)
+  pass  S settings are written under the sandbox's own key, never the player's   (sandbox True, player's False)
+
+D2  partner header, long name, art, stats
+  pass  D2 two leaders: two header targets   (2)
+  pass  D2 ...that don't overlap   ((x:1441.00, y:940.00, width:220.00, height:46.00) (x:1441.00, y:892.00, width:220.00, height:46.00))
+  pass  D2 ...each opens its own leader's menu   (Thrasios, Triton Hero / Tymna the Weaver)
+  pass  D2 crown on Kraum, Ludevic's Opus: replace, naming both seated leaders   (Replace commander: Tymna the Weaver and Thrasios, Triton Hero move into the deck)
+  pass  D2 crown on Ghalta, Primal Hunger: replace, naming both seated leaders   (Replace commander: Tymna the Weaver and Thrasios, Triton Hero move into the deck)
+  pass  D2 a 60-character name is shown whole   (Partners with a sixty character name that fills the header!!)
+  pass  D2 ...shrunk to fit, not below 14   (17)
+  pass  D2 ...clear of the count and the pencil
+  pass  D2 a rename is an edit without a sound of its own   ()
+  pass  D2 statistics open
+  pass  D2 a 60-card deck's header names its art, or says there is none   (Utopia Sprawl)
+  pass  D2 ...and the art has its mist behind it while the picture is missing or loading
+  pass  D2 a 60-card deck has its sideboard tab
+    traced: 
+
+D3  stale pages, latest wins, pending hint, failure, clear
+  pass  D3 on page two   (18)
+  pass  D3 typing dims the cards on show at once
+  pass  D3 two letters under 220 ms: nothing asked yet
+  pass  D3 a stale card adds, removes and crowns nothing
+  pass  D3 ...shows no preview and makes no sound
+  pass  D3 ...and the page doesn't turn
+  pass  D3 after the pause one search is asked   (1)
+  pass  D3 the hint says it is looking (150 ms on)
+  pass  D3 the older answer, before the newer: ignored, still waiting
+  pass  D3 the latest answer wins: the cards work again
+  pass  D3 ...and the hint is gone
+  pass  D3 the older answer after the newer: ignored
+  pass  D3 an answer during the typing pause doesn't bring the old page back
+  pass  D3 a failed search: the cards work again
+  pass  D3 clear: the first card is where it was
+  pass  D3 a card rebuilt under a resting pointer: no sound
+  pass  D3 the pointer moves onto it: one sound
+  pass  D3 ...and not again in the same moment
+  pass  D3 ...the preview waits 280 ms
+  pass  D3 no matching cards and an empty sideboard both show
+  pass  D3 ...apart
+    traced: pending cue:CardEnter cue:ViewSwitch
+    notice:Card search failed (on purpose).
+
+D4  a long pile keeps its place through edits, per section
+  pass  D4 one mana pile with at least 25 different cards   (28)
+  pass  D4 a copy out: the same card at the same height   (562.8 -> 562.8)
+  pass  D4 ...one removal sound and its pulse
+  pass  D4 ...the scroll moved with it, below the fold   (181.8)
+  pass  D4 the last copy out: the focus moves to its neighbour in the pile   (main|Figure of Destiny|2X2#213)
+  pass  D4 ...which now stands where it stood   (516 -> 516)
+  pass  D4 ...ringed (the focus shows)
+  pass  D4 undo: it comes back, the exact printing   (main|Faerie Miscreant|M20#58)
+  pass  D4 ...one undo sound
+  pass  D4 deck, sideboard, deck: the deck's place is kept   (97 -> 97)
+  pass  D4 rebuilds make no sound of their own (one per accepted edit)   (3)
+  pass  D4 list: the row out, the next row stands in its place   (771 -> 771)
+  pass  D4 no copies count is clipped
+    traced: cue:ViewSwitch cue:RemoveAccepted pulse:main|Goblin Guide|MB2#58 cue:RemoveAccepted cue:UndoAccepted pulse:main|Faerie Miscreant|M20#58 cue:ViewSwitch cue:RemoveAccepted
+
+D5  rules and ownership apart, collection sync
+  pass  D5 59 cards and 5 copies missing   (59 / 5)
+  pass  D5 a collection sync: no change to unsaved, no sound
+  pass  D5 after crafting them: nothing missing
+  pass  D5 ...and the size rule still stands   (Add 1 more card.)
+  pass  D5 ...the draft is still unsaved (crafting didn't change it)
+    traced: cue:RemoveAccepted pulse:main|Forest|MDD#301 cue:ReviewOpen cue:GrantedRare glint:R
+    notice:Crafted 5 cards.
+
+D6  reviews, cancel, refusals, one debit and one grant per confirmation
+  pass  D6 craft mode on: one sound
+  pass  D6 an uncommon you don't have is on the page
+  pass  D6 the review opens with one sound
+  pass  D6 ...a quantity change redraws it silently
+  pass  D6 cancel: the window can't be used while it goes
+  pass  D6 ...gone after 100 ms, nothing spent
+  pass  D6 not enough wildcards: refused, nothing spent
+  pass  D6 ...the reason stays on screen
+  pass  D6 a double-click: one debit and one copy   (2 / 1)
+  pass  D6 ...one glint and one chime
+  pass  D6 the same callback 500 ms later: silent, nothing more
+  pass  D6 a deliberate second press, after the pause: a second purchase
+  pass  D6 the engine's resync after: no second response
+  pass  D6 craft mode off: no sound
+  pass  D6 the missing cards' review: one open sound
+  pass  D6 ...a Have, Cost and After for each rarity spent
+  pass  D6 ...After shows the balance left: rare 5 - 4 = 1   (1)
+  pass  D6 cancel: nothing spent
+  pass  D6 a stale quote: refused, nothing spent
+  pass  D6 ...the new cost is shown at once and silently, with the reason
+  pass  D6 confirm (twice in a row): one debit of 3 rares and 1 common   (R 2, C 4)
+  pass  D6 ...one glint (rare, the highest spent) and one chime
+  pass  D6 the callbacks again: no duplicate success or refusal
+  pass  D6 one glint and chime per commit, after the refresh too
+  pass  D6 12 names: every one listed (the list scrolls)   (12)
+  pass  D6 short of wildcards: Craft all is off and the shortage is named
+  pass  D6 ...and a press anyway spends nothing
+    traced: cue:CraftModeOn cue:ReviewOpen cancel cue:ReviewOpen cue:Refused accent cue:ReviewOpen cue:Granted glint:U cue:Granted glint:U cue:ReviewOpen cancel cue:ReviewOpen cue:Refused accent cue:GrantedRare glint:R cue:ReviewOpen cue:Refused accent
+    notice:Craft mode: every card is shown. Click one to craft it.
+    notice:Not enough uncommon wildcards: this needs 1, you have 0.
+    notice:Crafted 70,000 Light-Years from Home.
+    notice:Crafted 70,000 Light-Years from Home.
+    notice:Craft mode off: only your cards are shown.
+    notice:Your collection changed since the cost was shown (Pelt Collector). Review the cost again.
+    notice:Crafted 4 cards.
+    notice:Not enough wildcards.
+
+D7  delayed and reordered answers, failed rename and Save As, retry, discard
+  pass  D7 Done's answer after an edit: the editor stays open
+  pass  D7 ...Done can be pressed again
+  pass  D7 the earlier Save now's answer last: no toast, no sound, no close
+  pass  D7 the same answer again: nothing
+  pass  D7 a failed rename: one refusal, the draft stays open
+  pass  D7 ...the deck keeps its id and its new name in the draft
+  pass  D7 ...its note stays
+  pass  D7 retry: exactly one result, the editor closes
+  pass  D7 ...Play is untouched (it is another deck)
+  pass  D7 reloaded on its own: the renamed deck is in the list
+  pass  D7 a failed Save As: the editor still edits the original
+  pass  D7 retry Save As: one result
+  pass  D7 leaving without saving keeps the crafted card and the spent wildcard
+    traced: cue:AddAccepted pulse:main|Forest|MDD#301 cue:RemoveAccepted pulse:main|Forest|MDD#301 cue:Saved cue:Refused accent cue:Saved cue:Refused accent cue:Saved cue:Saved
+    notice:Saved "Batch test". You changed it since: press Done to save that too.
+    notice:Couldn't save the deck. Your changes are still here; try again. (Simulated write failure (test hook))
+    notice:Couldn't save the deck. Your changes are still here; try again. (Simulated write failure (test hook))
+    notice:Saved "Batch copy"
+
+D8  back to the filtered library: focus, hidden copy, Play
+  pass  D8 a visible copy takes the focus   (Deck)
+  pass  D8 ...the filter is kept
+  pass  D8 ...Play stays on Riverlight
+  pass  D8 ...one save sound, none on the way back
+  pass  D8 a hidden copy: no tile, nothing hidden selected
+  pass  D8 ...the focus is on a deck on show
+  pass  D8 ...the filter is kept
+  pass  D8 ...Play stays on Riverlight
+  pass  D8 ...one save sound, none on the way back
+  pass  D8 renaming the Play deck moves Play to it   (con:Riverlight renamed)
+    traced: cue:Saved cue:Saved cue:Saved cue:CardEnter cue:Saved
+    notice:Saved "Stompy copy"
+    notice:Saved "Hidden copy"
+
+D9  sound on/off x reduced motion on/off; closing mid-transition
+  pass  D9 an accepted add (sound on, reduced motion off): the count shows 19   (19x)
+  pass  D9 ...a sound only with sound on   (1)
+  pass  D9 ...a pulse only without reduced motion
+  pass  D9 ...cancel: still fading a frame later
+  pass  D9 ...and gone after 100 ms either way, nothing blocked
+  pass  D9 ...a grant: the glint only without reduced motion
+  pass  D9 ...the wallet and the count are up to date
+  pass  D9 ...closed mid-hover: no sound after it
+  pass  D9 ...and the menu works (the editor is gone)
+  pass  D9 an accepted add (sound on, reduced motion on): the count shows 19   (19x)
+  pass  D9 ...a sound only with sound on   (1)
+  pass  D9 ...a pulse only without reduced motion
+  pass  D9 ...cancel: gone at once with reduced motion
+  pass  D9 ...and gone after 100 ms either way, nothing blocked
+  pass  D9 ...a grant: the glint only without reduced motion
+  pass  D9 ...the wallet and the count are up to date
+  pass  D9 ...closed mid-hover: no sound after it
+  pass  D9 ...and the menu works (the editor is gone)
+  pass  D9 an accepted add (sound off, reduced motion off): the count shows 19   (19x)
+  pass  D9 ...a sound only with sound on   (0)
+  pass  D9 ...a pulse only without reduced motion
+  pass  D9 ...cancel: still fading a frame later
+  pass  D9 ...and gone after 100 ms either way, nothing blocked
+  pass  D9 ...a grant: the glint only without reduced motion
+  pass  D9 ...the wallet and the count are up to date
+  pass  D9 ...closed mid-hover: no sound after it
+  pass  D9 ...and the menu works (the editor is gone)
+  pass  D9 an accepted add (sound off, reduced motion on): the count shows 19   (19x)
+  pass  D9 ...a sound only with sound on   (0)
+  pass  D9 ...a pulse only without reduced motion
+  pass  D9 ...cancel: gone at once with reduced motion
+  pass  D9 ...and gone after 100 ms either way, nothing blocked
+  pass  D9 ...a grant: the glint only without reduced motion
+  pass  D9 ...the wallet and the count are up to date
+  pass  D9 ...closed mid-hover: no sound after it
+  pass  D9 ...and the menu works (the editor is gone)
+    traced: cue:AddAccepted pulse:main|Forest|MDD#301 cue:ReviewOpen cancel cue:CardEnter cue:ReviewOpen cue:GrantedRare glint:R cue:CardEnter cue:CardEnter cue:RemoveAccepted pulse:main|Forest|MDD#301 cue:AddAccepted pulse:main|Forest|MDD#301 cue:ReviewOpen cue:ReviewOpen cue:GrantedRare glint:R cue:RemoveAccepted pulse:main|Forest|MDD#301 cue:AddAccepted pulse:main|Forest|MDD#301 cue:ReviewOpen cancel cue:ReviewOpen cue:GrantedRare glint:R cue:RemoveAccepted pulse:main|Forest|MDD#301 cue:AddAccepted pulse:main|Forest|MDD#301 cue:ReviewOpen cue:ReviewOpen cue:GrantedRare glint:R cue:RemoveAccepted pulse:main|Forest|MDD#301
+    notice:Crafted 5 cards.
+    notice:Crafted 5 cards.
+    notice:Crafted 5 cards.
+    notice:Crafted 5 cards.
+
+ALL 141 PASSED

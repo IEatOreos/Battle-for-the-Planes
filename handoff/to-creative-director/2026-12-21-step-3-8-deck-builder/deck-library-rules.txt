@@ -1,0 +1,1 @@
+CheckDeckLibrary rules: all 51 checks passed.

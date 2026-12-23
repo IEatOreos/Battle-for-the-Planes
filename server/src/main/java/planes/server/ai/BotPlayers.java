@@ -98,6 +98,8 @@ public final class BotPlayers {
             if (!getGame().isSimulationCopy()) {
                 try (GhostMemory aside = putGhostsAside()) {
                     sim = SimFallback.choose(getPlayer());
+                } catch (RuntimeException ex) { // costs the bot this play, not everybody the game
+                    System.err.println("[planes] simulated play failed: " + ex);
                 }
             }
             if (sim != null) {

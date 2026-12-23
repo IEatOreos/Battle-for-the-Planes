@@ -460,6 +460,7 @@ public final class SimFallback {
         for (SpellAbility sa : c.getSpells()) {
             final List<SpellAbility> parts = new ArrayList<>();
             if (sa.getApi() == ApiType.Charm) {
+                sa.setActivatingPlayer(c.getController()); // counts the targets of each mode, and a card just drawn has nobody yet
                 parts.addAll(forge.game.ability.effects.CharmEffect.makePossibleOptions(sa));
             } else {
                 parts.add(sa);

@@ -405,6 +405,10 @@ final class AiSkill {
          */
         @Override
         public void declareAttackers(Player attacker, forge.game.combat.Combat combat) {
+            // review sandbox only: an attack a recording fixture planned (SandboxPlans; off in real games)
+            if (!copy() && SandboxPlans.declare(attacker, combat)) {
+                return;
+            }
             super.declareAttackers(attacker, combat);
             if (copy()) {
                 return;

@@ -45,6 +45,10 @@ namespace Planes
         public Action Settled;
         /// <summary>OUT waits for the life on the plate: both show together once the last blow has landed.</summary>
         bool outWanted;
+        /// <summary>OUT is on the portrait now.</summary>
+        public bool OutShown { get { return outMark.gameObject.activeSelf; } }
+        /// <summary>Called when OUT comes up on the portrait (the copy by the name follows it).</summary>
+        public Action OutCameUp;
         // the turn's sweep round the portrait (see SweepTurn)
         Image sweep;
         float sweepAt = -10f;
@@ -162,8 +166,12 @@ namespace Planes
             // a player knocked out by blows still landing: OUT comes up with the settled life, not before it
             outWanted = Out;
             if (!Out) outMark.gameObject.SetActive(false);
-            else if (PendingHits <= 0 && Time.time >= holdUntil && shown == target) outMark.gameObject.SetActive(true);
-            art.color = Out ? new Color(0.35f, 0.35f, 0.38f, art.color.a) : new Color(1, 1, 1, art.color.a);
+            else if (PendingHits <= 0 && Time.time >= holdUntil && shown == target && !outMark.gameObject.activeSelf)
+            {
+                outMark.gameObject.SetActive(true);
+                if (OutCameUp != null) OutCameUp();
+            }
+            art.color = Out && OutShown ? new Color(0.35f, 0.35f, 0.38f, art.color.a) : new Color(1, 1, 1, art.color.a);
             CommanderDamage(p["commanderDamage"] as JArray);
             pickGlow.color = p.Value<bool?>("chosen") == true ? new Color(1, 1, 1, pickGlow.color.a) : new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, pickGlow.color.a);
             bool priority = p.Value<bool?>("hasPriority") == true;
@@ -243,6 +251,14 @@ namespace Planes
             if (threat.gameObject.activeSelf == on) return;
             threat.gameObject.SetActive(on);
             threatRing.gameObject.SetActive(on);
+        }
+
+        /// <summary>The life on the plate, and OUT, show the game's word now (the blows have all landed at once).</summary>
+        public void SettleNow()
+        {
+            PendingHits = 0;
+            holdUntil = 0;
+            Tick();
         }
 
         /// <summary>Keeps the old life on the plate for a moment (an attacker is about to land its blow).</summary>
@@ -326,7 +342,12 @@ namespace Planes
             }
             if (PendingHits <= 0 && Time.time >= holdUntil && shown == target)
             {
-                if (outWanted && !outMark.gameObject.activeSelf) outMark.gameObject.SetActive(true);
+                if (outWanted && !outMark.gameObject.activeSelf)
+                {
+                    outMark.gameObject.SetActive(true);
+                    art.color = new Color(0.35f, 0.35f, 0.38f, art.color.a);
+                    if (OutCameUp != null) OutCameUp();
+                }
                 if (Settled != null) { var s = Settled; Settled = null; s(); }
             }
             if (plate.localScale.x > 1.001f)

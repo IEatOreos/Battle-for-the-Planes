@@ -61,6 +61,8 @@ namespace Planes
         /// <summary>The loading screen (the match side by side) is still up: the table's own first view waits for it to
         /// go, so the two never show at once (the opening hand, OpeningHand.cs).</summary>
         public static bool LoadingShown { get { return live != null && live.loadingLayer != null && live.loadingLayer.childCount > 0; } }
+        /// <summary>Review sandbox only: a recorder listening for the engine's answers to its checks ("debug_library").</summary>
+        public static System.Action<JObject> DebugReply;
 
         void Start()
         {
@@ -203,6 +205,9 @@ namespace Planes
                 case "welcome":
                     Debug.Log("Connected: " + msg.Value<string>("server"));
                     if (msg["constructedFormats"] is JArray formats) constructedFormats = formats.Select(f => (string)f).ToArray();
+                    break;
+                case "debug_library":   // review sandbox only: the engine's answer to a recorder's library check
+                    if (DebugReply != null) DebugReply(msg);
                     break;
                 case "ai_options":
                     AiSetup.SetOptions(msg);

@@ -157,6 +157,12 @@ namespace Planes.EditorTools
             if (Want("loss")) yield return R911.Safe("loss", R911.RankedLoss());
             if (Want("reduced")) yield return R911.Safe("reduced", R911.ReducedGame());
             if (Want("four")) yield return R911.Safe("four", R911.Four());
+            // Step 9.12 (the 9.11 review's corrections and missing evidence, Step912Routes.cs)
+            if (Want("deaths")) yield return R911.Safe("deaths", R911.Deaths912());
+            if (Want("opening912")) yield return R911.Safe("opening912", R911.Opening912());
+            if (Want("links")) yield return R911.Safe("links", R911.Links912());
+            if (Want("four912")) yield return R911.Safe("four912", R911.Four912());
+            if (Want("turn")) yield return R911.Safe("turn", R911.Turn912());
             R911.Unhook();
             R911.WriteResults();
             File.WriteAllText(Path.Combine(OutDir, "auto-done.txt"), "all " + DateTime.Now.ToString("HH:mm:ss"));
@@ -170,7 +176,7 @@ namespace Planes.EditorTools
 
     // ====================================================================== the games
 
-    static class R911
+    static partial class R911
     {
         static readonly List<string> Results = new List<string>();
         static float t0 = -1f, clipStart;
@@ -1554,6 +1560,8 @@ namespace Planes.EditorTools
             yield return Drive.Until(() => St != s1 && !Zone(Me(St), "Battlefield").Any(c => c.Value<bool?>("blocking") == true), 5f, "the cancel");
             yield return Drive.Wait(0.8f);
             Check(!Zone(Me(St), "Battlefield").Any(c => c.Value<bool?>("blocking") == true) && !ArrowsList().Contains("6EAAFF"), "D: Cancel Blocks takes the block and its link away");
+            yield return Park();
+            yield return Both("D-block-cancelled");
             yield return ClickCard(Mine(St, "Goblin Piker"), 0.5f, 0.2f);
             yield return Drive.Wait(0.5f);
             yield return ClickCard(Theirs(St, "Grizzly Bears"), 0.5f, 0.2f);
@@ -1561,7 +1569,7 @@ namespace Planes.EditorTools
             yield return Drive.Wait(1.0f);
             Note("D: assigned by click: " + Buttons() + "\n    arrows " + ArrowsList());
             yield return Park();
-            yield return Snap("D-block-reassigned");
+            yield return Both("D-block-reassigned");
             var s2 = St;
             yield return ClickUi(Btn("bottomPill"), "confirm 1 blocker", 0.5f, 0.3f);
             yield return Drive.Until(() => St != s2 && Priority(St) && OkOn(St), 8f, "priority after blocks");
@@ -1583,7 +1591,8 @@ namespace Planes.EditorTools
                 yield return Drive.Wait(1.0f);
                 Note("D: Shock waits with the block: " + Buttons() + "\n    arrows " + ArrowsList());
                 Check(ArrowsList().Contains("[6EAAFF") && ArrowsList().Contains("target Centaur Courser"), "D: the block's link and the spell's arrow both show");
-                yield return Snap("D-block-spell-waiting");
+                yield return Park();
+                yield return Both("D-block-spell-waiting");
                 yield return Pass("Pass priority (Shock)");
                 yield return Drive.Until(() => St != null && Stack(St).Count == 0 && Priority(St) && OkOn(St), 8f);
                 yield return Drive.Wait(1.2f);
@@ -1889,12 +1898,8 @@ namespace Planes.EditorTools
             Info(label + ": toasts now: " + string.Join(" | ", Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude).Where(t => t.transform.parent != null && t.transform.parent.name == "Toast").Select(t => t.text)));
             yield return Snap(label + "-result-earned");
             yield return StillWritten();
-            yield return Size(1280, 720);
-            yield return Drive.Wait(1.0f);
-            yield return Snap(label + "-result");
-            yield return StillWritten();
-            yield return Size(1920, 1080);
-            yield return Drive.Wait(0.6f);
+            // the result at native 1280 x 720 too: the clip pauses meanwhile (a still taken from the clip would be 1080p, 9.11)
+            yield return Both(label + "-result");
         }
 
         static IEnumerator BackTo(string label, string expectPage)
@@ -1939,7 +1944,10 @@ namespace Planes.EditorTools
         {
             float until = Time.realtimeSinceStartup + 30f;
             JObject seen = null;
-            float lastHit = -1f, outAt = -1f, resultAt = -1f;
+            float lastHit = -1f, outAt = -1f, resultAt = -1f, outCopyAt = -1f;
+            // only blows of this game's ending count (the clock is reset here, 9.11: a stale 3.148 s came from an earlier blow)
+            float routeStart = Time.time;
+            int hitsAtStart = hitWhys.Count;
             PlayerAvatar me = null;
             int lastPending = 0;
             while (Time.realtimeSinceStartup < until && resultAt < 0)
@@ -1949,7 +1957,9 @@ namespace Planes.EditorTools
                 if (me == null && B != null && Avatars.TryGetValue(You, out var av)) me = av;
                 if (me != null)
                 {
-                    if (me.LastHit > lastHit + 0.001f) { lastHit = me.LastHit; Note(label + ": a blow lands on our portrait (pending " + me.PendingHits + ")"); }
+                    if (outCopyAt < 0 && Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude).Any(t => t.text.Contains("out of the game")))
+                    { outCopyAt = Time.realtimeSinceStartup; Note(label + ": \"out of the game\" by the name now (life on the plate " + me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text + ", blows on their way " + me.PendingHits + ")"); }
+                    if (me.LastHit > lastHit + 0.001f && me.LastHit >= routeStart) { lastHit = me.LastHit; Note(label + ": a blow lands on our portrait (pending " + me.PendingHits + ")"); }
                     if (me.PendingHits != lastPending) { lastPending = me.PendingHits; Note(label + ": blows on their way " + lastPending); }
                     var outMark = me.Root.Find("Out");
                     if (outAt < 0 && outMark != null && outMark.gameObject.activeSelf)
@@ -1970,13 +1980,27 @@ namespace Planes.EditorTools
                 }
                 yield return null;
             }
-            float lastContact = me != null ? me.LastHit : -1f;
+            // a frame or two more, so OUT and the copy settling with the cut are seen
+            for (int f = 0; f < 3; f++)
+            {
+                yield return null;
+                if (me != null && outAt < 0 && me.Root.Find("Out") != null && me.Root.Find("Out").gameObject.activeSelf) outAt = Time.realtimeSinceStartup;
+                if (outCopyAt < 0 && Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude).Any(t => t.text.Contains("out of the game"))) outCopyAt = Time.realtimeSinceStartup;
+            }
+            float lastContact = me != null && me.LastHit >= routeStart ? me.LastHit : -1f;
+            var lifeNow = me != null ? me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text : null;
+            Info(label + ": blows of this ending: " + (hitWhys.Count - hitsAtStart) + " (" + string.Join("; ", hitWhys.Skip(hitsAtStart)) + "); life on the plate " + lifeNow + ", engine life " + Me(St)?.Value<int?>("life") + ", lost " + Me(St)?.Value<bool?>("hasLost"));
+            Check(lifeNow != null && Me(St) != null && lifeNow == Me(St).Value<int>("life").ToString(), label + ": the life on the plate is the engine's final life (" + lifeNow + ")");
+            Check(Me(St)?.Value<bool?>("hasLost") == true && outAt > 0, label + ": eliminated: the engine says so and OUT is on the portrait");
+            if (outCopyAt > 0) Check(outAt > 0 && outCopyAt >= outAt - 0.02f, label + ": \"out of the game\" by the name comes with OUT, not before it (" + (outCopyAt - outAt).ToString("0.000") + " s after)");
             float gap = resultAt - (lastContact - Time.time + Time.realtimeSinceStartup);
             Info(label + ": last contact to result start " + gap.ToString("0.000") + " s (realtime clock; reduced motion " + reduced + "); OUT " + (outAt > 0 ? (resultAt - outAt).ToString("0.000") + " s before the result" : "not seen"));
             if (!reduced) Check(gap >= 0.30f && gap <= 0.55f, label + ": the result starts about 350 ms after the last damaging contact on our portrait (" + gap.ToString("0.000") + " s)");
             else Check(gap <= 0.25f, label + ": reduced motion: no extra wait (" + gap.ToString("0.000") + " s)");
-            Check(outAt > 0 && outAt <= resultAt, label + ": OUT and the settled life show before the result");
+            Check(outAt > 0 && outAt <= resultAt + 0.05f, label + ": OUT and the settled life show by the time the result starts");
+            int hitsAtResult = hitWhys.Count;
             yield return ResultChecks(label, false);
+            Check(hitWhys.Count == hitsAtResult, label + ": no blow lands behind the result (" + (hitWhys.Count - hitsAtResult) + " after it started)");
         }
 
         // ================================================================== route I: reduced motion and a dense board

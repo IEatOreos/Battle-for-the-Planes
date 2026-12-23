@@ -35,6 +35,9 @@ namespace Planes
             public Func<Rect?> ToBox, FromBox;
             /// <summary>Optional: a few words carried over the top of the arc ("Lightning Bolt → Llanowar Elves").</summary>
             public string Label;
+            /// <summary>Optional: -1 bows the arc toward the left of the screen, +1 toward the right, whatever way it
+            /// runs (a short block link hugging the outside of a pair of cards); 0 keeps the usual upward bow.</summary>
+            public int BowSide;
         }
 
         /// <summary>Where an arc runs now (null when an end is off screen), with its ends moved to the edges of
@@ -101,6 +104,7 @@ namespace Planes
                 float length = Vector2.Distance(p0, p2);
                 Vector2 line = (p2 - p0) / length, bow = new Vector2(-line.y, line.x);
                 if (bow.y < 0) bow = -bow;
+                if (a.BowSide != 0 && Mathf.Sign(bow.x) != a.BowSide) bow = -bow;
                 var p1 = (p0 + p2) / 2f + bow * (length * a.Rise + 40f);
                 p1.y = Mathf.Min(p1.y, 2f * top - (p0.y + p2.y) / 2f);
                 // under the top of the bow, so the words never sit on the arc's own light
@@ -192,6 +196,7 @@ namespace Planes
                 Vector2 line = (p2 - p0) / length;
                 var bow = new Vector2(-line.y, line.x);
                 if (bow.y < 0) bow = -bow;
+                if (a.BowSide != 0 && Mathf.Sign(bow.x) != a.BowSide) bow = -bow;
                 var p1 = (p0 + p2) / 2f + bow * (length * a.Rise + 40f);
                 // (the curve peaks halfway between the chord and this control point)
                 p1.y = Mathf.Min(p1.y, 2f * top - (p0.y + p2.y) / 2f);

@@ -459,6 +459,33 @@ namespace Planes
                 (id, on) => { if (on) cues.HandFocus(id, true, Input.mousePosition); else cues.HandUnfocus(id); },
                 () => { cues.OkPressed("Keep", false, 0, false); SendOk(); }, SendCancel, SendOk, SendCancel,
                 label => cues.ButtonHover(label, false));
+            // the cards leaving the opening hand go to real places on the table: your library, and your hand (9.11)
+            opening.LibraryPoint = () =>
+            {
+                PlayerHud hud;
+                if (youId < 0 || !huds.TryGetValue(youId, out hud)) return null;
+                return OverlayPoint(cardsLayer.TransformPoint(hud.LibraryAt));
+            };
+            opening.HandBox = id =>
+            {
+                CardWidget w;
+                if (!widgets.TryGetValue(id, out w) || w == null) return null;
+                ((RectTransform)w.transform).GetWorldCorners(corners);
+                Vector2? lo = null, hi = null;
+                foreach (var c in corners)
+                {
+                    var p = OverlayPoint(c);
+                    if (p == null) return null;
+                    lo = lo == null ? p : Vector2.Min(lo.Value, p.Value);
+                    hi = hi == null ? p : Vector2.Max(hi.Value, p.Value);
+                }
+                return new Rect(lo.Value, hi.Value - lo.Value);
+            };
+            opening.ReturnLanded = () =>
+            {
+                PlayerHud hud;
+                if (youId >= 0 && huds.TryGetValue(youId, out hud)) { hud.LibraryLag = opening.Returning; hud.Reapply(); }
+            };
             BuildStackPanel();
             fxLayer.gameObject.AddComponent<Ticker>().Tick = EveryFrame;
         }
@@ -1058,7 +1085,7 @@ namespace Planes
             if (mode == Mode.Attack)
             {
                 helpT = "Choose attackers";
-                helpB = defender != null ? "Click a creature to attack " + defender.Value<string>("name") + ", or a portrait to switch."
+                helpB = defender != null ? "Click a creature to attack " + NameWithSeat(defender, false) + ", or a portrait to switch."
                                          : "Click each creature you want to attack with.";
             }
             else if (mode == Mode.Block) { helpT = "Choose blockers"; helpB = "Drag or click to assign a block."; }
@@ -1069,7 +1096,7 @@ namespace Planes
             promptText.text = helpT != null || pickFirst ? "" : CleanPrompt(message);
             // the banner across the table: whom new attackers go at (four players, 9.6), the coin toss, a cost to pay
             bannerText.supportRichText = true;
-            bannerText.text = defender != null ? "New attackers face  <color=#FFC25A>" + defender.Value<string>("name") + "</color>"
+            bannerText.text = defender != null ? "New attackers face  <color=#FFC25A>" + NameWithSeat(defender, true) + "</color>"
                             : pickFirst ? "You won the coin toss. Click the portrait of the player who goes first."
                             : payCost != null ? "Pay " + payCost + ":  tap your lands" + (okOn ? ", or press Auto" : "") : "";
             banner.gameObject.SetActive(defender != null || payCost != null || pickFirst);
@@ -1138,6 +1165,7 @@ namespace Planes
             FindAttachments(players.OfType<JObject>().ToArray());
             for (int i = 0; i < opps.Count; i++) LayoutOpponent(opps[i], SeatFor(i, opps.Count), seen);
             if (you != null) LayoutPlayer(you, true, seen);
+            NoteCombat(game);
             PairBlockers(game);
             PlaceAttachments(seen);
             BuildStack(game["stack"] as JArray, seen);
@@ -1156,13 +1184,17 @@ namespace Planes
                 Vector2? toward;
                 bool token;
                 LeaveFor(id, w, players, out toward, out token);
+                if (OpeningCovers(w, id)) w.Veiled = true;     // a card sent back from the opening hand: that view shows its trip
                 w.LeaveToward = toward;
                 w.LeaveAsToken = token;
                 // a creature that dies in the middle of its swing lands its blow first, then leaves from there
-                if (w.Lunging) { w.DestroyWhenStill = true; continue; }
+                // (it stays drawn above its neighbours meanwhile, though they close up the row behind it: 9.11)
+                if (w.Lunging) { w.DestroyWhenStill = true; w.Leaving = true; lingering[id] = w; continue; }
                 // a creature still about to be hit waits for the blow that kills it (bounded, in case it never lands)
                 if (w.PendingContacts > 0)
                 {
+                    w.Leaving = true;
+                    lingering[id] = w;
                     var leaving = w;
                     Later.Do(layer.gameObject, 1.6f, () => { if (leaving != null) leaving.Depart(leaving.LeaveToward, leaving.LeaveAsToken); });
                     continue;
@@ -1176,9 +1208,9 @@ namespace Planes
             SayWhenBlocked(game, yourTurn);
             ShowCast(mode == Mode.Target ? promptCard : null);
             RefreshHighlights();
-            if (game["combat"] == null || game["combat"].Type == JTokenType.Null || ((JArray)game["combat"]).Count == 0)
+            if ((game["combat"] == null || game["combat"].Type == JTokenType.Null || ((JArray)game["combat"]).Count == 0) && !BlowsPending())
             {
-                // combat is over: its links and clashes are done with
+                // combat is over and its blows have landed: its links and clashes are done with
                 struckPairs.Clear();
                 clashes.Clear();
             }
@@ -1546,7 +1578,11 @@ namespace Planes
             if (decide || bottom) openingStarted = true;
             if (watching || you == null || started || pickFirst || !openingStarted)
             {
-                opening.Hide();
+                // the first turn has begun: the kept cards go into your hand, the rest to your library (9.11)
+                var kept = you != null && started && !watching
+                    ? new HashSet<int>((you["zones"]["Hand"] as JArray ?? new JArray()).OfType<JObject>().Select(c => c.Value<int>("id")))
+                    : null;
+                opening.Hide(kept);
                 return;
             }
             // the hand as the engine has it now, in the order you keep it (new cards at the right)
@@ -1640,6 +1676,18 @@ namespace Planes
             PlaceDefenderTags();
         }
 
+        /// <summary>A player's name, with their seat when another player at the table has the same name ("Vesna,
+        /// Left"), so two of one name are never confused (9.11).</summary>
+        string NameWithSeat(JObject player, bool rich)
+        {
+            string name = player.Value<string>("name") ?? "?";
+            int id = player.Value<int?>("id") ?? -1;
+            var all = state != null ? state["game"]["players"] as JArray : null;
+            bool shared = all != null && all.OfType<JObject>().Count(p => p.Value<string>("name") == name) > 1;
+            if (!shared || id < 0) return name;
+            return name + (rich ? "</color><color=#C9CBE0>  (" + SeatWord(id) + ")" : " (" + SeatWord(id) + ")");
+        }
+
         /// <summary>The seat word for an opponent: Left, Across or Right, from where their portrait is.</summary>
         string SeatWord(int playerId)
         {
@@ -1689,7 +1737,9 @@ namespace Planes
                 bool focus = hoverCard == attacker;
                 string name;
                 names.TryGetValue(def, out name);
-                string shown = (sameNames || tooTight) && !focus ? SeatWord(def) : name ?? "?";
+                // on focus the name, and its seat with it when another opponent shares the name (9.11)
+                string shown = (sameNames || tooTight) && !focus ? SeatWord(def)
+                             : sameNames ? (name ?? "?") + "  ·  " + SeatWord(def) : name ?? "?";
                 var text = tagRt.GetComponentInChildren<Text>();
                 if (text.text != shown) text.text = shown;
                 tagRt.sizeDelta = new Vector2(text.preferredWidth + 46f, 32f);
@@ -1748,6 +1798,22 @@ namespace Planes
         void EveryFrame()
         {
             if (defenderTags.Count > 0) PlaceDefenderTags();
+            // the opening hand shows your hand itself: the table's copies stay out of sight until it has gone
+            if (opening.Shown || veiling)
+            {
+                veiling = opening.Shown;
+                foreach (var kv in widgets) if (kv.Value != null) kv.Value.Veiled = OpeningCovers(kv.Value, kv.Key);
+            }
+        }
+        bool veiling;
+
+        /// <summary>The opening hand stands for this card now (9.11): while it is up, every card of your hand; as it
+        /// goes, the cards still travelling from it.</summary>
+        bool OpeningCovers(CardWidget w, int id)
+        {
+            if (!opening.Shown) return false;
+            if (opening.Exiting) return opening.Holds(id);
+            return opening.Holds(id) || (w.Data != null && w.Data.Value<string>("zone") == "Hand" && IntOrNull(w.Data["controllerId"]) == youId);
         }
 
         /// <summary>How many targets are picked so far (cards, players and spells).</summary>
@@ -1791,6 +1857,10 @@ namespace Planes
         {
             var under = new HashSet<int>();
             var combat = game["combat"] as JArray;
+            // the game may leave combat while its blows still play out on the table: their links stay until they meet
+            if (combat != null && combat.Count > 0) heldCombat = combat;
+            else if (heldCombat != null && BlowsPending()) combat = heldCombat;
+            else heldCombat = null;
             if (combat != null)
                 foreach (var a in combat.OfType<JObject>())
                 {
@@ -1809,6 +1879,10 @@ namespace Planes
         {
             var now = new HashSet<int>();
             var combat = game["combat"] as JArray;
+            // the game may leave combat while its blows still play out on the table: their links stay until they meet
+            if (combat != null && combat.Count > 0) heldCombat = combat;
+            else if (heldCombat != null && BlowsPending()) combat = heldCombat;
+            else heldCombat = null;
             if (combat != null)
                 foreach (var a in combat.OfType<JObject>())
                 {
@@ -1919,8 +1993,6 @@ namespace Planes
                                     isYou ? 0f : L.SeatAngle);
                 huds[id] = hud;
             }
-            hud.SetOut(p.Value<bool?>("hasLost") == true);
-            hud.Apply(p);
             PlayerAvatar avatar;
             if (!avatars.TryGetValue(id, out avatar))
             {
@@ -1937,6 +2009,13 @@ namespace Planes
             // more than one opponent: while you choose attackers, every opponent still in can be picked to attack
             avatar.ForcePick = multiplayer && mode == Mode.Attack && !isYou;
             avatar.Apply(p);
+            // "out of the game" by the name comes up with OUT on the portrait: once the blows still landing have
+            // landed and the life on the plate has settled (9.11), not when the engine first says so
+            var hudNow = hud;
+            if (isYou) hud.LibraryLag = opening.Returning;
+            avatar.OutCameUp = () => { hudNow.SetOut(true); hudNow.Reapply(); };
+            hud.SetOut(p.Value<bool?>("hasLost") == true && avatar.OutShown);
+            hud.Apply(p);
             avatar.SetTurn(multiplayer && state != null && IntOrNull(state["game"]["activePlayerId"]) == id);
 
             var zones = (JObject)p["zones"];
@@ -2161,6 +2240,17 @@ namespace Planes
         }
 
         /// <summary>A point on the screen as a place on the table (the cards' own units).</summary>
+        /// <summary>Where a point of the table's world lands in the opening hand's view (its units), if on screen.</summary>
+        Vector2? OverlayPoint(Vector3 world)
+        {
+            var cam = TableView.CardCamera;
+            if (cam == null) return null;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            Vector2 local;
+            if (screen.z <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(opening.Root, screen, null, out local)) return null;
+            return local;
+        }
+
         bool TablePoint(Vector2 screen, out Vector2 local)
         {
             local = Vector2.zero;
@@ -3059,6 +3149,10 @@ namespace Planes
                 }
 
             var combat = game["combat"] as JArray;
+            // the game may leave combat while its blows still play out on the table: their links stay until they meet
+            if (combat != null && combat.Count > 0) heldCombat = combat;
+            else if (heldCombat != null && BlowsPending()) combat = heldCombat;
+            else heldCombat = null;
             if (combat != null)
                 foreach (var a in combat.OfType<JObject>())
                 {
@@ -3074,14 +3168,18 @@ namespace Planes
                             // confirmation and priority, and goes when the damage starts to play out.
                             int bid = (int)b;
                             if (struckPairs.Contains(bid + "|" + attacker.Value)) continue;
-                            CardWidget bw;
-                            bool yours = widgets.TryGetValue(bid, out bw) && bw.Data != null && IntOrNull(bw.Data["controllerId"]) == youId;
+                            CardWidget bw = Seen(bid);
+                            bool yours = bw != null && bw.Data != null && IntOrNull(bw.Data["controllerId"]) == youId;
                             int att = attacker.Value;
-                            // between the tapped mark (lower left) and the orange marker (the middle): clear of both, of the
-                            // power/toughness badge (lower right) and of the name (on the far edge)
-                            float side = blockers.Count > 1 ? Mathf.Lerp(0.16f, 0.27f, blockers.IndexOf(b) / (float)Mathf.Max(1, blockers.Count - 1)) : 0.22f;
-                            list.Add(new ArrowLayer.Arrow { From = CardFacingEdge(bid, 0.5f), To = CardFacingEdge(att, side),
-                                Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.06f });
+                            // the link runs beside the pair, just outside their outer edges, bowing away from them: the
+                            // cards stand close, and a link in the gap between them hid under the attacker's orange marker
+                            // (9.11). From the blocker's side near its facing edge to the attacker's side near its own, clear
+                            // of names (top), stats (lower right) and the tapped mark; several blockers split left and right
+                            int n = blockers.Count, j = blockers.IndexOf(b);
+                            bool right = n > 1 && j >= (n + 1) / 2;
+                            float x = right ? 1.03f : -0.03f;
+                            list.Add(new ArrowLayer.Arrow { From = CardSideNearFacing(bid, x, 0.22f), To = CardSideNearFacing(att, x, 0.34f),
+                                Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.05f, BowSide = right ? 1 : -1 });
                         }
                     var defender = a["defender"] as JObject;
                     int? walker = defender != null && defender.Value<string>("kind") == "card" ? IntOrNull(defender["id"]) : null;
@@ -3160,7 +3258,7 @@ namespace Planes
         /// <summary>The middle of a card on the table, in the arrow layer's coordinates (null while it has no widget).</summary>
         Func<Vector2?> CardPoint(int id)
         {
-            return WidgetPoint(() => { CardWidget w; return widgets.TryGetValue(id, out w) ? w : null; });
+            return WidgetPoint(() => Seen(id));
         }
 
         Func<Vector2?> WidgetPoint(Func<CardWidget> which)
@@ -3200,9 +3298,24 @@ namespace Planes
         /// <paramref name="along"/> of the way across it.</summary>
         Func<Vector2?> CardFacingEdge(int id, float along)
         {
-            Func<CardWidget> which = () => { CardWidget w; return widgets.TryGetValue(id, out w) ? w : null; };
+            Func<CardWidget> which = () => Seen(id);
             var up = WidgetEdge(which, new Vector2(along, 1f));
             var down = WidgetEdge(which, new Vector2(along, 0f));
+            return () =>
+            {
+                var w = which();
+                if (w == null) return null;
+                return w.Facing >= 0 ? up() : down();
+            };
+        }
+
+        /// <summary>A point on a card's side (<paramref name="x"/> in shares across it: just outside the left or the right
+        /// edge), <paramref name="depth"/> of its height in from the edge that faces its enemy.</summary>
+        Func<Vector2?> CardSideNearFacing(int id, float x, float depth)
+        {
+            Func<CardWidget> which = () => Seen(id);
+            var up = WidgetEdge(which, new Vector2(x, 1f - depth));
+            var down = WidgetEdge(which, new Vector2(x, depth));
             return () =>
             {
                 var w = which();
@@ -3282,9 +3395,11 @@ namespace Planes
 
         /// <summary>A creature swings at something: it lunges, and <paramref name="impact"/> plays as it lands.
         /// Several blows in a row land one after another.</summary>
-        void Strike(CardWidget attacker, Vector2 at, Action impact, PlayerAvatar victim, string step = null)
+        void Strike(CardWidget attacker, Vector2 at, Action impact, PlayerAvatar victim, string step = null, float notBefore = 0f)
         {
             float delay = attacker.Lunging ? 0f : Mathf.Max(0f, nextStrike - Time.time);
+            // the attack, and any block on it, read on the table before the blow lands (see CombatReadyAt)
+            if (!attacker.Lunging) delay = Mathf.Max(delay, notBefore - CardWidget.LungeContact - Time.time);
             if (!attacker.Lunging) nextStrike = Time.time + delay + 0.17f;
             float contact = attacker.ContactIn(at, delay);
             if (victim != null)
@@ -3302,6 +3417,68 @@ namespace Planes
                     BattleAudio.FadeAt(whoosh, BattleAudio.Now + CardWidget.LungeContact);
                 });
             attacker.Lunge(at, delay, impact, step);
+        }
+
+        // when each attack and each block was first seen on the table (Time.time), so a blow never lands before
+        // the tap of its attacker and the move of its blocker have been seen (9.11)
+        readonly Dictionary<int, float> attackSeen = new Dictionary<int, float>();
+        readonly Dictionary<string, float> blockSeen = new Dictionary<string, float>();
+        /// <summary>How long an attacker's tap, and a blocker's step across with its shield link, show before the blow
+        /// lands. Only the pictures wait: the game itself has moved on, and input follows the game.</summary>
+        const float AttackRead = 0.40f, BlockRead = 0.55f;
+
+        /// <summary>Cards the game has taken off the table whose last blows are still playing out (see CardWidget.Leaving):
+        /// their block links and arrows still find them.</summary>
+        readonly Dictionary<int, CardWidget> lingering = new Dictionary<int, CardWidget>();
+        /// <summary>The last combat the table saw, kept while its blows play out after the game has left combat.</summary>
+        JArray heldCombat;
+
+        CardWidget Seen(int id)
+        {
+            CardWidget w;
+            if (widgets.TryGetValue(id, out w)) return w;
+            return lingering.TryGetValue(id, out w) && w != null && !w.Departing ? w : null;
+        }
+
+        /// <summary>A blow is still on its way somewhere on the table.</summary>
+        bool BlowsPending()
+        {
+            foreach (var w in widgets.Values.Concat(lingering.Values))
+                if (w != null && (w.Lunging || w.PendingContacts > 0)) return true;
+            return false;
+        }
+
+        void NoteCombat(JToken game)
+        {
+            foreach (var id in lingering.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) lingering.Remove(id);
+            var combat = game["combat"] as JArray;
+            if (combat == null || combat.Count == 0) { attackSeen.Clear(); blockSeen.Clear(); return; }
+            // a new combat: the links struck in the last one are history
+            if (attackSeen.Count == 0 && !BlowsPending()) struckPairs.Clear();
+            foreach (var a in combat.OfType<JObject>())
+            {
+                int? att = IntOrNull(a["attackerId"]);
+                if (att == null) continue;
+                if (!attackSeen.ContainsKey(att.Value)) attackSeen[att.Value] = Time.time;
+                var blockers = a["blockerIds"] as JArray;
+                if (blockers == null) continue;
+                foreach (var b in blockers)
+                {
+                    string key = att.Value + "|" + (int)b;
+                    if (!blockSeen.ContainsKey(key)) blockSeen[key] = Time.time;
+                }
+            }
+        }
+
+        /// <summary>The earliest moment a blow between these two cards (or from <paramref name="a"/> at a player, when
+        /// <paramref name="b"/> is -1) may land: once the attack and the block on it have been seen.</summary>
+        float CombatReadyAt(int a, int b)
+        {
+            float at = 0f, seen;
+            int attacker = attackSeen.ContainsKey(a) ? a : b, other = attacker == a ? b : a;
+            if (attacker >= 0 && attackSeen.TryGetValue(attacker, out seen)) at = Mathf.Max(at, seen + AttackRead);
+            if (other >= 0 && blockSeen.TryGetValue(attacker + "|" + other, out seen)) at = Mathf.Max(at, seen + BlockRead);
+            return at;
         }
 
         static int RefId(JToken r)
@@ -3373,7 +3550,8 @@ namespace Planes
                         && (at = AvatarOnTable(av)) != null)
                     {
                         string blow = "blow " + (data.Value<string>("step") ?? "?") + " #" + src + " on player " + pid;
-                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim), blow); av.Hit(amount); }, av, data.Value<string>("step"));
+                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim), blow); av.Hit(amount); }, av, data.Value<string>("step"),
+                               CombatReadyAt(src, -1));
                     }
                     else
                     {
@@ -3392,15 +3570,20 @@ namespace Planes
                     {
                         if (w == null) return;
                         w.FlashDamage();
+                        w.Reshow();   // its toughness drops now, as the blow lands
                         var p = CardOnScreen(w);
-                        if (p != null && amount > 0) BattleFx.FloatNumber(fxLayer, p.Value + new Vector2(0, 30), "-" + amount, BattleFx.Hurt, 44);
+                        // the number belongs to the card: it rides with it, to its pile if it dies (9.11)
+                        var bound = w;
+                        if (p != null && amount > 0)
+                            BattleFx.FloatNumber(fxLayer, p.Value + new Vector2(0, 30), "-" + amount, BattleFx.Hurt, 44, () => CardOnScreen(bound));
                     };
-                    // an attacker and its blocker hit each other: each lunges at the other
-                    if (widgets.TryGetValue(src, out sw) && sw != null && sw != w && InCombat(sw) && InCombat(w))
+                    // an attacker and its blocker hit each other: each lunges at the other. Combat damage between two
+                    // creatures counts even when the table missed the block itself (the engine sends blocks at once
+                    // now, but a creature removed from combat can still deal its damage)
+                    if (!widgets.TryGetValue(src, out sw)) sw = null;
+                    bool combatDamage = data.Value<bool?>("combatStep") == true && (InCombat(sw) || InCombat(w));
+                    if (sw != null && sw != w && (combatDamage || (InCombat(sw) && InCombat(w))))
                     {
-                        // their block link goes as the damage starts to play out (9.5)
-                        struckPairs.Add(src + "|" + cid);
-                        struckPairs.Add(cid + "|" + src);
                         // one impact for the pair in this damage step, whoever hits first (9.5, approved): the bigger of
                         // their blows picks the sound, never the two added; another pair or another step sounds apart
                         string key = (data.Value<string>("step") ?? "?") + "|" + Mathf.Min(src, cid) + "|" + Mathf.Max(src, cid);
@@ -3409,17 +3592,28 @@ namespace Planes
                         clash.Biggest = Mathf.Max(clash.Biggest, amount);
                         w.PendingContacts++;
                         var target = w;
+                        int a1 = src, a2 = cid;
                         Strike(sw, w.TargetPos, () =>
                         {
+                            // their block link stays until they meet (9.11: the block reads before the contact)
+                            struckPairs.Add(a1 + "|" + a2);
+                            struckPairs.Add(a2 + "|" + a1);
+                            RefreshArrows();
                             if (!clash.Played && clash.Biggest > 0) { clash.Played = true; BattleSounds.Hit(clash.Biggest, false, "clash " + key); }
+                            if (target != null) target.PendingContacts = Mathf.Max(0, target.PendingContacts - 1);
                             hit();
                             if (target == null) return;
-                            target.PendingContacts = Mathf.Max(0, target.PendingContacts - 1);
-                            // a creature this blow killed leaves now, from where it is (it is no longer in the game)
+                            // a creature this blow killed (it is no longer in the game) takes the hit where it stands, then
+                            // goes to its pile; one still swinging leaves at the end of its own swing instead
                             if (target.PendingContacts == 0 && !widgets.ContainsValue(target) && !target.Lunging && !target.Departing)
-                                target.Depart(target.LeaveToward, target.LeaveAsToken);
-                        }, null, data.Value<string>("step"));
-                        RefreshArrows();
+                            {
+                                var dead = target;
+                                Later.Do(layer.gameObject, Settings.ReducedMotion ? 0f : 0.2f, () =>
+                                {
+                                    if (dead != null && !dead.Lunging && !dead.Departing) dead.Depart(dead.LeaveToward, dead.LeaveAsToken);
+                                });
+                            }
+                        }, null, data.Value<string>("step"), CombatReadyAt(src, cid));
                     }
                     else hit();
                     break;
@@ -3511,6 +3705,14 @@ namespace Planes
             // the result is accepted: the table takes no more input (only the result's own buttons will act)
             LockInput();
             if (watching) return true;
+            if (Settings.ReducedMotion)
+            {
+                // reduced motion: no blow is left to play out after the game is decided. Every contact still on its way
+                // lands now, in place, and the life and OUT settle with them: the outcome comes at the cut (9.11)
+                foreach (var w in widgets.Values.Concat(lingering.Values).ToList())
+                    if (w != null) w.LandAllNow();
+                foreach (var av in avatars.Values) av.SettleNow();
+            }
             if (!localWin)
             {
                 // a lost game with blows still landing on you (9.7, approved): the result waits until the last of them
@@ -3789,6 +3991,8 @@ namespace Planes
         /// <summary>Where this player's piles lie on the table (the cards' own units): a card leaving the table heads
         /// for its pile, a card drawn comes from the library.</summary>
         public Vector2 GraveAt, LibraryAt, ExileAt;
+        /// <summary>Cards counted in the library that are still on their way there (shown once they land).</summary>
+        public int LibraryLag;
         readonly Image plate;
         readonly bool isYou, plateCentred;
         string playerName;
@@ -3860,9 +4064,13 @@ namespace Planes
         public void Apply(JObject p)
         {
             data = p;
+            // the name the game gives now (it can change during a game: a review fixture renames players), never the
+            // one it had when these piles were made (9.11: a plate read Forge AI while its tag said Vesna)
+            playerName = p.Value<string>("name") ?? playerName;
             var z = (JObject)p["zoneSizes"];
             var zones = p["zones"] as JObject;
-            library.Apply(z.Value<int>("library"), null);
+            // cards on their way to the library from the opening hand count once they arrive (9.11)
+            library.Apply(Mathf.Max(0, z.Value<int>("library") - LibraryLag), null);
             grave.Apply(z.Value<int>("graveyard"), Top(zones, "Graveyard"));
             exile.Apply(z.Value<int>("exile"), Top(zones, "Exile"));
             // the opponent's hand is hidden: how many cards it holds goes with the name
@@ -3901,6 +4109,9 @@ namespace Planes
                 }
             }
         }
+
+        /// <summary>Shows the last player data again (after SetOut).</summary>
+        public void Reapply() { if (data != null) Apply(data); }
 
         /// <summary>A player out of the game: their name dims and says so.</summary>
         public void SetOut(bool on)

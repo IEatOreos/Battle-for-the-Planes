@@ -264,7 +264,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         return out;
     }
 
-    private void pushStateNow() {
+    private synchronized void pushStateNow() {
         pushScheduled.set(false);
         GameView gv = getGameView();
         if (gv == null || !conn.isOpen() || closed) {
@@ -356,6 +356,20 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 // the next state carries it
             }
         }
+        if (ev instanceof forge.game.event.GameEventAttackersDeclared || ev instanceof forge.game.event.GameEventBlockersDeclared) {
+            // attackers or blocks just declared: the table hears of them now, before anything that follows. An AI's
+            // blocks and the damage after them can come within a few milliseconds, inside one batched snapshot, and
+            // the table would never see who blocked whom before the blows (9.11: Bears and Giant Spider)
+            try {
+                GameView gv = getGameView();
+                if (gv != null && gv.getGame() != null) {
+                    gv.getGame().updateCombatForView();
+                }
+                pushStateNow();
+            } catch (RuntimeException ignored) {
+                // the next batched state carries it
+            }
+        }
         try {
             JsonObject out = serializer.event(ev);
             if (ev instanceof forge.game.event.GameEventCardDamaged || ev instanceof forge.game.event.GameEventPlayerDamaged) {
@@ -422,6 +436,8 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 : text.replaceAll("(?m)^human", "\u0000").replaceAll("(?m)^ai", "human").replace("\u0000", "ai")
                       .replaceAll("(?m)^(activeplayer\\s*=\\s*)human", "$1\u0001").replaceAll("(?m)^(activeplayer\\s*=\\s*)ai", "$1human")
                       .replace("\u0001", "ai");
+        // a planned AI attack (four players: whom each attacker goes at) is ours, not Forge's text (SandboxPlans)
+        lines = SandboxPlans.take(lines, game);
         forge.game.GameState state = new forge.game.GameState();
         state.parse(java.util.Arrays.asList(lines.split("\\r?\\n")));
         game.getAction().invoke(() -> {
@@ -444,6 +460,27 @@ public final class BridgeGuiGame extends AbstractGuiGame {
             }
             markDirty();
         });
+    }
+
+    /** Review sandbox only: sends "debug_library" with the ids of this client's library, top first (see PlanesServer). */
+    void debugLibrary() {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || me == null) {
+            conn.send(Messages.error("No game for a library check"));
+            return;
+        }
+        JsonObject out = Messages.of("debug_library");
+        JsonArray ids = new JsonArray();
+        for (forge.game.player.Player p : game.getPlayers()) {
+            if (p.getId() == me.getId()) {
+                for (forge.game.card.Card c : p.getCardsIn(ZoneType.Library)) {
+                    ids.add(c.getId());
+                }
+            }
+        }
+        out.add("ids", ids);
+        send(out);
     }
 
     /** AI vs AI: the game is being stopped before its end; write what there is of its log. */

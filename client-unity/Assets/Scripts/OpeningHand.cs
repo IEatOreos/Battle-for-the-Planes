@@ -37,10 +37,28 @@ namespace Planes
         readonly Action<int, bool> cardHover;
         readonly Dictionary<int, RectTransform> cards = new Dictionary<int, RectTransform>();
         readonly Dictionary<int, Image> marks = new Dictionary<int, Image>();
+        readonly Dictionary<int, Button> picks = new Dictionary<int, Button>();
+        readonly Image veil;
+        readonly RectTransform flying;
         string shownKey, pressedFor, promptKey;
         int hovered = -1;
 
         public bool Shown { get { return root.gameObject.activeSelf; } }
+        /// <summary>It is going: the veil lifts and its cards travel to the hand and the library.</summary>
+        public bool Exiting { get { return exiting; } }
+
+        /// <summary>Where your library lies on screen, in this view's units (the cards sent to the bottom go there).</summary>
+        public Func<Vector2?> LibraryPoint;
+        /// <summary>Where a card of your hand lies on the table, in this view's units (the kept cards settle there).</summary>
+        public Func<int, Rect?> HandBox;
+        /// <summary>Called as each card sent to the bottom reaches the library (its count can go up then).</summary>
+        public Action ReturnLanded;
+        /// <summary>Cards on their way to the library now: the library's count waits for them.</summary>
+        public int Returning { get; private set; }
+
+        /// <summary>This card is showing here (in the row, or on its way to the hand): the table's copy of it stays out of
+        /// sight meanwhile, so a card never shows twice (9.11).</summary>
+        public bool Holds(int id) { return cards.ContainsKey(id) || travelling.Contains(id); }
         public RectTransform Root { get { return root; } }
 
         public OpeningHand(RectTransform parent, Action<int> pickCard, Action<int, bool> cardHover,
@@ -54,11 +72,12 @@ namespace Planes
             root.gameObject.AddComponent<Ticker>().Tick = () =>
             {
                 float target = PlanesApp.LoadingShown ? 0f : 1f;
-                group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
+                if (!exiting) group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
                 Settle();
+                Fly();
             };
             // the table goes dark behind the hand, and nothing under it can be clicked
-            var veil = UIKit.Panel("Veil", root, new Color(0.02f, 0.03f, 0.07f, 0.82f));
+            veil = UIKit.Panel("Veil", root, new Color(0.02f, 0.03f, 0.07f, 0.82f));
             veil.rectTransform.Fill();
             veil.raycastTarget = true;
 
@@ -76,6 +95,8 @@ namespace Planes
 
             row = UIKit.Rect("Cards", root);
             row.Place(0, RowY, 10, 10);
+            // cards on their way out of the row (to the library, or into the hand), above everything here
+            flying = UIKit.Rect("Flying", root).Fill();
 
             mulligan = MenuKit.GlowPill("Mulligan", root, "Mulligan", () => Press(mulliganAction), new Color32(58, 66, 168, 255), 24);
             mulligan.GetComponent<RectTransform>().Place(-150, -248, 250, 60);
@@ -114,6 +135,7 @@ namespace Planes
         public void Show(Stage stage, string key, string headingText, string subText, List<JObject> hand, HashSet<int> chosen,
                          int keepCount, bool canKeep, bool canMulligan, bool confirmOn, bool autoOn, int required)
         {
+            if (exiting) FinishExit();
             bool fresh = !root.gameObject.activeSelf;
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
@@ -142,19 +164,204 @@ namespace Planes
             foreach (var b in new[] { keep, mulligan, confirm, auto }) MenuKit.SetPillGlow(b, b.interactable);
         }
 
-        public void Hide()
+        /// <summary>The first turn has begun: the hand goes. Cards the game no longer has in your hand (sent to the bottom)
+        /// travel to your library face down; the ones you kept travel once, straight to their places in your hand, as
+        /// the dark veil lifts (9.11). <paramref name="kept"/>: your hand now; null, or <paramref name="instant"/>,
+        /// just closes it (leaving the game).</summary>
+        public void Hide(ICollection<int> kept = null, bool instant = false)
         {
-            if (!root.gameObject.activeSelf) return;
-            root.gameObject.SetActive(false);
+            if (!root.gameObject.activeSelf || exiting) { if (instant && exiting) FinishExit(); return; }
             if (hovered >= 0) { cardHover(hovered, false); hovered = -1; }
             pressedFor = null;
+            if (instant || kept == null || group.alpha < 0.05f)
+            {
+                FinishExit();
+                return;
+            }
+            exiting = true;
+            exitAt = Time.unscaledTime;
+            veil.raycastTarget = true;        // nothing under it takes a click until it has gone
+            foreach (var b in new[] { keep, mulligan, confirm, auto }) b.interactable = false;
+            foreach (var id in cards.Keys.ToList())
+            {
+                if (kept.Contains(id)) ToHand(id);
+                else ToLibrary(id);
+            }
+        }
+
+        bool exiting;
+        float exitAt;
+        /// <summary>The veil lifts, and the words and buttons fade, over this long as the cards travel.</summary>
+        const float ExitTime = 0.42f, ReturnTime = 0.46f;
+
+        static void Fade(Component c, float alpha)
+        {
+            var g = c.GetComponent<CanvasGroup>();
+            if (g == null) g = c.gameObject.AddComponent<CanvasGroup>();
+            g.alpha = alpha;
+        }
+
+        void FinishExit()
+        {
+            exiting = false;
+            foreach (var f in flights) if (f.Rt != null) UnityEngine.Object.Destroy(f.Rt.gameObject);
+            flights.Clear();
+            travelling.Clear();
+            if (Returning > 0) { Returning = 0; if (ReturnLanded != null) ReturnLanded(); }
+            UIKit.Clear(row);
+            cards.Clear();
+            lifted.Clear();
+            marks.Clear();
+            picks.Clear();
+            shownKey = null;
+            group.alpha = 1f;
+            veil.color = new Color(veil.color.r, veil.color.g, veil.color.b, 0.82f);
+            foreach (var t in new Graphic[] { caption, heading, sub }) t.color = new Color(t.color.r, t.color.g, t.color.b, 1f);
+            foreach (var b in new[] { keep, mulligan, confirm, auto }) { Fade(b, 1f); b.transform.localScale = Vector3.one; }
+            root.gameObject.SetActive(false);
+        }
+
+        // ---- cards leaving the row: to the library (face down) or into the hand
+        class Flight
+        {
+            public RectTransform Rt;
+            public int Id;
+            public Vector2 From, FromSize;
+            public Func<Vector2?> To;
+            public Func<Vector2?> ToSize;
+            public float Start, Time;
+            public bool Library;
+            public CanvasGroup Group;
+            public GameObject Back;
+            public Vector2? LastTo, LastSize;
+        }
+        readonly List<Flight> flights = new List<Flight>();
+        readonly HashSet<int> travelling = new HashSet<int>();
+
+        Flight Lift(int id, bool library, float seconds)
+        {
+            RectTransform holder;
+            if (!cards.TryGetValue(id, out holder) || holder == null) return null;
+            cards.Remove(id);
+            marks.Remove(id);
+            lifted.Remove(id);
+            picks.Remove(id);
+            // out of the row, at the very spot it was (nothing jumps)
+            Vector2 at = (Vector2)root.InverseTransformPoint(holder.TransformPoint(Vector3.zero));
+            Vector2 size = holder.rect.size * holder.localScale.x;
+            holder.SetParent(flying, false);
+            holder.localScale = Vector3.one;
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 0.5f);
+            holder.anchoredPosition = at;
+            holder.sizeDelta = size;
+            foreach (var g in holder.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            var mark = holder.Find("Chosen");
+            if (mark != null) mark.gameObject.SetActive(false);
+            var f = new Flight { Rt = holder, Id = id, From = at, FromSize = size, Start = Time.unscaledTime, Time = seconds, Library = library,
+                                 Group = holder.gameObject.AddComponent<CanvasGroup>() };
+            flights.Add(f);
+            travelling.Add(id);
+            return f;
+        }
+
+        /// <summary>A card sent to the bottom goes to your library: it turns face down on the way and sinks into the pile.
+        /// Reduced motion: it fades where it is.</summary>
+        void ToLibrary(int id)
+        {
+            var f = Lift(id, true, Settings.ReducedMotion ? 0.16f : ReturnTime);
+            if (f == null) return;
+            Returning++;
+            f.To = LibraryPoint;
+            f.ToSize = () => f.FromSize * 0.34f;
+            var back = UIKit.Panel("Back", f.Rt, Color.white, Theme.CardBack);
+            back.rectTransform.Fill();
+            back.raycastTarget = false;
+            back.gameObject.SetActive(false);
+            f.Back = back.gameObject;
+        }
+
+        /// <summary>A kept card goes straight to its place in your hand, once. Reduced motion: it fades as the hand shows.</summary>
+        void ToHand(int id)
+        {
+            var f = Lift(id, false, Settings.ReducedMotion ? 0.16f : ExitTime);
+            if (f == null) return;
+            f.To = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.center : (Vector2?)null; };
+            f.ToSize = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.size : (Vector2?)null; };
+        }
+
+        void Fly()
+        {
+            float now = Time.unscaledTime;
+            bool reduced = Settings.ReducedMotion;
+            if (exiting)
+            {
+                // the veil, words and buttons go as the cards travel
+                float u = Mathf.Clamp01((now - exitAt) / (reduced ? 0.16f : ExitTime));
+                veil.color = new Color(veil.color.r, veil.color.g, veil.color.b, 0.82f * (1f - u));
+                foreach (var t in new Graphic[] { caption, heading, sub })
+                    t.color = new Color(t.color.r, t.color.g, t.color.b, 1f - u);
+                foreach (var b in new[] { keep, mulligan, confirm, auto })
+                    if (b.gameObject.activeSelf) b.transform.localScale = Vector3.one * (1f - 0.1f * u);
+                foreach (var b in new[] { keep, mulligan, confirm, auto }) Fade(b, 1f - u);
+            }
+            for (int i = flights.Count - 1; i >= 0; i--)
+            {
+                var f = flights[i];
+                if (f.Rt == null) { flights.RemoveAt(i); travelling.Remove(f.Id); continue; }
+                float u = Mathf.Clamp01((now - f.Start) / f.Time), e = u * u * (3f - 2f * u);
+                Vector2? to = f.To != null ? f.To() : null;
+                Vector2? size = f.ToSize != null ? f.ToSize() : null;
+                if (to != null) f.LastTo = to;
+                if (size != null) f.LastSize = size;
+                if (reduced || f.LastTo == null)
+                {
+                    // in place: it simply fades
+                    f.Group.alpha = 1f - e;
+                }
+                else
+                {
+                    Vector2 p = Vector2.Lerp(f.From, f.LastTo.Value, e);
+                    // a small rise on the way to the library, so it reads as lifted off the row and put away
+                    if (f.Library) p += new Vector2(0, 60f * Mathf.Sin(Mathf.PI * e));
+                    f.Rt.anchoredPosition = p;
+                    f.Rt.sizeDelta = Vector2.Lerp(f.FromSize, f.LastSize ?? f.FromSize, e);
+                    if (f.Library)
+                    {
+                        // it turns over halfway (a squeeze across, the back comes up) and sinks into the pile at the end
+                        float turn = Mathf.Abs(Mathf.Cos(Mathf.PI * Mathf.Clamp01(u / 0.6f)));
+                        f.Rt.localScale = new Vector3(u < 0.6f ? Mathf.Max(0.05f, turn) : 1f, 1f, 1f);
+                        if (f.Back != null && u >= 0.3f && !f.Back.activeSelf) f.Back.SetActive(true);
+                        f.Group.alpha = u < 0.8f ? 1f : 1f - (u - 0.8f) / 0.2f;
+                    }
+                    else f.Group.alpha = u < 0.85f ? 1f : 1f - (u - 0.85f) / 0.15f;
+                }
+                if (u < 1f) continue;
+                UnityEngine.Object.Destroy(f.Rt.gameObject);
+                flights.RemoveAt(i);
+                travelling.Remove(f.Id);
+                if (f.Library && Returning > 0)
+                {
+                    Returning--;
+                    if (ReturnLanded != null) ReturnLanded();
+                }
+            }
+            if (exiting && flights.Count == 0 && now - exitAt >= (reduced ? 0.16f : ExitTime)) FinishExit();
         }
 
         /// <summary>The cards in a row across the middle, in hand order; the ones chosen for the bottom raised with a
-        /// gold frame. Rebuilt only when the cards themselves change.</summary>
+        /// gold frame. Rebuilt only when new cards come (a redraw); cards that leave (sent to the bottom) travel to the
+        /// library and the rest stay where they are, so the hand settles once, into the hand (9.11).</summary>
         void Lay(List<JObject> hand, HashSet<int> chosen, bool clickable)
         {
-            string key = string.Join(",", hand.Select(c => c.Value<int>("id"))) + (clickable ? "|pick" : "");
+            var ids = hand.Select(c => c.Value<int>("id")).ToList();
+            string key = string.Join(",", ids);
+            if (key != shownKey && shownKey != null && ids.Count < cards.Count && ids.All(cards.ContainsKey))
+            {
+                // the same hand less the cards sent to the bottom: those go to the library, the rest stay put
+                shownKey = key;
+                foreach (var id in cards.Keys.Where(k => !ids.Contains(k)).ToList()) ToLibrary(id);
+            }
+            foreach (var kv in picks) if (kv.Value != null) kv.Value.interactable = clickable;
             if (key != shownKey)
             {
                 shownKey = key;
@@ -162,6 +369,7 @@ namespace Planes
                 cards.Clear();
                 lifted.Clear();
                 marks.Clear();
+                picks.Clear();
                 int n = hand.Count;
                 float w = CardSize.x, step = w + Gap, scale = n * step - Gap > 1760f ? 1760f / (n * step - Gap) : 1f;
                 for (int i = 0; i < n; i++)
@@ -207,11 +415,13 @@ namespace Planes
                         if (on) hovered = cardId; else if (hovered == cardId) hovered = -1;
                         cardHover(cardId, on);
                     };
-                    if (clickable)
                     {
+                        // a card is clicked to choose it for the bottom (only while that is asked)
                         var b = face.gameObject.AddComponent<Button>();
                         b.transition = Selectable.Transition.None;
-                        b.onClick.AddListener(() => pickCard(cardId));
+                        b.onClick.AddListener(() => { if (!exiting) pickCard(cardId); });
+                        b.interactable = clickable;
+                        picks[id] = b;
                     }
                     cards[id] = holder;
                 }

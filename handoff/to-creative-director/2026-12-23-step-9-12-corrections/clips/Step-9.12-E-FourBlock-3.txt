@@ -1,0 +1,31 @@
+00.000  recording Step-9.12-E-FourBlock-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.437  SCRIPTED click pass ("Pass priority|1 on stack")
+00.520  CUE Casting/ResolvePress gain 0.65
+01.004  SCRIPTED click pass ("Pass|To Damage")
+01.087  CUE Attack/PriorityPass gain 0.65
+01.104  CUE Attack/SwingA gain 0.55
+01.104  SAMPLE #539: in game, tapped, attacking, swinging, blow on its way
+01.104  SAMPLE #516: in game, blocking, swinging, blow on its way
+01.137  SAMPLE #539: off the game's table, tapped, attacking, swinging, leaving, blow on its way
+01.137  SAMPLE #516: in game, swinging, blow on its way
+01.288  CUE Attack/SwingA gain 0.55
+01.405  CUE impact DirectHit_446 for 3 damage (clash 16:COMBAT_DAMAGE|516|539)
+01.405  SAMPLE #516: in game, swinging
+01.455  CUE Attack/SwingA gain 0.55
+01.588  CUE impact DirectHit_446 for 3 damage (blow 16:COMBAT_DAMAGE #540 on player 0)
+01.621  CUE Attack/SwingA gain 0.55
+01.755  CUE impact HeavyBlock6 for 6 damage (blow 16:COMBAT_DAMAGE #541 on player 2)
+01.755  SAMPLE #539: off the game's table, tapped, attacking, leaving, going to its pile, blow on its way
+01.921  SAMPLE #539: off the game's table, tapped, attacking, leaving, going to its pile
+02.188  SAMPLE #539: gone from the screen
+02.255  SAMPLE #516: in game
+03.138  INFO four: impacts clash 16:COMBAT_DAMAGE|516|539; blow 16:COMBAT_DAMAGE #540 on player 0; blow 16:COMBAT_DAMAGE #541 on player 2; lives #0 20->17, #1 40->40, #2 40->34, #3 40->40; field #516 Hill Giant (You) 3/3 grounded; #540 Centaur Courser (Vesna) 3/3 grounded tapped; #541 Craw Wurm (Vesna) 6/4 grounded tapped
+03.138  PASS four: one clash for the block, and the Courser's and the Wurm's blows apart (1 clash, 2 blows)   [Step-9.12-E-FourBlock-3 03.138 s]
+03.138  PASS four: the unblocked Courser hits us for 3 (20 -> 17)   [Step-9.12-E-FourBlock-3 03.138 s]
+03.138  still 1080-E-four-block-after.png
+
+stopped: 197 frames at 60 fps (190 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 158720 samples captured for 157600 in the video, peak -1.2 dBFS (before the sound setting: -1.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.56  -23.1
+01.10  -16.5

@@ -1,0 +1,23 @@
+00.000  recording Step-9.12-E-SameNames.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.312  CUE Attack/AttackEdge gain 0.65
+00.445  SCRIPTED click pass ("Next|To Combat")
+00.579  CUE Attack/ChooseGroup gain 0.65
+01.279  SCRIPTED click card Torch Fiend #425
+01.412  CUE Attack/AttackSelect gain 0.65
+02.212  SCRIPTED click portrait switch to the second Vesna
+02.996  SCRIPTED click card Valley Dasher #426
+03.129  CUE Attack/AttackSelect gain 0.65
+04.080  INFO four: active #0, priority #3, chooser #0; attacks #425 Torch Fiend (controller #0) at #1; #426 Valley Dasher (controller #0) at #2; tags Torch Fiend->Left, Valley Dasher->Vesna  ·  Across; button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna (Across), or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color><color=#C9CBE0>  (Across)</color>"
+04.080  PASS four: two players with one name: the tags give the seat   [Step-9.12-E-SameNames 04.080 s]
+04.080  PASS four: the banner and help name the seat with the shared name   [Step-9.12-E-SameNames 04.080 s]
+04.980  still 1080-E-same-names.png
+05.117  pausing the clip for the 720p still
+
+stopped: 308 frames at 60 fps (295 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 241664 samples captured for 246400 in the video, peak -11.7 dBFS (before the sound setting: -12.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.25  -23.6
+00.36  -23.6
+00.50  -23.6
+01.36  -11.7
+03.05  -11.7

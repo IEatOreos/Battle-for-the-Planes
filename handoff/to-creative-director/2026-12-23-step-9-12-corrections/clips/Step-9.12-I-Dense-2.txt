@@ -1,0 +1,38 @@
+00.000  recording Step-9.11-I-Dense-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.300  CUE Attack/AttackEdge gain 0.65
+00.434  SCRIPTED click pass ("Next|To Combat")
+00.567  CUE Attack/ChooseGroup gain 0.65
+00.969  SCRIPTED click card Grizzly Bears #146
+01.102  CUE Attack/AttackSelect gain 0.65
+01.652  SCRIPTED click card Raging Goblin #147
+01.785  CUE Attack/AttackSelect gain 0.65
+02.335  SCRIPTED click card Goblin Piker #148
+02.469  CUE Attack/AttackSelect gain 0.65
+03.019  SCRIPTED click card Hill Giant #149
+03.152  CUE Attack/AttackSelect gain 0.65
+03.702  CUE Attack/AttackEdge gain 0.65
+03.902  SCRIPTED click confirm attackers ("4 Attackers|To Blockers")
+04.002  CUE Attack/GroupCommit gain 0.65
+04.288  CUE Attack/SwingA gain 0.55
+04.472  CUE Attack/SwingA gain 0.55
+04.588  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|146|194)
+04.638  CUE Attack/SwingA gain 0.55
+04.772  CUE impact DirectHit_446 for 2 damage (clash 11:COMBAT_DAMAGE|147|193)
+04.805  CUE Attack/SwingA gain 0.55
+04.938  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|148|199)
+04.972  CUE Attack/SwingA gain 0.55
+05.105  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|149|192)
+05.138  CUE Attack/SwingA gain 0.55
+05.322  CUE Attack/SwingA gain 0.55
+05.488  CUE Attack/SwingA gain 0.55
+06.072  INFO I: dense combat: 5 frames, worst 19 ms, 0 slower than 20 ms; cues Attack/GroupCommit, Attack/SwingA, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, Attack/SwingA, Attack/SwingA
+06.072  still 1080-I-dense-after-combat.png
+
+stopped: 373 frames at 60 fps (366 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 299008 samples captured for 298400 in the video, peak -1.3 dBFS (before the sound setting: -1.3 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.33  -26.1
+00.44  -23.6
+00.61  -23.6
+03.99  -10.3
+04.59  -4.7

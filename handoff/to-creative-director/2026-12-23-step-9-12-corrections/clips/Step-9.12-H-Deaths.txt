@@ -1,0 +1,93 @@
+00.000  recording Step-9.12-H-Deaths.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.000  SAMPLE #232: in game, attacking
+00.000  SAMPLE #233: in game, attacking
+00.000  SAMPLE #234: in game, attacking
+00.000  SAMPLE #203: in game
+00.000  SAMPLE #204: in game
+00.000  SAMPLE #205: in game
+00.451  SCRIPTED hover Hill Giant
+00.717  SCRIPTED pick up Hill Giant #203
+01.417  SCRIPTED release Hill Giant on Card 232
+01.467  CUE Attack/BlockAssign gain 0.65
+01.467  SAMPLE #203: in game, blocking
+02.268  SCRIPTED hover Grizzly Bears
+02.534  SCRIPTED pick up Grizzly Bears #204
+03.235  SCRIPTED release Grizzly Bears on Card 233
+03.285  CUE Attack/BlockAssign gain 0.65
+03.285  SAMPLE #204: in game, blocking
+04.085  SCRIPTED hover Grizzly Bears
+04.352  SCRIPTED pick up Grizzly Bears #205
+05.052  SCRIPTED release Grizzly Bears on Card 234
+05.102  CUE Attack/BlockAssign gain 0.65
+05.102  SAMPLE #205: in game, blocking
+06.753  still 1080-deaths-assigned.png
+07.687  SCRIPTED click confirm 3 blockers ("3 Blockers|To Damage")
+08.271  not clicked: no blocks (the game moved on before the click)
+08.704  SCRIPTED click pass ("Pass|To Damage")
+08.788  CUE Attack/PriorityPass gain 0.65
+08.804  CUE Attack/SwingA gain 0.55
+08.804  SAMPLE #232: in game, attacking, swinging, blow on its way
+08.804  SAMPLE #233: in game, attacking, swinging, blow on its way
+08.804  SAMPLE #234: in game, attacking, swinging, blow on its way
+08.804  SAMPLE #203: in game, blocking, swinging, blow on its way
+08.804  SAMPLE #204: in game, blocking, swinging, blow on its way
+08.804  SAMPLE #205: in game, blocking, swinging, blow on its way
+08.823  SAMPLE #232: off the game's table, attacking, swinging, leaving, blow on its way
+08.823  SAMPLE #233: in game, swinging, blow on its way
+08.823  SAMPLE #234: off the game's table, attacking, swinging, leaving, blow on its way
+08.823  SAMPLE #203: in game, swinging, blow on its way
+08.823  SAMPLE #204: off the game's table, blocking, swinging, leaving, blow on its way
+08.823  SAMPLE #205: off the game's table, blocking, swinging, leaving, blow on its way
+08.990  CUE Attack/SwingA gain 0.55
+09.107  CUE impact DirectHit_446 for 3 damage (clash 9:COMBAT_DAMAGE|203|232)
+09.107  SAMPLE #203: in game, swinging
+09.157  CUE Attack/SwingA gain 0.55
+09.290  CUE impact DirectHit_446 for 3 damage (clash 9:COMBAT_DAMAGE|204|233)
+09.290  SAMPLE #204: off the game's table, blocking, swinging, leaving
+09.323  CUE Attack/SwingA gain 0.55
+09.457  CUE impact DirectHit_446 for 2 damage (clash 9:COMBAT_DAMAGE|205|234)
+09.457  SAMPLE #232: off the game's table, attacking, leaving, going to its pile, blow on its way
+09.457  SAMPLE #205: off the game's table, blocking, swinging, leaving
+09.490  CUE Attack/SwingA gain 0.55
+09.624  CUE impact DirectHit_446 for 2 damage (blow 9:COMBAT_DAMAGE #235 on player 0)
+09.624  SAMPLE #233: in game, blow on its way
+09.657  CUE Attack/SwingA gain 0.55
+09.790  SAMPLE #232: off the game's table, attacking, leaving, going to its pile
+09.790  SAMPLE #234: off the game's table, attacking, leaving, going to its pile, blow on its way
+09.840  CUE Attack/SwingA gain 0.55
+09.890  SAMPLE #232: gone from the screen
+09.957  SAMPLE #233: in game
+10.140  SAMPLE #234: off the game's table, attacking, leaving, going to its pile
+10.140  SAMPLE #203: in game
+10.207  SAMPLE #234: gone from the screen
+10.307  SAMPLE #204: off the game's table, blocking, leaving, going to its pile
+10.474  SAMPLE #205: off the game's table, blocking, leaving, going to its pile
+10.740  SAMPLE #204: gone from the screen
+10.907  SAMPLE #205: gone from the screen
+11.324  INFO deaths: impacts clash 9:COMBAT_DAMAGE|203|232; clash 9:COMBAT_DAMAGE|204|233; clash 9:COMBAT_DAMAGE|205|234; blow 9:COMBAT_DAMAGE #235 on player 0; field #203 Hill Giant (You) 3/3 grounded; #233 Hill Giant (Forge AI) 3/3 grounded; #235 Cloudkin Seer (Forge AI) 2/1 FLYING
+11.324  PASS deaths: one impact for each of the three pairs (3)   [Step-9.12-H-Deaths 11.324 s]
+11.324  PASS deaths: the unblocked flier's hit on us apart (1)   [Step-9.12-H-Deaths 11.324 s]
+11.324  INFO deaths, the attacker dies: #232 in game, attacking -> in game, attacking, swinging, blow on its way -> off the game's table, attacking, swinging, leaving, blow on its way -> off the game's table, attacking, leaving, going to its pile, blow on its way -> off the game's table, attacking, leaving, going to its pile -> gone from the screen
+11.324  PASS deaths, the attacker dies: #232 stayed above its neighbours through its last blows and its exit (64 frames leaving, 0 under another card)   [Step-9.12-H-Deaths 11.324 s]
+11.324  PASS deaths, the attacker dies: #232 went to its pile after its contact   [Step-9.12-H-Deaths 11.324 s]
+11.324  INFO deaths, the attacker lives: #203 in game -> in game, blocking -> in game, blocking, swinging, blow on its way -> in game, swinging, blow on its way -> in game, swinging -> in game
+11.324  INFO deaths, the blocker dies: #204 in game -> in game, blocking -> in game, blocking, swinging, blow on its way -> off the game's table, blocking, swinging, leaving, blow on its way -> off the game's table, blocking, swinging, leaving -> off the game's table, blocking, leaving, going to its pile -> gone from the screen
+11.324  PASS deaths, the blocker dies: #204 stayed above its neighbours through its last blows and its exit (115 frames leaving, 0 under another card)   [Step-9.12-H-Deaths 11.324 s]
+11.324  PASS deaths, the blocker dies: #204 went to its pile after its contact   [Step-9.12-H-Deaths 11.324 s]
+11.324  INFO deaths, the blocker's foe lives: #233 in game, attacking -> in game, attacking, swinging, blow on its way -> in game, swinging, blow on its way -> in game, blow on its way -> in game
+11.324  INFO deaths, both die (attacker): #234 in game, attacking -> in game, attacking, swinging, blow on its way -> off the game's table, attacking, swinging, leaving, blow on its way -> off the game's table, attacking, leaving, going to its pile, blow on its way -> off the game's table, attacking, leaving, going to its pile -> gone from the screen
+11.324  PASS deaths, both die (attacker): #234 stayed above its neighbours through its last blows and its exit (83 frames leaving, 0 under another card)   [Step-9.12-H-Deaths 11.324 s]
+11.324  PASS deaths, both die (attacker): #234 went to its pile after its contact   [Step-9.12-H-Deaths 11.324 s]
+11.324  INFO deaths, both die (blocker): #205 in game -> in game, blocking -> in game, blocking, swinging, blow on its way -> off the game's table, blocking, swinging, leaving, blow on its way -> off the game's table, blocking, swinging, leaving -> off the game's table, blocking, leaving, going to its pile -> gone from the screen
+11.324  PASS deaths, both die (blocker): #205 stayed above its neighbours through its last blows and its exit (125 frames leaving, 0 under another card)   [Step-9.12-H-Deaths 11.324 s]
+11.324  PASS deaths, both die (blocker): #205 went to its pile after its contact   [Step-9.12-H-Deaths 11.324 s]
+11.324  still 1080-deaths-after.png
+
+stopped: 688 frames at 60 fps (674 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 550912 samples captured for 550400 in the video, peak -2.2 dBFS (before the sound setting: -2.5 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.52  -14.7
+03.33  -14.7
+05.12  -14.7
+08.80  -16.4
+09.07  -2.7

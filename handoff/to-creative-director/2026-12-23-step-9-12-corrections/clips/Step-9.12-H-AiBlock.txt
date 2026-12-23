@@ -1,0 +1,52 @@
+00.000  recording Step-9.12-H-AiBlock.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.446  SCRIPTED click pass ("Next|To Combat")
+00.579  CUE Attack/ChooseGroup gain 0.65
+00.579  deaths: watching #146 Grizzly Bears (ours), #175 Giant Spider (the AI's), #147 the flying Goblin token
+00.579  SAMPLE #146: in game
+00.579  SAMPLE #175: in game
+00.579  SAMPLE #147: in game
+01.279  SCRIPTED click card Goblin Token #147
+01.413  CUE Attack/AttackSelect gain 0.65
+01.413  SAMPLE #147: in game, attacking
+02.063  SCRIPTED click card Grizzly Bears #146
+02.196  CUE Attack/AttackSelect gain 0.65
+02.196  SAMPLE #146: in game, attacking
+03.247  CUE Attack/AttackEdge gain 0.65
+03.547  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+03.647  CUE Attack/GroupCommit gain 0.65
+03.647  deaths: #146 seen live and tapped
+03.647  SAMPLE #146: in game, tapped, attacking
+03.647  SAMPLE #147: in game, tapped, attacking
+03.663  deaths: the Spider's block on #146 reached the table: arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 230, canvas Canvas ScreenSpaceOverlay} [FFCE5C s0.95 from (-74.39, 149.27) to (8.21, 39.98)]
+03.663  still 1080-H-aiblock-seen.png
+03.663  SAMPLE #175: in game, blocking
+03.812  CUE Attack/SwingA gain 0.55
+03.812  SAMPLE #146: off the game's table, tapped, attacking, swinging, leaving, blow on its way
+03.812  SAMPLE #175: in game, swinging, blow on its way
+03.812  SAMPLE #147: in game, tapped, swinging
+03.983  CUE Attack/SwingA gain 0.55
+04.117  CUE impact DirectHit_446 for 1 damage (blow 8:COMBAT_DAMAGE #147 on player 1)
+04.167  CUE Attack/SwingA gain 0.55
+04.284  CUE impact DirectHit_446 for 2 damage (clash 8:COMBAT_DAMAGE|146|175)
+04.284  SAMPLE #175: in game, swinging
+04.467  SAMPLE #146: off the game's table, tapped, attacking, swinging, leaving
+04.467  SAMPLE #147: in game, tapped
+04.634  SAMPLE #146: off the game's table, tapped, attacking, leaving, going to its pile
+04.801  SAMPLE #175: in game
+05.068  SAMPLE #146: gone from the screen
+05.835  INFO deaths (AI block): impacts blow 8:COMBAT_DAMAGE #147 on player 1; clash 8:COMBAT_DAMAGE|146|175; field #147 Goblin Token (You) 1/1 FLYING tapped token; #175 Giant Spider (Forge AI) 2/4 grounded
+05.835  PASS deaths: the Bears were seen live and tapped on the table before anything happened to them (#146)   [Step-9.12-H-AiBlock 05.835 s]
+05.835  PASS deaths: the AI's block reached the table before the damage (the engine sends blocks at once)   [Step-9.12-H-AiBlock 05.835 s]
+05.835  PASS deaths: one impact for the Bears and the Spider (1)   [Step-9.12-H-AiBlock 05.835 s]
+05.835  PASS deaths: a separate impact for the Goblin on the player (1)   [Step-9.12-H-AiBlock 05.835 s]
+05.835  INFO deaths (AI block): #146 in game -> in game, attacking -> in game, tapped, attacking -> off the game's table, tapped, attacking, swinging, leaving, blow on its way -> off the game's table, tapped, attacking, swinging, leaving -> off the game's table, tapped, attacking, leaving, going to its pile -> gone from the screen
+05.835  PASS deaths (AI block): #146 stayed above its neighbours through its last blows and its exit (75 frames leaving, 0 under another card)   [Step-9.12-H-AiBlock 05.835 s]
+05.835  PASS deaths (AI block): #146 went to its pile after its contact   [Step-9.12-H-AiBlock 05.835 s]
+05.835  still 1080-H-aiblock-after.png
+
+stopped: 359 frames at 60 fps (338 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 281600 samples captured for 287200 in the video, peak -3.9 dBFS (before the sound setting: -3.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.50  -23.6
+01.34  -11.7
+03.52  -10.7

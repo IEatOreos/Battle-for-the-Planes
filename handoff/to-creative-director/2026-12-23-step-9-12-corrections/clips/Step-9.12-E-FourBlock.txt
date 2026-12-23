@@ -1,0 +1,54 @@
+00.000  recording Step-9.12-E-FourBlock.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.366  SCRIPTED click pass ("Pass|To Draw")
+00.449  CUE Attack/PriorityPass gain 0.65
+00.483  CUE Attack/Incoming gain 0.65
+00.499  CUE Attack/BlockPrompt gain 0.65
+00.833  not clicked: pass (the game moved on before the click)
+00.833  four: the block prompt: turn 1 COMBAT_DECLARE_BLOCKERS, active Vesna, priority You, stack empty, mode Block, prompt "Select creatures to block Grizzly Bears (539) or select another attacker to declare blockers for." ok "OK" limits 0-0, life You 20, Vesna 40, Vesna 40, Vesna 40
+    combat [
+  {
+    "attackerId": 539,
+    "defender": {
+      "kind": "player",
+      "id": 0,
+      "name": "You"
+    },
+    "blockerIds": []
+  },
+  {
+    "attackerId": 540,
+    "defender": {
+      "kind": "player",
+      "id": 0,
+      "name": "You"
+    },
+    "blockerIds": []
+  },
+  {
+    "attackerId": 541,
+    "defender": {
+      "kind": "player",
+      "id": 2,
+      "name": "Vesna"
+    },
+    "blockerIds": []
+  }
+]
+    button "-" bottom "No Blocks" help "Choose blockers / Drag or click to assign a block."
+00.833  INFO four: attacks by stable id: #539 Grizzly Bears at #0; #540 Centaur Courser at #0; #541 Craw Wurm at #2
+00.833  PASS four: two attackers at us and one at another seat, declared in the real declare-attackers step   [Step-9.12-E-FourBlock 00.833 s]
+00.833  SAMPLE #539: in game, tapped, attacking
+00.833  SAMPLE #516: in game
+01.284  SCRIPTED hover Hill Giant
+01.650  SCRIPTED pick up Hill Giant #516
+02.450  SCRIPTED release Hill Giant on Card 539
+02.500  CUE Attack/BlockAssign gain 0.65
+02.500  SAMPLE #516: in game, blocking
+04.351  still 1080-E-four-block-assigned.png
+04.491  pausing the clip for the 720p still
+
+stopped: 270 frames at 60 fps (262 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 216064 samples captured for 216000 in the video, peak -14.5 dBFS (before the sound setting: -14.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.46  -18.8
+02.54  -14.7

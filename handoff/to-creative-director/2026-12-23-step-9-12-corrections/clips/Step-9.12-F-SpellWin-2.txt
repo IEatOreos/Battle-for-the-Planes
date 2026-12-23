@@ -1,0 +1,27 @@
+00.000  recording Step-9.11-F-SpellWin-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.510  SCRIPTED click Pass priority (2) ("Pass priority|2 on stack")
+00.593  CUE Casting/ResolvePress gain 0.65
+01.644  still 1080-F-spell-alone.png
+02.318  SCRIPTED click Pass priority (1) ("Pass priority|1 on stack")
+02.402  CUE Casting/ResolvePress gain 0.65
+02.418  CUE Casting/RedBurst gain 0.55
+02.554  CUE Result/DefeatBurst gain 0.70
+04.055  CUE Result/Victory gain 0.70
+04.055  INFO F: the spell win's result came up 2.25 s after the last pass
+04.055  PASS F-spell-win: the result screen came up   [Step-9.11-F-SpellWin-2 04.055 s]
+04.661  INFO F-spell-win: title "VICTORY" rect (1500.00, 230.00), preferred height 178, rendered characters 7, vertices 28, overflow Overflow
+04.661  PASS F-spell-win: the VICTORY title renders (all 7 letters drawn)   [Step-9.11-F-SpellWin-2 04.661 s]
+04.661  PASS F-spell-win: the line reads "You win the game" ("You win the game")   [Step-9.11-F-SpellWin-2 04.661 s]
+04.661  still 1080-F-spell-win-result-title.png
+05.263  CUE Result/Coins gain 0.65
+06.230  INFO F-spell-win: earned line "+100 coins     +325 Mastery XP"
+08.032  INFO F-spell-win: toasts now: 
+08.032  still 1080-F-spell-win-result-earned.png
+08.200  still 1080-F-spell-win-result.png
+08.347  pausing the clip for the 720p still
+
+stopped: 501 frames at 60 fps (466 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 400384 samples captured for 400800 in the video, peak -7.5 dBFS (before the sound setting: -7.5 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.60  -23.1
+02.41  -10.5

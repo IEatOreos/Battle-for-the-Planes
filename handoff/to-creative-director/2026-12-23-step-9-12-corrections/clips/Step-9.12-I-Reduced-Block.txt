@@ -1,0 +1,21 @@
+00.000  recording Step-9.11-I-Reduced-Block.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+01.050  SCRIPTED hover Goblin Piker
+01.417  SCRIPTED pick up Goblin Piker #289
+02.217  SCRIPTED release Goblin Piker on Card 316
+02.267  CUE Attack/BlockAssign gain 0.65
+03.917  still 1080-I-reduced-block-assigned.png
+04.648  SCRIPTED click confirm the block ("1 Blocker|To Damage")
+05.231  not clicked: no blocks (the game moved on before the click)
+05.665  SCRIPTED click pass ("Pass|To Damage")
+05.748  CUE Attack/PriorityPass gain 0.65
+05.765  CUE Attack/SwingA gain 0.55
+05.948  CUE Attack/SwingA gain 0.55
+06.065  CUE impact DirectHit_446 for 2 damage (clash 13:COMBAT_DAMAGE|289|316)
+07.299  INFO I: reduced-motion clash cues Attack/PriorityPass, Attack/SwingA, Attack/SwingA, HIT DirectHit_446; field 
+07.299  still 1080-I-reduced-block-after.png
+
+stopped: 446 frames at 60 fps (433 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 357376 samples captured for 356800 in the video, peak -6.3 dBFS (before the sound setting: -6.3 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.28  -14.7
+05.75  -16.5

@@ -1,0 +1,47 @@
+00.000  recording Step-9.11-F-RankedLoss.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.408  SCRIPTED click pass ("Pass|To Blockers")
+00.492  CUE Attack/PriorityPass gain 0.65
+00.935  not clicked: pass (the game moved on before the click)
+01.335  SCRIPTED click pass ("Pass|To Damage")
+01.418  CUE Attack/PriorityPass gain 0.65
+01.435  CUE Attack/SwingA gain 0.55
+01.435  F-ranked-loss: blows on their way 3
+01.621  CUE Attack/SwingA gain 0.55
+01.738  CUE impact DirectHit_446 for 1 damage (blow 10:COMBAT_DAMAGE #171 on player 0)
+01.738  F-ranked-loss: a blow lands on our portrait (pending 2)
+01.738  F-ranked-loss: blows on their way 2
+01.788  CUE Attack/SwingA gain 0.55
+01.921  CUE impact DirectHit_446 for 1 damage (blow 10:COMBAT_DAMAGE #172 on player 0)
+01.921  F-ranked-loss: a blow lands on our portrait (pending 1)
+01.921  F-ranked-loss: blows on their way 1
+02.088  CUE impact WinningHit7 for 2 damage (blow 10:COMBAT_DAMAGE #173 on player 0)
+02.088  F-ranked-loss: a blow lands on our portrait (pending 0)
+02.088  F-ranked-loss: blows on their way 0
+02.105  F-ranked-loss: "out of the game" by the name now (life on the plate -1, blows on their way 0)
+02.105  F-ranked-loss: OUT shows with life -1
+02.105  still 1080-F-ranked-loss-out.png
+02.460  F-ranked-loss: the result screen starts
+02.520  INFO F-ranked-loss: blows of this ending: 3 (blow 10:COMBAT_DAMAGE #171 on player 0; blow 10:COMBAT_DAMAGE #172 on player 0; blow 10:COMBAT_DAMAGE #173 on player 0); life on the plate -1, engine life -1, lost True
+02.520  PASS F-ranked-loss: the life on the plate is the engine's final life (-1)   [Step-9.11-F-RankedLoss 02.520 s]
+02.520  PASS F-ranked-loss: eliminated: the engine says so and OUT is on the portrait   [Step-9.11-F-RankedLoss 02.520 s]
+02.520  PASS F-ranked-loss: "out of the game" by the name comes with OUT, not before it (-0.001 s after)   [Step-9.11-F-RankedLoss 02.520 s]
+02.520  INFO F-ranked-loss: last contact to result start 0.384 s (realtime clock; reduced motion False); OUT 0.370 s before the result
+02.520  PASS F-ranked-loss: the result starts about 350 ms after the last damaging contact on our portrait (0.384 s)   [Step-9.11-F-RankedLoss 02.520 s]
+02.520  PASS F-ranked-loss: OUT and the settled life show by the time the result starts   [Step-9.11-F-RankedLoss 02.520 s]
+02.520  PASS F-ranked-loss: the result screen came up   [Step-9.11-F-RankedLoss 02.520 s]
+03.121  INFO F-ranked-loss: title "DEFEAT" rect (1500.00, 230.00), preferred height 178, rendered characters 6, vertices 24, overflow Overflow
+03.121  PASS F-ranked-loss: the DEFEAT title renders (all 6 letters drawn)   [Step-9.11-F-RankedLoss 03.121 s]
+03.121  still 1080-F-ranked-loss-result-title.png
+03.666  CUE Result/Coins gain 0.65
+04.667  INFO F-ranked-loss: earned line "+50 Mastery XP"
+06.469  INFO F-ranked-loss: toasts now: 
+06.469  still 1080-F-ranked-loss-result-earned.png
+06.614  still 1080-F-ranked-loss-result.png
+06.742  pausing the clip for the 720p still
+
+stopped: 405 frames at 60 fps (370 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 323584 samples captured for 324000 in the video, peak -1.5 dBFS (before the sound setting: -3.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.48  -22.0
+01.42  -22.3
+01.73  -3.6

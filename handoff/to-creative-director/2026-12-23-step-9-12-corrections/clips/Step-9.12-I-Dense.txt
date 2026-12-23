@@ -1,0 +1,9 @@
+00.000  recording Step-9.11-I-Dense.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+06.021  INFO I: dense board at rest for 6 s: 361 frames, worst 20 ms, 0 slower than 20 ms
+06.021  still 1080-I-dense-board.png
+06.153  pausing the clip for the 720p still
+
+stopped: 370 frames at 60 fps (363 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 295936 samples captured for 296000 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

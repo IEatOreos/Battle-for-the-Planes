@@ -1,0 +1,17 @@
+00.000  recording Step-9.11-F-SpellWin-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.000  PASS G: Play again is offered   [Step-9.11-F-SpellWin-3 00.000 s]
+00.908  SCRIPTED click Play again ("Play again")
+00.991  CUE Result/Claim gain 0.65
+01.505  CUE Result/LeaveResult gain 0.65
+03.589  INFO G: Play again opened battle setup over page Home; deck con:Review Red
+03.589  PASS G: Play again opens battle setup   [Step-9.11-F-SpellWin-3 03.589 s]
+03.589  still 1080-G-play-again-setup.png
+04.623  SCRIPTED click Cancel the setup ("?")
+06.708  INFO G: after Cancel: page Home, setup open False
+06.708  still 1080-G-play-again-cancelled.png
+
+stopped: 412 frames at 60 fps (392 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 329728 samples captured for 329600 in the video, peak -15.6 dBFS (before the sound setting: -16.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.06  -15.6
+04.69  -22.9

@@ -1,0 +1,23 @@
+00.000  recording Step-9.11-D-Block-5.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.451  CUE Hand/FocusA gain 0.65
+00.451  SCRIPTED hover Shock
+00.817  CUE Hand/Lift gain 0.65
+00.817  SCRIPTED pick up Shock #121
+01.417  SCRIPTED release Shock
+02.467  SCRIPTED hover legal Centaur Courser #176: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Centaur Courser"
+03.068  still 1080-D-block-spell-aim.png
+03.442  SCRIPTED click card Centaur Courser #176
+03.626  CUE Casting/RedPay gain 0.55
+04.628  D: Shock waits with the block: button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | SPELL | Shock | Shock - Shock deals 2 damage to Centaur Courser. / Target:  Centaur Courser  <color=#9AA0C8>(Forge AI's)</color>]
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 944, canvas Canvas ScreenSpaceOverlay} [60C8FF s1.00 from (779.51, 240.58) to (97.63, 174.73) box (x:0.55, y:98.48, width:191.59, height:149.94)] [6EAAFF s0.95 from (-201.13, 42.15) to (-193.25, 155.47)] target Centaur Courser
+04.628  PASS D: the block's link and the spell's arrow both show   [Step-9.11-D-Block-5 04.628 s]
+05.528  still 1080-D-block-spell-waiting.png
+05.704  pausing the clip for the 720p still
+
+stopped: 343 frames at 60 fps (324 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 274432 samples captured for 274400 in the video, peak -12.0 dBFS (before the sound setting: -12.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.47  -24.4
+00.58  -29.3
+00.84  -12.0
+03.66  -13.7

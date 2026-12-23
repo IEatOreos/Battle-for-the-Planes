@@ -1,0 +1,12 @@
+00.000  recording Step-9.11-D-Block-4.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.813  SCRIPTED click confirm 1 blocker ("1 Blocker|To Damage")
+01.947  D: after confirmation: turn 1 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 230, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-201.13, 42.15) to (-193.25, 155.47)]
+01.947  PASS D: the shield link stays through confirmation and our priority   [Step-9.11-D-Block-4 01.947 s]
+01.947  still 1080-D-block-priority.png
+02.079  pausing the clip for the 720p still
+
+stopped: 125 frames at 60 fps (118 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 100352 samples captured for 100000 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

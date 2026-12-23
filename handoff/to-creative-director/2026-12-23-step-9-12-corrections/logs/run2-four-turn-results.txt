@@ -1,0 +1,27 @@
+PASS battle setup offers Start for Review Neheb
+PASS the game began after Start (17.8 s)
+INFO four: names by id: #0 engine "You" plate "You"; #1 engine "Vesna" plate "Vesna   0 cards in hand"; #2 engine "Vesna" plate "Vesna   0 cards in hand"; #3 engine "Vesna" plate "Vesna   0 cards in hand"
+PASS four: every opponent's plate shows the engine's name for that player id
+INFO four: active #0, priority #3, chooser #0; attacks #425 Torch Fiend (controller #0) at #1; #426 Valley Dasher (controller #0) at #2; tags Torch Fiend->Left, Valley Dasher->Vesna  ·  Across; button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna (Across), or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color><color=#C9CBE0>  (Across)</color>"   [Step-9.12-E-SameNames 04.080 s]
+PASS four: two players with one name: the tags give the seat   [Step-9.12-E-SameNames 04.080 s]
+PASS four: the banner and help name the seat with the shared name   [Step-9.12-E-SameNames 04.080 s]
+INFO four: focus: tags Torch Fiend->Vesna  ·  Left, Valley Dasher->Across   [Step-9.12-E-SameNames-2 01.414 s]
+PASS four: on focus the tag gives the name and the seat (Torch Fiend->Vesna  ·  Left, Valley Dasher->Across)   [Step-9.12-E-SameNames-2 01.414 s]
+INFO four: attacks by stable id: #539 Grizzly Bears at #0; #540 Centaur Courser at #0; #541 Craw Wurm at #2   [Step-9.12-E-FourBlock 00.833 s]
+PASS four: two attackers at us and one at another seat, declared in the real declare-attackers step   [Step-9.12-E-FourBlock 00.833 s]
+PASS four: the block's link and the response's arrow both show   [Step-9.12-E-FourBlock-2 04.972 s]
+INFO four: impacts clash 16:COMBAT_DAMAGE|516|539; blow 16:COMBAT_DAMAGE #540 on player 0; blow 16:COMBAT_DAMAGE #541 on player 2; lives #0 20->17, #1 40->40, #2 40->34, #3 40->40; field #516 Hill Giant (You) 3/3 grounded; #540 Centaur Courser (Vesna) 3/3 grounded tapped; #541 Craw Wurm (Vesna) 6/4 grounded tapped   [Step-9.12-E-FourBlock-3 03.138 s]
+PASS four: one clash for the block, and the Courser's and the Wurm's blows apart (1 clash, 2 blows)   [Step-9.12-E-FourBlock-3 03.138 s]
+PASS four: the unblocked Courser hits us for 3 (20 -> 17)   [Step-9.12-E-FourBlock-3 03.138 s]
+PASS battle setup offers Start for Review Red
+PASS the game began after Start (0.0 s)
+PASS turn: 29 -> 30: Serra Ascendant flies   [Step-9.12-Turn-Normal 07.082 s]
+PASS turn: 30 -> 29: Serra Ascendant is grounded again   [Step-9.12-Turn-Normal 11.850 s]
+PASS turn: vigilance: the attacking Angel stays untapped (seen attacking True, tapped False)   [Step-9.12-Turn-Normal 15.267 s]
+INFO turn: combat impacts blow 20:COMBAT_DAMAGE #150 on player 1; clash 20:COMBAT_DAMAGE|122|180; field #148 Serra Ascendant (You) 1/1 grounded; #149 Soul Warden (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #180 Giant Spider (Forge AI) 2/4 grounded   [Step-9.12-Turn-Normal 17.768 s]
+INFO turn: the whole turn ran 20.3 s in one take   [Step-9.12-Turn-Normal 20.318 s]
+PASS reduced turn: 29 -> 30: Serra Ascendant flies   [Step-9.12-Turn-Reduced 07.086 s]
+PASS reduced turn: 30 -> 29: Serra Ascendant is grounded again   [Step-9.12-Turn-Reduced 11.887 s]
+PASS reduced turn: vigilance: the attacking Angel stays untapped (seen attacking True, tapped False)   [Step-9.12-Turn-Reduced 15.304 s]
+INFO reduced turn: combat impacts blow 20:COMBAT_DAMAGE #212 on player 1; clash 20:COMBAT_DAMAGE|184|242; field #210 Serra Ascendant (You) 1/1 grounded; #211 Soul Warden (You) 1/1 grounded; #212 Serra Angel (You) 4/4 FLYING; #242 Giant Spider (Forge AI) 2/4 grounded   [Step-9.12-Turn-Reduced 17.805 s]
+INFO reduced turn: the whole turn ran 20.3 s in one take   [Step-9.12-Turn-Reduced 20.357 s]

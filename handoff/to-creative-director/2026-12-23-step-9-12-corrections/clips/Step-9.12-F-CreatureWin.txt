@@ -1,0 +1,36 @@
+00.000  recording Step-9.11-F-CreatureWin.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.313  CUE Attack/AttackEdge gain 0.65
+00.447  SCRIPTED click pass ("Next|To Combat")
+00.580  CUE Attack/ChooseGroup gain 0.65
+01.280  SCRIPTED click card Grizzly Bears #145
+01.413  CUE Attack/AttackSelect gain 0.65
+02.365  CUE Attack/AttackEdge gain 0.65
+02.667  SCRIPTED click confirm the attacker ("1 Attacker|To Blockers")
+02.767  CUE Attack/AttackConfirm gain 0.65
+02.800  CUE Attack/SwingA gain 0.55
+03.058  no control for confirm attackers
+03.109  CUE impact WinningHit7 for 2 damage (blow 9:COMBAT_DAMAGE #145 on player 1)
+03.243  CUE Result/DefeatBurst gain 0.70
+04.728  CUE Result/Victory gain 0.70
+04.728  INFO F: the result came up 1.99 s after confirming the attack
+04.728  PASS F-creature-win: the result screen came up   [Step-9.11-F-CreatureWin 04.728 s]
+05.341  INFO F-creature-win: title "VICTORY" rect (1500.00, 230.00), preferred height 178, rendered characters 7, vertices 28, overflow Overflow
+05.341  PASS F-creature-win: the VICTORY title renders (all 7 letters drawn)   [Step-9.11-F-CreatureWin 05.341 s]
+05.341  PASS F-creature-win: the line reads "You win the game" ("You win the game")   [Step-9.11-F-CreatureWin 05.341 s]
+05.341  still 1080-F-creature-win-result-title.png
+05.928  CUE Result/Coins gain 0.65
+06.912  INFO F-creature-win: earned line "+650 coins     +325 Mastery XP"
+08.716  INFO F-creature-win: toasts now: Achievement: Win a game   150 coins | Achievement: Play a game   100 coins | Achievement: Win a 60-card Duel   150 coins | Welcome to the Planes milestone: 1 pack
+08.716  still 1080-F-creature-win-result-earned.png
+08.876  still 1080-F-creature-win-result.png
+09.022  pausing the clip for the 720p still
+
+stopped: 542 frames at 60 fps (505 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 427008 samples captured for 433600 in the video, peak -4.7 dBFS (before the sound setting: -5.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.20  -26.1
+00.32  -23.6
+00.48  -23.6
+01.32  -11.7
+02.64  -11.9
+02.70  -4.7

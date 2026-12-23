@@ -1,0 +1,23 @@
+00.000  recording Step-9.12-E-FourBlock-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.603  SCRIPTED click confirm the block ("1 Blocker|To Damage")
+01.521  four: after the block: button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 11/13, alpha 1, cull False, mesh verts 1730, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-534.16, -94.25) to (-653.68, -74.33)] [EC545E s0.70 from (-644.70, 64.82) to (0.00, -275.20)] [EC545E s0.70 from (-639.42, 156.74) to (0.00, 412.25)]
+01.971  CUE Hand/FocusA gain 0.65
+01.971  SCRIPTED hover Shock
+02.338  CUE Hand/Lift gain 0.65
+02.338  SCRIPTED pick up Shock #495
+02.938  SCRIPTED release Shock
+03.988  SCRIPTED click card Centaur Courser #540
+04.172  CUE Casting/RedPay gain 0.55
+04.972  four: Shock waits with the block: arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 11/13, alpha 1, cull False, mesh verts 2516, canvas Canvas ScreenSpaceOverlay} [60C8FF s1.00 from (436.64, 18.30) to (-648.53, 68.23) box (x:-697.71, y:19.99, width:97.90, height:95.82)] [6EAAFF s0.95 from (-534.16, -94.25) to (-653.68, -74.33)] [EC545E s0.70 from (-648.53, 68.23) to (0.00, -275.20)] [EC545E s0.70 from (-639.42, 156.74) to (0.00, 412.25)] target Centaur Courser
+04.972  PASS four: the block's link and the response's arrow both show   [Step-9.12-E-FourBlock-2 04.972 s]
+05.872  still 1080-E-four-block-response.png
+06.008  pausing the clip for the 720p still
+
+stopped: 361 frames at 60 fps (353 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 286720 samples captured for 288800 in the video, peak -12.0 dBFS (before the sound setting: -12.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.98  -24.4
+02.10  -18.9
+02.33  -12.0
+04.17  -13.7

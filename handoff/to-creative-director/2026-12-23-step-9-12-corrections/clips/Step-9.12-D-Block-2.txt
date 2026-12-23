@@ -1,0 +1,10 @@
+00.000  recording Step-9.11-D-Block-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.813  SCRIPTED click Cancel Blocks ("Cancel Blocks")
+01.746  PASS D: Cancel Blocks takes the block and its link away   [Step-9.11-D-Block-2 01.746 s]
+02.647  still 1080-D-block-cancelled.png
+02.775  pausing the clip for the 720p still
+
+stopped: 167 frames at 60 fps (160 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 134144 samples captured for 133600 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

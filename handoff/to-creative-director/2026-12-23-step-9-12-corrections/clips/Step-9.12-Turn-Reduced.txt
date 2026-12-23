@@ -1,0 +1,61 @@
+00.000  recording Step-9.12-Turn-Reduced.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+00.434  SCRIPTED click pass ("Next|To Draw")
+01.017  SCRIPTED hover Mountain
+01.284  CUE Land/LandPickup gain 0.65
+01.284  SCRIPTED pick up Mountain #183
+01.551  CUE Land/LandCross gain 0.65
+01.984  SCRIPTED release Mountain
+02.034  CUE Land/MountainShort gain 0.55
+03.434  SCRIPTED hover Raging Goblin
+03.701  CUE Hand/Lift gain 0.65
+03.701  SCRIPTED pick up Raging Goblin #184
+04.301  SCRIPTED release Raging Goblin
+04.401  CUE Casting/RedPair gain 0.55
+05.385  SCRIPTED click pass ("Pass priority|1 on stack")
+05.469  CUE Casting/ResolvePress gain 0.65
+05.519  CUE Casting/CreatureIn gain 0.55
+05.952  SCRIPTED click pass ("Pass priority|1 on stack")
+06.036  CUE Casting/ResolvePress gain 0.65
+07.086  PASS reduced turn: 29 -> 30: Serra Ascendant flies   [Step-9.12-Turn-Reduced 07.086 s]
+07.536  SCRIPTED hover Lava Dart
+07.802  CUE Hand/Lift gain 0.65
+07.802  SCRIPTED pick up Lava Dart #185
+08.402  SCRIPTED release Lava Dart
+09.753  SCRIPTED click portrait ourselves
+09.920  CUE Casting/RedPay gain 0.55
+10.320  not clicked: pay automatically (the game moved on before the click)
+10.753  SCRIPTED click pass ("Pass priority|1 on stack")
+10.837  CUE Casting/ResolvePress gain 0.65
+11.887  PASS reduced turn: 30 -> 29: Serra Ascendant is grounded again   [Step-9.12-Turn-Reduced 11.887 s]
+12.320  SCRIPTED click pass ("Next|To Combat")
+12.453  CUE Attack/ChooseGroup gain 0.65
+13.054  SCRIPTED click card Serra Angel #212
+13.187  CUE Attack/AttackSelect gain 0.65
+13.737  SCRIPTED click card Raging Goblin #184
+13.854  CUE Attack/AttackSelect gain 0.65
+14.721  CUE Attack/AttackEdge gain 0.65
+14.921  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+15.021  CUE Attack/GroupCommit gain 0.65
+15.021  CUE Attack/SwingA gain 0.55
+15.271  CUE Attack/SwingA gain 0.55
+15.304  PASS reduced turn: vigilance: the attacking Angel stays untapped (seen attacking True, tapped False)   [Step-9.12-Turn-Reduced 15.304 s]
+15.321  CUE impact DirectHit_446 for 4 damage (blow 20:COMBAT_DAMAGE #212 on player 1)
+15.454  CUE Attack/SwingA gain 0.55
+15.571  CUE impact DirectHit_446 for 2 damage (clash 20:COMBAT_DAMAGE|184|242)
+17.805  INFO reduced turn: combat impacts blow 20:COMBAT_DAMAGE #212 on player 1; clash 20:COMBAT_DAMAGE|184|242; field #210 Serra Ascendant (You) 1/1 grounded; #211 Soul Warden (You) 1/1 grounded; #212 Serra Angel (You) 4/4 FLYING; #242 Giant Spider (Forge AI) 2/4 grounded
+18.238  SCRIPTED click pass ("End Turn")
+18.338  CUE Turns/OpponentB gain 0.70
+20.357  INFO reduced turn: the whole turn ran 20.3 s in one take
+
+stopped: 1222 frames at 60 fps (1222 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 976896 samples captured for 977600 in the video, peak -2.2 dBFS (before the sound setting: -2.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.31  -17.4
+03.72  -12.0
+04.41  -13.2
+09.95  -13.7
+10.88  -23.1
+12.49  -23.6
+13.22  -11.7
+15.02  -10.6
+18.33  -16.3

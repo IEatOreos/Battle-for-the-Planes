@@ -1,0 +1,32 @@
+00.000  recording Step-9.12-A-OneReturn.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.117  CUE Entry/OpenerInspectA gain 0.65
+01.509  CUE Entry/MulliganFocus gain 0.65
+01.814  SCRIPTED click Mulligan ("Mulligan")
+02.853  PASS Step-9.12-A-OneReturn: after a redraw the table's own hand stays out of sight under the opening hand (0 showing)   [Step-9.12-A-OneReturn 02.853 s]
+02.853  Step-9.12-A-OneReturn: Keep 6
+03.362  CUE Entry/KeepFocus gain 0.65
+03.664  SCRIPTED click Keep 6 ("Keep 6")
+03.747  CUE Entry/KeepHand gain 0.65
+05.218  SCRIPTED click a card for the bottom ("?")
+05.758  Step-9.12-A-OneReturn: chosen for the bottom #42 Mountain; library 53
+05.758  PASS Step-9.12-A-OneReturn: 1 card(s) chosen   [Step-9.12-A-OneReturn 05.758 s]
+06.676  still 1080-OneReturn-chosen.png
+07.715  SCRIPTED click Confirm ("Confirm 1 card")
+07.815  CUE Turns/OpponentB gain 0.70
+08.307  INFO Step-9.12-A-OneReturn: the engine's library has 54 cards; the bottom 1: #42; our hand 6, turn 1 END_OF_TURN; the opening hand: up to 1 card(s) on their way to the library, 7 travelling at once, a face-down back seen True; the library pile showed as low as 53
+08.307  PASS Step-9.12-A-OneReturn: the cards at the bottom of the library are the chosen ones (42)   [Step-9.12-A-OneReturn 08.307 s]
+08.307  PASS Step-9.12-A-OneReturn: the chosen card(s) travelled to the library face down   [Step-9.12-A-OneReturn 08.307 s]
+08.307  PASS Step-9.12-A-OneReturn: no card shown twice (table and opening hand) while it was up (0 frames)   [Step-9.12-A-OneReturn 08.307 s]
+08.307  PASS Step-9.12-A-OneReturn: the library's count went up only as the cards arrived (it never showed fewer than 53)   [Step-9.12-A-OneReturn 08.307 s]
+08.307  PASS Step-9.12-A-OneReturn: 6 in hand and 54 in the library before any draw (6, 54)   [Step-9.12-A-OneReturn 08.307 s]
+10.314  still 1080-OneReturn-settled.png
+
+stopped: 637 frames at 60 fps (562 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 504832 samples captured for 509600 in the video, peak -10.1 dBFS (before the sound setting: -10.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.01  -23.5
+01.31  -32.8
+01.50  -32.8
+03.26  -35.1
+03.65  -13.8
+07.70  -16.3

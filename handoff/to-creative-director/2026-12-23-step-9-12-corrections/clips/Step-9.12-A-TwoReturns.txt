@@ -1,0 +1,33 @@
+00.000  recording Step-9.12-A-TwoReturns.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.522  CUE Entry/MulliganFocus gain 0.65
+01.826  SCRIPTED click Mulligan ("Mulligan")
+02.885  PASS Step-9.12-A-TwoReturns: after a redraw the table's own hand stays out of sight under the opening hand (0 showing)   [Step-9.12-A-TwoReturns 02.885 s]
+03.701  SCRIPTED click Mulligan ("Mulligan")
+04.823  PASS Step-9.12-A-TwoReturns: after a redraw the table's own hand stays out of sight under the opening hand (0 showing)   [Step-9.12-A-TwoReturns 04.823 s]
+04.823  Step-9.12-A-TwoReturns: Keep 5
+05.326  CUE Entry/KeepFocus gain 0.65
+05.626  SCRIPTED click Keep 5 ("Keep 5")
+05.774  CUE Entry/KeepHand gain 0.65
+07.287  SCRIPTED click a card for the bottom ("?")
+08.431  SCRIPTED click a card for the bottom ("?")
+08.997  Step-9.12-A-TwoReturns: chosen for the bottom #28 Mountain, #4 Goblin Piker; library 53
+08.997  PASS Step-9.12-A-TwoReturns: 2 card(s) chosen   [Step-9.12-A-TwoReturns 08.997 s]
+09.914  still 1080-TwoReturns-chosen.png
+11.420  SCRIPTED click Confirm ("Confirm 2 cards")
+11.539  CUE Turns/OpponentB gain 0.70
+12.042  INFO Step-9.12-A-TwoReturns: the engine's library has 55 cards; the bottom 2: #28, #4; our hand 5, turn 1 END_OF_TURN; the opening hand: up to 2 card(s) on their way to the library, 7 travelling at once, a face-down back seen True; the library pile showed as low as 53
+12.042  PASS Step-9.12-A-TwoReturns: the cards at the bottom of the library are the chosen ones (28, 4)   [Step-9.12-A-TwoReturns 12.042 s]
+12.042  PASS Step-9.12-A-TwoReturns: the chosen card(s) travelled to the library face down   [Step-9.12-A-TwoReturns 12.042 s]
+12.042  PASS Step-9.12-A-TwoReturns: no card shown twice (table and opening hand) while it was up (0 frames)   [Step-9.12-A-TwoReturns 12.042 s]
+12.042  PASS Step-9.12-A-TwoReturns: the library's count went up only as the cards arrived (it never showed fewer than 53)   [Step-9.12-A-TwoReturns 12.042 s]
+12.042  PASS Step-9.12-A-TwoReturns: 5 in hand and 55 in the library before any draw (5, 55)   [Step-9.12-A-TwoReturns 12.042 s]
+14.058  still 1080-TwoReturns-settled.png
+
+stopped: 866 frames at 60 fps (694 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 689152 samples captured for 692800 in the video, peak -10.1 dBFS (before the sound setting: -10.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.45  -32.7
+01.54  -32.7
+05.24  -35.1
+05.70  -13.8
+11.46  -16.3

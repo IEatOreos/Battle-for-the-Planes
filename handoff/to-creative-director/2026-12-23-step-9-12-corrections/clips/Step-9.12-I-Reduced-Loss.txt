@@ -1,0 +1,35 @@
+00.000  recording Step-9.11-I-Reduced-Loss.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+00.405  SCRIPTED click pass ("Pass|To Blockers")
+00.489  CUE Attack/PriorityPass gain 0.65
+00.906  not clicked: pass (the game moved on before the click)
+01.306  SCRIPTED click pass ("Pass|To Damage")
+01.389  CUE Attack/PriorityPass gain 0.65
+01.406  CUE impact DirectHit_446 for 2 damage (blow 14:COMBAT_DAMAGE #370 on player 0)
+01.406  CUE impact WinningHit7 for 1 damage (blow 14:COMBAT_DAMAGE #369 on player 0)
+01.406  CUE Attack/SwingA gain 0.55
+01.406  I-reduced-loss: a blow lands on our portrait (pending 0)
+01.406  I-reduced-loss: the result screen starts
+01.470  INFO I-reduced-loss: blows of this ending: 2 (blow 14:COMBAT_DAMAGE #370 on player 0; blow 14:COMBAT_DAMAGE #369 on player 0); life on the plate -1, engine life -1, lost True
+01.470  PASS I-reduced-loss: the life on the plate is the engine's final life (-1)   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.470  PASS I-reduced-loss: eliminated: the engine says so and OUT is on the portrait   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.470  PASS I-reduced-loss: "out of the game" by the name comes with OUT, not before it (0.000 s after)   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.470  INFO I-reduced-loss: last contact to result start 0.013 s (realtime clock; reduced motion True); OUT -0.033 s before the result
+01.470  PASS I-reduced-loss: reduced motion: no extra wait (0.013 s)   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.470  PASS I-reduced-loss: OUT and the settled life show by the time the result starts   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.470  PASS I-reduced-loss: the result screen came up   [Step-9.11-I-Reduced-Loss 01.470 s]
+01.587  CUE Attack/SwingA gain 0.55
+02.070  INFO I-reduced-loss: title "DEFEAT" rect (1500.00, 230.00), preferred height 178, rendered characters 6, vertices 24, overflow Overflow
+02.070  PASS I-reduced-loss: the DEFEAT title renders (all 6 letters drawn)   [Step-9.11-I-Reduced-Loss 02.070 s]
+02.070  still 1080-I-reduced-loss-result-title.png
+02.620  CUE Result/Coins gain 0.65
+03.587  INFO I-reduced-loss: earned line "+50 Mastery XP"
+05.387  INFO I-reduced-loss: toasts now: 
+05.387  still 1080-I-reduced-loss-result-earned.png
+05.502  still 1080-I-reduced-loss-result.png
+05.604  pausing the clip for the 720p still
+
+stopped: 337 frames at 60 fps (320 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 268288 samples captured for 269600 in the video, peak -1.5 dBFS (before the sound setting: -2.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.48  -22.0
+01.37  -1.5

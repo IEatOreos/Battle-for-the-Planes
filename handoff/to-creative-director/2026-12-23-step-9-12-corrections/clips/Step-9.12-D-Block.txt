@@ -1,0 +1,18 @@
+00.000  recording Step-9.11-D-Block.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.001  D: block prompt: turn 1 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode Block, prompt "Select creatures to block Centaur Courser (176) or select another attacker to declare blockers for." ok "OK" limits 0-0, life You 20, Forge AI 20  ||  button "-" bottom "No Blocks" help "Choose blockers / Drag or click to assign a block."
+    field: #146 Goblin Piker (You) 2/1 grounded; #147 Raging Goblin (You) 1/1 grounded; #175 Grizzly Bears (Forge AI) 2/2 grounded attacking; #176 Centaur Courser (Forge AI) 3/3 grounded attacking
+01.001  PASS D: the block prompt sits in the help box above the buttons   [Step-9.11-D-Block 01.001 s]
+01.001  PASS D: nothing crosses the cards in the middle   [Step-9.11-D-Block 01.001 s]
+01.452  SCRIPTED hover Goblin Piker
+01.918  SCRIPTED pick up Goblin Piker #146
+02.919  SCRIPTED release Goblin Piker on Card 175
+02.969  CUE Attack/BlockAssign gain 0.65
+03.969  D: assigned by drag: button "-" top "Cancel Blocks" bottom "1 Blocker|To Damage" modesub "To Damage" help "Choose blockers / Drag or click to assign a block."
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 230, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-201.13, 42.14) to (-193.25, 155.47)]
+04.869  still 1080-D-block-assigned.png
+05.001  pausing the clip for the 720p still
+
+stopped: 301 frames at 60 fps (294 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 239616 samples captured for 240800 in the video, peak -14.2 dBFS (before the sound setting: -15.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.99  -14.7

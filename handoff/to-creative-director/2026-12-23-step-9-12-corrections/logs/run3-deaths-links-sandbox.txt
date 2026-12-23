@@ -1,0 +1,4 @@
+persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261223-023724  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261223-023724\profile.json
+commit: refs/heads/claude/project-thread-kc87ji eadaf97dd1842e6ce2ad049200e4f204d6450f53
+engine jar: the sandbox's copy of C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\planes-server.jar
+started 2026-12-23 02:37:38

@@ -1,0 +1,350 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261223-023346  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261223-023346\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (Silver Tier 4, 30 BP: a loss can take BP away)
+0001.74  FIXTURE deck Review Red -> con:Review Red
+0002.29  FIXTURE deck Review Blue -> con:Review Blue
+0002.87  FIXTURE deck Review Neheb -> my:Review Neheb
+0006.37  === 9.12 four players: every AI named Vesna (by stable id), then a planned AI attack through our block
+0010.87  FIXTURE setup: deck Review Neheb, ladder none, four-player True, AI deck the engine's choice, AI skill unchanged, from page Decks (set as the Play menu would)
+0013.37  PASS battle setup offers Start for Review Neheb
+0015.47  SCRIPTED click Start ("Start Game")
+0015.55  CUE Entry/QueueStart gain 0.65
+0015.67  CUE Entry/Versus gain 0.70
+0033.37  PASS the game began after Start (17.8 s)
+0033.37  game_started
+0034.54  SCRIPTED click portrait ours (we go first)
+0034.81  CUE Entry/HandIn gain 0.65
+0035.97  SCRIPTED click portrait ours (we go first)
+0037.25  CUE Entry/KeepFocus gain 0.65
+0037.45  SCRIPTED click Keep ("Keep 7")
+0037.53  CUE Entry/KeepHand gain 0.65
+0038.90  FIXTURE four: every AI renamed Vesna (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=14
+    activeplayer=p0
+    activephase=MAIN1
+    removesummoningsickness=true
+    p0life=40
+    p0battlefield=Torch Fiend;Valley Dasher;Mountain;Mountain
+    p0library=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    p1life=30
+    p1name=Vesna
+    p1battlefield=Forest;Forest
+    p1library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    p2life=30
+    p2name=Vesna
+    p2battlefield=Forest;Forest
+    p2library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    p3life=30
+    p3name=Vesna
+    p3battlefield=Forest;Forest
+    p3library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+0041.15  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 40, Vesna 30, Vesna 30, Vesna 30
+    field: #425 Torch Fiend (You) 2/1 grounded; #426 Valley Dasher (You) 2/2 grounded
+0041.15  INFO four: names by id: #0 engine "You" plate "You"; #1 engine "Vesna" plate "Vesna   0 cards in hand"; #2 engine "Vesna" plate "Vesna   0 cards in hand"; #3 engine "Vesna" plate "Vesna   0 cards in hand"
+0041.15  PASS four: every opponent's plate shows the engine's name for that player id
+0041.24  [Step-9.12-E-SameNames 00.000]  recording Step-9.12-E-SameNames.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0041.46  [Step-9.12-E-SameNames 00.312]  CUE Attack/AttackEdge gain 0.65
+0041.59  [Step-9.12-E-SameNames 00.445]  SCRIPTED click pass ("Next|To Combat")
+0041.72  [Step-9.12-E-SameNames 00.579]  CUE Attack/ChooseGroup gain 0.65
+0042.42  [Step-9.12-E-SameNames 01.279]  SCRIPTED click card Torch Fiend #425
+0042.56  [Step-9.12-E-SameNames 01.412]  CUE Attack/AttackSelect gain 0.65
+0043.36  [Step-9.12-E-SameNames 02.212]  SCRIPTED click portrait switch to the second Vesna
+0044.14  [Step-9.12-E-SameNames 02.996]  SCRIPTED click card Valley Dasher #426
+0044.27  [Step-9.12-E-SameNames 03.129]  CUE Attack/AttackSelect gain 0.65
+0045.23  [Step-9.12-E-SameNames 04.080]  INFO four: active #0, priority #3, chooser #0; attacks #425 Torch Fiend (controller #0) at #1; #426 Valley Dasher (controller #0) at #2; tags Torch Fiend->Left, Valley Dasher->Vesna  ·  Across; button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna (Across), or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color><color=#C9CBE0>  (Across)</color>"
+0045.23  [Step-9.12-E-SameNames 04.080]  PASS four: two players with one name: the tags give the seat   [Step-9.12-E-SameNames 04.080 s]
+0045.23  [Step-9.12-E-SameNames 04.080]  PASS four: the banner and help name the seat with the shared name   [Step-9.12-E-SameNames 04.080 s]
+0046.12  [Step-9.12-E-SameNames 04.980]  still 1080-E-same-names.png
+0046.26  [Step-9.12-E-SameNames 05.117]  pausing the clip for the 720p still
+0046.34  [Step-9.12-E-SameNames 05.134]  stopped Step-9.12-E-SameNames: 308 frames (5.1 s)
+0048.08  Game view 1280x720
+0049.08  still 720-E-same-names.png
+0051.13  Game view 1920x1080
+0051.74  [Step-9.12-E-SameNames-2 00.000]  recording Step-9.12-E-SameNames-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0052.15  [Step-9.12-E-SameNames-2 00.414]  SCRIPTED hover an attacker Torch Fiend #425: button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna (Across), or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color><color=#C9CBE0>  (Across)</color>"
+0053.15  [Step-9.12-E-SameNames-2 01.414]  INFO four: focus: tags Torch Fiend->Vesna  ·  Left, Valley Dasher->Across
+0053.15  [Step-9.12-E-SameNames-2 01.414]  PASS four: on focus the tag gives the name and the seat (Torch Fiend->Vesna  ·  Left, Valley Dasher->Across)   [Step-9.12-E-SameNames-2 01.414 s]
+0053.15  [Step-9.12-E-SameNames-2 01.414]  still 1080-E-same-names-focus.png
+0053.79  [Step-9.12-E-SameNames-2 02.057]  CUE Attack/AttackEdge gain 0.65
+0053.99  [Step-9.12-E-SameNames-2 02.257]  SCRIPTED click confirm the attackers ("2 Attackers|To Blockers")
+0054.09  [Step-9.12-E-SameNames-2 02.357]  CUE Attack/GroupCommit gain 0.65
+0054.13  [Step-9.12-E-SameNames-2 02.390]  CUE Attack/SwingA gain 0.55
+0054.31  [Step-9.12-E-SameNames-2 02.573]  CUE Attack/SwingA gain 0.55
+0054.43  [Step-9.12-E-SameNames-2 02.690]  CUE impact DirectHit_446 for 2 damage (blow 14:COMBAT_DAMAGE #425 on player 1)
+0054.61  [Step-9.12-E-SameNames-2 02.873]  CUE impact DirectHit_446 for 2 damage (blow 14:COMBAT_DAMAGE #426 on player 2)
+0055.12  [Step-9.12-E-SameNames-2 03.357]  stopped Step-9.12-E-SameNames-2: 201 frames (3.4 s)
+0056.09  FIXTURE four: a planned attack by the AI on our left (Bears and Courser at us, the Wurm at the player across) (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=16
+    activeplayer=p1
+    activephase=UPKEEP
+    removesummoningsickness=true
+    p0life=20
+    p0battlefield=Hill Giant;Mountain;Mountain
+    p0hand=Shock
+    p0library=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    p1life=40
+    p1battlefield=Grizzly Bears;Centaur Courser;Craw Wurm
+    p1library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    p2life=40
+    p2battlefield=Forest;Forest
+    p2library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    p3life=40
+    p3battlefield=Forest;Forest
+    p3library=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    planesattack=p1:Grizzly Bears>p0;p1:Centaur Courser>p0;p1:Craw Wurm>p2
+0058.33  after the fixture: turn 1 UPKEEP, active Vesna, priority You, stack empty, mode None, prompt "Priority: Vesna" ok "OK" cancel "End Turn" limits 0-0, life You 20, Vesna 40, Vesna 40, Vesna 40
+    field: #516 Hill Giant (You) 3/3 grounded; #539 Grizzly Bears (Vesna) 2/2 grounded; #540 Centaur Courser (Vesna) 3/3 grounded; #541 Craw Wurm (Vesna) 6/4 grounded
+0058.34  [Step-9.12-E-FourBlock 00.000]  recording Step-9.12-E-FourBlock.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0058.70  [Step-9.12-E-FourBlock 00.366]  SCRIPTED click pass ("Pass|To Draw")
+0058.78  [Step-9.12-E-FourBlock 00.449]  CUE Attack/PriorityPass gain 0.65
+0058.82  [Step-9.12-E-FourBlock 00.483]  CUE Attack/Incoming gain 0.65
+0058.83  [Step-9.12-E-FourBlock 00.499]  CUE Attack/BlockPrompt gain 0.65
+0059.17  [Step-9.12-E-FourBlock 00.833]  not clicked: pass (the game moved on before the click)
+0059.17  [Step-9.12-E-FourBlock 00.833]  four: the block prompt: turn 1 COMBAT_DECLARE_BLOCKERS, active Vesna, priority You, stack empty, mode Block, prompt "Select creatures to block Grizzly Bears (539) or select another attacker to declare blockers for." ok "OK" limits 0-0, life You 20, Vesna 40, Vesna 40, Vesna 40
+    combat [
+  {
+    "attackerId": 539,
+    "defender": {
+      "kind": "player",
+      "id": 0,
+      "name": "You"
+    },
+    "blockerIds": []
+  },
+  {
+    "attackerId": 540,
+    "defender": {
+      "kind": "player",
+      "id": 0,
+      "name": "You"
+    },
+    "blockerIds": []
+  },
+  {
+    "attackerId": 541,
+    "defender": {
+      "kind": "player",
+      "id": 2,
+      "name": "Vesna"
+    },
+    "blockerIds": []
+  }
+]
+    button "-" bottom "No Blocks" help "Choose blockers / Drag or click to assign a block."
+0059.17  [Step-9.12-E-FourBlock 00.833]  INFO four: attacks by stable id: #539 Grizzly Bears at #0; #540 Centaur Courser at #0; #541 Craw Wurm at #2
+0059.17  [Step-9.12-E-FourBlock 00.833]  PASS four: two attackers at us and one at another seat, declared in the real declare-attackers step   [Step-9.12-E-FourBlock 00.833 s]
+0059.18  [Step-9.12-E-FourBlock 00.833]  SAMPLE #539: in game, tapped, attacking
+0059.18  [Step-9.12-E-FourBlock 00.833]  SAMPLE #516: in game
+0059.62  [Step-9.12-E-FourBlock 01.284]  SCRIPTED hover Hill Giant
+0059.98  [Step-9.12-E-FourBlock 01.650]  SCRIPTED pick up Hill Giant #516
+0060.78  [Step-9.12-E-FourBlock 02.450]  SCRIPTED release Hill Giant on Card 539
+0060.84  [Step-9.12-E-FourBlock 02.500]  CUE Attack/BlockAssign gain 0.65
+0060.84  [Step-9.12-E-FourBlock 02.500]  SAMPLE #516: in game, blocking
+0062.68  [Step-9.12-E-FourBlock 04.351]  still 1080-E-four-block-assigned.png
+0062.82  [Step-9.12-E-FourBlock 04.491]  pausing the clip for the 720p still
+0062.88  [Step-9.12-E-FourBlock 04.508]  stopped Step-9.12-E-FourBlock: 270 frames (4.5 s)
+0064.64  Game view 1280x720
+0065.64  still 720-E-four-block-assigned.png
+0067.70  Game view 1920x1080
+0068.33  [Step-9.12-E-FourBlock-2 00.000]  recording Step-9.12-E-FourBlock-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0068.90  [Step-9.12-E-FourBlock-2 00.603]  SCRIPTED click confirm the block ("1 Blocker|To Damage")
+0069.82  [Step-9.12-E-FourBlock-2 01.521]  four: after the block: button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 11/13, alpha 1, cull False, mesh verts 1730, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-534.16, -94.25) to (-653.68, -74.33)] [EC545E s0.70 from (-644.70, 64.82) to (0.00, -275.20)] [EC545E s0.70 from (-639.42, 156.74) to (0.00, 412.25)]
+0070.27  [Step-9.12-E-FourBlock-2 01.971]  CUE Hand/FocusA gain 0.65
+0070.27  [Step-9.12-E-FourBlock-2 01.971]  SCRIPTED hover Shock
+0070.64  [Step-9.12-E-FourBlock-2 02.338]  CUE Hand/Lift gain 0.65
+0070.64  [Step-9.12-E-FourBlock-2 02.338]  SCRIPTED pick up Shock #495
+0071.24  [Step-9.12-E-FourBlock-2 02.938]  SCRIPTED release Shock
+0072.29  [Step-9.12-E-FourBlock-2 03.988]  SCRIPTED click card Centaur Courser #540
+0072.47  [Step-9.12-E-FourBlock-2 04.172]  CUE Casting/RedPay gain 0.55
+0073.27  [Step-9.12-E-FourBlock-2 04.972]  four: Shock waits with the block: arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 11/13, alpha 1, cull False, mesh verts 2516, canvas Canvas ScreenSpaceOverlay} [60C8FF s1.00 from (436.64, 18.30) to (-648.53, 68.23) box (x:-697.71, y:19.99, width:97.90, height:95.82)] [6EAAFF s0.95 from (-534.16, -94.25) to (-653.68, -74.33)] [EC545E s0.70 from (-648.53, 68.23) to (0.00, -275.20)] [EC545E s0.70 from (-639.42, 156.74) to (0.00, 412.25)] target Centaur Courser
+0073.27  [Step-9.12-E-FourBlock-2 04.972]  PASS four: the block's link and the response's arrow both show   [Step-9.12-E-FourBlock-2 04.972 s]
+0074.17  [Step-9.12-E-FourBlock-2 05.872]  still 1080-E-four-block-response.png
+0074.31  [Step-9.12-E-FourBlock-2 06.008]  pausing the clip for the 720p still
+0074.38  [Step-9.12-E-FourBlock-2 06.025]  stopped Step-9.12-E-FourBlock-2: 361 frames (6.0 s)
+0076.12  Game view 1280x720
+0077.12  still 720-E-four-block-response.png
+0079.18  Game view 1920x1080
+0079.79  [Step-9.12-E-FourBlock-3 00.000]  recording Step-9.12-E-FourBlock-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0080.22  [Step-9.12-E-FourBlock-3 00.437]  SCRIPTED click pass ("Pass priority|1 on stack")
+0080.30  [Step-9.12-E-FourBlock-3 00.520]  CUE Casting/ResolvePress gain 0.65
+0080.78  [Step-9.12-E-FourBlock-3 01.004]  SCRIPTED click pass ("Pass|To Damage")
+0080.87  [Step-9.12-E-FourBlock-3 01.087]  CUE Attack/PriorityPass gain 0.65
+0080.88  [Step-9.12-E-FourBlock-3 01.104]  CUE Attack/SwingA gain 0.55
+0080.88  [Step-9.12-E-FourBlock-3 01.104]  SAMPLE #539: in game, tapped, attacking, swinging, blow on its way
+0080.89  [Step-9.12-E-FourBlock-3 01.104]  SAMPLE #516: in game, blocking, swinging, blow on its way
+0080.93  [Step-9.12-E-FourBlock-3 01.137]  SAMPLE #539: off the game's table, tapped, attacking, swinging, leaving, blow on its way
+0080.93  [Step-9.12-E-FourBlock-3 01.137]  SAMPLE #516: in game, swinging, blow on its way
+0081.07  [Step-9.12-E-FourBlock-3 01.288]  CUE Attack/SwingA gain 0.55
+0081.18  [Step-9.12-E-FourBlock-3 01.405]  CUE impact DirectHit_446 for 3 damage (clash 16:COMBAT_DAMAGE|516|539)
+0081.19  [Step-9.12-E-FourBlock-3 01.405]  SAMPLE #516: in game, swinging
+0081.23  [Step-9.12-E-FourBlock-3 01.455]  CUE Attack/SwingA gain 0.55
+0081.37  [Step-9.12-E-FourBlock-3 01.588]  CUE impact DirectHit_446 for 3 damage (blow 16:COMBAT_DAMAGE #540 on player 0)
+0081.40  [Step-9.12-E-FourBlock-3 01.621]  CUE Attack/SwingA gain 0.55
+0081.54  [Step-9.12-E-FourBlock-3 01.755]  CUE impact HeavyBlock6 for 6 damage (blow 16:COMBAT_DAMAGE #541 on player 2)
+0081.54  [Step-9.12-E-FourBlock-3 01.755]  SAMPLE #539: off the game's table, tapped, attacking, leaving, going to its pile, blow on its way
+0081.70  [Step-9.12-E-FourBlock-3 01.921]  SAMPLE #539: off the game's table, tapped, attacking, leaving, going to its pile
+0081.97  [Step-9.12-E-FourBlock-3 02.188]  SAMPLE #539: gone from the screen
+0082.03  [Step-9.12-E-FourBlock-3 02.255]  SAMPLE #516: in game
+0082.92  [Step-9.12-E-FourBlock-3 03.138]  INFO four: impacts clash 16:COMBAT_DAMAGE|516|539; blow 16:COMBAT_DAMAGE #540 on player 0; blow 16:COMBAT_DAMAGE #541 on player 2; lives #0 20->17, #1 40->40, #2 40->34, #3 40->40; field #516 Hill Giant (You) 3/3 grounded; #540 Centaur Courser (Vesna) 3/3 grounded tapped; #541 Craw Wurm (Vesna) 6/4 grounded tapped
+0082.92  [Step-9.12-E-FourBlock-3 03.138]  PASS four: one clash for the block, and the Courser's and the Wurm's blows apart (1 clash, 2 blows)   [Step-9.12-E-FourBlock-3 03.138 s]
+0082.92  [Step-9.12-E-FourBlock-3 03.138]  PASS four: the unblocked Courser hits us for 3 (20 -> 17)   [Step-9.12-E-FourBlock-3 03.138 s]
+0082.92  [Step-9.12-E-FourBlock-3 03.138]  still 1080-E-four-block-after.png
+0083.12  [Step-9.12-E-FourBlock-3 03.295]  stopped Step-9.12-E-FourBlock-3: 197 frames (3.3 s)
+0083.38  tidy four912: conceding the game left open
+0084.58  CUE Result/Coins gain 0.65
+0087.39  CUE Result/Claim gain 0.65
+0087.88  CUE Result/LeaveResult gain 0.65
+0091.88  === 9.12 turn: one uninterrupted turn at normal speed, then the same turn in reduced motion
+0096.38  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0098.88  PASS battle setup offers Start for Review Red
+0100.98  SCRIPTED click Start ("Start Game")
+0101.06  CUE Entry/QueueStart gain 0.65
+0101.06  CUE Entry/Versus gain 0.70
+0101.07  PASS the game began after Start (0.0 s)
+0101.07  game_started
+0101.88  coin toss won: answering play or draw with Play
+0101.93  CUE Entry/HandIn gain 0.65
+0103.18  SCRIPTED click portrait ours (we go first)
+0104.46  CUE Entry/KeepFocus gain 0.65
+0104.66  SCRIPTED click Keep ("Keep 7")
+0104.74  CUE Entry/KeepHand gain 0.65
+0106.02  FIXTURE turn (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=20
+    activeplayer=human
+    activephase=UPKEEP
+    removesummoningsickness=true
+    humanlife=29
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanbattlefield=Serra Ascendant;Soul Warden;Serra Angel;Plains;Plains;Plains;Mountain;Mountain
+    humanhand=Mountain;Raging Goblin;Lava Dart
+    aibattlefield=Giant Spider;Forest;Forest
+0108.26  after the fixture: turn 1 UPKEEP, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 29, Forge AI 20
+    field: #148 Serra Ascendant (You) 1/1 grounded; #149 Soul Warden (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #180 Giant Spider (Forge AI) 2/4 grounded
+0108.27  [Step-9.12-Turn-Normal 00.000]  recording Step-9.12-Turn-Normal.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0108.70  [Step-9.12-Turn-Normal 00.434]  SCRIPTED click pass ("Next|To Draw")
+0109.28  [Step-9.12-Turn-Normal 01.017]  CUE Hand/FocusA gain 0.65
+0109.28  [Step-9.12-Turn-Normal 01.017]  SCRIPTED hover Mountain
+0109.55  [Step-9.12-Turn-Normal 01.284]  CUE Land/LandPickup gain 0.65
+0109.55  [Step-9.12-Turn-Normal 01.284]  SCRIPTED pick up Mountain #121
+0109.81  [Step-9.12-Turn-Normal 01.551]  CUE Land/LandCross gain 0.65
+0110.25  [Step-9.12-Turn-Normal 01.984]  SCRIPTED release Mountain
+0110.30  [Step-9.12-Turn-Normal 02.034]  CUE Land/MountainShort gain 0.55
+0111.70  [Step-9.12-Turn-Normal 03.435]  SCRIPTED hover Raging Goblin
+0111.96  [Step-9.12-Turn-Normal 03.702]  CUE Hand/Lift gain 0.65
+0111.96  [Step-9.12-Turn-Normal 03.702]  SCRIPTED pick up Raging Goblin #122
+0112.56  [Step-9.12-Turn-Normal 04.302]  SCRIPTED release Raging Goblin
+0112.66  [Step-9.12-Turn-Normal 04.402]  CUE Casting/RedPay gain 0.55
+0113.65  [Step-9.12-Turn-Normal 05.385]  SCRIPTED click pass ("Pass priority|1 on stack")
+0113.73  [Step-9.12-Turn-Normal 05.469]  CUE Casting/ResolvePress gain 0.65
+0113.78  [Step-9.12-Turn-Normal 05.502]  CUE Casting/FirstCreature gain 0.55
+0114.21  [Step-9.12-Turn-Normal 05.948]  SCRIPTED click pass ("Pass priority|1 on stack")
+0114.29  [Step-9.12-Turn-Normal 06.031]  CUE Casting/ResolvePress gain 0.65
+0115.34  [Step-9.12-Turn-Normal 07.082]  PASS turn: 29 -> 30: Serra Ascendant flies   [Step-9.12-Turn-Normal 07.082 s]
+0115.79  [Step-9.12-Turn-Normal 07.533]  SCRIPTED hover Lava Dart
+0116.06  [Step-9.12-Turn-Normal 07.799]  CUE Hand/Lift gain 0.65
+0116.06  [Step-9.12-Turn-Normal 07.799]  SCRIPTED pick up Lava Dart #123
+0116.66  [Step-9.12-Turn-Normal 08.399]  SCRIPTED release Lava Dart
+0118.01  [Step-9.12-Turn-Normal 09.750]  SCRIPTED click portrait ourselves
+0118.18  [Step-9.12-Turn-Normal 09.916]  CUE Casting/RedPay gain 0.55
+0118.56  [Step-9.12-Turn-Normal 10.300]  not clicked: pay automatically (the game moved on before the click)
+0119.00  [Step-9.12-Turn-Normal 10.733]  SCRIPTED click pass ("Pass priority|1 on stack")
+0119.08  [Step-9.12-Turn-Normal 10.817]  CUE Casting/ResolvePress gain 0.65
+0120.11  [Step-9.12-Turn-Normal 11.850]  PASS turn: 30 -> 29: Serra Ascendant is grounded again   [Step-9.12-Turn-Normal 11.850 s]
+0120.55  [Step-9.12-Turn-Normal 12.283]  SCRIPTED click pass ("Next|To Combat")
+0120.68  [Step-9.12-Turn-Normal 12.417]  CUE Attack/ChooseGroup gain 0.65
+0121.28  [Step-9.12-Turn-Normal 13.017]  SCRIPTED click card Serra Angel #150
+0121.41  [Step-9.12-Turn-Normal 13.150]  CUE Attack/AttackSelect gain 0.65
+0121.96  [Step-9.12-Turn-Normal 13.700]  SCRIPTED click card Raging Goblin #122
+0122.10  [Step-9.12-Turn-Normal 13.834]  CUE Attack/AttackSelect gain 0.65
+0122.95  [Step-9.12-Turn-Normal 14.684]  CUE Attack/AttackEdge gain 0.65
+0123.15  [Step-9.12-Turn-Normal 14.884]  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0123.25  [Step-9.12-Turn-Normal 14.984]  CUE Attack/GroupCommit gain 0.65
+0123.25  [Step-9.12-Turn-Normal 14.984]  CUE Attack/SwingA gain 0.55
+0123.50  [Step-9.12-Turn-Normal 15.234]  CUE Attack/SwingA gain 0.55
+0123.53  [Step-9.12-Turn-Normal 15.267]  PASS turn: vigilance: the attacking Angel stays untapped (seen attacking True, tapped False)   [Step-9.12-Turn-Normal 15.267 s]
+0123.55  [Step-9.12-Turn-Normal 15.284]  CUE impact DirectHit_446 for 4 damage (blow 20:COMBAT_DAMAGE #150 on player 1)
+0123.68  [Step-9.12-Turn-Normal 15.417]  CUE Attack/SwingA gain 0.55
+0123.80  [Step-9.12-Turn-Normal 15.534]  CUE impact DirectHit_446 for 2 damage (clash 20:COMBAT_DAMAGE|122|180)
+0126.03  [Step-9.12-Turn-Normal 17.768]  INFO turn: combat impacts blow 20:COMBAT_DAMAGE #150 on player 1; clash 20:COMBAT_DAMAGE|122|180; field #148 Serra Ascendant (You) 1/1 grounded; #149 Soul Warden (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #180 Giant Spider (Forge AI) 2/4 grounded
+0126.46  [Step-9.12-Turn-Normal 18.201]  SCRIPTED click pass ("End Turn")
+0126.56  [Step-9.12-Turn-Normal 18.301]  CUE Turns/OpponentB gain 0.70
+0128.58  [Step-9.12-Turn-Normal 20.318]  INFO turn: the whole turn ran 20.3 s in one take
+0128.65  [Step-9.12-Turn-Normal 20.335]  stopped Step-9.12-Turn-Normal: 1220 frames (20.3 s)
+0129.32  SCRIPTED click pass ("Pass|To Next turn")
+0129.40  CUE Attack/PriorityPass gain 0.65
+0129.40  CUE Turns/LocalA gain 0.70
+0129.44  reduced motion ON
+0130.13  FIXTURE reduced turn (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=20
+    activeplayer=human
+    activephase=UPKEEP
+    removesummoningsickness=true
+    humanlife=29
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanbattlefield=Serra Ascendant;Soul Warden;Serra Angel;Plains;Plains;Plains;Mountain;Mountain
+    humanhand=Mountain;Raging Goblin;Lava Dart
+    aibattlefield=Giant Spider;Forest;Forest
+0132.38  after the fixture: turn 22 UPKEEP, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 29, Forge AI 20
+    field: #210 Serra Ascendant (You) 1/1 grounded; #211 Soul Warden (You) 1/1 grounded; #212 Serra Angel (You) 4/4 FLYING; #242 Giant Spider (Forge AI) 2/4 grounded
+0132.39  [Step-9.12-Turn-Reduced 00.000]  recording Step-9.12-Turn-Reduced.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+0132.81  [Step-9.12-Turn-Reduced 00.434]  SCRIPTED click pass ("Next|To Draw")
+0133.40  [Step-9.12-Turn-Reduced 01.017]  SCRIPTED hover Mountain
+0133.66  [Step-9.12-Turn-Reduced 01.284]  CUE Land/LandPickup gain 0.65
+0133.66  [Step-9.12-Turn-Reduced 01.284]  SCRIPTED pick up Mountain #183
+0133.93  [Step-9.12-Turn-Reduced 01.551]  CUE Land/LandCross gain 0.65
+0134.36  [Step-9.12-Turn-Reduced 01.984]  SCRIPTED release Mountain
+0134.41  [Step-9.12-Turn-Reduced 02.034]  CUE Land/MountainShort gain 0.55
+0135.81  [Step-9.12-Turn-Reduced 03.434]  SCRIPTED hover Raging Goblin
+0136.08  [Step-9.12-Turn-Reduced 03.701]  CUE Hand/Lift gain 0.65
+0136.08  [Step-9.12-Turn-Reduced 03.701]  SCRIPTED pick up Raging Goblin #184
+0136.68  [Step-9.12-Turn-Reduced 04.301]  SCRIPTED release Raging Goblin
+0136.78  [Step-9.12-Turn-Reduced 04.401]  CUE Casting/RedPair gain 0.55
+0137.76  [Step-9.12-Turn-Reduced 05.385]  SCRIPTED click pass ("Pass priority|1 on stack")
+0137.85  [Step-9.12-Turn-Reduced 05.469]  CUE Casting/ResolvePress gain 0.65
+0137.90  [Step-9.12-Turn-Reduced 05.519]  CUE Casting/CreatureIn gain 0.55
+0138.33  [Step-9.12-Turn-Reduced 05.952]  SCRIPTED click pass ("Pass priority|1 on stack")
+0138.41  [Step-9.12-Turn-Reduced 06.036]  CUE Casting/ResolvePress gain 0.65
+0139.47  [Step-9.12-Turn-Reduced 07.086]  PASS reduced turn: 29 -> 30: Serra Ascendant flies   [Step-9.12-Turn-Reduced 07.086 s]
+0139.92  [Step-9.12-Turn-Reduced 07.536]  SCRIPTED hover Lava Dart
+0140.18  [Step-9.12-Turn-Reduced 07.802]  CUE Hand/Lift gain 0.65
+0140.18  [Step-9.12-Turn-Reduced 07.802]  SCRIPTED pick up Lava Dart #185
+0140.78  [Step-9.12-Turn-Reduced 08.402]  SCRIPTED release Lava Dart
+0142.13  [Step-9.12-Turn-Reduced 09.753]  SCRIPTED click portrait ourselves
+0142.30  [Step-9.12-Turn-Reduced 09.920]  CUE Casting/RedPay gain 0.55
+0142.70  [Step-9.12-Turn-Reduced 10.320]  not clicked: pay automatically (the game moved on before the click)
+0143.13  [Step-9.12-Turn-Reduced 10.753]  SCRIPTED click pass ("Pass priority|1 on stack")
+0143.22  [Step-9.12-Turn-Reduced 10.837]  CUE Casting/ResolvePress gain 0.65
+0144.27  [Step-9.12-Turn-Reduced 11.887]  PASS reduced turn: 30 -> 29: Serra Ascendant is grounded again   [Step-9.12-Turn-Reduced 11.887 s]
+0144.70  [Step-9.12-Turn-Reduced 12.320]  SCRIPTED click pass ("Next|To Combat")
+0144.83  [Step-9.12-Turn-Reduced 12.453]  CUE Attack/ChooseGroup gain 0.65
+0145.43  [Step-9.12-Turn-Reduced 13.054]  SCRIPTED click card Serra Angel #212
+0145.57  [Step-9.12-Turn-Reduced 13.187]  CUE Attack/AttackSelect gain 0.65
+0146.12  [Step-9.12-Turn-Reduced 13.737]  SCRIPTED click card Raging Goblin #184
+0146.23  [Step-9.12-Turn-Reduced 13.854]  CUE Attack/AttackSelect gain 0.65
+0147.10  [Step-9.12-Turn-Reduced 14.721]  CUE Attack/AttackEdge gain 0.65
+0147.30  [Step-9.12-Turn-Reduced 14.921]  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0147.40  [Step-9.12-Turn-Reduced 15.021]  CUE Attack/GroupCommit gain 0.65
+0147.40  [Step-9.12-Turn-Reduced 15.021]  CUE Attack/SwingA gain 0.55
+0147.65  [Step-9.12-Turn-Reduced 15.271]  CUE Attack/SwingA gain 0.55
+0147.68  [Step-9.12-Turn-Reduced 15.304]  PASS reduced turn: vigilance: the attacking Angel stays untapped (seen attacking True, tapped False)   [Step-9.12-Turn-Reduced 15.304 s]
+0147.70  [Step-9.12-Turn-Reduced 15.321]  CUE impact DirectHit_446 for 4 damage (blow 20:COMBAT_DAMAGE #212 on player 1)
+0147.83  [Step-9.12-Turn-Reduced 15.454]  CUE Attack/SwingA gain 0.55
+0147.95  [Step-9.12-Turn-Reduced 15.571]  CUE impact DirectHit_446 for 2 damage (clash 20:COMBAT_DAMAGE|184|242)
+0150.18  [Step-9.12-Turn-Reduced 17.805]  INFO reduced turn: combat impacts blow 20:COMBAT_DAMAGE #212 on player 1; clash 20:COMBAT_DAMAGE|184|242; field #210 Serra Ascendant (You) 1/1 grounded; #211 Soul Warden (You) 1/1 grounded; #212 Serra Angel (You) 4/4 FLYING; #242 Giant Spider (Forge AI) 2/4 grounded
+0150.62  [Step-9.12-Turn-Reduced 18.238]  SCRIPTED click pass ("End Turn")
+0150.72  [Step-9.12-Turn-Reduced 18.338]  CUE Turns/OpponentB gain 0.70
+0152.74  [Step-9.12-Turn-Reduced 20.357]  INFO reduced turn: the whole turn ran 20.3 s in one take
+0152.80  [Step-9.12-Turn-Reduced 20.373]  stopped Step-9.12-Turn-Reduced: 1222 frames (20.4 s)
+0153.47  SCRIPTED click pass ("Pass|To Next turn")
+0153.55  CUE Attack/PriorityPass gain 0.65
+0153.56  CUE Turns/LocalA gain 0.70
+0153.59  tidy turn: conceding the game left open
+0154.80  CUE Result/Coins gain 0.65
+0157.60  CUE Result/Claim gain 0.65
+0158.09  CUE Result/LeaveResult gain 0.65

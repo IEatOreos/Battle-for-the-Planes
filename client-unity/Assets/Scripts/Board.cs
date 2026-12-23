@@ -1671,37 +1671,54 @@ namespace Planes
                 var at = (Vector2)fxLayer.InverseTransformPoint(arrows.rectTransform.TransformPoint(edge.Value)) + new Vector2(0, 58);
                 placed.Add(new KeyValuePair<RectTransform, Vector2>(kv.Value, at));
             }
-            // crowded (tags that would touch) or a name two opponents share: the seat word, the full name on focus
-            bool crowded = false;
-            for (int i = 0; i < placed.Count; i++)
-                for (int j = i + 1; j < placed.Count; j++)
-                    if (Mathf.Abs(placed[i].Value.x - placed[j].Value.x) < 150f && Mathf.Abs(placed[i].Value.y - placed[j].Value.y) < 34f) crowded = true;
+            // a name two opponents share: the seat word (Left, Across, Right) for every tag, the full name on focus.
+            // Tags that would touch take turns, one a step higher; a cluster too tight for that uses the seat words too.
             bool sameNames = names.Values.GroupBy(n => n).Any(g => g.Count() > 1);
-            foreach (var kv in defenderTags)
+            var order = placed.OrderBy(p => p.Value.x).ToList();
+            bool tooTight = false;
+            for (int i = 2; i < order.Count; i++)
+                if (order[i].Value.x - order[i - 2].Value.x < 190f) tooTight = true;
+            int k = 0;
+            foreach (var pair in order)
             {
-                if (kv.Value == null || !kv.Value.gameObject) continue;
+                var tagRt = pair.Key;
+                int attacker = defenderTags.First(kv => kv.Value == tagRt).Key;
                 int def;
-                CardWidget w;
-                var pair = placed.FirstOrDefault(p => p.Key == kv.Value);
-                if (pair.Key == null || !defenderOf.TryGetValue(kv.Key, out def) || !widgets.TryGetValue(kv.Key, out w)) continue;
-                kv.Value.gameObject.SetActive(true);
-                bool focus = hoverCard == kv.Key;
+                if (!defenderOf.TryGetValue(attacker, out def)) continue;
+                tagRt.gameObject.SetActive(true);
+                bool focus = hoverCard == attacker;
                 string name;
                 names.TryGetValue(def, out name);
-                string shown = (crowded || sameNames) && !focus ? SeatWord(def) : name ?? "?";
-                var text = kv.Value.GetComponentInChildren<Text>();
+                string shown = (sameNames || tooTight) && !focus ? SeatWord(def) : name ?? "?";
+                var text = tagRt.GetComponentInChildren<Text>();
                 if (text.text != shown) text.text = shown;
-                kv.Value.sizeDelta = new Vector2(text.preferredWidth + 46f, 32f);
-                kv.Value.anchoredPosition = pair.Value;
-                // the small arrow points from the attacker toward the defender's portrait (by where it is on screen)
+                tagRt.sizeDelta = new Vector2(text.preferredWidth + 46f, 32f);
+                tagRt.anchoredPosition = pair.Value;
+                k++;
+            }
+            // side by side tags that overlap: every second one steps up, clear of its neighbour
+            for (int i = 1; i < order.Count; i++)
+            {
+                var a = order[i - 1].Key;
+                var b = order[i].Key;
+                float need = (a.sizeDelta.x + b.sizeDelta.x) / 2f + 6f;
+                if (Mathf.Abs(b.anchoredPosition.x - a.anchoredPosition.x) < need && Mathf.Abs(b.anchoredPosition.y - a.anchoredPosition.y) < 34f)
+                    b.anchoredPosition += new Vector2(0, 38f);
+            }
+            foreach (var pair in order)
+            {
+                var tagRt = pair.Key;
+                int attacker = defenderTags.First(kv => kv.Value == tagRt).Key;
+                int def;
                 PlayerAvatar av;
-                var arrow = kv.Value.Find("Arrow");
-                if (arrow != null && avatars.TryGetValue(def, out av))
+                var arrow = tagRt.Find("Arrow");
+                // the small arrow points from the tag toward the defender's portrait (by where it is on screen)
+                if (arrow != null && defenderOf.TryGetValue(attacker, out def) && avatars.TryGetValue(def, out av))
                 {
-                    Vector2 dir = av.Center() - pair.Value;
+                    Vector2 dir = av.Center() - tagRt.anchoredPosition;
                     arrow.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
                 }
-                kv.Value.SetAsLastSibling();
+                tagRt.SetAsLastSibling();
             }
         }
 
@@ -3060,7 +3077,9 @@ namespace Planes
                             CardWidget bw;
                             bool yours = widgets.TryGetValue(bid, out bw) && bw.Data != null && IntOrNull(bw.Data["controllerId"]) == youId;
                             int att = attacker.Value;
-                            float side = blockers.Count > 1 ? Mathf.Lerp(0.62f, 0.9f, blockers.IndexOf(b) / (float)Mathf.Max(1, blockers.Count - 1)) : 0.8f;
+                            // between the tapped mark (lower left) and the orange marker (the middle): clear of both, of the
+                            // power/toughness badge (lower right) and of the name (on the far edge)
+                            float side = blockers.Count > 1 ? Mathf.Lerp(0.16f, 0.27f, blockers.IndexOf(b) / (float)Mathf.Max(1, blockers.Count - 1)) : 0.22f;
                             list.Add(new ArrowLayer.Arrow { From = CardFacingEdge(bid, 0.5f), To = CardFacingEdge(att, side),
                                 Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.06f });
                         }
@@ -3352,10 +3371,13 @@ namespace Planes
                     // combat damage: the creature lunges at the player's portrait and the blow lands there
                     if (data.Value<bool?>("combat") == true && widgets.TryGetValue(src, out sw) && sw != null
                         && (at = AvatarOnTable(av)) != null)
-                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim)); av.Hit(amount); }, av);
+                    {
+                        string blow = "blow " + (data.Value<string>("step") ?? "?") + " #" + src + " on player " + pid;
+                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim), blow); av.Hit(amount); }, av);
+                    }
                     else
                     {
-                        if (data.Value<bool?>("combat") == true) BattleSounds.Hit(amount, FinishingBlow(av, victim));
+                        if (data.Value<bool?>("combat") == true) BattleSounds.Hit(amount, FinishingBlow(av, victim), "blow #" + src + " on player " + pid);
                         av.Hit(amount);
                     }
                     break;
@@ -3389,7 +3411,7 @@ namespace Planes
                         var target = w;
                         Strike(sw, w.TargetPos, () =>
                         {
-                            if (!clash.Played && clash.Biggest > 0) { clash.Played = true; BattleSounds.Hit(clash.Biggest); }
+                            if (!clash.Played && clash.Biggest > 0) { clash.Played = true; BattleSounds.Hit(clash.Biggest, false, "clash " + key); }
                             hit();
                             if (target == null) return;
                             target.PendingContacts = Mathf.Max(0, target.PendingContacts - 1);

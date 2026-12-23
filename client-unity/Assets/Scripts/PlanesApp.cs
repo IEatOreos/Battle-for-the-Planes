@@ -56,6 +56,12 @@ namespace Planes
         MatchTracker tracker;
         readonly Queue<JObject> held = new Queue<JObject>();
 
+        static PlanesApp live;
+
+        /// <summary>The loading screen (the match side by side) is still up: the table's own first view waits for it to
+        /// go, so the two never show at once (the opening hand, OpeningHand.cs).</summary>
+        public static bool LoadingShown { get { return live != null && live.loadingLayer != null && live.loadingLayer.childCount > 0; } }
+
         void Start()
         {
             Application.runInBackground = true;
@@ -76,6 +82,7 @@ namespace Planes
             gameLayer = UIKit.Rect("Game", root).Fill();
             overlayLayer = UIKit.Rect("Overlay", root).Fill();
             loadingLayer = UIKit.Rect("Loading", root).Fill();
+            live = this;
             toastLayer = UIKit.Rect("Toasts", root).Fill();
 
             ShowSplash(LaunchLine);

@@ -160,8 +160,10 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
         String action = str(msg, "action");
         switch (action) {
-            case "ok" -> ctl.selectButtonOk();
-            case "cancel" -> ctl.selectButtonCancel();
+            // a button the prompt has switched off does nothing, as in Forge's own screens: a quick second click that
+            // arrives after the prompt changed (Keep, then the choice of cards for the bottom) can't answer the next one
+            case "ok" -> { if (okEnabled) ctl.selectButtonOk(); }
+            case "cancel" -> { if (cancelEnabled) ctl.selectButtonCancel(); }
             case "select_card" -> {
                 CardView c = serializer.knownCards.get(num(msg, "cardId"));
                 if (c == null) {
@@ -295,7 +297,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 prompt.add("cancel", cancel);
                 // the opening hand: how many cards keeping it now sends to the bottom (London mulligan, see
                 // forge.game.mulligan.LondonMulligan in this server)
-                if (gv.isMulligan() && me != null) {
+                if (me != null && (gv.isMulligan() || gv.getPhase() == null)) {
                     prompt.addProperty("keepBottom", forge.game.mulligan.LondonMulligan.bottomIfKept(me.getId()));
                 }
                 prompt.addProperty("selectMin", sel.min());
@@ -405,6 +407,13 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         forge.game.Game game = gv == null ? null : gv.getGame();
         if (game == null || text == null || me == null) {
             conn.send(Messages.error("No game for a fixture"));
+            return;
+        }
+        // only while this client simply holds priority: a fixture laid out under another question (attackers being
+        // chosen, a target) would leave that question asking about cards that are gone
+        if (!(getGameController() instanceof forge.player.PlayerControllerHuman holder)
+                || !(holder.getInputQueue().getInput() instanceof forge.gamemodes.match.input.InputPassPriority)) {
+            conn.send(Messages.error("A fixture needs your priority with no other question open"));
             return;
         }
         // Forge's state text calls the first seat "human" and the second "ai": put this client's player first

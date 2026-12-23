@@ -28,7 +28,7 @@ namespace Planes
     {
         /// <summary>Told of every impact that actually starts (its clip and the damage it stands for): for the review
         /// recorder's cue trace. Nothing in the game listens.</summary>
-        public static System.Action<string, int> Traced;
+        public static System.Action<string, int, string> Traced;
 
         const int Voices = 4;
         const float Jitter = 0.04f, TierJitter = 0.02f, Together = 0.05f, TierGain = 0.85f;
@@ -42,6 +42,7 @@ namespace Planes
         static AudioSource[] voices;
         static int next;
         static float lastHit = -1f;
+        static string lastWhat;
         static int lastRank;
         static AudioSource lastVoice;
         static readonly System.Random dice = new System.Random();
@@ -51,7 +52,7 @@ namespace Planes
         /// <summary>A creature's combat blow landing, for the given damage. <paramref name="winning"/>: this is the
         /// blow that won the match (the game result has arrived and this blow's player lost). Callers that don't
         /// know leave it false and the blow plays its damage tier.</summary>
-        public static void Hit(int amount, bool winning = false)
+        public static void Hit(int amount, bool winning = false, string what = null)
         {
             if (amount <= 0) return;
             AudioClip clip;
@@ -80,7 +81,11 @@ namespace Planes
 
             float now = Time.unscaledTime;
             AudioSource v;
-            if (lastHit >= 0f && now - lastHit < Together)
+            // blows that are told apart (Board names each: a clash of one pair in one damage step, a blow on one
+            // player) never swallow each other; only the same one reported twice at once stays one sound
+            bool sameBlow = what == null || what == lastWhat;
+            lastWhat = what;
+            if (sameBlow && lastHit >= 0f && now - lastHit < Together)
             {
                 // a blow landing with the one just played: keep one sound, the one that ranks higher
                 if (rank <= lastRank || lastVoice == null) return;
@@ -98,7 +103,7 @@ namespace Planes
             v.volume = volume;
             v.clip = clip;
             v.Play();
-            if (Traced != null) Traced(clip.name, amount);
+            if (Traced != null) Traced(clip.name, amount, what);
         }
 
         static float Spread() { return (float)(dice.NextDouble() * 2.0 - 1.0); }

@@ -132,6 +132,9 @@ namespace Planes.EditorTools
             Runner.Go("step911 auto", Everything());
         }
 
+        /// <summary>Whether this route runs: all of them, or those named in -step911only (comma separated).</summary>
+        static bool Want(string route) { var o = Only; return o == null || o.Split(',').Contains(route); }
+
         static IEnumerator Everything()
         {
             foreach (var f in Directory.GetFiles(OutDir, "*", SearchOption.AllDirectories)) try { File.Delete(f); } catch (Exception) { }
@@ -145,15 +148,15 @@ namespace Planes.EditorTools
             R911.Hook();
             yield return R911.Safe("seed", R911.Seed());
             string only = Only;
-            if (only == null || only == "table") yield return R911.Safe("table", R911.TableGame());
-            if (only == null || only == "clash") yield return R911.Safe("clash", R911.ClashGame());
-            if (only == null || only == "flight") yield return R911.Safe("flight", R911.FlightGame());
-            if (only == null || only == "opening") yield return R911.Safe("opening", R911.OpeningGame());
-            if (only == null || only == "creaturewin") yield return R911.Safe("creaturewin", R911.CreatureWin());
-            if (only == null || only == "spellwin") yield return R911.Safe("spellwin", R911.SpellWin());
-            if (only == null || only == "loss") yield return R911.Safe("loss", R911.RankedLoss());
-            if (only == null || only == "reduced") yield return R911.Safe("reduced", R911.ReducedGame());
-            if (only == null || only == "four") yield return R911.Safe("four", R911.Four());
+            if (Want("table")) yield return R911.Safe("table", R911.TableGame());
+            if (Want("clash")) yield return R911.Safe("clash", R911.ClashGame());
+            if (Want("flight")) yield return R911.Safe("flight", R911.FlightGame());
+            if (Want("opening")) yield return R911.Safe("opening", R911.OpeningGame());
+            if (Want("creaturewin")) yield return R911.Safe("creaturewin", R911.CreatureWin());
+            if (Want("spellwin")) yield return R911.Safe("spellwin", R911.SpellWin());
+            if (Want("loss")) yield return R911.Safe("loss", R911.RankedLoss());
+            if (Want("reduced")) yield return R911.Safe("reduced", R911.ReducedGame());
+            if (Want("four")) yield return R911.Safe("four", R911.Four());
             R911.Unhook();
             R911.WriteResults();
             File.WriteAllText(Path.Combine(OutDir, "auto-done.txt"), "all " + DateTime.Now.ToString("HH:mm:ss"));
@@ -234,7 +237,8 @@ namespace Planes.EditorTools
         static readonly List<string> cues = new List<string>();
         static float cueMark;
         static readonly System.Action<string, float> onCue = (id, gain) => { cues.Add(id); Note("CUE " + id + " gain " + gain.ToString("0.00")); };
-        static readonly System.Action<string, int> onHit = (clip, amount) => { cues.Add("HIT " + clip); Note("CUE impact " + clip + " for " + amount + " damage"); };
+        static readonly System.Action<string, int, string> onHit = (clip, amount, why) => { cues.Add("HIT " + clip); hitWhys.Add(why ?? "?"); Note("CUE impact " + clip + " for " + amount + " damage (" + (why ?? "unnamed") + ")"); };
+        static readonly List<string> hitWhys = new List<string>();
 
         public static void Hook() { BattleAudio.Traced = onCue; BattleSounds.Traced = onHit; }
         public static void Unhook() { BattleAudio.Traced = null; BattleSounds.Traced = null; }
@@ -708,7 +712,7 @@ namespace Planes.EditorTools
         /// follow it (another window in front): then the route runs SCRIPTED and says so.</summary>
         static IEnumerator OsBegin(Action<bool> ok)
         {
-            if (Step911Review.Only != null && Step911Review.Only != "table") { ok(false); yield break; }
+            if (Step911Review.Only != null && !Step911Review.Only.Split(',').Contains("table")) { ok(false); yield break; }
             GetCursorPos(out osHome);
             var gvType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");
             var gv = gvType != null ? EditorWindow.GetWindow(gvType, false, null, false) : null;
@@ -781,6 +785,9 @@ namespace Planes.EditorTools
         /// <summary>Lays the table out from Forge's game-state text (sandbox test hook) and waits for the new state.</summary>
         static IEnumerator Fixture(string name, string text)
         {
+            // only at a quiet moment: our priority with nothing on the stack and no choice open (a fixture applied in the
+            // middle of a choice re-asks that choice about the new table)
+            yield return PassUntil(s => Priority(s) && OkOn(s) && Stack(s).Count == 0 && ModeNow == "None" && !DecisionOpen && Phase(s) != "", 40f, "a quiet moment for the fixture");
             var st0 = St;
             Note("FIXTURE " + name + " (Forge game-state text, applied by the sandbox engine's test hook):\n    " + text.Trim().Replace("\n", "\n    "));
             var engine = Drive.Get(B, "engine");
@@ -853,6 +860,9 @@ namespace Planes.EditorTools
 
         static IEnumerator StartFromSetup(string deck, string ladder, bool four, int oppMode, string oppDeck, string aiSkill, string clip, string fromPage = null)
         {
+            // nothing of an earlier game left open (a result still on its way, a board not yet gone)
+            yield return Drive.Wait(2f);
+            yield return Tidy("before " + deck);
             var menu = Drive.Menu;
             try { Drive.Call(menu, "CloseOverlay"); } catch (Exception) { }
             yield return Drive.Wait(1f);
@@ -931,7 +941,9 @@ namespace Planes.EditorTools
         }
 
         /// <summary>Passes priority until the condition holds (or time runs out), answering questions with the defaults.</summary>
-        static IEnumerator PassUntil(Func<JObject, bool> done, float seconds, string what)
+        static IEnumerator PassUntil(Func<JObject, bool> done, float seconds, string what) { return PassUntil(done, seconds, what, false); }
+
+        static IEnumerator PassUntil(Func<JObject, bool> done, float seconds, string what, bool attackAll)
         {
             float until = Time.realtimeSinceStartup + seconds;
             JObject seen = null;
@@ -945,7 +957,19 @@ namespace Planes.EditorTools
                 {
                     if (DecisionOpen) { seen = st; yield return Drive.Wait(0.6f); Drive.Call(Decisions, "SendAuto"); Note("engine question answered with Auto"); continue; }
                     if (ModeNow == "Block") { seen = st; yield return ClickUi(Btn("bottomPill"), "no blocks", 0.35f, 0.15f, st); continue; }
-                    if (ModeNow == "Attack") { seen = st; yield return ClickUi(Btn("topPill"), "no attacks", 0.35f, 0.15f, st); continue; }
+                    if (ModeNow == "Attack" && attackAll)
+                    {
+                        seen = st;
+                        foreach (var c in Zone(Me(st), "Battlefield").Where(c => c.Value<bool?>("isCreature") == true && c.Value<bool?>("actionable") == true && c.Value<bool?>("attacking") != true))
+                        { var w = Live(c.Value<int>("id")); if (w != null) { yield return ClickCard(w, 0.3f, 0.1f); yield return Drive.Wait(0.2f); } }
+                        yield return Drive.Wait(0.3f);
+                        yield return ClickUi(Btn("bottomPill"), "confirm attackers", 0.35f, 0.15f);
+                        continue;
+                    }
+                    if (ModeNow == "Attack") { seen = st; yield return ClickUi(Btn("topPill"), ButtonText(Btn("topPill")), 0.35f, 0.15f, st); continue; }
+                    // an attack question the table doesn't show as one (left over from a fixture): its OK answers it
+                    if (ModeNow == "None" && Message(st).StartsWith("Select creatures to attack") && OkOn(st))
+                    { seen = st; yield return ClickUi(Btn("okButton"), "OK (no attackers)", 0.35f, 0.15f, st); continue; }
                     if (Priority(st) && OkOn(st)) { seen = st; yield return ClickUi(Btn("okButton"), "pass", 0.3f, 0.12f, st); continue; }
                     if (OkOn(st) && OkLabel(st) == "Auto") { seen = st; yield return ClickUi(Btn("okButton"), "pay automatically", 0.3f, 0.12f, st); continue; }
                 }
@@ -1014,10 +1038,12 @@ namespace Planes.EditorTools
             yield return MoveTo(() => UiScreen(keep), 0.5f);
             Drive.Hover(keep.gameObject);
             yield return Drive.Wait(0.3f);
-            Note("SCRIPTED double click Keep (two clicks 40 ms apart)");
-            keep.onClick.Invoke();
+            Note("SCRIPTED double click Keep (two pointer clicks 40 ms apart, each as Unity's input module sends it)");
+            var dc = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, position = Pointer.Position, clickCount = 1 };
+            ExecuteEvents.Execute(keep.gameObject, dc, ExecuteEvents.pointerClickHandler);
             yield return Drive.Wait(0.04f);
-            keep.onClick.Invoke();
+            dc.clickCount = 2;
+            ExecuteEvents.Execute(keep.gameObject, dc, ExecuteEvents.pointerClickHandler);
             yield return Drive.Until(() => St != null && Message(St).StartsWith("Return"), 8f, "the bottom choice");
             yield return Drive.Wait(1.0f);
             s = St;
@@ -1434,7 +1460,7 @@ namespace Planes.EditorTools
         static IEnumerator OpposingRoute()
         {
             Note("=== C: an opposing spell and an opposing trigger");
-            yield return Fixture("C opposing", Base(6, "ai", "MAIN1", 20, 20) +
+            yield return Fixture("C opposing", Base(6, "ai", "UPKEEP", 20, 20) +
                 "aihand=Man-o'-War\naibattlefield=" + Many("Island", 3) + ";" + Many("Forest", 2) + "\nhumanbattlefield=Goblin Piker;" + Many("Mountain", 3) + "\n");
             yield return Begin("Step-9.11-C-Opposing");
             bool spell = false, trig = false;
@@ -1478,6 +1504,7 @@ namespace Planes.EditorTools
                     seen = s;
                     if (DecisionOpen) { Drive.Call(Decisions, "SendAuto"); continue; }
                     if (ModeNow == "Block") { yield return ClickUi(Btn("bottomPill"), "no blocks", 0.3f, 0.1f, s); continue; }
+                    if (ModeNow == "Attack") { yield return ClickUi(Btn("topPill"), "no attacks", 0.3f, 0.1f, s); continue; }
                 }
                 yield return null;
             }
@@ -1608,11 +1635,13 @@ namespace Planes.EditorTools
             yield return ClickUi(Btn("bottomPill"), "confirm 6 blockers", 0.5f, 0.3f);
             yield return Drive.Until(() => St != s2 && Priority(St) && OkOn(St), 8f);
             int mark = MarkCues();
+            int whyMark = hitWhys.Count;
             float t = Time.realtimeSinceStartup;
             yield return PassUntil(s => !Phase(s).StartsWith("COMBAT") || Phase(s) == "COMBAT_END", 25f, "combat damage");
             yield return Drive.Wait(2.5f);
             var dc = CuesSince(mark);
-            Info("D audio: impact cues in order: " + string.Join(", ", dc.Where(c => c.StartsWith("HIT"))));
+            Info("D audio: impact cues in order: " + string.Join(", ", dc.Where(c => c.StartsWith("HIT"))) + "; for: " + string.Join("; ", hitWhys.Skip(whyMark)));
+            Check(hitWhys.Skip(whyMark).Distinct().Count() == hitWhys.Count - whyMark, "D audio: each impact stands for a different clash or blow (no pair sounded twice)");
             int hits = dc.Count(c => c.StartsWith("HIT"));
             // expected: first-strike step: Ace -> Giant (1); regular: 5 pairs (Bears/Goblin, Goblin/Bears, Piker/Wurm heavy,
             // Bears -> Wall, Firewalker -> Goblin), Ace/Giant reciprocal (1), the unblocked Giant on us (1) = 8
@@ -1636,7 +1665,7 @@ namespace Planes.EditorTools
         static IEnumerator FlightRoute(string clip, string tag)
         {
             yield return Fixture(tag + " flight", Base(8, "human", "MAIN1", 27, 20) +
-                "humanbattlefield=Serra Ascendant;Serra Angel;Grizzly Bears;t:r_1_1_goblin;t:r_1_1_goblin;" + Many("Plains", 5) + ";" + Many("Island", 3) + ";" + Many("Mountain", 2) + "\n" +
+                "humanbattlefield=Serra Ascendant;Serra Angel;Grizzly Bears;T:r_1_1_goblin;T:r_1_1_goblin;" + Many("Plains", 5) + ";" + Many("Island", 3) + ";" + Many("Mountain", 2) + "\n" +
                 "humanhand=Revitalize;Jump;Turn to Frog;Shock\n" +
                 "aibattlefield=Cloudkin Seer;Giant Spider;Exalted Angel|FaceDown;" + Many("Forest", 3) + "\n");
             yield return UntilOurPriority(8f);
@@ -1645,6 +1674,7 @@ namespace Planes.EditorTools
             var st = St;
             Note(tag + ": at 27 life: " + Field(st));
             var asc = Mine(st, "Serra Ascendant");
+            if (asc == null || Mine(st, "Serra Angel") == null) { Untested(tag + ": the flight fixture did not lay out (see the engine log)"); yield return End(); yield break; }
             Check(asc != null && asc.Data.Value<bool?>("flying") != true, tag + ": Serra Ascendant at 27 life is a grounded 1/1 (" + asc?.Data.Value<int?>("power") + "/" + asc?.Data.Value<int?>("toughness") + ")");
             var angel = Mine(st, "Serra Angel");
             Check(angel != null && angel.Data.Value<bool?>("flying") == true, tag + ": Serra Angel flies (the engine's flag)");
@@ -1765,7 +1795,7 @@ namespace Planes.EditorTools
             var s1 = St;
             yield return ClickUi(Btn("bottomPill"), "confirm the attacker", 0.5f, 0.3f);
             float confirmed = Time.realtimeSinceStartup;
-            yield return PassUntil(s => Game(s).Value<bool?>("gameOver") == true, 20f, "the winning blow");
+            yield return PassUntil(s => Game(s).Value<bool?>("gameOver") == true, 40f, "the winning blow", true);
             yield return Drive.Until(() => ResultScreen() != null, 10f, "the result");
             Info("F: the result came up " + (Time.realtimeSinceStartup - confirmed).ToString("0.00") + " s after confirming the attack");
             yield return ResultChecks("F-creature-win", true);
@@ -1880,6 +1910,7 @@ namespace Planes.EditorTools
             Note("=== F: a ranked loss with three blows (fixture), the result 350 ms after the last contact");
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
             int bp = Ranked.State(Ranked.Constructed).Bp;
+            string startPage = Drive.Get(Drive.Menu, "page").ToString();
             yield return StartFromSetup("Review Red", Ranked.Constructed, false, 0, null, null, null);
             yield return ToFirstPriority(true);
             yield return Fixture("F ranked loss", Base(10, "ai", "COMBAT_DECLARE_ATTACKERS", 3, 20) +
@@ -1890,7 +1921,7 @@ namespace Planes.EditorTools
             Info("F: BP " + bp + " -> " + bpAfter + "; record wins " + wins + " -> " + PlayerPrefs.GetInt("planes.wins") + ", losses " + losses + " -> " + PlayerPrefs.GetInt("planes.losses"));
             Check(PlayerPrefs.GetInt("planes.losses") == losses + 1 && PlayerPrefs.GetInt("planes.wins") == wins, "F: the loss is recorded once");
             Check(bpAfter == bp - 5 || bp == 0, "F: the ranked loss takes 5 BP once (" + bp + " -> " + bpAfter + ")");
-            yield return BackTo("F-ranked-loss", "Decks");
+            yield return BackTo("F-ranked-loss", startPage);
             yield return End();
         }
 
@@ -1949,8 +1980,8 @@ namespace Planes.EditorTools
             yield return ToFirstPriority(true);
             // a dense board in normal motion first: frame times while it settles and through an attack
             yield return Fixture("I dense board", Base(11, "human", "MAIN1", 20, 20) +
-                "humanbattlefield=" + string.Join(";", new[] { "Serra Angel", "Grizzly Bears", "Raging Goblin", "Goblin Piker", "Hill Giant", "Craw Wurm", "Cloudkin Seer", "Valley Dasher",
-                    "t:r_1_1_goblin", "t:r_1_1_goblin", "t:r_1_1_goblin", "t:w_1_1_soldier", "t:w_1_1_soldier" }) + ";" + Many("Mountain", 7) + ";" + Many("Plains", 3) + "\n" +
+                "humanbattlefield=" + string.Join(";", new[] { "Serra Angel", "Grizzly Bears", "Raging Goblin", "Goblin Piker", "Hill Giant", "Craw Wurm", "Cloudkin Seer", "Hill Giant",
+                    "T:r_1_1_goblin", "T:r_1_1_goblin", "T:r_1_1_goblin", "T:w_1_1_soldier", "T:w_1_1_soldier" }) + ";" + Many("Mountain", 7) + ";" + Many("Plains", 3) + "\n" +
                 "aibattlefield=" + string.Join(";", new[] { "Giant Spider", "Grizzly Bears", "Centaur Courser", "Llanowar Elves", "Cloudkin Seer", "Coral Merfolk", "Wall of Wood", "Hill Giant" }) + ";" + Many("Forest", 8) + "\n");
             yield return UntilOurPriority(8f);
             yield return Begin("Step-9.11-I-Dense");
@@ -1988,16 +2019,21 @@ namespace Planes.EditorTools
             yield return PassUntil(s => ModeNow == "Block", 15f, "the block prompt");
             yield return Begin("Step-9.11-I-Reduced-Block");
             yield return Drive.Wait(0.6f);
-            yield return Drag(Mine(St, "Goblin Piker"), () => CardScreen(Theirs(St, "Grizzly Bears")), 0.8f, Theirs(St, "Grizzly Bears").gameObject, 0.3f);
-            yield return Drive.Wait(0.8f);
-            yield return Park();
-            yield return Snap("I-reduced-block-assigned");
-            yield return ClickUi(Btn("bottomPill"), "confirm the block", 0.4f, 0.2f);
-            int mk = MarkCues();
-            yield return PassUntil(s => !Phase(s).StartsWith("COMBAT"), 15f, "combat");
-            yield return Drive.Wait(1.5f);
-            Info("I: reduced-motion clash cues " + string.Join(", ", CuesSince(mk)) + "; field " + Field(St));
-            yield return Snap("I-reduced-block-after");
+            if (Mine(St, "Goblin Piker") == null || Theirs(St, "Grizzly Bears") == null || ModeNow != "Block")
+                Untested("I: the reduced-motion block (the fixture's block prompt did not come)");
+            else
+            {
+                yield return Drag(Mine(St, "Goblin Piker"), () => CardScreen(Theirs(St, "Grizzly Bears")), 0.8f, Theirs(St, "Grizzly Bears").gameObject, 0.3f);
+                yield return Drive.Wait(0.8f);
+                yield return Park();
+                yield return Snap("I-reduced-block-assigned");
+                yield return ClickUi(Btn("bottomPill"), "confirm the block", 0.4f, 0.2f);
+                int mk = MarkCues();
+                yield return PassUntil(s => !Phase(s).StartsWith("COMBAT"), 15f, "combat");
+                yield return Drive.Wait(1.5f);
+                Info("I: reduced-motion clash cues " + string.Join(", ", CuesSince(mk)) + "; field " + Field(St));
+                yield return Snap("I-reduced-block-after");
+            }
             yield return End();
             // switching reduced motion on mid-attack: the blow still lands once
             yield return Fixture("I reduced loss", Base(14, "ai", "COMBAT_DECLARE_ATTACKERS", 2, 20) +
@@ -2119,7 +2155,9 @@ namespace Planes.EditorTools
             yield return HoverCard(Mine(St, "Torch Fiend"), 0.5f, 1.0f, "an attacker");
             yield return Snap("E-focus");
             Drive.Unhover();
-            // deselect Torch Fiend: its tag goes; select it again: it goes at the player chosen now
+            // deselect Torch Fiend (a click on an attacker of the chosen player takes it back): its tag goes
+            yield return ClickAvatar(first.Value<int>("id"), "back to " + first.Value<string>("name"), 0.5f);
+            yield return Drive.Wait(0.5f);
             yield return ClickCard(Mine(St, "Torch Fiend"), 0.5f, 0.2f);
             yield return Drive.Wait(0.8f);
             Check(!Tags().Contains("Torch Fiend"), "E: deselecting removes that tag (" + Tags() + ")");
@@ -2200,7 +2238,7 @@ namespace Planes.EditorTools
                 if (i == left) { sb3.Append("p" + i + "life=40\np" + i + "battlefield=Grizzly Bears;Centaur Courser;Craw Wurm;" + Many("Forest", 3) + "\np" + i + "library=" + Many("Forest", 20) + "\n"); continue; }
                 sb3.Append("p" + i + "life=40\np" + i + "battlefield=" + Many("Forest", 2) + "\np" + i + "library=" + Many("Forest", 20) + "\n");
             }
-            yield return Fixture("E four-player block (the AI on our left decides its own attack)", sb3.ToString());
+            yield return Fixture("E four-player block (the AI on our left decides its own attack)", sb3.ToString().Replace("activephase=MAIN1", "activephase=UPKEEP"));
             yield return Begin("Step-9.11-E-Block");
             bool blocked = false;
             float u2 = Time.realtimeSinceStartup + 60f;

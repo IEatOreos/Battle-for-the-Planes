@@ -30,6 +30,7 @@ namespace Planes
         static readonly Color Gold = new Color32(255, 210, 84, 255);
 
         readonly RectTransform root, row;
+        readonly CanvasGroup group;
         readonly Text caption, heading, sub;
         readonly Button keep, mulligan, confirm, auto;
         readonly Action<int> pickCard;
@@ -48,6 +49,13 @@ namespace Planes
             this.pickCard = pickCard;
             this.cardHover = cardHover;
             root = UIKit.Rect("OpeningHand", parent).Fill();
+            // it comes up once the loading screen has gone, never through it (one handoff to the table)
+            group = root.gameObject.AddComponent<CanvasGroup>();
+            root.gameObject.AddComponent<Ticker>().Tick = () =>
+            {
+                float target = PlanesApp.LoadingShown ? 0f : 1f;
+                group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
+            };
             // the table goes dark behind the hand, and nothing under it can be clicked
             var veil = UIKit.Panel("Veil", root, new Color(0.02f, 0.03f, 0.07f, 0.82f));
             veil.rectTransform.Fill();
@@ -108,7 +116,7 @@ namespace Planes
             bool fresh = !root.gameObject.activeSelf;
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
-            if (fresh) MenuKit.FadeIn(root, 0.25f, 0f);
+            if (fresh) group.alpha = 0f;      // fades in (see the ticker), after any loading screen
             promptKey = key;
             heading.text = headingText;
             sub.text = subText;

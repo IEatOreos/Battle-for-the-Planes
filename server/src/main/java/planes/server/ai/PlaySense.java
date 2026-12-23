@@ -30,6 +30,10 @@ public enum PlaySense {
      * aura like Pacifism or Faith's Fetters does to a creature, so the bot held those for the whole game.
      */
     SPEND_MANA,
+    /** Attack with enough creatures when no blocks can keep the opponent alive (Forge sent one creature to use exalted). */
+    SURE_KILL,
+    /** Change the blocks when the ones Forge chose mean death and others don't. */
+    LAST_STAND,
     ;
 
     /** The ones that earned their place. */

@@ -135,6 +135,36 @@ public final class BotPlayers {
         public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
             repairMarkers();
             super.declareAttackers(attacker, combat);
+            finishAttack(attacker, combat);
+        }
+
+        /** Called again after a personality changed the attack. */
+        protected final void finishAttack(final Player attacker, final forge.game.combat.Combat combat) {
+            if (!senses.contains(PlaySense.SURE_KILL) || getGame().isSimulationCopy()) {
+                return;
+            }
+            try {
+                if (CombatSense.sureKill(attacker, combat)) {
+                    PlaySense.count("sure-kill");
+                }
+            } catch (RuntimeException ex) {
+                System.err.println("[planes] sure kill check failed: " + ex);
+            }
+        }
+
+        @Override
+        public void declareBlockers(final Player defender, final forge.game.combat.Combat combat) {
+            super.declareBlockers(defender, combat);
+            if (!senses.contains(PlaySense.LAST_STAND) || getGame().isSimulationCopy()) {
+                return;
+            }
+            try {
+                if (CombatSense.lastStand(defender, combat)) {
+                    PlaySense.count("last-stand");
+                }
+            } catch (RuntimeException ex) {
+                System.err.println("[planes] last stand check failed: " + ex);
+            }
         }
 
         /**

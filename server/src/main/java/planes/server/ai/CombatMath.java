@@ -2,7 +2,9 @@ package planes.server.ai;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import forge.ai.ComputerUtilCombat;
 import forge.game.card.Card;
@@ -33,9 +35,6 @@ public final class CombatMath {
     public static int leastDamage(final List<Card> attackers, final List<Card> blockers, final Player defender) {
         final List<Card> order = new ArrayList<>(attackers);
         final int[] hit = new int[order.size()];
-        for (Card a : attackers) {
-            order.set(attackers.indexOf(a), a);
-        }
         order.sort((x, y) -> stopped(y, defender) - stopped(x, defender));
         final List<Card> slots = new ArrayList<>();
         for (Card b : blockers) {
@@ -64,6 +63,26 @@ public final class CombatMath {
         return total;
     }
 
+    /** Which blocker stops which attacker when the player's life is what counts: the hardest hitters first. */
+    public static Map<Card, Card> bestBlocks(final List<Card> attackers, final List<Card> blockers, final Player defender) {
+        final List<Card> order = new ArrayList<>(attackers);
+        order.sort((x, y) -> stopped(y, defender) - stopped(x, defender));
+        final int[] usedBy = new int[blockers.size()];
+        Arrays.fill(usedBy, -1);
+        for (int i = 0; i < order.size(); i++) {
+            if (stopped(order.get(i), defender) > 0) {
+                place(i, order, blockers, usedBy, new boolean[blockers.size()]);
+            }
+        }
+        final Map<Card, Card> plan = new LinkedHashMap<>();
+        for (int s = 0; s < usedBy.length; s++) {
+            if (usedBy[s] >= 0) {
+                plan.put(blockers.get(s), order.get(usedBy[s]));
+            }
+        }
+        return plan;
+    }
+
     private static int toughestOf(final List<Card> blockers) {
         int soak = 0;
         for (Card b : blockers) {
@@ -72,8 +91,18 @@ public final class CombatMath {
         return soak; // they may all gang up on the trampler
     }
 
+    /**
+     * What the creature deals as it stands. Forge's own estimate also counts pumps it might get, and gives every
+     * attacker in a group the exalted bonus that only a lone attacker has.
+     */
     private static int damage(final Card attacker, final Player defender) {
-        return ComputerUtilCombat.damageIfUnblocked(attacker, defender, null, false);
+        final int power = attacker.getNetCombatDamage();
+        if (power <= 0 || attacker.hasKeyword(Keyword.INFECT) || !defender.canLoseLife()
+                || ComputerUtilCombat.isCombatDamagePrevented(attacker, defender, power)) {
+            return 0;
+        }
+        final int dealt = ComputerUtilCombat.predictDamageTo(defender, power, attacker, true);
+        return attacker.hasDoubleStrike() ? dealt * 2 : dealt;
     }
 
     private static int stopped(final Card attacker, final Player defender) {

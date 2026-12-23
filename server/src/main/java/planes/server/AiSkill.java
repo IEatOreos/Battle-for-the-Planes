@@ -431,6 +431,7 @@ final class AiSkill {
             if (mind != null) {
                 try {
                     mind.attack(attacker, combat);
+                    finishAttack(attacker, combat);
                 } catch (RuntimeException ex) {
                     PlanesServer.log("personality attack failed (Forge's attack stands): " + ex);
                 }

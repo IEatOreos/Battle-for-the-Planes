@@ -7,9 +7,12 @@
 //            MulliganFocus on the two buttons, KeepHand when Keep is pressed. (QueueStart and Versus belong to
 //            the menu and the loading screen: MainMenu.StartGame, PlanesApp.)
 //   Hand     FocusA when the pointer comes onto the hand, then FocusB and FocusC in turn as it moves from card to
-//            card (at most one each 80 ms, and only for a pointer that moved). Lift when a card is picked up,
-//            DragA when it is a land. Return when it goes back to the hand without being played.
-//   Lands    MountainA when a Mountain is played, Nonbasic for a nonbasic land. Other basic lands: none yet.
+//            card (at most one each 80 ms, and only for a pointer that moved). Lift when a card is picked up.
+//            A land (9.4, approved 2026-12-22): LandPickup when it is picked up, LandCross once per drag when it
+//            first crosses out of the hand while it can be played (the pickup fades under it), nothing on the way
+//            back over the edge or across again. Return when a card goes back to the hand without being played.
+//   Lands    MountainShort when a Mountain reaches the battlefield (once), Nonbasic for a nonbasic land. Other basic
+//            lands: none yet. A land dragged back or refused makes no landing sound.
 //   Turns    LocalA when your turn begins, OpponentB for the opponent's (once per turn; not right after Keep,
 //            whose sound runs into the first turn).
 //   Casting  A red creature spell: RedPay as it goes on the stack and FirstCreature when it reaches the battlefield
@@ -132,7 +135,7 @@ namespace Planes
                 if (land.Value<bool?>("isLand") != true) continue;
                 bool basic = type.IndexOf("Basic", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!basic) BattleAudio.Play("Land/Nonbasic", BattleAudio.Cast);
-                else if (type.IndexOf("Mountain", StringComparison.OrdinalIgnoreCase) >= 0) BattleAudio.Play("Land/MountainA", BattleAudio.Cast);
+                else if (type.IndexOf("Mountain", StringComparison.OrdinalIgnoreCase) >= 0) BattleAudio.Play("Land/MountainShort", BattleAudio.Cast);
             }
             if (landsPending.Count > 4) landsPending.RemoveRange(0, landsPending.Count - 4);
         }
@@ -376,10 +379,26 @@ namespace Planes
             leftHandAt = BattleAudio.Now;
         }
 
-        /// <summary>A hand card was picked up (a land: DragA).</summary>
+        /// <summary>A hand card was picked up (a land: LandPickup).</summary>
         public void Lift(bool land)
         {
-            BattleAudio.Play(land ? "Land/DragA" : "Hand/Lift", BattleAudio.Ui);
+            crossed = false;
+            pickup = BattleAudio.Play(land ? "Land/LandPickup" : "Hand/Lift", BattleAudio.Ui);
+            pickupIsLand = land;
+        }
+
+        AudioSource pickup;
+        bool pickupIsLand, crossed;
+
+        /// <summary>The carried card went out over the edge of the hand onto the table. A land that can be played
+        /// now sounds LandCross the first time in a drag; the pickup, if still sounding, fades under it. Back over the
+        /// edge, jitter on it or a second crossing: nothing. A land that can't be played: nothing.</summary>
+        public void Crossed(bool land, bool playable)
+        {
+            if (!land || !playable || crossed || !pickupIsLand) return;
+            crossed = true;
+            if (pickup != null && pickup.isPlaying) BattleAudio.FadeAt(pickup, BattleAudio.Now);
+            BattleAudio.Play("Land/LandCross", BattleAudio.Ui);
         }
 
         /// <summary>A carried card went back to the hand without being played.</summary>

@@ -231,11 +231,26 @@ final class StateSerializer {
         o.addProperty("faceDown", c.isFaceDown());
         o.addProperty("attacking", c.isAttacking());
         o.addProperty("blocking", c.isBlocking());
+        o.addProperty("flying", flies(c, s));
         o.addProperty("damage", c.getDamage());
         o.add("counters", counters(c.getCounters()));
         CardView attachedTo = c.getAttachedTo();
         o.addProperty("attachedToId", attachedTo == null ? null : attachedTo.getId());
         return o;
+    }
+
+    /**
+     * Whether a creature on the battlefield has flying right now, as the rules see it: Forge's current keywords of
+     * the state everyone sees (continuous effects included: a spell that grants flying, an effect that takes all
+     * abilities away). Never read from a card's name or printed text. Off the battlefield, or not a creature: false.
+     */
+    private static boolean flies(CardView c, CardStateView s) {
+        try {
+            return s != null && c.getZone() == ZoneType.Battlefield && s.isCreature()
+                    && s.hasKeyword(forge.game.keyword.Keyword.FLYING);
+        } catch (RuntimeException e) {
+            return false;   // the view changed while it was read: the next state tells
+        }
     }
 
     /**
@@ -267,6 +282,7 @@ final class StateSerializer {
         o.addProperty("commander", false);
         o.addProperty("attacking", c.isAttacking());
         o.addProperty("blocking", c.isBlocking());
+        o.addProperty("flying", flies(c, s));
         o.addProperty("damage", c.getDamage());
         o.add("counters", counters(c.getCounters()));
         CardView attachedTo = c.getAttachedTo();
@@ -341,6 +357,8 @@ final class StateSerializer {
             o.add("sourceCard", card(si.getSourceCard(), sel));
         }
         o.addProperty("controllerId", si.getActivatingPlayer() == null ? null : si.getActivatingPlayer().getId());
+        // what kind of item it is, as the engine knows it: a triggered ability, an activated one, or a spell
+        o.addProperty("kind", si.isTrigger() ? "trigger" : si.isAbility() ? "ability" : "spell");
         o.addProperty("selectable", sel != null && sel.targets().contains(si));
         JsonArray targets = new JsonArray();
         if (si.getTargetCards() != null) {
@@ -368,8 +386,12 @@ final class StateSerializer {
             GameEntityView def = combat.getDefender(a);
             o.add("defender", def == null ? JsonNull.INSTANCE : ref(def));
             JsonArray blockers = new JsonArray();
-            if (combat.getBlockers(a) != null) {
-                for (CardView b : combat.getBlockers(a)) {
+            // declared blocks; while blockers are still being chosen Forge keeps them as planned blocks, which the
+            // table needs too (the block's link, Cancel Blocks, a second attacker clicked)
+            var declared = combat.getBlockers(a);
+            var shown = declared != null && !declared.isEmpty() ? declared : combat.getPlannedBlockers(a);
+            if (shown != null) {
+                for (CardView b : shown) {
                     blockers.add(b.getId());
                 }
             }

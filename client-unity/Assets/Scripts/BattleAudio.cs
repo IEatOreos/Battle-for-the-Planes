@@ -26,6 +26,10 @@ namespace Planes
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, float> lastPlay = new Dictionary<string, float>();
 
+        /// <summary>Told of every battle sound that actually starts (its id and gain): for the review recorder's cue
+        /// trace. Nothing in the game listens.</summary>
+        public static System.Action<string, float> Traced;
+
         /// <summary>The clock every battle sound goes by (it keeps running while the game is paused).</summary>
         public static float Now { get { return Time.unscaledTime; } }
 
@@ -43,6 +47,7 @@ namespace Planes
             v.volume = gain;
             v.pitch = 1f;
             v.Play();
+            if (Traced != null) Traced(id, gain);
             return v;
         }
 

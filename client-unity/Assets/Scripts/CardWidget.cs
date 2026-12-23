@@ -69,10 +69,26 @@ namespace Planes
         Text sleepMark;
         /// <summary>Not drawn at all (its enlarged copy is showing instead), though it still feels the pointer.</summary>
         public bool Hidden;
+        /// <summary>Out of sight for now: the opening hand shows this card itself (it fades in once that is done).</summary>
+        public bool Veiled;
+        float veilFade = 1f;
         /// <summary>Sits exactly on TargetPos instead of gliding there (it is under the pointer, being dragged).</summary>
         public bool Follow;
-        /// <summary>Destroys itself once its lunge is over (it left the table while it was swinging).</summary>
+        /// <summary>It left the table while it was swinging: once its blow has landed it leaves (see Depart)
+        /// instead of swinging home as if nothing had happened.</summary>
         public bool DestroyWhenStill;
+        /// <summary>Where it goes when it leaves after its swing (a pile on the table), and whether it is a token
+        /// (it dissipates where it is).</summary>
+        public Vector2? LeaveToward;
+        public bool LeaveAsToken;
+        /// <summary>Blows on their way to this card (an attacker swinging at it): a card that dies waits for them
+        /// before it leaves, so the blow that kills it still lands on it.</summary>
+        public int PendingContacts;
+        /// <summary>The game no longer has it on the table, but its last blows are still playing out (it dies in this
+        /// clash): it stays drawn above its neighbours until it has gone to its pile (9.11).</summary>
+        public bool Leaving;
+        /// <summary>It has left the game's table and is only fading away (see Depart): it takes no pointer.</summary>
+        public bool Departing { get { return departAt >= 0; } }
 
         RectTransform rt;
         CanvasGroup group;
@@ -85,6 +101,9 @@ namespace Planes
         bool lungeLanded;
         System.Action lungeImpact;
         const float LungeWind = 0.16f, LungeHit = 0.30f, LungeEnd = 0.64f;
+        /// <summary>Blows at other things that come while it is already swinging (trample through a blocker, two
+        /// blockers): each gets a swing of its own at its own place, one after the other.</summary>
+        readonly List<KeyValuePair<Vector2, System.Action>> nextLunges = new List<KeyValuePair<Vector2, System.Action>>();
         /// <summary>How long after a lunge starts its blow lands.</summary>
         public const float LungeContact = LungeHit;
         Image frame;
@@ -158,6 +177,8 @@ namespace Planes
             if (shadow != null) Destroy(shadow.gameObject);
             // a blow in mid-swing still lands, so the life it takes is not held back for ever
             if (lungeStart >= 0 && !lungeLanded && lungeImpact != null) lungeImpact();
+            foreach (var n in nextLunges) if (n.Value != null) n.Value();
+            nextLunges.Clear();
         }
 
         void OnDisable()
@@ -247,17 +268,19 @@ namespace Planes
         public void Apply(JObject card, PieceKind kind = PieceKind.Card, int stack = 0)
         {
             Data = card;
+            appliedStack = stack;
             bool hidden = card.Value<bool?>("hidden") ?? false;
             if (hidden) kind = PieceKind.Card;
             SetKind(kind);
             back.gameObject.SetActive(hidden);
             tapped = card.Value<bool?>("tapped") == true;
+            flyingNow = !hidden && card.Value<bool?>("flying") == true && card.Value<string>("zone") == "Battlefield";
             bool charge = !hidden && card.Value<bool?>("attacking") == true;
             if (charge && !charging)
             {
                 // declared this moment: a push into the lean and into the tilt, and a ring of light bursts out
-                leanSpeed += 70f;
-                swaySpeed -= 85f;
+                // (reduced motion: the ring alone)
+                if (!Settings.ReducedMotion) { leanSpeed += 70f; swaySpeed -= 85f; }
                 Burst(Facing >= 0 ? BattleFx.Gold : Theme.Danger);
             }
             charging = charge;
@@ -383,11 +406,25 @@ namespace Planes
         /// <summary>Makes the card lunge at <paramref name="target"/> (in the table's units) after <paramref name="delay"/>
         /// seconds: it rears back and rises, dashes most of the way there, calls <paramref name="onImpact"/> as it
         /// lands, and glides back to its place.</summary>
-        public void Lunge(Vector2 target, float delay, System.Action onImpact)
+        public void Lunge(Vector2 target, float delay, System.Action onImpact, string step = null)
         {
+            // a blow of a later damage step (first strike, then regular damage) is a swing of its own, even at the same place
+            if (lungeStart >= 0 && step != null && lungeStep != null && step != lungeStep)
+            {
+                nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
+                nextSteps.Add(step);
+                return;
+            }
+            if (lungeStart >= 0 && (target - lungeTo).sqrMagnitude > SameTarget * SameTarget)
+            {
+                // already swinging at something else: this blow gets a swing of its own once that one is done
+                nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
+                nextSteps.Add(step);
+                return;
+            }
             if (lungeStart >= 0 && !lungeLanded && lungeImpact != null)
             {
-                // already swinging: this blow lands with that one
+                // already swinging at the same place: this blow lands with that one
                 var first = lungeImpact;
                 lungeImpact = () => { first(); if (onImpact != null) onImpact(); };
                 return;
@@ -396,9 +433,29 @@ namespace Planes
             lungeTo = target;
             lungeLanded = false;
             lungeImpact = onImpact;
+            lungeStep = step;
         }
 
+        string lungeStep;
+        readonly List<string> nextSteps = new List<string>();
+
         public bool Lunging { get { return lungeStart >= 0; } }
+
+        /// <summary>The pointer is on it now.</summary>
+        public bool IsHovered { get { return hovered; } }
+
+        /// <summary>Two targets closer than this (table units) are the same place: one swing hits both.</summary>
+        const float SameTarget = 40f;
+
+        /// <summary>How long until a new blow at <paramref name="target"/> would land: at once with the swing under
+        /// way at that place, else after the swings already waiting.</summary>
+        public float ContactIn(Vector2 target, float delay)
+        {
+            if (lungeStart < 0) return delay + LungeHit;
+            float now = Time.time, end = Mathf.Max(now, lungeStart) + (lungeStart > now ? LungeEnd : LungeEnd - (now - lungeStart));
+            if ((target - lungeTo).sqrMagnitude <= SameTarget * SameTarget && !lungeLanded) return Mathf.Max(0f, lungeStart + LungeHit - now);
+            return end - now + nextLunges.Count * LungeEnd + LungeHit;
+        }
 
         /// <summary>Where the lunge has taken the card, and how much higher it is, right now.</summary>
         Vector2 LungeOffset(out float rise)
@@ -407,6 +464,24 @@ namespace Planes
             if (lungeStart < 0) return Vector2.zero;
             float t = Time.time - lungeStart;
             if (t < 0) return Vector2.zero;
+            if (DestroyWhenStill && t >= LungeHit && Settings.ReducedMotion)
+            {
+                // reduced motion, and it died in this clash: its blow has landed where it stands. A blow of a later step
+                // still waiting comes first (a double striker's regular blow); then it leaves. (Full motion: it recoils
+                // from the meeting first, and leaves at the end of its swing, below.)
+                Land();
+                lungeStart = -1f;
+                if (nextLunges.Count > 0) NextLunge();
+                else StartDeparture();
+                return Vector2.zero;
+            }
+            if (Settings.ReducedMotion)
+            {
+                // reduced motion: no travel; the blow still lands at the same moment, where it is aimed
+                if (t >= LungeHit) Land();
+                if (t >= LungeEnd) { lungeStart = -1f; NextLunge(); }
+                return Vector2.zero;
+            }
             Vector2 way = lungeTo - glidePos;
             // stop short of the target, a little more for a long way
             float reach = Mathf.Clamp01(1f - 70f / Mathf.Max(70f, way.magnitude)) * 0.95f, k;
@@ -433,10 +508,82 @@ namespace Planes
             {
                 Land();
                 lungeStart = -1f;
-                if (DestroyWhenStill) Destroy(gameObject);
+                // it died in this clash: it met its foe and recoiled; a later step's swing still waiting goes first,
+                // then it goes to its pile from here (9.11)
+                if (DestroyWhenStill && nextLunges.Count == 0) StartDeparture();
+                else NextLunge();
                 return Vector2.zero;
             }
             return way * k;
+        }
+
+        /// <summary>The next blow waiting for a swing of its own (see Lunge) starts now.</summary>
+        void NextLunge()
+        {
+            if (nextLunges.Count == 0) return;
+            var next = nextLunges[0];
+            nextLunges.RemoveAt(0);
+            lungeStep = nextSteps.Count > 0 ? nextSteps[0] : null;
+            if (nextSteps.Count > 0) nextSteps.RemoveAt(0);
+            lungeStart = Time.time;
+            lungeTo = next.Key;
+            lungeLanded = false;
+            lungeImpact = next.Value;
+        }
+
+        /// <summary>Every blow it still has to land lands now, where it stands (reduced motion at the end of a game: the
+        /// contact and the outcome settle together, at the cut, 9.11); a card that died then leaves.</summary>
+        public void LandAllNow()
+        {
+            if (lungeStart < 0 && nextLunges.Count == 0) return;
+            if (lungeStart >= 0) Land();
+            foreach (var n in nextLunges) if (n.Value != null) n.Value();
+            nextLunges.Clear();
+            nextSteps.Clear();
+            lungeStart = -1f;
+            if (DestroyWhenStill) Depart(LeaveToward, LeaveAsToken);
+        }
+
+        void StartDeparture()
+        {
+            // the blows still waiting land now (their numbers and sounds belong to what happened)
+            foreach (var n in nextLunges) if (n.Value != null) n.Value();
+            nextLunges.Clear();
+            nextSteps.Clear();
+            Depart(LeaveToward, LeaveAsToken);
+        }
+
+        // ---- leaving the table (death, sacrifice, exile, bounce...)
+        float departAt = -1f;
+        Vector2 departFrom, departTo;
+        float departLift;
+        bool departToken;
+        float departSeconds = DepartTime;
+        /// <summary>How long a card takes to leave the table: it sinks, fades and drifts toward where it went.</summary>
+        public const float DepartTime = 0.22f;
+
+        /// <summary>The card has left the table: it loses its height and fades over a moment, drifting part of the
+        /// way toward <paramref name="toward"/> (its pile, on the table), or a token dissipates where it is. It takes no
+        /// pointer meanwhile and is destroyed at the end. It is a picture only: the game no longer has it here.</summary>
+        public void Depart(Vector2? toward, bool token)
+        {
+            if (departAt >= 0) return;
+            departAt = Time.time;
+            departFrom = glidePos;
+            departTo = toward ?? glidePos;
+            departLift = lift;
+            departToken = token || toward == null;
+            // a card goes all the way to its pile, a little longer for a long way; a token dissipates where it is
+            // (reduced motion: a short drift toward the pile, as before)
+            departSeconds = departToken || Settings.ReducedMotion ? DepartTime
+                          : Mathf.Clamp(DepartTime + (departTo - departFrom).magnitude / 2600f, DepartTime, 0.42f);
+            Leaving = true;
+            PassThrough = true;
+            RaiseOnHover = false;
+            Clicked = null;
+            Hovered = null;
+            DragBegan = null;
+            if (wing != null) wing.gameObject.SetActive(false);
         }
 
         void Land()
@@ -457,7 +604,7 @@ namespace Planes
             typeText.text = card.Value<string>("typeLine");
             if (card.Value<bool?>("isCreature") == true)
             {
-                int dmg = card.Value<int?>("damage") ?? 0;
+                int dmg = DamageShown(card);
                 ptText.text = card.Value<int>("power") + "/" + (card.Value<int>("toughness") - dmg);
                 ptText.color = dmg > 0 ? Theme.Danger : Color.white;
             }
@@ -783,7 +930,7 @@ namespace Planes
             pBadge.gameObject.SetActive(creature || walker);
             if (creature)
             {
-                int dmg = card.Value<int?>("damage") ?? 0;
+                int dmg = DamageShown(card);
                 bool pale = shape.PlateTop || shape.Tile;
                 int power = card.Value<int>("power"), tough = card.Value<int>("toughness");
                 pBadgeText.color = pale ? (shape.Tile ? (Color)new Color32(30, 26, 20, 255) : (Color)new Color32(22, 20, 30, 255)) : Color.white;
@@ -816,6 +963,7 @@ namespace Planes
             }
 
             string counters = Pieces.CounterText(card);
+            NoteBadge(pBadgeText.text + "#" + counters);
             pCounter.gameObject.SetActive(counters.Length > 0);
             pCounterText.text = counters;
             pStack.gameObject.SetActive(stack > 1);
@@ -1007,6 +1155,24 @@ namespace Planes
             pPlate.color = new Color(plateTint.r * light.r, plateTint.g * light.g, plateTint.b * light.b, 1f);
         }
 
+        int appliedStack, damageShown;
+
+        /// <summary>The damage its numbers show: new damage waits while a blow is still on its way to it, so the
+        /// toughness drops as that blow lands (see Reshow), not before the swing (9.11).</summary>
+        int DamageShown(JObject card)
+        {
+            int dmg = card.Value<int?>("damage") ?? 0;
+            if (PendingContacts > 0 && dmg > damageShown) return damageShown;
+            damageShown = dmg;
+            return dmg;
+        }
+
+        /// <summary>Shows its latest state again (a blow has landed: its damage shows now).</summary>
+        public void Reshow()
+        {
+            if (Data != null && !Departing) Apply(Data, Kind, appliedStack);
+        }
+
         /// <summary>A short red flash (the permanent was damaged).</summary>
         public void FlashDamage()
         {
@@ -1032,7 +1198,12 @@ namespace Planes
 
         void Update()
         {
+            if (departAt >= 0) { UpdateDeparture(); return; }
             float k = 1f - Mathf.Exp(-Time.deltaTime * Settings.CardGlide);
+            bool reduced = Settings.ReducedMotion;
+            // turning (tapping, untapping) is quicker than gliding: a clear change within 100 ms, settled by
+            // about a quarter of a second at the Normal speed (it follows the speed setting)
+            float kTurn = reduced ? 1f : 1f - Mathf.Exp(-Time.deltaTime * Settings.CardGlide * 1.5f);
             if (!placed)
             {
                 glidePos = TargetPos;
@@ -1042,13 +1213,19 @@ namespace Planes
             glidePos = Follow ? TargetPos : Vector2.Lerp(glidePos, TargetPos, k);
             float rise;
             rt.anchoredPosition = glidePos + LungeOffset(out rise);
-            if (Lunging && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
+            if ((Lunging || Leaving) && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
-            rotation = Mathf.LerpAngle(rotation, TargetRotation, k);
-            lift = Mathf.Lerp(lift, TargetLift + (hovered && !Hidden ? HoverLift : 0f), k) ;
-            float shownLift = lift + rise;
+            rotation = Mathf.LerpAngle(rotation, TargetRotation, kTurn);
+            lift = Mathf.Lerp(lift, TargetLift + (hovered && !Hidden ? HoverLift * (flightLevel > 0.5f ? 0.5f : 1f) : 0f), k) ;
+            float shownLift = lift + rise + FlightLift(rise, reduced);
             // the two springs of an attack: the sideways swing dies away, the rearing-up stays while it attacks
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            if (reduced)
+            {
+                // reduced motion: no rocking; the attacker simply rests at its tilt
+                sway = swaySpeed = leanSpeed = 0f;
+                lean = charging ? AttackTilt : 0f;
+            }
             swaySpeed += (-sway * 140f - swaySpeed * 11f) * dt;
             sway += swaySpeed * dt;
             leanSpeed += (((charging ? AttackTilt : 0f) - lean) * 140f - leanSpeed * 11f) * dt;
@@ -1081,15 +1258,159 @@ namespace Planes
             rt.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, scale);
             // hidden: its enlarged copy shows instead; dimmed whole cards fade back a little (pieces darken)
             float alpha = Hidden ? 0f : Dimmed && !piece ? 0.5f : 1f;
-            group.alpha = Hidden ? 0f : Mathf.Lerp(group.alpha, alpha, k);
+            group.alpha = Hidden || Veiled ? 0f : Mathf.Lerp(group.alpha, alpha, k);
+            veilFade = Veiled ? 0f : Mathf.MoveTowards(veilFade, 1f, Time.deltaTime * 6f);
             if (shadow != null && Hidden) shadow.color = new Color(0, 0, 0, 0);
             if (piece)
             {
                 pieceFace.localScale = Vector3.one * (rt.sizeDelta.x / shape.Size.x);
-                shade = Mathf.Lerp(shade, Dimmed ? DimShade : tapped ? TappedShade : 1f, k);
+                // the shade settles with the turn, so a tap reads as one movement
+                shade = Mathf.Lerp(shade, Dimmed ? DimShade : tapped ? TappedShade : 1f, kTurn);
                 if (Mathf.Abs(shade - shadeShown) > 0.004f) PaintPiece();
             }
             else nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
+            UpdateWing();
+            UpdatePulse();
+        }
+
+        void UpdateDeparture()
+        {
+            float u = Mathf.Clamp01((Time.time - departAt) / departSeconds), e = u * u * (3f - 2f * u);
+            bool reduced = Settings.ReducedMotion;
+            // above everything it passes on its way
+            if (transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
+            // a card is carried to its pile and fades into it as it arrives (9.11); reduced motion drifts only part of
+            // the way; a token dissipates where it is
+            glidePos = Vector2.Lerp(departFrom, departTo, departToken ? 0f : (reduced ? 0.35f : 1f) * e);
+            rt.anchoredPosition = glidePos;
+            lift = Mathf.Lerp(departLift, 0f, e);
+            float s = Mathf.Lerp(1f, departToken ? 0.7f : (reduced ? 0.88f : 0.72f), e);
+            rt.localScale = Vector3.one * s;
+            group.alpha = Veiled ? 0f : departToken || reduced ? 1f - e : 1f - Mathf.Clamp01((u - 0.55f) / 0.45f);
+            if (shadow != null)
+            {
+                var lp = rt.localPosition;
+                rt.localPosition = new Vector3(lp.x, lp.y, -lift * TableView.UnitsPerMetre);
+                rt.localEulerAngles = new Vector3(-12f * Mathf.Clamp01(lift), 0, rotation + sway);
+                var c = shadow.color;
+                shadow.color = new Color(0, 0, 0, Mathf.Min(c.a, 0.6f * (1f - e)));
+                shadow.rectTransform.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
+            }
+            if (u >= 1f) Destroy(gameObject);
+        }
+
+        // ---- flying: a creature with flying rides above the table (the engine says so: Data "flying")
+        /// <summary>0 = on the table, 1 = aloft; eased over about 200 ms up and 180 ms down.</summary>
+        float flightLevel;
+        bool flyingNow;
+        Image wing;
+        /// <summary>How high a flier rides (metres) and how far it drifts up and down at rest.</summary>
+        const float FlightHeight = 0.24f, FlightDrift = 0.045f;
+
+        /// <summary>The extra height of a flier now: its raised pose and a slow drift (2.6 to 3.4 s a cycle, a
+        /// different moment for each card). The drift pauses while it swings and is damped while the pointer or
+        /// a choice is on it; reduced motion keeps the height and drops the drift.</summary>
+        float FlightLift(float rise, bool reduced)
+        {
+            float target = flyingNow ? 1f : 0f;
+            if (reduced) flightLevel = target;
+            else
+            {
+                float speed = 1f / (target > flightLevel ? 0.2f : 0.18f);
+                flightLevel = Mathf.MoveTowards(flightLevel, target, Time.deltaTime * speed);
+            }
+            if (flightLevel <= 0f) return 0f;
+            float eased = flightLevel * flightLevel * (3f - 2f * flightLevel);
+            float drift = 0f;
+            if (!reduced && rise <= 0f)
+            {
+                uint h = (uint)(Id * 2654435761u);
+                float period = 2.6f + (h % 1000) / 1000f * 0.8f, phase = (h >> 10) % 1000 / 1000f;
+                float damp = hovered || selectable || chosen ? 0.25f : 1f;
+                drift = Mathf.Sin((Time.time / period + phase) * Mathf.PI * 2f) * FlightDrift * damp;
+            }
+            // a swing starts from the flier's height and adds only part of its own lift on top: the share eases with
+            // the swing's own rise, so neither the windup nor the recovery steps
+            return eased * (FlightHeight + drift) * Mathf.Lerp(1f, 0.5f, Mathf.Clamp01(rise / 0.55f));
+        }
+
+        /// <summary>The small wing mark at the left edge of a flier (Data "flying"), shown at once when the state
+        /// changes, apart from the name, power/toughness, counters and the tapped mark.</summary>
+        void UpdateWing()
+        {
+            bool show = flyingNow && !Hidden && back != null && !back.gameObject.activeSelf;
+            if (!show) { if (wing != null && wing.gameObject.activeSelf) wing.gameObject.SetActive(false); return; }
+            if (wing == null)
+            {
+                wing = UIKit.Panel("Flying", transform, Color.white, WingSprite());
+                wing.raycastTarget = false;
+                wing.preserveAspect = true;
+                var r = wing.rectTransform;
+                r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
+                r.pivot = new Vector2(0.5f, 0.5f);
+                if (gameObject.layer == TableView.CardLayer) TableView.SetLayer(wing.gameObject);
+            }
+            if (!wing.gameObject.activeSelf) wing.gameObject.SetActive(true);
+            float w = Mathf.Clamp(rt.sizeDelta.x * 0.3f, 20f, 40f);
+            wing.rectTransform.sizeDelta = new Vector2(w, w * 0.7f);
+            wing.rectTransform.anchoredPosition = new Vector2(w * 0.42f, Kind == PieceKind.Card ? rt.sizeDelta.y * 0.12f : 0f);
+            wing.transform.SetAsLastSibling();
+        }
+
+        static Sprite wingSprite;
+
+        /// <summary>An original wing mark drawn in code: three swept feathers in pale sky blue with a dark edge,
+        /// readable on any art.</summary>
+        static Sprite WingSprite()
+        {
+            if (wingSprite != null) return wingSprite;
+            const int W = 96, H = 68;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[W * H];
+            Color fill = new Color32(214, 236, 255, 255), edge = new Color32(10, 22, 44, 255);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float best = 99f;
+                    // three feathers: ellipses fanned out from the root at the lower left
+                    for (int f = 0; f < 3; f++)
+                    {
+                        float ang = (24f + f * 17f) * Mathf.Deg2Rad, len = 78f - f * 14f, wid = 11f - f * 1.5f;
+                        float cx = 10f + Mathf.Cos(ang) * len * 0.5f, cy = 10f + Mathf.Sin(ang) * len * 0.5f;
+                        float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                        float u = (dx * Mathf.Cos(ang) + dy * Mathf.Sin(ang)) / (len * 0.5f);
+                        float v = (-dx * Mathf.Sin(ang) + dy * Mathf.Cos(ang)) / wid;
+                        best = Mathf.Min(best, Mathf.Sqrt(u * u + v * v));
+                    }
+                    float inside = Mathf.Clamp01((1f - best) * 10f), rim = Mathf.Clamp01((1.18f - best) * 8f);
+                    var c = Color.Lerp(edge, fill, inside);
+                    c.a = Mathf.Max(inside, rim) * 0.97f;
+                    px[y * W + x] = c;
+                }
+            tex.SetPixels(px);
+            tex.Apply();
+            wingSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 100);
+            return wingSprite;
+        }
+
+        // ---- a changed number (power/toughness, loyalty, counters) is emphasised once, for about 150 ms
+        string badgeShown;
+        float pulseAt = -10f;
+
+        void NoteBadge(string value)
+        {
+            if (badgeShown != null && value != badgeShown && placed && Time.time - spawnTime > 0.5f) pulseAt = Time.time;
+            badgeShown = value;
+        }
+
+        void UpdatePulse()
+        {
+            if (pBadge == null) return;
+            float t = Time.time - pulseAt;
+            float s = t >= 0f && t < 0.15f ? 1f + 0.28f * Mathf.Sin(t / 0.15f * Mathf.PI) : 1f;
+            if (Settings.ReducedMotion) s = 1f;
+            pBadge.rectTransform.localScale = Vector3.one * s;
+            pCounter.rectTransform.localScale = Vector3.one * s;
         }
 
         void UpdateShadow(float lift)
@@ -1099,7 +1420,7 @@ namespace Planes
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = rt.anchoredPosition + TableView.ShadowOffset(lift);
             srt.localEulerAngles = new Vector3(0, 0, rotation + sway);
-            float fade = Mathf.Min(1f, (Time.time - spawnTime) * 4f);
+            float fade = Mathf.Min(1f, (Time.time - spawnTime) * 4f) * veilFade;
             if (Kind != PieceKind.Card)
             {
                 // the piece's own outline with a soft edge, a little larger the higher the piece is lifted
@@ -1114,6 +1435,12 @@ namespace Planes
             srt.sizeDelta = rt.sizeDelta * rt.localScale.x + new Vector2(grow, grow);
             float a = Mathf.Lerp(0.62f, 0.32f, Mathf.Clamp01(lift));
             shadow.color = new Color(0, 0, 0, a * fade);
+        }
+
+        void LateUpdate()
+        {
+            // a card dying in this clash goes over everything, after any card still swinging has raised itself (9.11)
+            if (Leaving && transform.parent != null && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
         }
 
         public void OnPointerClick(PointerEventData e)

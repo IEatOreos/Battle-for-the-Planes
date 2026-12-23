@@ -192,6 +192,23 @@ public final class PlanesServer {
                                 conn.send(Messages.error("Test hooks are off"));
                             }
                         }
+                        case "debug_state" -> {
+                            // review sandbox only: lay out the table from Forge's game-state text (a fixture)
+                            if (DeckLibrary.testHooks() && gui != null) {
+                                gui.debugState(str(msg, "text"));
+                            } else {
+                                conn.send(Messages.error(gui == null ? "No game in progress" : "Test hooks are off"));
+                            }
+                        }
+                        case "debug_library" -> {
+                            // review sandbox only: the ids of the cards at the bottom of your library, bottom last (the
+                            // recorder checks the cards sent to the bottom from the opening hand are the ones chosen)
+                            if (DeckLibrary.testHooks() && gui != null) {
+                                gui.debugLibrary();
+                            } else {
+                                conn.send(Messages.error(gui == null ? "No game in progress" : "Test hooks are off"));
+                            }
+                        }
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);

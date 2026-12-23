@@ -160,8 +160,10 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         }
         String action = str(msg, "action");
         switch (action) {
-            case "ok" -> ctl.selectButtonOk();
-            case "cancel" -> ctl.selectButtonCancel();
+            // a button the prompt has switched off does nothing, as in Forge's own screens: a quick second click that
+            // arrives after the prompt changed (Keep, then the choice of cards for the bottom) can't answer the next one
+            case "ok" -> { if (okEnabled) ctl.selectButtonOk(); }
+            case "cancel" -> { if (cancelEnabled) ctl.selectButtonCancel(); }
             case "select_card" -> {
                 CardView c = serializer.knownCards.get(num(msg, "cardId"));
                 if (c == null) {
@@ -262,7 +264,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         return out;
     }
 
-    private void pushStateNow() {
+    private synchronized void pushStateNow() {
         pushScheduled.set(false);
         GameView gv = getGameView();
         if (gv == null || !conn.isOpen() || closed) {
@@ -293,6 +295,11 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 cancel.addProperty("enabled", cancelEnabled && !asDialog && !isWatching());
                 prompt.add("ok", ok);
                 prompt.add("cancel", cancel);
+                // the opening hand: how many cards keeping it now sends to the bottom (London mulligan, see
+                // forge.game.mulligan.LondonMulligan in this server)
+                if (me != null && (gv.isMulligan() || gv.getPhase() == null)) {
+                    prompt.addProperty("keepBottom", forge.game.mulligan.LondonMulligan.bottomIfKept(me.getId()));
+                }
                 prompt.addProperty("selectMin", sel.min());
                 prompt.addProperty("selectMax", sel.max());
                 prompt.add("pickable", pickableCards(sel));
@@ -337,8 +344,38 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         if (closed) {
             return;
         }
+        if (ev instanceof forge.game.event.GameEventCombatChanged || ev instanceof forge.game.event.GameEventCombatUpdate) {
+            // a block made or taken back while blockers are being chosen: the table's combat view (who blocks whom)
+            // follows at once, so the block's link, Cancel Blocks and a click on a second attacker see it (9.5)
+            try {
+                GameView gv = getGameView();
+                if (gv != null && gv.getGame() != null) {
+                    gv.getGame().updateCombatForView();
+                }
+            } catch (RuntimeException ignored) {
+                // the next state carries it
+            }
+        }
+        if (ev instanceof forge.game.event.GameEventAttackersDeclared || ev instanceof forge.game.event.GameEventBlockersDeclared) {
+            // attackers or blocks just declared: the table hears of them now, before anything that follows. An AI's
+            // blocks and the damage after them can come within a few milliseconds, inside one batched snapshot, and
+            // the table would never see who blocked whom before the blows (9.11: Bears and Giant Spider)
+            try {
+                GameView gv = getGameView();
+                if (gv != null && gv.getGame() != null) {
+                    gv.getGame().updateCombatForView();
+                }
+                pushStateNow();
+            } catch (RuntimeException ignored) {
+                // the next batched state carries it
+            }
+        }
         try {
-            send(serializer.event(ev));
+            JsonObject out = serializer.event(ev);
+            if (ev instanceof forge.game.event.GameEventCardDamaged || ev instanceof forge.game.event.GameEventPlayerDamaged) {
+                stepOf(out);
+            }
+            send(out);
         } catch (RuntimeException ignored) {
             // an event we could not describe is not worth stopping the game for
         }
@@ -354,6 +391,97 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         if (pacer != null) {
             pacer.after(ev); // AI vs AI: hold the game a moment so the client can show what happened
         }
+    }
+
+    /**
+     * Tags a damage event with the turn and step it happened in ("data.step", e.g. "7:COMBAT_DAMAGE"), read on the
+     * game thread as the damage is dealt. The client groups an attacker and its blocker hitting each other by it:
+     * the same pair in the same combat damage step is one clash (first strike and regular damage stay apart).
+     */
+    private void stepOf(JsonObject event) {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || !(event.get("data") instanceof JsonObject data)) {
+            return;
+        }
+        var ph = game.getPhaseHandler();
+        PhaseType phase = ph.getPhase();
+        data.addProperty("step", ph.getTurn() + ":" + (phase == null ? "NONE" : phase.name()));
+        data.addProperty("combatStep", phase == PhaseType.COMBAT_DAMAGE || phase == PhaseType.COMBAT_FIRST_STRIKE_DAMAGE);
+    }
+
+    /**
+     * Review sandbox only (the engine runs with test hooks): lays out the game from Forge's game-state text, as
+     * Forge's developer mode does with a saved state ("humanlife=29", "humanbattlefield=Serra Ascendant;Plains",
+     * "aibattlefield=...", "activeplayer=human", "activephase=MAIN1"...). "human" is the player at this client,
+     * "ai" the first opponent, whatever their seats. A fixture for recordings; never used in a real game.
+     */
+    void debugState(String text) {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || text == null || me == null) {
+            conn.send(Messages.error("No game for a fixture"));
+            return;
+        }
+        // only while this client simply holds priority: a fixture laid out under another question (attackers being
+        // chosen, a target) would leave that question asking about cards that are gone
+        if (!(getGameController() instanceof forge.player.PlayerControllerHuman holder)
+                || !(holder.getInputQueue().getInput() instanceof forge.gamemodes.match.input.InputPassPriority)) {
+            conn.send(Messages.error("A fixture needs your priority with no other question open"));
+            return;
+        }
+        // Forge's state text calls the first seat "human" and the second "ai": put this client's player first
+        boolean meFirst = !game.getPlayers().isEmpty() && game.getPlayers().get(0).getId() == me.getId();
+        String lines = meFirst ? text
+                : text.replaceAll("(?m)^human", "\u0000").replaceAll("(?m)^ai", "human").replace("\u0000", "ai")
+                      .replaceAll("(?m)^(activeplayer\\s*=\\s*)human", "$1\u0001").replaceAll("(?m)^(activeplayer\\s*=\\s*)ai", "$1human")
+                      .replace("\u0001", "ai");
+        // a planned AI attack (four players: whom each attacker goes at) is ours, not Forge's text (SandboxPlans)
+        lines = SandboxPlans.take(lines, game);
+        forge.game.GameState state = new forge.game.GameState();
+        state.parse(java.util.Arrays.asList(lines.split("\\r?\\n")));
+        game.getAction().invoke(() -> {
+            state.applyToGame(game);         // on the game thread already: applied at once
+            SandboxPlans.applyNames();       // review fixtures only: players renamed (two of one name)
+            // the question waiting for this client was asked about the old table: ask it again, so what can be played,
+            // attacked with or chosen now is worked out for the new cards
+            if (getGameController() instanceof forge.player.PlayerControllerHuman pch) {
+                // its list of playable cards was worked out for the old cards: drop it, so it is worked out again
+                try {
+                    java.lang.reflect.Field cached = forge.player.PlayerControllerHuman.class.getDeclaredField("cachedActionableCards");
+                    cached.setAccessible(true);
+                    cached.set(pch, null);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // an engine without that cache: nothing to drop
+                }
+                forge.gamemodes.match.input.Input waiting = pch.getInputQueue().getInput();
+                if (waiting != null) {
+                    waiting.showMessageInitial();
+                }
+            }
+            markDirty();
+        });
+    }
+
+    /** Review sandbox only: sends "debug_library" with the ids of this client's library, top first (see PlanesServer). */
+    void debugLibrary() {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || me == null) {
+            conn.send(Messages.error("No game for a library check"));
+            return;
+        }
+        JsonObject out = Messages.of("debug_library");
+        JsonArray ids = new JsonArray();
+        for (forge.game.player.Player p : game.getPlayers()) {
+            if (p.getId() == me.getId()) {
+                for (forge.game.card.Card c : p.getCardsIn(ZoneType.Library)) {
+                    ids.add(c.getId());
+                }
+            }
+        }
+        out.add("ids", ids);
+        send(out);
     }
 
     /** AI vs AI: the game is being stopped before its end; write what there is of its log. */

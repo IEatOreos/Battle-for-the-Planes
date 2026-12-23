@@ -15,7 +15,7 @@ namespace Planes
         public static readonly Color Gold = new Color32(255, 206, 92, 255);
 
         /// <summary>A number that pops up at <paramref name="at"/> (in <paramref name="parent"/>'s units), rises and fades.</summary>
-        public static void FloatNumber(RectTransform parent, Vector2 at, string text, Color color, int size = 54)
+        public static void FloatNumber(RectTransform parent, Vector2 at, string text, Color color, int size = 54, System.Func<Vector2?> follow = null)
         {
             if (parent == null) return;
             var t = UIKit.Title("Float", parent, text, size, color);
@@ -29,7 +29,9 @@ namespace Planes
             var glow = t.gameObject.AddComponent<Shadow>();
             glow.effectColor = new Color(color.r, color.g, color.b, 0.45f);
             glow.effectDistance = new Vector2(0, -4);
-            t.gameObject.AddComponent<FloatUp>();
+            var up = t.gameObject.AddComponent<FloatUp>();
+            // bound to what it belongs to: it moves with that card (9.11)
+            if (follow != null) { up.Follow = follow; up.FollowOffset = at - (follow() ?? at); }
         }
 
         /// <summary>A soft ring that bursts out of a rectangle (a card being chosen) and fades.</summary>
@@ -110,6 +112,10 @@ namespace Planes
     public class FloatUp : MonoBehaviour
     {
         public float Seconds = 1.25f, Rise = 90f;
+        /// <summary>Where the thing it belongs to is now (a card that moves on: the number goes with it), null once
+        /// that is gone; the number then carries on from where it last was.</summary>
+        public System.Func<Vector2?> Follow;
+        public Vector2 FollowOffset;
         RectTransform rt;
         Graphic g;
         Vector2 home;
@@ -125,6 +131,12 @@ namespace Planes
         void Update()
         {
             t += Time.deltaTime;
+            if (Follow != null && rt != null)
+            {
+                var at = Follow();
+                if (at != null) home = at.Value + FollowOffset;
+                else Follow = null;
+            }
             float k = Mathf.Clamp01(t / Seconds);
             // a quick pop to full size, then a slow drift upward while it fades
             float pop = t < 0.12f ? Mathf.Lerp(0.4f, 1.3f, t / 0.12f) : Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((t - 0.12f) / 0.15f));

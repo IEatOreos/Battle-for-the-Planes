@@ -39,6 +39,19 @@ namespace Planes
         /// <summary>Blows on their way (an attacker in mid-swing): the life waits for them.</summary>
         public int PendingHits;
         public float LastHit = -10f;
+        /// <summary>When the last blow on its way is due to land (Time.time), for the end of a lost game.</summary>
+        public float ContactDue = -10f;
+        /// <summary>Called once each time the last blow on its way has landed (the life on the plate is settled).</summary>
+        public Action Settled;
+        /// <summary>OUT waits for the life on the plate: both show together once the last blow has landed.</summary>
+        bool outWanted;
+        /// <summary>OUT is on the portrait now.</summary>
+        public bool OutShown { get { return outMark.gameObject.activeSelf; } }
+        /// <summary>Called when OUT comes up on the portrait (the copy by the name follows it).</summary>
+        public Action OutCameUp;
+        // the turn's sweep round the portrait (see SweepTurn)
+        Image sweep;
+        float sweepAt = -10f;
 
         /// <summary>The portrait (arrows that point at the player end here; attackers swing at it).</summary>
         public RectTransform Portrait { get { return body; } }
@@ -150,8 +163,15 @@ namespace Planes
             if (shown == int.MinValue) { shown = target; life.text = shown.ToString(); }
             Out = p.Value<bool?>("hasLost") == true;
             pickGlow.gameObject.SetActive(!Out && (p.Value<bool?>("selectable") == true || p.Value<bool?>("chosen") == true || ForcePick));
-            outMark.gameObject.SetActive(Out);
-            art.color = Out ? new Color(0.35f, 0.35f, 0.38f, art.color.a) : new Color(1, 1, 1, art.color.a);
+            // a player knocked out by blows still landing: OUT comes up with the settled life, not before it
+            outWanted = Out;
+            if (!Out) outMark.gameObject.SetActive(false);
+            else if (PendingHits <= 0 && Time.time >= holdUntil && shown == target && !outMark.gameObject.activeSelf)
+            {
+                outMark.gameObject.SetActive(true);
+                if (OutCameUp != null) OutCameUp();
+            }
+            art.color = Out && OutShown ? new Color(0.35f, 0.35f, 0.38f, art.color.a) : new Color(1, 1, 1, art.color.a);
             CommanderDamage(p["commanderDamage"] as JArray);
             pickGlow.color = p.Value<bool?>("chosen") == true ? new Color(1, 1, 1, pickGlow.color.a) : new Color(Theme.Ember.r, Theme.Ember.g, Theme.Ember.b, pickGlow.color.a);
             bool priority = p.Value<bool?>("hasPriority") == true;
@@ -233,6 +253,14 @@ namespace Planes
             threatRing.gameObject.SetActive(on);
         }
 
+        /// <summary>The life on the plate, and OUT, show the game's word now (the blows have all landed at once).</summary>
+        public void SettleNow()
+        {
+            PendingHits = 0;
+            holdUntil = 0;
+            Tick();
+        }
+
         /// <summary>Keeps the old life on the plate for a moment (an attacker is about to land its blow).</summary>
         public void HoldLife(float seconds) { holdUntil = Mathf.Max(holdUntil, Time.time + seconds); }
 
@@ -243,7 +271,7 @@ namespace Planes
             LastHit = Time.time;
             if (PendingHits > 0) PendingHits--;
             if (PendingHits == 0) holdUntil = 0;
-            Shake.On(body, 9f + Mathf.Min(amount, 10));
+            if (!Settings.ReducedMotion) Shake.On(body, 9f + Mathf.Min(amount, 10));
             flash.color = new Color(1, 0.2f, 0.1f, 0.75f);
             var at = Center();
             BattleFx.Blast(fx, at, new Color(1f, 0.45f, 0.15f, 0.95f), Size * 1.6f);
@@ -266,8 +294,36 @@ namespace Planes
             return (Vector2)fx.InverseTransformPoint(body.TransformPoint(body.rect.center));
         }
 
+        /// <summary>Whose turn it is changed to this player: one short sweep of light round the portrait (about half a
+        /// second), so the eye finds the new player. Reduced motion: the ring just glows and fades.</summary>
+        public void SweepTurn()
+        {
+            if (sweep == null)
+            {
+                sweep = UIKit.Panel("TurnSweep", Root, new Color(Theme.Brass.r, Theme.Brass.g, Theme.Brass.b, 0f), Skin.Sprite("orb_ring"));
+                sweep.raycastTarget = false;
+                sweep.rectTransform.Place(0, 0, Size + 30, Size + 30);
+                sweep.transform.SetSiblingIndex(body.GetSiblingIndex() + 1);
+            }
+            sweepAt = Time.time;
+        }
+
+        void TickSweep()
+        {
+            if (sweep == null) return;
+            float t = Time.time - sweepAt, len = 0.55f;
+            if (t < 0f || t > len) { if (sweep.color.a > 0f) sweep.color = new Color(sweep.color.r, sweep.color.g, sweep.color.b, 0f); return; }
+            float u = t / len;
+            float a = Mathf.Sin(u * Mathf.PI);
+            bool reduced = Settings.ReducedMotion;
+            sweep.color = new Color(1f, 0.86f, 0.5f, a * 0.95f);
+            sweep.rectTransform.localScale = Vector3.one * (reduced ? 1.02f : 1f + 0.22f * u);
+            sweep.rectTransform.localEulerAngles = new Vector3(0, 0, reduced ? 0f : -200f * u);
+        }
+
         void Tick()
         {
+            TickSweep();
             if (flash.color.a > 0)
             {
                 var c = flash.color;
@@ -281,8 +337,18 @@ namespace Planes
                 bool lost = target < shown;
                 shown = target;
                 life.text = shown.ToString();
-                plate.localScale = Vector3.one * 1.35f;
+                plate.localScale = Vector3.one * (Settings.ReducedMotion ? 1.12f : 1.35f);
                 life.color = lost ? BattleFx.Hurt : BattleFx.Healed;
+            }
+            if (PendingHits <= 0 && Time.time >= holdUntil && shown == target)
+            {
+                if (outWanted && !outMark.gameObject.activeSelf)
+                {
+                    outMark.gameObject.SetActive(true);
+                    art.color = new Color(0.35f, 0.35f, 0.38f, art.color.a);
+                    if (OutCameUp != null) OutCameUp();
+                }
+                if (Settled != null) { var s = Settled; Settled = null; s(); }
             }
             if (plate.localScale.x > 1.001f)
             {

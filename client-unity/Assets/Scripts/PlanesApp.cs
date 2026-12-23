@@ -56,12 +56,20 @@ namespace Planes
         MatchTracker tracker;
         readonly Queue<JObject> held = new Queue<JObject>();
 
+        static PlanesApp live;
+
+        /// <summary>The loading screen (the match side by side) is still up: the table's own first view waits for it to
+        /// go, so the two never show at once (the opening hand, OpeningHand.cs).</summary>
+        public static bool LoadingShown { get { return live != null && live.loadingLayer != null && live.loadingLayer.childCount > 0; } }
+        /// <summary>Review sandbox only: a recorder listening for the engine's answers to its checks ("debug_library").</summary>
+        public static System.Action<JObject> DebugReply;
+
         void Start()
         {
             Application.runInBackground = true;
             Settings.Apply();
             gameObject.AddComponent<CardImages>();
-            Profile.Notify = ShowToast;
+            Profile.Notify = Notify;
             Profile.Load();
             Profile.CollectionChanged += SendCollection;
             // AI vs AI (WatchControls.cs): its speed buttons talk to the engine, its Stop leaves the game
@@ -76,6 +84,7 @@ namespace Planes
             gameLayer = UIKit.Rect("Game", root).Fill();
             overlayLayer = UIKit.Rect("Overlay", root).Fill();
             loadingLayer = UIKit.Rect("Loading", root).Fill();
+            live = this;
             toastLayer = UIKit.Rect("Toasts", root).Fill();
 
             ShowSplash(LaunchLine);
@@ -197,6 +206,9 @@ namespace Planes
                     Debug.Log("Connected: " + msg.Value<string>("server"));
                     if (msg["constructedFormats"] is JArray formats) constructedFormats = formats.Select(f => (string)f).ToArray();
                     break;
+                case "debug_library":   // review sandbox only: the engine's answer to a recorder's library check
+                    if (DebugReply != null) DebugReply(msg);
+                    break;
                 case "ai_options":
                     AiSetup.SetOptions(msg);
                     menu?.OnAiOptions();
@@ -291,6 +303,8 @@ namespace Planes
                     break;
                 case "game_started":
                     BattleAudio.StopAll();
+                    resultShown = false;
+                    FlushNotices();
                     screen = AppScreen.Game;
                     menuLayer.gameObject.SetActive(false);
                     MenuWallpapers.EndVisit(); // the menu picks a new picture when it opens again
@@ -353,8 +367,12 @@ namespace Planes
                     if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
                     board?.ClearDecisions();
                     int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
+                    // what the game earned is settled now, once, whatever happens to the result screen later; the
+                    // notices it raises wait until the result has settled (9.7), errors don't
+                    holdNotices = true;
                     var rewards = tracker != null ? tracker.End(won, place, seats) : new GameRewards();
                     tracker = null;
+                    menu?.RecordResult(won, yourDeckName);
                     // an event's game: its run counts the result (the engine keeps a limited run's record; the Gauntlet's is the profile's)
                     if (EventGame.RunId != null)
                     {
@@ -370,8 +388,14 @@ namespace Planes
                                          : "The Gauntlet run ends at stage " + (stage + 1);
                     }
                     EventGame.Clear();
-                    // on a win the last blow lands and the opponent's portrait bursts before the title comes up
-                    if (wait > 0f)
+                    // on a win the last blow lands and the opponent's portrait bursts before the title comes up; on a
+                    // loss with blows still landing on you, the board says when the last one has landed (9.7)
+                    if (wait < 0f && board != null)
+                    {
+                        var shownFor = board;
+                        board.ResultReady = () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards, resultLine); };
+                    }
+                    else if (wait > 0f)
                     {
                         var shownFor = board;
                         Later.Do(gameObject, wait, () => { if (board == shownFor && screen == AppScreen.Game) ShowGameOver(won, winner, rewards, resultLine); });
@@ -428,7 +452,8 @@ namespace Planes
         /// <param name="resultLine">What the line under the title says instead of "X wins the game" (null: that).</param>
         void ShowGameOver(bool won, string winner, GameRewards rewards, string resultLine = null)
         {
-            menu?.RecordResult(won, yourDeckName);
+            if (resultShown) return;        // once a game
+            resultShown = true;
             UIKit.Clear(loadingLayer);
             var screenRoot = UIKit.Rect("GameOver", overlayLayer).Fill();
             Backdrop.Create(screenRoot, won ? "victory" : "defeat", won ? 0.30f : 0.46f);
@@ -439,12 +464,17 @@ namespace Planes
             glow.rectTransform.Place(0, 120, 1500, 620);
             var t = UIKit.Title("Result", screenRoot, won ? "VICTORY" : "DEFEAT", 132, accent);
             if (won) BattleAudio.Play("Result/Victory", BattleAudio.Banner);   // the title flares (a defeat has no sound yet)
-            t.rectTransform.Place(0, 120, 1500, 170);
+            // tall enough for the font's own line (Cinzel at 132 needs about 178): a shorter box truncated the
+            // whole line away, so neither title showed (9.7)
+            t.rectTransform.Place(0, 120, 1500, 230);
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var outline = t.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0, 0, 0, 0.8f);
             outline.effectDistance = new Vector2(3, -3);
             MenuKit.Divider(screenRoot, 0, 14, 640);
-            var w = UIKit.Label("Winner", screenRoot, resultLine ?? (winner ?? "?") + " wins the game", 30, Theme.Text);
+            string winnerLine = resultLine ?? (won ? "You win the game" : (winner ?? "?") + " wins the game");
+            var w = UIKit.Label("Winner", screenRoot, winnerLine, 30, Theme.Text);
             w.rectTransform.Place(0, -34, 1200, 46);
             MenuKit.Shadowed(w);
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
@@ -490,6 +520,31 @@ namespace Planes
             var back = MenuKit.Btn("Back", screenRoot, "Back to menu", () => { LeaveGame(false); ResultLeft(earnedAny); }, 26);
             back.GetComponent<RectTransform>().Place(190, buttonsY, 340, 78);
             MenuKit.FadeIn(screenRoot, 0.45f, 0f);
+            // the notices the game earned (a level, an achievement...) come once the result has settled: after the
+            // earned line, at the top of the screen, clear of the title and the buttons
+            Later.Do(screenRoot.gameObject, RewardsAfterTitle + 1.2f, FlushNotices);
+        }
+
+        /// <summary>A game's result has been shown (it shows once a game).</summary>
+        bool resultShown;
+        /// <summary>Notices the game earned wait here from its end until its result has settled (9.7).</summary>
+        bool holdNotices;
+        readonly System.Collections.Generic.List<KeyValuePair<string, Color>> heldNotices = new System.Collections.Generic.List<KeyValuePair<string, Color>>();
+
+        /// <summary>A notice from the profile (a level, an achievement, a quest): held while a game's result settles.</summary>
+        void Notify(string text, Color color)
+        {
+            if (holdNotices && color != Theme.Danger) { heldNotices.Add(new KeyValuePair<string, Color>(text, color)); return; }
+            ShowToast(text, color);
+        }
+
+        /// <summary>The held notices show now, once each (also when the result is left early).</summary>
+        void FlushNotices()
+        {
+            holdNotices = false;
+            var list = new System.Collections.Generic.List<KeyValuePair<string, Color>>(heldNotices);
+            heldNotices.Clear();
+            foreach (var n in list) ShowToast(n.Key, n.Value);
         }
 
         /// <summary>How long after the result's title what the game earned comes up (with Result/Coins).</summary>
@@ -573,6 +628,7 @@ namespace Planes
         void LeaveGame(bool playAgain)
         {
             BattleAudio.StopAll();      // the battle's sounds end with it (a result left early stops waiting too)
+            FlushNotices();             // anything the game earned is still told, once
             Watch.Active = false;
             UIKit.Clear(overlayLayer);
             UIKit.Clear(gameLayer);

@@ -293,6 +293,11 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                 cancel.addProperty("enabled", cancelEnabled && !asDialog && !isWatching());
                 prompt.add("ok", ok);
                 prompt.add("cancel", cancel);
+                // the opening hand: how many cards keeping it now sends to the bottom (London mulligan, see
+                // forge.game.mulligan.LondonMulligan in this server)
+                if (gv.isMulligan() && me != null) {
+                    prompt.addProperty("keepBottom", forge.game.mulligan.LondonMulligan.bottomIfKept(me.getId()));
+                }
                 prompt.addProperty("selectMin", sel.min());
                 prompt.addProperty("selectMax", sel.max());
                 prompt.add("pickable", pickableCards(sel));
@@ -338,7 +343,11 @@ public final class BridgeGuiGame extends AbstractGuiGame {
             return;
         }
         try {
-            send(serializer.event(ev));
+            JsonObject out = serializer.event(ev);
+            if (ev instanceof forge.game.event.GameEventCardDamaged || ev instanceof forge.game.event.GameEventPlayerDamaged) {
+                stepOf(out);
+            }
+            send(out);
         } catch (RuntimeException ignored) {
             // an event we could not describe is not worth stopping the game for
         }
@@ -354,6 +363,48 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         if (pacer != null) {
             pacer.after(ev); // AI vs AI: hold the game a moment so the client can show what happened
         }
+    }
+
+    /**
+     * Tags a damage event with the turn and step it happened in ("data.step", e.g. "7:COMBAT_DAMAGE"), read on the
+     * game thread as the damage is dealt. The client groups an attacker and its blocker hitting each other by it:
+     * the same pair in the same combat damage step is one clash (first strike and regular damage stay apart).
+     */
+    private void stepOf(JsonObject event) {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || !(event.get("data") instanceof JsonObject data)) {
+            return;
+        }
+        var ph = game.getPhaseHandler();
+        PhaseType phase = ph.getPhase();
+        data.addProperty("step", ph.getTurn() + ":" + (phase == null ? "NONE" : phase.name()));
+        data.addProperty("combatStep", phase == PhaseType.COMBAT_DAMAGE || phase == PhaseType.COMBAT_FIRST_STRIKE_DAMAGE);
+    }
+
+    /**
+     * Review sandbox only (the engine runs with test hooks): lays out the game from Forge's game-state text, as
+     * Forge's developer mode does with a saved state ("humanlife=29", "humanbattlefield=Serra Ascendant;Plains",
+     * "aibattlefield=...", "activeplayer=human", "activephase=MAIN1"...). "human" is the player at this client,
+     * "ai" the first opponent, whatever their seats. A fixture for recordings; never used in a real game.
+     */
+    void debugState(String text) {
+        GameView gv = getGameView();
+        forge.game.Game game = gv == null ? null : gv.getGame();
+        if (game == null || text == null || me == null) {
+            conn.send(Messages.error("No game for a fixture"));
+            return;
+        }
+        // Forge's state text calls the first seat "human" and the second "ai": put this client's player first
+        boolean meFirst = !game.getPlayers().isEmpty() && game.getPlayers().get(0).getId() == me.getId();
+        String lines = meFirst ? text
+                : text.replaceAll("(?m)^human", "\u0000").replaceAll("(?m)^ai", "human").replace("\u0000", "ai")
+                      .replaceAll("(?m)^(activeplayer\\s*=\\s*)human", "$1\u0001").replaceAll("(?m)^(activeplayer\\s*=\\s*)ai", "$1human")
+                      .replace("\u0001", "ai");
+        forge.game.GameState state = new forge.game.GameState();
+        state.parse(java.util.Arrays.asList(lines.split("\\r?\\n")));
+        state.applyToGame(game);
+        markDirty();
     }
 
     /** AI vs AI: the game is being stopped before its end; write what there is of its log. */

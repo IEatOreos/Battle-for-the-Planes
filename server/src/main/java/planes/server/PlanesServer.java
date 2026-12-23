@@ -192,6 +192,14 @@ public final class PlanesServer {
                                 conn.send(Messages.error("Test hooks are off"));
                             }
                         }
+                        case "debug_state" -> {
+                            // review sandbox only: lay out the table from Forge's game-state text (a fixture)
+                            if (DeckLibrary.testHooks() && gui != null) {
+                                gui.debugState(str(msg, "text"));
+                            } else {
+                                conn.send(Messages.error(gui == null ? "No game in progress" : "Test hooks are off"));
+                            }
+                        }
                         case "ai_options" -> conn.send(AiOpponent.options());
                         case "deck_power" -> conn.send(DeckPower.listJson());
                         case "start_game" -> startGame(msg);

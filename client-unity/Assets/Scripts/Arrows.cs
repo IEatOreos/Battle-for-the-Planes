@@ -29,6 +29,86 @@ namespace Planes
             public float Strength;
             /// <summary>How far the arc bows, as a share of its length.</summary>
             public float Rise;
+            /// <summary>Optional: the box (this layer's coordinates) of what the arc lands on or leaves from. The end
+            /// is then moved from the box's middle to its edge, on the side that faces the other end, so the head
+            /// touches the card instead of covering it.</summary>
+            public Func<Rect?> ToBox, FromBox;
+            /// <summary>Optional: a few words carried over the top of the arc ("Lightning Bolt → Llanowar Elves").</summary>
+            public string Label;
+        }
+
+        /// <summary>Where an arc runs now (null when an end is off screen), with its ends moved to the edges of
+        /// their boxes: the same ends the mesh uses.</summary>
+        static bool Ends(Arrow a, out Vector2 p0, out Vector2 p2)
+        {
+            p0 = p2 = Vector2.zero;
+            Vector2? from = a.From != null ? a.From() : null, to = a.To != null ? a.To() : null;
+            if (from == null || to == null) return false;
+            p0 = from.Value;
+            p2 = to.Value;
+            Rect? tb = a.ToBox != null ? a.ToBox() : null, fb = a.FromBox != null ? a.FromBox() : null;
+            if (tb != null) p2 = EdgeToward(tb.Value, p2, p0);
+            if (fb != null) p0 = EdgeToward(fb.Value, p0, p2);
+            return true;
+        }
+
+        /// <summary>The point where the line from <paramref name="inside"/> toward <paramref name="other"/> leaves the
+        /// box, a little outside it (the point itself when it is not inside the box).</summary>
+        static Vector2 EdgeToward(Rect box, Vector2 inside, Vector2 other)
+        {
+            if (!box.Contains(inside)) return inside;
+            Vector2 d = other - inside;
+            if (d.sqrMagnitude < 1f) return inside;
+            float tx = d.x > 0 ? (box.xMax - inside.x) / d.x : d.x < 0 ? (box.xMin - inside.x) / d.x : float.MaxValue;
+            float ty = d.y > 0 ? (box.yMax - inside.y) / d.y : d.y < 0 ? (box.yMin - inside.y) / d.y : float.MaxValue;
+            float t = Mathf.Min(tx, ty);
+            if (t <= 0f || t >= 1f) return inside;
+            return inside + d * t + d.normalized * 4f;
+        }
+
+        // ---- the words over an arc (see Arrow.Label)
+        readonly List<RectTransform> labels = new List<RectTransform>();
+
+        void LateUpdate()
+        {
+            int used = 0;
+            float top = rectTransform.rect.yMax - 24f;
+            for (int i = 0; i < arrows.Count; i++)
+            {
+                var a = arrows[i];
+                if (string.IsNullOrEmpty(a.Label)) continue;
+                Vector2 p0, p2;
+                bool on = Ends(a, out p0, out p2) && Vector2.Distance(p0, p2) >= 30f;
+                if (used >= labels.Count)
+                {
+                    var box = UIKit.Rect("ArrowLabel", transform);
+                    box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+                    var back = UIKit.Sliced("Back", box, "pill", new Color32(14, 24, 46, 235));
+                    back.raycastTarget = false;
+                    back.rectTransform.Fill();
+                    var t = UIKit.Label("Text", box, "", 17, Color.white, TextAnchor.MiddleCenter);
+                    t.raycastTarget = false;
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    t.rectTransform.Fill();
+                    labels.Add(box);
+                }
+                var label = labels[used++];
+                label.gameObject.SetActive(on);
+                if (!on) continue;
+                var text = label.GetComponentInChildren<Text>();
+                if (text.text != a.Label) text.text = a.Label;
+                label.sizeDelta = new Vector2(text.preferredWidth + 30f, 34f);
+                float length = Vector2.Distance(p0, p2);
+                Vector2 line = (p2 - p0) / length, bow = new Vector2(-line.y, line.x);
+                if (bow.y < 0) bow = -bow;
+                var p1 = (p0 + p2) / 2f + bow * (length * a.Rise + 40f);
+                p1.y = Mathf.Min(p1.y, 2f * top - (p0.y + p2.y) / 2f);
+                // under the top of the bow, so the words never sit on the arc's own light
+                label.anchoredPosition = Bezier(p0, p1, p2, 0.5f) - bow * 30f;
+                label.SetAsLastSibling();
+            }
+            for (int i = used; i < labels.Count; i++)
+                if (labels[i].gameObject.activeSelf) labels[i].gameObject.SetActive(false);
         }
 
         readonly List<Arrow> arrows = new List<Arrow>();
@@ -98,9 +178,8 @@ namespace Planes
             for (int index = 0; index < arrows.Count; index++)
             {
                 var a = arrows[index];
-                Vector2? from = a.From != null ? a.From() : null, to = a.To != null ? a.To() : null;
-                if (from == null || to == null) continue;
-                Vector2 p0 = from.Value, p2 = to.Value;
+                Vector2 p0, p2;
+                if (!Ends(a, out p0, out p2)) continue;
                 float length = Vector2.Distance(p0, p2);
                 if (length < 30f) continue;
 

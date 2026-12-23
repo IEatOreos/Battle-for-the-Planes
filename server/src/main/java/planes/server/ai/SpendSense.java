@@ -9,8 +9,10 @@ import forge.ai.AiPlayDecision;
 import forge.ai.ComputerUtil;
 import forge.ai.ComputerUtilMana;
 import forge.ai.simulation.ComboAssembly;
+import forge.ai.simulation.ComboGuard;
 import forge.ai.simulation.ComboPlan;
 import forge.ai.simulation.LoopRunner;
+import forge.game.GameActionUtil;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.keyword.Keyword;
@@ -40,17 +42,18 @@ final class SpendSense {
             if (c.isLand() || !c.isPermanent() || c.isInstant() || c.hasKeyword(Keyword.FLASH)) {
                 continue;
             }
-            for (SpellAbility sa : c.getAllPossibleAbilities(me, true)) {
-                if (!sa.isSpell() || c.getCMC() <= bestCost || sa.getPayCosts().getTotalMana().countX() > 0) {
+            for (SpellAbility sa : withAdditionalCosts(c, me)) {
+                if (c.getCMC() <= bestCost || sa.getPayCosts().getTotalMana().countX() > 0) {
                     continue;
                 }
                 sa.setActivatingPlayer(me);
                 final boolean removal = sa.getApi() == ApiType.Attach && "Curse".equals(c.getSVar("AttachAILogic"));
-                if (!removal && held > 0 && c.getCMC() + held > mana) {
+                if (!removal && held > 0 && price(sa, c, me) + held > mana) {
                     continue;
                 }
                 if (!ComputerUtilMana.canPayManaCost(sa, me, 0, false) || keptBack(sa, me, ai) || !LoopGuard.approved(sa, me, ai)
-                        || sa.usesTargeting() && !sa.isTargetNumberValid()) {
+                        || sa.usesTargeting() && !sa.isTargetNumberValid()
+                        || ComboGuard.problem(me, sa, null, ai.deckPlan(me).combos) != null) { // Forge's veto on wasteful plays
                     continue;
                 }
                 best = sa;
@@ -58,6 +61,26 @@ final class SpendSense {
             }
         }
         return best;
+    }
+
+    /**
+     * The ways to cast the card, each with the whole price: "as an additional cost, sacrifice a creature or pay {2}" is
+     * not part of the spell itself, and one cast without it would come cheaper than the rules allow.
+     */
+    private static List<SpellAbility> withAdditionalCosts(final Card c, final Player me) {
+        final List<SpellAbility> ways = new ArrayList<>();
+        for (SpellAbility sa : c.getAllPossibleAbilities(me, true)) {
+            if (sa.isSpell()) {
+                sa.setActivatingPlayer(me);
+                ways.addAll(GameActionUtil.getAdditionalCostSpell(sa));
+            }
+        }
+        return ways;
+    }
+
+    /** What the cast takes from the mana: the printed value or more, with the tax on a commander cast before. */
+    private static int price(final SpellAbility sa, final Card c, final Player me) {
+        return Math.max(c.getCMC(), ComputerUtilMana.calculateManaCost(sa.getPayCosts(), sa, me, true, 0, false).getConvertedManaCost());
     }
 
     /** The mana for the cheapest instant that is worth keeping mana for, 0 if there is none. */
@@ -97,7 +120,7 @@ final class SpendSense {
         int bestCost = -1;
         for (Card c : me.getCardsIn(ZoneType.Hand)) {
             if (!c.isCreature() || c.hasKeyword(Keyword.FLASH) || c.getNetPower() < 2 || c.getNetToughness() < 1
-                    || c.getType().isLegendary() && me.isCardInPlay(c.getName())) {
+                    || c.getType().isLegendary() && me.isCardInPlay(c.getName()) || c.hasStartOfKeyword("AlternateAdditionalCost")) {
                 continue;
             }
             for (SpellAbility sa : c.getAllPossibleAbilities(me, true)) {
@@ -110,7 +133,7 @@ final class SpendSense {
                     continue;
                 }
                 final int first = since.merge(c.getId(), turn, Math::min);
-                if (!danger && held > 0 && c.getCMC() + held > mana) {
+                if (!danger && held > 0 && price(sa, c, me) + held > mana) {
                     continue;
                 }
                 if (ComputerUtil.getDamageForPlaying(me, sa) + ComputerUtil.getDamageFromETB(me, c) > 0) {

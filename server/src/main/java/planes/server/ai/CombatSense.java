@@ -17,6 +17,7 @@ import forge.ai.ComputerUtilCombat;
 import forge.game.Game;
 import forge.game.GameEntity;
 import forge.game.GameType;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardLists;
 import forge.game.combat.AttackRequirement;
@@ -27,6 +28,7 @@ import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.replacement.ReplacementType;
+import forge.game.spellability.SpellAbility;
 import forge.game.staticability.StaticAbilityAttackRestrict;
 import forge.game.staticability.StaticAbilityCantAttackBlock;
 import forge.game.trigger.Trigger;
@@ -54,7 +56,7 @@ final class CombatSense {
         }
         final List<Player> opponents = me.getOpponents();
         for (Player opp : opponents) {
-            if (!opp.isInGame() || !mortal(opp)) {
+            if (!opp.isInGame() || !mortal(opp) || punishesAttackers(opp)) {
                 continue;
             }
             final List<Card> all = new ArrayList<>();
@@ -165,6 +167,23 @@ final class CombatSense {
             }
         }
         return true;
+    }
+
+    /** Every attacker costs its player life or gives this one some (Revenge of Ravens): Forge judges that attack. */
+    private static boolean punishesAttackers(final Player opp) {
+        for (Card c : opp.getCardsIn(ZoneType.Battlefield)) {
+            for (Trigger t : c.getTriggers()) {
+                if (t.getMode() != TriggerType.Attacks || !t.hasParam("Attacked")) {
+                    continue;
+                }
+                for (SpellAbility sa = t.ensureAbility(); sa != null; sa = sa.getSubAbility()) {
+                    if (sa.getApi() == ApiType.LoseLife && "TriggeredAttackerController".equals(sa.getParam("Defined"))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------------------------------------ hold back

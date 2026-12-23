@@ -67,7 +67,7 @@ public enum PlaySense {
     public static final Set<PlaySense> REPAIRS = EnumSet.of(LAND_DROP, MARKER_REPAIR, LOOP_GUARD, FETCH_COLOR);
 
     /** The ones that earned their place. */
-    static final Set<PlaySense> ON = EnumSet.noneOf(PlaySense.class);
+    static final Set<PlaySense> ON = EnumSet.allOf(PlaySense.class);
 
     private static final Map<String, Integer> COUNTS = new TreeMap<>();
     /** What the arena can look up afterwards: turn, player, sense and the cards. Capped, a long match keeps the first ones. */

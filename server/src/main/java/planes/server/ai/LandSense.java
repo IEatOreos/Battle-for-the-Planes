@@ -1,5 +1,8 @@
 package planes.server.ai;
 
+import forge.ai.AiPlayDecision;
+import forge.ai.ComputerUtil;
+import forge.ai.ComputerUtilCard;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.keyword.Keyword;
@@ -45,6 +48,11 @@ final class LandSense {
             for (SpellAbility sa : c.getAllPossibleAbilities(me, true)) {
                 if (sa.isLandAbility()) {
                     sa.setActivatingPlayer(me);
+                    // Lotus Field with nothing to give up, or a land under Ankh of Mishra at 2 life
+                    if (!bounce && ComputerUtilCard.checkNeedsToPlayReqs(c, sa) != AiPlayDecision.WillPlay
+                            || ComputerUtil.getDamageFromETB(me, c) >= me.getLife()) {
+                        continue;
+                    }
                     final int score = bounce ? 3 : 2;
                     if (score > bestScore) {
                         bestScore = score;

@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import forge.ai.AiAttackController;
 import forge.ai.ComputerUtilCombat;
 import forge.game.Game;
 import forge.game.GameType;
@@ -80,6 +81,13 @@ public final class CombatMath {
         final List<Card> blockers = new ArrayList<>();
         for (Card c : defender.getCreaturesInPlay()) {
             if (CombatUtil.canBlock(c)) {
+                blockers.add(c);
+            }
+        }
+        // creature lands and vehicles the player can pay for right now, as Forge's own attack logic counts them
+        final List<Card> creatures = defender.getCreaturesInPlay();
+        for (Card c : AiAttackController.getOpponentCreatures(defender)) {
+            if (!creatures.contains(c) && CombatUtil.canBlock(c)) {
                 blockers.add(c);
             }
         }

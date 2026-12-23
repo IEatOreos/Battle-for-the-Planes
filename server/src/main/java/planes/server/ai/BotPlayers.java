@@ -76,11 +76,13 @@ public final class BotPlayers {
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             repairMarkers();
+            final long timeout = java.util.concurrent.TimeUnit.SECONDS.toNanos(getGame().getAITimeout());
+            final long deadline = System.nanoTime() + timeout;
             java.util.List<SpellAbility> chosen = forgeChoice();
             if (!getGame().isSimulationCopy()) {
                 // after a few refusals the bot passes: Forge would try a play it can't make over and over
                 for (int i = 0; refused(chosen); i++) {
-                    chosen = i < 6 ? forgeChoice() : null;
+                    chosen = i < 6 && System.nanoTime() - deadline < timeout ? forgeChoice() : null;
                 }
                 loopGuard.release();
             }
@@ -103,7 +105,7 @@ public final class BotPlayers {
                 return java.util.List.of(sim);
             }
             if ((chosen == null || chosen.isEmpty()) && !getGame().isSimulationCopy()) {
-                final SpellAbility more = endOfTurnPlay();
+                final SpellAbility more = endOfTurnPlay(deadline);
                 if (more != null) {
                     return java.util.List.of(more);
                 }
@@ -167,7 +169,13 @@ public final class BotPlayers {
 
         @Override
         public boolean pilotsNonAggroDeck() {
-            return senses.contains(PlaySense.HOME_GUARD) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO) || super.pilotsNonAggroDeck();
+            if (super.pilotsNonAggroDeck()) {
+                return true;
+            }
+            // low life even with everybody at home: the careful check would keep the whole team back every turn while a
+            // flyer nobody can block wins the game. Forge's own check for a deadly attack decides then, and HOLD_BACK after it
+            return senses.contains(PlaySense.HOME_GUARD) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
+                    && forge.ai.ComputerUtil.predictNextCombatsRemainingLife(getPlayer(), false, true, 0, null) != Integer.MIN_VALUE;
         }
 
         private int spentTurn = -1;
@@ -175,7 +183,7 @@ public final class BotPlayers {
         private final java.util.Map<Integer, Integer> heldBodies = new java.util.HashMap<>();
 
         /** Forge's AI is done with its turn: a land or a permanent it would have left in hand for no good reason. */
-        private SpellAbility endOfTurnPlay() {
+        private SpellAbility endOfTurnPlay(final long deadline) {
             if (!getGame().getPhaseHandler().is(forge.game.phase.PhaseType.MAIN2, getPlayer()) || !getGame().getStack().isEmpty()) {
                 return null;
             }
@@ -192,11 +200,22 @@ public final class BotPlayers {
                     spentTurn = turn;
                     spent.clear();
                 }
-                SpellAbility spell = senses.contains(PlaySense.SPEND_MANA) ? SpendSense.choose(getPlayer(), getAi()) : null;
+                if (System.nanoTime() - deadline >= 0) {
+                    return null; // Forge ran out of time on these cards, so would this
+                }
+                SpellAbility spell;
                 String why = "spend-mana";
-                if (spell == null && senses.contains(PlaySense.SPEND_BODY)) {
-                    spell = SpendSense.body(getPlayer(), getAi(), heldBodies);
-                    why = "spend-body";
+                final Object limit = forge.util.AITimeoutTracker.arm(deadline, false);
+                try {
+                    spell = senses.contains(PlaySense.SPEND_MANA) ? SpendSense.choose(getPlayer(), getAi()) : null;
+                    if (spell == null && senses.contains(PlaySense.SPEND_BODY)) {
+                        spell = SpendSense.body(getPlayer(), getAi(), heldBodies);
+                        why = "spend-body";
+                    }
+                } catch (forge.util.AITimeoutTracker.Expired ex) {
+                    return null;
+                } finally {
+                    forge.util.AITimeoutTracker.disarm(limit);
                 }
                 // once a turn for each card: a cast that fails would come back for ever
                 if (spell != null && !UpkeepGate.blocks(java.util.List.of(spell)) && spent.add(spell.getHostCard().getId())) {

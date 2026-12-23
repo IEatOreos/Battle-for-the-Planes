@@ -471,9 +471,9 @@ namespace Planes.EditorTools
             Check(Tags().Contains("Vesna  ·  "), "four: on focus the tag gives the name and the seat (" + Tags() + ")");
             yield return Snap("E-same-names-focus");
             Drive.Unhover();
-            yield return ClickUi(Btn("topPill"), "Cancel Attacks", 0.5f, 0.2f);
-            yield return Drive.Wait(0.6f);
-            yield return ClickUi(Btn("topPill"), "No Attacks", 0.5f, 0.2f);
+            // Valley Dasher must attack each combat, so "No Attacks" only asks again: the two attacks go ahead
+            yield return ClickUi(Btn("bottomPill"), "confirm the attackers", 0.5f, 0.2f);
+            yield return Drive.Wait(1.0f);
             yield return End();
 
             // the block: the AI on our left attacks us with Bears and Courser, the Wurm at the player across (a plan)
@@ -497,7 +497,7 @@ namespace Planes.EditorTools
                 sb3.Append("p" + i + "life=40\np" + i + "battlefield=" + Many("Forest", 2) + "\np" + i + "library=" + Many("Forest", 20) + "\n");
             }
             sb3.Append("planesattack=p" + left + ":Grizzly Bears>p" + me + ";p" + left + ":Centaur Courser>p" + me + ";p" + left + ":Craw Wurm>p" + across + "\n");
-            yield return PassUntil(s => OurTurn(s) && Phase(s) == "MAIN1" && Priority(s) && OkOn(s), 120f, "our main phase");
+            yield return PassUntil(s => OurTurn(s) && (Phase(s) == "MAIN1" || Phase(s) == "MAIN2") && Priority(s) && OkOn(s) && Stack(s).Count == 0, 120f, "our main phase");
             yield return Fixture("four: a planned attack by the AI on our left (Bears and Courser at us, the Wurm at the player across)", sb3.ToString());
             yield return Begin("Step-9.12-E-FourBlock");
             float until = Time.realtimeSinceStartup + 60f;
@@ -634,10 +634,23 @@ namespace Planes.EditorTools
             yield return Drive.Wait(0.5f);
             int whyMark = hitWhys.Count;
             yield return ClickUi(Btn("bottomPill"), "confirm attackers", 0.4f, 0.2f);
-            yield return Drive.Until(() => Live(angelId) != null && Live(angelId).Data.Value<bool?>("attacking") == true, 5f, "the Angel attacking");
+            // vigilance: read while the Angel is attacking (combat can be over a moment later)
+            bool sawAttack = false, tappedInAttack = false;
+            yield return Drive.Until(() =>
+            {
+                var w = Live(angelId);
+                if (w != null && w.Data.Value<bool?>("attacking") == true)
+                {
+                    sawAttack = true;
+                    if (w.Data.Value<bool?>("tapped") == true) tappedInAttack = true;
+                }
+                return sawAttack;
+            }, 5f, "the Angel attacking");
             yield return Drive.Wait(0.3f);
-            Check(Live(angelId) != null && Live(angelId).Data.Value<bool?>("tapped") != true && Live(angelId).Data.Value<bool?>("attacking") == true, label + ": vigilance: the attacking Angel stays untapped");
+            if (Live(angelId)?.Data.Value<bool?>("tapped") == true) tappedInAttack = true;
+            Check(sawAttack && !tappedInAttack, label + ": vigilance: the attacking Angel stays untapped (seen attacking " + sawAttack + ", tapped " + tappedInAttack + ")");
             yield return PassUntil(s => !Phase(s).StartsWith("COMBAT"), 20f, "combat");
+            yield return Drive.Wait(2.5f);     // the blows land on the table after the engine has moved on
             Info(label + ": combat impacts " + string.Join("; ", hitWhys.Skip(whyMark)) + "; field " + Field(St));
             // the turn passes to the AI
             yield return PassUntil(s => !OurTurn(s), 25f, "the AI's turn");

@@ -240,12 +240,15 @@ namespace Planes
                 if (a.Solid)
                 {
                     // a crisp band: a dark edge, then the color, then a head of the same two
+                    // (the strip texture's middle is solid: sampling only it gives hard edges, not the glow's falloff)
+                    flat = true;
                     for (int i = 0; i <= Steps; i++) { shift[i] = 0; half[i] = 7f; paint[i] = new Color(0.04f, 0.05f, 0.09f, 0.82f * s); }
                     Band(vh);
                     for (int i = 0; i <= Steps; i++) { shift[i] = 0; half[i] = 4.2f; paint[i] = Alpha(tint, s); }
                     Band(vh);
                     Head(vh, p1, p2, 32f, 17f, new Color(0.04f, 0.05f, 0.09f, 0.82f * s));
                     Head(vh, p1, p2, 26f, 11f, Alpha(tint, s));
+                    flat = false;
                     continue;
                 }
 
@@ -403,14 +406,17 @@ namespace Planes
         }
 
         /// <summary>One soft-edged band along the sampled arc, from the shift / half / paint buffers.</summary>
+        /// <summary>While set, bands and heads sample only the solid middle of the strip (a crisp line).</summary>
+        static bool flat;
+
         static void Band(VertexHelper vh)
         {
             int start = vh.currentVertCount;
             for (int i = 0; i <= Steps; i++)
             {
                 Vector2 centre = at[i] + across[i] * shift[i], n = across[i] * half[i];
-                vh.AddVert(centre + n, paint[i], new Vector2(StripU, 0f));
-                vh.AddVert(centre - n, paint[i], new Vector2(StripU, 1f));
+                vh.AddVert(centre + n, paint[i], new Vector2(StripU, flat ? 0.5f : 0f));
+                vh.AddVert(centre - n, paint[i], new Vector2(StripU, flat ? 0.5f : 1f));
                 if (i == 0) continue;
                 int k = start + i * 2;
                 vh.AddTriangle(k - 2, k - 1, k);
@@ -446,7 +452,7 @@ namespace Planes
             Vector2 tip = p2, back = p2 - dir * length;
             Vector2 a = back + n * halfWidth, b = back - n * halfWidth, centre = (tip + a + b) / 3f;
             int k = vh.currentVertCount;
-            var edge = new Vector2(StripU, 0.12f);
+            var edge = new Vector2(StripU, flat ? 0.5f : 0.12f);
             vh.AddVert(centre, color, new Vector2(StripU, 0.5f));
             vh.AddVert(tip, color, edge);
             vh.AddVert(a, color, edge);

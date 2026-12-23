@@ -58,6 +58,13 @@ public final class BotPlayers {
             super(game, p, lp);
         }
 
+        /** The general play decisions this bot makes (see {@link PlaySense}). */
+        private java.util.Set<PlaySense> senses = PlaySense.defaults();
+
+        public void setSenses(final java.util.Set<PlaySense> senses) {
+            this.senses = senses;
+        }
+
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
@@ -71,8 +78,16 @@ public final class BotPlayers {
             final SpellAbility sim = SimFallback.choose(getPlayer());
             if (sim != null) {
                 forgetFailedCast(sim);
+                return java.util.List.of(sim);
             }
-            return sim == null ? chosen : java.util.List.of(sim);
+            if ((chosen == null || chosen.isEmpty()) && senses.contains(PlaySense.LAND_DROP)) {
+                final SpellAbility land = LandSense.landDrop(getPlayer());
+                if (land != null) {
+                    PlaySense.count("land-drop");
+                    return java.util.List.of(land);
+                }
+            }
+            return chosen;
         }
 
         /**

@@ -267,6 +267,25 @@ final class AiSkill {
         return name;
     }
 
+    /** The same profile with some settings changed (the arena tries settings this way), under a name of its own. */
+    static synchronized String variant(String profile, Map<AiProps, String> changes) {
+        Map<String, Map<AiProps, String>> table = table();
+        if (table == null || changes.isEmpty()) {
+            return profile;
+        }
+        String name = profile + " " + changes;
+        if (!table.containsKey(name)) {
+            Map<AiProps, String> made = new EnumMap<>(AiProps.class);
+            Map<AiProps, String> base = table.get(profile);
+            if (base != null) {
+                made.putAll(base);
+            }
+            made.putAll(changes);
+            table.put(name, made);
+        }
+        return name;
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Map<AiProps, String>> table() {
         try {
@@ -340,7 +359,7 @@ final class AiSkill {
      * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
-    static final class SkilledController extends planes.server.ai.BotPlayers.Controller {
+    static class SkilledController extends planes.server.ai.BotPlayers.Controller {
         /** Forge's picks the personality may set aside in one decision before it lets the AI pass. */
         private static final int MAX_SKIPS = 6;
         private final int slipPercent;

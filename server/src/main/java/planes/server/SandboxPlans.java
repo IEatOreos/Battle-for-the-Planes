@@ -27,6 +27,17 @@ final class SandboxPlans {
     /** By attacking player id: (card name, defending player id) for each planned attacker. */
     private static final Map<Integer, List<Object[]>> ATTACKS = new ConcurrentHashMap<>();
 
+    /** Players to rename once the fixture is laid out ({@code p2name=Vesna}: Forge's own text has no such line). */
+    private static final Map<Player, String> NAMES = new ConcurrentHashMap<>();
+
+    /** Renames the players the last fixture named (on the game thread, after Forge has laid the table out). */
+    static void applyNames() {
+        for (Map.Entry<Player, String> e : NAMES.entrySet()) {
+            e.getKey().setName(e.getValue());
+        }
+        NAMES.clear();
+    }
+
     /** Reads and removes the plan lines of a fixture's text; what is left is Forge's own game-state text. */
     static String take(String text, Game game) {
         if (!DeckLibrary.testHooks() || text == null || game == null) {
@@ -34,6 +45,14 @@ final class SandboxPlans {
         }
         StringBuilder rest = new StringBuilder();
         for (String line : text.split("\\r?\\n")) {
+            java.util.regex.Matcher nm = java.util.regex.Pattern.compile("^(p\\d+)name=(.+)$").matcher(line.trim());
+            if (nm.matches()) {
+                Player who = seat(game, nm.group(1));
+                if (who != null) {
+                    NAMES.put(who, nm.group(2).trim());
+                }
+                continue;
+            }
             if (!line.startsWith("planesattack=")) {
                 rest.append(line).append('\n');
                 continue;

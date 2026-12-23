@@ -1437,6 +1437,12 @@ namespace Planes
             shadow.color = new Color(0, 0, 0, a * fade);
         }
 
+        void LateUpdate()
+        {
+            // a card dying in this clash goes over everything, after any card still swinging has raised itself (9.11)
+            if (Leaving && transform.parent != null && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
+        }
+
         public void OnPointerClick(PointerEventData e)
         {
             // the end of a drag the board took is not a click

@@ -3179,7 +3179,7 @@ namespace Planes
                             bool right = n > 1 && j >= (n + 1) / 2;
                             float x = right ? 1.03f : -0.03f;
                             list.Add(new ArrowLayer.Arrow { From = CardSideNearFacing(bid, x, 0.22f), To = CardSideNearFacing(att, x, 0.34f),
-                                Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.05f, BowSide = right ? 1 : -1 });
+                                Color = yours ? CardWidget.BlockBlue : BattleFx.Gold, Strength = 0.95f, Rise = 0.05f, BowSide = right ? 1 : -1, Solid = true });
                         }
                     var defender = a["defender"] as JObject;
                     int? walker = defender != null && defender.Value<string>("kind") == "card" ? IntOrNull(defender["id"]) : null;

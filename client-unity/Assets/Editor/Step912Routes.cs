@@ -31,80 +31,19 @@ using Object = UnityEngine.Object;
 
 namespace Planes.EditorTools
 {
-    /// <summary>Watches cards by id every frame while a combat plays out and notes each change, with the clip time.</summary>
-    public sealed class Sampler912 : MonoBehaviour
-    {
-        public Func<Dictionary<int, CardWidget>> Widgets;
-        public Func<Dictionary<int, CardWidget>> Lingering;
-        public Action<string> Note;
-        public readonly HashSet<int> Ids = new HashSet<int>();
-        readonly Dictionary<int, CardWidget> last = new Dictionary<int, CardWidget>();
-        readonly Dictionary<int, string> state = new Dictionary<int, string>();
-        public readonly Dictionary<int, int> NotOnTop = new Dictionary<int, int>();
-        public readonly Dictionary<int, int> LeavingFrames = new Dictionary<int, int>();
-        public readonly Dictionary<int, float> GoneAt = new Dictionary<int, float>();
-        public readonly Dictionary<int, Vector2> LastPos = new Dictionary<int, Vector2>();
-        public readonly Dictionary<int, List<string>> Events = new Dictionary<int, List<string>>();
-
-        void Update()
-        {
-            if (Widgets == null) return;
-            var live = Widgets();
-            var ling = Lingering != null ? Lingering() : null;
-            foreach (int id in Ids)
-            {
-                CardWidget w = null;
-                if (live != null && live.TryGetValue(id, out var lw) && lw != null) w = lw;
-                else if (ling != null && ling.TryGetValue(id, out var gw) && gw != null) w = gw;
-                else if (last.TryGetValue(id, out var kept) && kept != null) w = kept;
-                if (w == null)
-                {
-                    if (last.ContainsKey(id) && !GoneAt.ContainsKey(id)) { GoneAt[id] = Time.time; Mark(id, "gone from the screen"); }
-                    continue;
-                }
-                last[id] = w;
-                LastPos[id] = ((RectTransform)w.transform).anchoredPosition;
-                var d = w.Data;
-                bool inGame = live != null && live.ContainsKey(id);
-                string s = (inGame ? "in game" : "off the game's table") + (d != null && d.Value<bool?>("tapped") == true ? ", tapped" : "") +
-                           (d != null && d.Value<bool?>("attacking") == true ? ", attacking" : "") + (d != null && d.Value<bool?>("blocking") == true ? ", blocking" : "") +
-                           (w.Lunging ? ", swinging" : "") + (w.Leaving ? ", leaving" : "") + (w.Departing ? ", going to its pile" : "") +
-                           (w.PendingContacts > 0 ? ", blow on its way" : "");
-                if (!state.TryGetValue(id, out var was) || was != s) { state[id] = s; Mark(id, s); }
-                if (w.Leaving)
-                {
-                    LeavingFrames[id] = (LeavingFrames.TryGetValue(id, out var n) ? n : 0) + 1;
-                    // drawn above every other card: the last of the cards layer's children that are cards
-                    var parent = w.transform.parent;
-                    bool top = true;
-                    for (int i = w.transform.GetSiblingIndex() + 1; i < parent.childCount; i++)
-                    {
-                        var other = parent.GetChild(i).GetComponent<CardWidget>();
-                        // another card leaving at the same moment (both die) may lie above it: they share the top
-                        if (other != null && !other.Leaving && parent.GetChild(i).gameObject.activeInHierarchy) { top = false; break; }
-                    }
-                    if (!top) NotOnTop[id] = (NotOnTop.TryGetValue(id, out var m) ? m : 0) + 1;
-                }
-            }
-        }
-
-        void Mark(int id, string what)
-        {
-            if (!Events.TryGetValue(id, out var list)) Events[id] = list = new List<string>();
-            list.Add(what);
-            if (Note != null) Note("SAMPLE #" + id + ": " + what);
-        }
-    }
-
     static partial class R911
     {
         static Sampler912 sampler;
+        static GameObject samplerObject;
 
         static void Watch(IEnumerable<int> ids)
         {
             if (sampler == null)
             {
-                sampler = new GameObject("Step912 sampler").AddComponent<Sampler912>();
+                sampler = new Sampler912();
+                samplerObject = new GameObject("Step912 sampler");
+                // sampled just before the canvases draw: after every card's own Update and LateUpdate, what the frame shows
+                Canvas.willRenderCanvases += sampler.Update;
                 sampler.Widgets = () => B != null ? Widgets : null;
                 sampler.Lingering = () => B != null ? Drive.Get(B, "lingering") as Dictionary<int, CardWidget> : null;
                 sampler.Note = Note;
@@ -114,7 +53,8 @@ namespace Planes.EditorTools
 
         static void Unwatch()
         {
-            if (sampler != null) Object.Destroy(sampler.gameObject);
+            if (sampler != null) Canvas.willRenderCanvases -= sampler.Update;
+            if (samplerObject != null) Object.Destroy(samplerObject);
             sampler = null;
         }
 
@@ -262,16 +202,34 @@ namespace Planes.EditorTools
 
         static IEnumerator OpeningRun(string clip, bool weGoFirst, int returns, Func<List<int>> lib, Action<List<int>> setLib)
         {
-            yield return StartFromSetup("Review Red", null, false, 2, "Review Blue", "apprentice", null);
-            float until = Time.realtimeSinceStartup + 120f;
-            while (Time.realtimeSinceStartup < until && !OpeningShown)
+            for (int attempt = 1; attempt <= 3 && !OpeningShown; attempt++)
             {
-                var st0 = St;
-                LogState();
-                if (st0 != null && WhoStarts(st0)) { yield return Drive.Wait(0.8f); yield return ClickAvatar(weGoFirst ? You : Opps(st0)[0].Value<int>("id"), weGoFirst ? "ours (we go first)" : "the AI's (it goes first)"); yield return Drive.Until(() => St != st0, 6f); }
-                else if (st0 != null && DecisionOpen) { yield return Drive.Wait(0.6f); Drive.Call(Decisions, "SendAuto"); }
-                yield return null;
+                yield return StartFromSetup("Review Red", null, false, 2, "Review Blue", "apprentice", null);
+                float until = Time.realtimeSinceStartup + 45f, firstClick = -1f;
+                bool dumped = false;
+                while (Time.realtimeSinceStartup < until && !OpeningShown)
+                {
+                    var st0 = St;
+                    LogState();
+                    if (st0 != null && DecisionOpen) { yield return Drive.Wait(0.6f); AnswerOpen(weGoFirst); }
+                    else if (st0 != null && WhoStarts(st0) && (firstClick < 0 || Time.realtimeSinceStartup - firstClick > 8f))
+                    {
+                        yield return Drive.Wait(0.8f);
+                        if (firstClick < 0) firstClick = Time.realtimeSinceStartup;
+                        yield return ClickAvatar(weGoFirst ? You : Opps(st0)[0].Value<int>("id"), weGoFirst ? "ours (we go first)" : "the AI's (it goes first)");
+                        yield return Drive.Until(() => St != st0, 6f);
+                    }
+                    // the engine did not deal after the choice: a thread dump of it, for the report
+                    if (!dumped && firstClick > 0 && Time.realtimeSinceStartup - firstClick > 20f) { dumped = true; DumpEngine(clip + "-attempt" + attempt); }
+                    yield return null;
+                }
+                if (!OpeningShown)
+                {
+                    Info(clip + ": attempt " + attempt + ": the game did not deal within 45 s of starting (" + (St != null ? Describe(St) : "no state") + "); conceding and starting again");
+                    yield return Tidy(clip + " stuck start");
+                }
             }
+            if (!OpeningShown) { Untested(clip + ": the game never dealt in three starts"); yield break; }
             yield return Begin(clip);
             yield return Drive.Wait(1.0f);
             for (int r = 0; r < returns; r++)
@@ -350,6 +308,29 @@ namespace Planes.EditorTools
             var back = Find<Button>(ResultScreen(), "Back");
             if (back != null) yield return ClickUi(back, "Back to menu");
             yield return Drive.Wait(2f);
+        }
+
+        /// <summary>A thread dump of every running Java engine (jstack), into the output folder.</summary>
+        static void DumpEngine(string name)
+        {
+            try
+            {
+                string jstack = @"C:\Program Files\BellSoft\LibericaJDK-17\bin\jstack.exe";
+                if (!System.IO.File.Exists(jstack)) { Note("no jstack for a thread dump"); return; }
+                foreach (var p in System.Diagnostics.Process.GetProcessesByName("java"))
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo(jstack, p.Id.ToString()) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+                    using (var j = System.Diagnostics.Process.Start(psi))
+                    {
+                        string text = j.StandardOutput.ReadToEnd();
+                        j.WaitForExit(15000);
+                        string file = System.IO.Path.Combine(Step911Review.OutDir, "jstack-" + name + "-" + p.Id + ".txt");
+                        System.IO.File.WriteAllText(file, text);
+                        Note("engine thread dump: " + file);
+                    }
+                }
+            }
+            catch (Exception e) { Note("thread dump failed: " + e.Message); }
         }
 
         /// <summary>Cards of our hand that show on the table now (drawn with some alpha).</summary>
@@ -462,6 +443,7 @@ namespace Planes.EditorTools
                 if (i == me) { sb.Append("p" + i + "life=40\np" + i + "battlefield=Torch Fiend;Valley Dasher;" + Many("Mountain", 2) + "\np" + i + "library=" + Many("Mountain", 20) + "\n"); continue; }
                 sb.Append("p" + i + "life=30\np" + i + "name=Vesna\np" + i + "battlefield=" + Many("Forest", 2) + "\np" + i + "library=" + Many("Forest", 20) + "\n");
             }
+            yield return PassUntil(s => OurTurn(s) && Phase(s) == "MAIN1" && Priority(s) && OkOn(s), 120f, "our main phase");
             yield return Fixture("four: every AI renamed Vesna", sb.ToString());
             yield return UntilOurPriority(10f);
             var st = St;
@@ -515,6 +497,7 @@ namespace Planes.EditorTools
                 sb3.Append("p" + i + "life=40\np" + i + "battlefield=" + Many("Forest", 2) + "\np" + i + "library=" + Many("Forest", 20) + "\n");
             }
             sb3.Append("planesattack=p" + left + ":Grizzly Bears>p" + me + ";p" + left + ":Centaur Courser>p" + me + ";p" + left + ":Craw Wurm>p" + across + "\n");
+            yield return PassUntil(s => OurTurn(s) && Phase(s) == "MAIN1" && Priority(s) && OkOn(s), 120f, "our main phase");
             yield return Fixture("four: a planned attack by the AI on our left (Bears and Courser at us, the Wurm at the player across)", sb3.ToString());
             yield return Begin("Step-9.12-E-FourBlock");
             float until = Time.realtimeSinceStartup + 60f;
@@ -651,7 +634,8 @@ namespace Planes.EditorTools
             yield return Drive.Wait(0.5f);
             int whyMark = hitWhys.Count;
             yield return ClickUi(Btn("bottomPill"), "confirm attackers", 0.4f, 0.2f);
-            yield return Drive.Wait(0.6f);
+            yield return Drive.Until(() => Live(angelId) != null && Live(angelId).Data.Value<bool?>("attacking") == true, 5f, "the Angel attacking");
+            yield return Drive.Wait(0.3f);
             Check(Live(angelId) != null && Live(angelId).Data.Value<bool?>("tapped") != true && Live(angelId).Data.Value<bool?>("attacking") == true, label + ": vigilance: the attacking Angel stays untapped");
             yield return PassUntil(s => !Phase(s).StartsWith("COMBAT"), 20f, "combat");
             Info(label + ": combat impacts " + string.Join("; ", hitWhys.Skip(whyMark)) + "; field " + Field(St));

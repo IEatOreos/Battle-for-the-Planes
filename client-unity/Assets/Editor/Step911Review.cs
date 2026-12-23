@@ -349,8 +349,16 @@ namespace Planes.EditorTools
         {
             var stack = new Stack<IEnumerator>();
             stack.Push(job);
+            // a route that hangs (a wait with no way out) must not hold the rest of the run
+            float limit = Time.realtimeSinceStartup + 30f * 60f;
             while (stack.Count > 0)
             {
+                if (Time.realtimeSinceStartup > limit)
+                {
+                    Results.Add("FAIL " + name + "  stopped: still running after 30 minutes");
+                    Note("STOPPED: " + name + " still running after 30 minutes: " + (St != null ? Describe(St) : "no state"));
+                    break;
+                }
                 object cur;
                 try
                 {
@@ -421,6 +429,19 @@ namespace Planes.EditorTools
         static Dictionary<int, PlayerAvatar> Avatars => (Dictionary<int, PlayerAvatar>)Drive.Get(B, "avatars");
         static Button Btn(string field) { var b = B; return b != null ? Drive.Get(b, field) as Button : null; }
         static object Decisions => Drive.Get(B, "decisions");
+        /// <summary>Answers the open question: the two-player coin toss ("play or draw?", a yes/no) with Play when we
+        /// go first and Draw when not; anything else with the game's own default.</summary>
+        static void AnswerOpen(bool weGoFirst)
+        {
+            bool playOrDraw = St != null && Message(St).IndexOf("play or draw", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (playOrDraw)
+            {
+                Note("coin toss won: answering play or draw with " + (weGoFirst ? "Play" : "Draw"));
+                Drive.Call(Decisions, "SendValue", (object)new JValue(weGoFirst));
+            }
+            else { Note("engine question answered with the game's own default"); Drive.Call(Decisions, "SendAuto"); }
+        }
+
         static bool DecisionOpen { get { var b = B; return b != null && (bool)Decisions.GetType().GetProperty("IsOpen").GetValue(Decisions); } }
         static OpeningHand Opening => B != null ? Drive.Get(B, "opening") as OpeningHand : null;
         static bool OpeningShown => Opening != null && Opening.Shown;
@@ -801,15 +822,41 @@ namespace Planes.EditorTools
         {
             // only at a quiet moment: our priority with nothing on the stack and no choice open (a fixture applied in the
             // middle of a choice re-asks that choice about the new table)
-            yield return PassUntil(s => Priority(s) && OkOn(s) && Stack(s).Count == 0 && ModeNow == "None" && !DecisionOpen && Phase(s) != "", 40f, "a quiet moment for the fixture");
-            var st0 = St;
-            Note("FIXTURE " + name + " (Forge game-state text, applied by the sandbox engine's test hook):\n    " + text.Trim().Replace("\n", "\n    "));
-            var engine = Drive.Get(B, "engine");
-            Drive.Call(engine, "Send", (object)new { type = "debug_state", text });
-            yield return Drive.Until(() => St != st0, 8f, "the fixture's state");
-            yield return Drive.Wait(2.2f);
-            LogState();
-            Note("after the fixture: " + Describe(St) + "\n    field: " + Field(St));
+            int wantYou = FixtureLife(text, "humanlife"), wantAi = FixtureLife(text, "ailife");
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                // a quiet moment that lasts: right after a pass the last state can still read "our priority" for a moment,
+                // and the engine refuses a fixture sent then
+                Func<JObject, bool> quiet = s => s != null && Priority(s) && OkOn(s) && Stack(s).Count == 0 && ModeNow == "None" && !DecisionOpen && Phase(s) != "";
+                for (int tries = 0; tries < 10; tries++)
+                {
+                    yield return PassUntil(quiet, 40f, "a quiet moment for the fixture");
+                    var held = St;
+                    yield return Drive.Wait(0.7f);
+                    if (St == held && quiet(St)) break;
+                }
+                var st0 = St;
+                Note("FIXTURE " + name + (attempt > 1 ? " (attempt " + attempt + ")" : "") + " (Forge game-state text, applied by the sandbox engine's test hook):\n    " + text.Trim().Replace("\n", "\n    "));
+                var engine = Drive.Get(B, "engine");
+                Drive.Call(engine, "Send", (object)new { type = "debug_state", text });
+                yield return Drive.Until(() => St != st0, 8f, "the fixture's state");
+                yield return Drive.Wait(2.2f);
+                LogState();
+                Note("after the fixture: " + Describe(St) + "\n    field: " + Field(St));
+                string Lives(JObject s) => s == null ? "" : string.Join(",", Players(s).OfType<JObject>().Select(p => p.Value<int?>("life") + "/" + p.Value<bool?>("hasLost")));
+                bool took = St != null && (((wantYou < 0 || Me(St)?.Value<int?>("life") == wantYou)
+                                            && (wantAi < 0 || Opps(St).OfType<JObject>().Any(p => p.Value<int?>("life") == wantAi)))
+                                           || (wantYou >= 0 && Lives(St) != Lives(st0)) || B == null);
+                if (took) yield break;
+                Note("the fixture did not take (the lives are not the fixture's); trying again at the next quiet moment");
+            }
+        }
+
+        static int FixtureLife(string text, string key)
+        {
+            foreach (var line in text.Split('\n'))
+                if (line.StartsWith(key + "=") && int.TryParse(line.Substring(key.Length + 1).Trim(), out int v)) return v;
+            return -1;
         }
 
         static string Base(int turn, string active, string phase, int youLife, int aiLife) =>
@@ -923,7 +970,7 @@ namespace Planes.EditorTools
                 if (st != null && Phase(st) != "" && Priority(st) && OkOn(st) && !OpeningShown && !DecisionOpen) yield break;
                 if (st != null && st != seen)
                 {
-                    if (DecisionOpen) { seen = st; yield return Drive.Wait(0.8f); Drive.Call(Decisions, "SendAuto"); Note("engine question answered with the game's own default"); continue; }
+                    if (DecisionOpen) { seen = st; yield return Drive.Wait(0.8f); AnswerOpen(weGoFirst); continue; }
                     if (WhoStarts(st)) { seen = st; yield return Drive.Wait(0.6f); yield return ClickAvatar(weGoFirst ? You : Opps(st)[0].Value<int>("id"), weGoFirst ? "ours (we go first)" : "the AI's (it goes first)"); continue; }
                     if (OpeningShown && OpeningButton("Keep") != null && OpeningButton("Keep").interactable) { seen = st; yield return Drive.Wait(0.8f); yield return ClickUi(OpeningButton("Keep"), "Keep", 0.4f, 0.2f); continue; }
                     if (Priority(st) && OkOn(st) && !OurTurn(st)) { seen = st; yield return ClickUi(Btn("okButton"), "pass (the AI's turn)", 0.3f, 0.1f, st); continue; }
@@ -1108,8 +1155,8 @@ namespace Planes.EditorTools
             {
                 var st = St;
                 LogState();
-                if (st != null && WhoStarts(st)) { yield return Drive.Wait(0.6f); yield return ClickAvatar(You, "ours (we go first)"); yield return Drive.Until(() => St != st, 6f); }
-                else if (st != null && DecisionOpen) { yield return Drive.Wait(0.6f); Drive.Call(Decisions, "SendAuto"); }
+                if (st != null && DecisionOpen) { yield return Drive.Wait(0.6f); AnswerOpen(true); }
+                else if (st != null && WhoStarts(st)) { yield return Drive.Wait(0.6f); yield return ClickAvatar(You, "ours (we go first)"); yield return Drive.Until(() => St != st, 6f); }
                 yield return null;
             }
             yield return Drive.Wait(1.0f);
@@ -2110,8 +2157,8 @@ namespace Planes.EditorTools
             {
                 var st0 = St;
                 LogState();
-                if (st0 != null && WhoStarts(st0)) { yield return Drive.Wait(0.6f); yield return ClickAvatar(You, "ours (we go first)"); yield return Drive.Until(() => St != st0, 6f); }
-                else if (st0 != null && DecisionOpen) { yield return Drive.Wait(0.6f); Drive.Call(Decisions, "SendAuto"); }
+                if (st0 != null && DecisionOpen) { yield return Drive.Wait(0.6f); AnswerOpen(true); }
+                else if (st0 != null && WhoStarts(st0)) { yield return Drive.Wait(0.6f); yield return ClickAvatar(You, "ours (we go first)"); yield return Drive.Until(() => St != st0, 6f); }
                 yield return null;
             }
             yield return Begin("Step-9.11-E-FreeMulligan");

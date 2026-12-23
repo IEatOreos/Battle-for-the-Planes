@@ -442,6 +442,7 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         state.parse(java.util.Arrays.asList(lines.split("\\r?\\n")));
         game.getAction().invoke(() -> {
             state.applyToGame(game);         // on the game thread already: applied at once
+            SandboxPlans.applyNames();       // review fixtures only: players renamed (two of one name)
             // the question waiting for this client was asked about the old table: ask it again, so what can be played,
             // attacked with or chosen now is worked out for the new cards
             if (getGameController() instanceof forge.player.PlayerControllerHuman pch) {

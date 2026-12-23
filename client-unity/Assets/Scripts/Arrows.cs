@@ -38,6 +38,9 @@ namespace Planes
             /// <summary>Optional: -1 bows the arc toward the left of the screen, +1 toward the right, whatever way it
             /// runs (a short block link hugging the outside of a pair of cards); 0 keeps the usual upward bow.</summary>
             public int BowSide;
+            /// <summary>Optional: a crisp line with a dark edge instead of the glowing arc (a short block link, which must
+            /// read on a light board as well as a dark one, 9.11).</summary>
+            public bool Solid;
         }
 
         /// <summary>Where an arc runs now (null when an end is off screen), with its ends moved to the edges of
@@ -232,6 +235,18 @@ namespace Planes
                     at[i] = Bezier(p0, p1, p2, along[i]);
                     Vector2 dir = Tangent(p0, p1, p2, along[i]);
                     across[i] = new Vector2(-dir.y, dir.x);
+                }
+
+                if (a.Solid)
+                {
+                    // a crisp band: a dark edge, then the color, then a head of the same two
+                    for (int i = 0; i <= Steps; i++) { shift[i] = 0; half[i] = 7f; paint[i] = new Color(0.04f, 0.05f, 0.09f, 0.82f * s); }
+                    Band(vh);
+                    for (int i = 0; i <= Steps; i++) { shift[i] = 0; half[i] = 4.2f; paint[i] = Alpha(tint, s); }
+                    Band(vh);
+                    Head(vh, p1, p2, 32f, 17f, new Color(0.04f, 0.05f, 0.09f, 0.82f * s));
+                    Head(vh, p1, p2, 26f, 11f, Alpha(tint, s));
+                    continue;
                 }
 
                 // ---- a wide, faint haze of its light, then the glow itself, swelling and fading as

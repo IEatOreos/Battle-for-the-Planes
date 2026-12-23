@@ -1,0 +1,2517 @@
+# Cards the bots play only after a longer look ahead (careful-cards.txt): when to play each one, and when to hold it
+
+[Early Harvest: ten Forests cast both creatures this turn and they win with the next attack]
+cards=Early Harvest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Early Harvest;Enormous Baloth;Craw Wurm
+humanbattlefield=Mountain;Mountain;Mountain
+humanlife=13
+until=ai:END_OF_TURN:2
+expect=cast Early Harvest
+expect=life human <= 0
+
+[Early Harvest: eight Forests cast two blockers against two lethal attackers]
+cards=Early Harvest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Early Harvest;Spined Wurm;Craw Wurm
+humanbattlefield=Hill Giant;Hill Giant;Mountain|Tapped;Mountain|Tapped;Mountain|Tapped
+ailife=3
+until=ai:UPKEEP
+expect=cast Early Harvest
+expect=life ai >= 1
+
+[Early Harvest: nothing to cast with the extra mana]
+cards=Early Harvest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest
+aihand=Early Harvest
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=nocast Early Harvest
+
+[Early Harvest: six Forests cast the seven mana Baloth]
+cards=Early Harvest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Early Harvest;Enormous Baloth
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Early Harvest
+expect=zone Enormous Baloth Battlefield
+
+[Early Harvest: half of its lands are not basic and the Baloth stays out of reach]
+cards=Early Harvest
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Karplusan Forest;Karplusan Forest;Karplusan Forest
+aihand=Early Harvest;Enormous Baloth
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast Early Harvest
+
+[Elusive Tormentor: a 4/4 to cast on turn four]
+cards=Elusive Tormentor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Elusive Tormentor
+humanbattlefield=Grizzly Bears;Forest;Forest
+until=ai:END_OF_TURN
+expect=zone Elusive Tormentor Battlefield
+
+[Elusive Tormentor: turns to mist in answer to Murder]
+cards=Elusive Tormentor
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+humanbattlefield=Swamp
+aibattlefield=Swamp;Elusive Tormentor|Id:1
+aihand=Swamp;Swamp
+until=human:END_OF_TURN
+expect=cast Elusive Tormentor
+expect=zone Insidious Mist Battlefield
+
+[Elusive Tormentor: slips past the walls as mist for the last four points]
+cards=Elusive Tormentor
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Elusive Tormentor
+aihand=Plains;Plains
+humanbattlefield=Wall of Stone;Wall of Stone;Mountain
+until=ai:END_OF_TURN
+expect=cast Elusive Tormentor
+expect=life human <= 0
+
+[Elusive Tormentor: does not discard its Sengir Vampire for nothing]
+cards=Elusive Tormentor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Elusive Tormentor
+aihand=Sengir Vampire
+humanbattlefield=Grizzly Bears;Forest
+until=ai:END_OF_TURN
+expect=nocast Elusive Tormentor
+
+[Elusive Tormentor: turns to indestructible mist under Day of Judgment]
+cards=Elusive Tormentor
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Day of Judgment
+aibattlefield=Swamp;Swamp;Swamp;Elusive Tormentor
+aihand=Plains;Plains
+humanbattlefield=Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped;Serra Angel
+until=human:END_OF_TURN
+expect=cast Elusive Tormentor
+expect=zone Insidious Mist Battlefield
+
+[Elusive Tormentor: just attacks an empty board, no card thrown away]
+cards=Elusive Tormentor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Elusive Tormentor
+aihand=Shivan Dragon
+humanbattlefield=Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Elusive Tormentor
+expect=life human <= 16
+
+[Embalmed Brawler: enters as a 5/5 with three Zombies in hand and attacks for 5]
+cards=Embalmed Brawler
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Embalmed Brawler;Noxious Ghoul;Gluttonous Zombie;Vulturous Zombie
+humanbattlefield=Forest
+until=ai:END_OF_TURN:2
+expect=cast Embalmed Brawler
+expect=life human <= 15
+
+[Embalmed Brawler: pays 3 life to attack for the last 5 damage]
+cards=Embalmed Brawler
+activeplayer=ai
+activephase=MAIN1
+ailife=4
+humanlife=5
+aibattlefield=Embalmed Brawler|Counters:P1P1=3
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Embalmed Brawler: does not attack when the 3 life would kill it]
+cards=Embalmed Brawler
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+aibattlefield=Embalmed Brawler|Counters:P1P1=3
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=life ai >= 3
+
+[Embalmed Brawler: blocks a lethal Craw Wurm though the block costs three life]
+cards=Embalmed Brawler
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=5
+aibattlefield=Swamp;Swamp;Embalmed Brawler|Counters:P1P1=3
+humanbattlefield=Craw Wurm|Attacking;Forest;Forest
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Embalmed Brawler: enters as a 4/4 with two Zombies in hand and lives through a Hill Giant]
+cards=Embalmed Brawler
+activeplayer=ai
+activephase=MAIN1
+ailife=7
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Embalmed Brawler;Gluttonous Zombie;Vulturous Zombie
+humanbattlefield=Hill Giant;Hill Giant;Mountain;Mountain
+until=human:END_OF_TURN
+expect=cast Embalmed Brawler
+expect=zone Embalmed Brawler Battlefield
+expect=life ai >= 2
+
+[Emberwilde Caliph: flies in for the last 4 points next turn]
+cards=Emberwilde Caliph
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Island;Island;Island;Mountain;Mountain
+aihand=Emberwilde Caliph
+humanbattlefield=Forest;Forest;Forest;Hill Giant
+until=ai:END_OF_TURN:2
+expect=cast Emberwilde Caliph
+expect=life human <= 0
+
+[Emberwilde Caliph: a 4/4 flier for four starts the race at 20 life]
+cards=Emberwilde Caliph
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Mountain;Mountain
+aihand=Emberwilde Caliph
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Emberwilde Caliph
+expect=zone Emberwilde Caliph Battlefield
+expect=life human <= 16
+
+[Emberwilde Caliph: is held at 4 life, where its own attack would kill the bot]
+cards=Emberwilde Caliph
+activeplayer=ai
+activephase=MAIN1
+ailife=4
+aibattlefield=Island;Island;Island;Mountain;Mountain
+aihand=Emberwilde Caliph
+humanbattlefield=Forest;Forest;Forest;Wall of Wood
+until=ai:END_OF_TURN:2
+expect=nocast Emberwilde Caliph
+
+[Emberwilde Caliph: wins the race against Craw Wurm from 20 life]
+cards=Emberwilde Caliph
+activeplayer=ai
+activephase=MAIN1
+humanlife=8
+aibattlefield=Island;Island;Mountain;Mountain
+aihand=Emberwilde Caliph
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Craw Wurm
+until=ai:END_OF_TURN:2
+expect=cast Emberwilde Caliph
+expect=life human <= 4
+
+[Emberwilde Caliph: at 5 life it would kill the bot long before the opponent]
+cards=Emberwilde Caliph
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+aibattlefield=Island;Island;Mountain;Mountain
+aihand=Emberwilde Caliph
+humanbattlefield=Forest;Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Emberwilde Caliph
+
+[Epiphany Storm: its Wall turns spare Mountains into cards]
+cards=Epiphany Storm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Wall of Stone
+aihand=Epiphany Storm;Mountain;Mountain;Mountain
+ailibrary=Mountain;Hill Giant;Mountain;Hill Giant;Fire Elemental;Mountain;Fire Elemental;Hill Giant;Mountain;Fire Elemental;Hill Giant;Mountain;Hill Giant;Fire Elemental;Mountain
+humanbattlefield=Forest;Forest;Forest
+until=ai:MAIN1:2
+expect=cast Epiphany Storm -> Wall of Stone
+expect=cast Wall of Stone
+expect=zone Mountain Graveyard
+
+[Epiphany Storm: already on its Wall: a spare Mountain for a card]
+cards=Epiphany Storm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Wall of Stone|Id:1;Epiphany Storm|AttachedTo:1
+aihand=Mountain;Mountain;Mountain
+ailibrary=Air Elemental;Mountain;Hill Giant;Mountain;Air Elemental;Mountain;Hill Giant;Mountain;Air Elemental;Mountain;Hill Giant;Mountain;Air Elemental;Mountain;Hill Giant
+humanbattlefield=Hill Giant;Forest;Forest;Forest
+until=ai:MAIN1
+expect=cast Wall of Stone
+
+[Epiphany Storm: not on the opponent's creature]
+cards=Epiphany Storm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Epiphany Storm;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Epiphany Storm
+
+[Epiphany Storm: on the Wall of Stone, with a hand full of Mountains]
+cards=Epiphany Storm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Wall of Stone
+aihand=Epiphany Storm;Mountain;Mountain;Mountain;Mountain
+ailibrary=Hill Giant;Fire Elemental;Shivan Dragon;Hill Giant;Mountain;Fire Elemental;Hill Giant;Shivan Dragon;Mountain;Fire Elemental;Hill Giant;Shivan Dragon;Mountain;Hill Giant;Fire Elemental
+humanbattlefield=Hill Giant;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Epiphany Storm -> Wall of Stone
+expect=cast Wall of Stone
+
+[Epiphany Storm: doesn't discard its Shivan Dragon with a library of Mountains]
+cards=Epiphany Storm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Wall of Stone|Id:1;Epiphany Storm|AttachedTo:1
+aihand=Shivan Dragon
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=zone Shivan Dragon Battlefield
+
+[Ertai, the Corrupted: sacrifices the Memnite to counter the Murder on its Shivan Dragon]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Memnite;Shivan Dragon|Id:1
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+humanputonstack=Murder->1
+until=human:END_OF_TURN
+expect=cast Ertai, the Corrupted -> Murder
+expect=zone Shivan Dragon Battlefield
+expect=zone Memnite Graveyard
+
+[Ertai, the Corrupted: counters the Wrath of God]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Memnite;Serra Angel;Hill Giant
+humanbattlefield=Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped
+humanputonstack=Wrath of God
+until=human:END_OF_TURN
+expect=cast Ertai, the Corrupted -> Wrath of God
+expect=zone Serra Angel Battlefield
+expect=zone Memnite Graveyard
+
+[Ertai, the Corrupted: a 3/4 body when it has five lands and nothing else]
+cards=Ertai, the Corrupted
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Island;Swamp;Island;Swamp
+aihand=Ertai, the Corrupted
+humanbattlefield=Hill Giant;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=cast Ertai, the Corrupted
+expect=zone Ertai, the Corrupted Battlefield
+expect=improves 30
+
+[Ertai, the Corrupted: does not sacrifice its Shivan Dragon to counter Grizzly Bears]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Shivan Dragon
+humanbattlefield=Forest|Tapped;Forest|Tapped
+humanputonstack=Grizzly Bears
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+
+[Ertai, the Corrupted: counters Serra Angel at the cost of the Ornithopter]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Ornithopter;Hill Giant
+humanbattlefield=Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped
+humanputonstack=Serra Angel
+until=human:END_OF_TURN
+expect=cast Ertai, the Corrupted -> Serra Angel
+expect=zone Serra Angel Graveyard
+expect=zone Ornithopter Graveyard
+expect=zone Hill Giant Battlefield
+
+[Ertai, the Corrupted: no Hill Giant for a Llanowar Elves]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Hill Giant
+humanbattlefield=Forest|Tapped
+humanputonstack=Llanowar Elves
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Hill Giant Battlefield
+
+[Ertai, the Corrupted: no Air Elemental for a Savannah Lions]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Air Elemental
+humanbattlefield=Plains|Tapped
+humanputonstack=Savannah Lions
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Air Elemental Battlefield
+
+[Ertai, the Corrupted: the Memnite for a Hill Giant, not the Angel]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Serra Angel;Memnite
+humanbattlefield=Mountain|Tapped;Mountain|Tapped;Mountain|Tapped;Mountain|Tapped
+humanputonstack=Hill Giant
+until=human:END_OF_TURN
+expect=cast Ertai, the Corrupted -> Hill Giant
+expect=zone Memnite Graveyard
+expect=zone Serra Angel Battlefield
+
+[Ertai, the Corrupted: no Trained Armodon for a Birds of Paradise]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Trained Armodon
+humanbattlefield=Forest|Tapped;Forest;Forest
+humanputonstack=Birds of Paradise
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Trained Armodon Battlefield
+
+[Ertai, the Corrupted: no Hill Giant for an Elves of a player with six lands]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Hill Giant
+humanbattlefield=Forest|Tapped;Forest;Forest;Forest;Forest;Forest
+humanputonstack=Llanowar Elves
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Hill Giant Battlefield
+
+[Ertai, the Corrupted: no Hill Giant for the Elves of a player with three lands]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Hill Giant
+humanbattlefield=Forest|Tapped;Forest;Forest
+humanputonstack=Llanowar Elves
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Hill Giant Battlefield
+
+[Ertai, the Corrupted: no Hill Giant for the Raging Goblin of a player with two lands]
+cards=Ertai, the Corrupted
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Ertai, the Corrupted;Island;Plains;Swamp;Hill Giant
+humanbattlefield=Mountain|Tapped;Mountain
+humanputonstack=Raging Goblin
+until=human:END_OF_TURN
+expect=nocast Ertai, the Corrupted
+expect=zone Hill Giant Battlefield
+
+[Extract: takes the last card of the opponent's library, who then can't draw]
+cards=Extract
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island
+aihand=Extract
+humanbattlefield=Mountain;Mountain;Mountain
+humanlibrary=Mountain
+until=ai:END_OF_TURN:2
+expect=cast Extract
+expect=improves 50000
+
+[Extract: exiles the only threat left in the opponent's library]
+cards=Extract
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Extract
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Shivan Dragon;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Extract
+expect=zone Shivan Dragon Exile
+
+[Extract: keeps it when the opponent's library is all lands]
+cards=Extract
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Extract
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=nocast Extract
+
+[Extract: takes the Titan from a library of Goblin Pikers]
+cards=Extract
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Extract
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Goblin Piker
+humanlibrary=Goblin Piker;Mountain;Goblin Piker;Mountain;Inferno Titan;Goblin Piker;Mountain;Goblin Piker;Mountain;Goblin Piker;Mountain;Goblin Piker
+until=ai:END_OF_TURN
+expect=cast Extract
+expect=zone Inferno Titan Exile
+
+[Extract: takes the Baneslayer Angel, the best of a small library]
+cards=Extract
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Extract
+humanbattlefield=Plains;Plains;Plains;Plains;Plains
+humanlibrary=Plains;Savannah Lions;Plains;White Knight;Baneslayer Angel;Plains;Pearled Unicorn;Plains;Savannah Lions;Plains
+until=ai:END_OF_TURN:2
+expect=cast Extract
+expect=zone Baneslayer Angel Exile
+
+[Eye Spy: bins the last card of the opponent's library]
+cards=Eye Spy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island
+aihand=Eye Spy
+humanbattlefield=Forest;Forest;Forest
+humanlibrary=Hill Giant
+until=human:END_OF_TURN
+expect=cast Eye Spy
+expect=improves 50000
+
+[Eye Spy: fills its own graveyard to threshold for a lethal Mystic Enforcer]
+cards=Eye Spy
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Island;Island;Mystic Enforcer
+aihand=Eye Spy
+aigraveyard=Forest;Plains;Shock;Divination;Llanowar Elves
+ailibrary=Goblin Piker;Mountain;Hill Giant;Shock;Mountain;Hill Giant;Shock;Mountain;Hill Giant;Shock;Mountain;Hill Giant;Shock;Mountain;Hill Giant;Shock;Mountain;Hill Giant;Shock;Mountain;Hill Giant
+humanbattlefield=Forest;Forest;Forest;Craw Wurm;Hill Giant
+until=ai:END_OF_TURN
+expect=cast Eye Spy
+expect=zone Goblin Piker Graveyard
+expect=life human <= 0
+
+[Eye Spy: the five mana go to Air Elemental]
+cards=Eye Spy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Eye Spy;Air Elemental
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island
+humanbattlefield=Forest;Forest;Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Air Elemental Battlefield
+
+[Eye Spy: one idle mana with an empty hand, half the deck lands]
+cards=Eye Spy
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Wind Drake
+aihand=Eye Spy
+ailibrary=Island;Air Elemental;Island;Phantom Monster;Island;Island;Phantom Warrior;Island;Air Elemental;Phantom Monster;Island;Phantom Monster;Island;Air Elemental;Island;Island;Air Elemental;Phantom Warrior;Phantom Warrior;Phantom Warrior;Phantom Warrior
+humanbattlefield=Forest;Forest;Forest;Forest;Wall of Wood
+humanlibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN:3
+expect=cast Eye Spy
+
+[Fade Away: the opponent has no mana and loses all three creatures]
+cards=Fade Away
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Fade Away
+humanbattlefield=Hill Giant;Craw Wurm;Air Elemental
+until=ai:END_OF_TURN
+expect=cast Fade Away
+expect=zone Hill Giant Graveyard
+expect=zone Craw Wurm Graveyard
+expect=zone Air Elemental Graveyard
+
+[Fade Away: the opponent is tapped out and gives up four permanents]
+cards=Fade Away
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Craw Wurm
+aihand=Fade Away
+humanbattlefield=Mountain|Tapped;Mountain|Tapped;Mountain|Tapped;Mountain|Tapped;Hill Giant;Goblin Piker;Grizzly Bears;Air Elemental
+until=ai:END_OF_TURN
+expect=cast Fade Away
+expect=improves 150
+
+[Fade Away: not when the bot has the creatures and the opponent has the mana]
+cards=Fade Away
+activeplayer=ai
+activephase=MAIN1
+humanlife=40
+aibattlefield=Island;Island;Island;Hill Giant;Craw Wurm;Air Elemental
+aihand=Fade Away
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=nocast Fade Away
+
+[Fade Away: pays for its own Elemental while three creatures cost the opponent]
+cards=Fade Away
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Air Elemental
+aihand=Fade Away
+humanbattlefield=Forest|Tapped;Forest|Tapped;Forest|Tapped;Forest|Tapped;Craw Wurm;Hill Giant;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Fade Away
+expect=zone Air Elemental Battlefield
+expect=improves 100
+
+[Fade Away: the opponent just pays one for its only creature]
+cards=Fade Away
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Fade Away
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Craw Wurm
+until=ai:END_OF_TURN:2
+expect=nocast Fade Away
+
+[False Dawn: white mana casts the red Giant this turn]
+cards=False Dawn
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains
+aihand=False Dawn;Hill Giant
+ailibrary=Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm;Impervious Greatwurm
+humanbattlefield=Grizzly Bears;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast False Dawn
+expect=controller Hill Giant ai
+
+[False Dawn: nothing else to do with the mana, draws a card]
+cards=False Dawn
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains
+aihand=False Dawn
+ailandsplayed=1
+ailibrary=White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn
+humanbattlefield=Wall of Stone;Forest;Forest;Forest
+until=ai:UPKEEP
+expect=cast False Dawn
+expect=hand ai >= 1
+
+[False Dawn: seven Plains cast the Lava Axe that wins]
+cards=False Dawn
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains
+aihand=False Dawn;Lava Axe
+humanbattlefield=Wall of Stone;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast False Dawn
+expect=life human <= 0
+
+[False Dawn: four Plains are for the Juggernaut, not for one card]
+cards=False Dawn
+activeplayer=ai
+activephase=MAIN1
+ailandsplayed=1
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=False Dawn;Juggernaut
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast False Dawn
+expect=zone Juggernaut Battlefield
+
+[Fatal Mutation: the morph dies when it is turned face up]
+cards=Fatal Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp
+aihand=Fatal Mutation
+humanbattlefield=Exalted Angel|FaceDown;Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped
+until=human:END_OF_TURN
+expect=cast Fatal Mutation
+expect=zone Exalted Angel Graveyard
+
+[Fatal Mutation: picks the morph among the opponent's creatures]
+cards=Fatal Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp
+aihand=Fatal Mutation
+humanbattlefield=Grizzly Bears;Silent Specter|FaceDown;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+until=human:END_OF_TURN
+expect=cast Fatal Mutation
+expect=zone Silent Specter Graveyard
+
+[Fatal Mutation: keeps it when no creature is face down]
+cards=Fatal Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp
+aihand=Fatal Mutation
+humanbattlefield=Serra Angel;Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=nocast Fatal Mutation
+
+[Fatal Mutation: on the opponent's morph, not on its own]
+cards=Fatal Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Whipcorder|FaceDown
+aihand=Fatal Mutation
+humanbattlefield=Silent Specter|FaceDown;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+until=human:END_OF_TURN
+expect=cast Fatal Mutation
+expect=zone Silent Specter Graveyard
+
+[Fatal Mutation: the only morph is its own]
+cards=Fatal Mutation
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Exalted Angel|FaceDown
+aihand=Fatal Mutation
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast Fatal Mutation
+
+[Fate Transfer: moves the opponent's four counters onto its attacker for the win]
+cards=Fate Transfer
+activeplayer=ai
+activephase=MAIN1
+humanlife=7
+aibattlefield=Island;Island;Hill Giant
+aihand=Fate Transfer
+humanbattlefield=Grizzly Bears|Tapped|Counters:P1P1=4
+until=ai:END_OF_TURN
+expect=cast Fate Transfer
+expect=life human <= 0
+
+[Fate Transfer: takes the counters off the attacker and puts them on its blocker]
+cards=Fate Transfer
+activeplayer=human
+activephase=MAIN1
+ailife=8
+aibattlefield=Island;Island;Hill Giant
+aihand=Fate Transfer
+humanbattlefield=Juggernaut|Counters:P1P1=3
+until=human:END_OF_TURN
+expect=cast Fate Transfer
+expect=zone Juggernaut Graveyard
+expect=zone Hill Giant Battlefield
+
+[Fate Transfer: moves its own -1/-1 counters onto the opponent's Hill Giant and kills it]
+cards=Fate Transfer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Craw Wurm|Counters:M1M1=3
+aihand=Fate Transfer
+humanbattlefield=Forest;Hill Giant
+until=ai:END_OF_TURN:2
+expect=cast Fate Transfer
+expect=zone Hill Giant Graveyard
+expect=zone Craw Wurm Battlefield
+
+[Fate Transfer: keeps it when there are no counters]
+cards=Fate Transfer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Fate Transfer
+humanbattlefield=Craw Wurm
+until=human:END_OF_TURN
+expect=nocast Fate Transfer
+
+[Fate Transfer: takes the counters an Arcbound Bruiser lives on]
+cards=Fate Transfer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Fate Transfer
+humanbattlefield=Arcbound Bruiser|Counters:P1P1=3;Mountain;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=cast Fate Transfer
+expect=zone Arcbound Bruiser Graveyard
+
+[Fate Transfer: doesn't give its own +1/+1 counters to the opponent]
+cards=Fate Transfer
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant|Counters:P1P1=2
+aihand=Fate Transfer
+humanbattlefield=Giant Spider;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Fate Transfer
+
+[Fatigue: the opponent finds no Wall in time and Hill Giant hits twice]
+cards=Fatigue
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Island;Island;Hill Giant
+aihand=Fatigue
+humanbattlefield=Mountain;Mountain;Forest
+humanlibrary=Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone;Wall of Stone
+until=ai:END_OF_TURN:2
+expect=cast Fatigue
+expect=life human <= 0
+
+[Fatigue: the opponent does not draw the Lava Axe that would kill the bot]
+cards=Fatigue
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+aibattlefield=Island;Island
+aihand=Fatigue
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+humanlibrary=Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe;Lava Axe
+until=human:END_OF_TURN
+expect=cast Fatigue
+expect=life ai >= 5
+
+[Fatigue: is held against an opponent about to draw from an empty library]
+cards=Fatigue
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Wall of Stone
+aihand=Fatigue
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Shivan Dragon
+humanlibrary=
+until=human:END_OF_TURN
+expect=nocast Fatigue
+
+[Fatigue: the opponent gets no Serra Angel in the way of the last two attacks]
+cards=Fatigue
+activeplayer=ai
+activephase=MAIN1
+humanlife=8
+aibattlefield=Island;Island;Air Elemental
+aihand=Fatigue
+humanbattlefield=Plains;Plains;Plains;Plains;Plains
+humanlibrary=Serra Angel;Wrath of God;Serra Angel;Serra Angel;Wrath of God;Serra Angel;Serra Angel;Wrath of God;Serra Angel;Serra Angel;Wrath of God;Serra Angel
+until=ai:END_OF_TURN:2
+expect=cast Fatigue
+expect=life human <= 0
+
+[Fatigue: the mana is needed for a blocker]
+cards=Fatigue
+activeplayer=ai
+activephase=MAIN1
+ailife=2
+aibattlefield=Island;Island
+aihand=Fatigue;Coral Merfolk
+humanbattlefield=Goblin Piker;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+until=ai:UPKEEP
+expect=nocast Fatigue
+expect=cast Coral Merfolk
+expect=life ai >= 2
+
+[Festival: no attack in the turn that would kill it]
+cards=Festival
+activeplayer=human
+activephase=UPKEEP
+ailife=3
+aibattlefield=Plains;Plains;Grizzly Bears
+aihand=Festival
+humanbattlefield=Hill Giant;Craw Wurm;Mountain;Mountain;Mountain
+until=ai:UPKEEP
+expect=cast Festival
+expect=life ai >= 3
+
+[Festival: buys the turn its Air Elemental needs to win]
+cards=Festival
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=4
+aibattlefield=Plains;Plains;Air Elemental|SummonSick
+aihand=Festival
+humanbattlefield=Hill Giant;Craw Wurm;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=cast Festival
+expect=life human <= 0
+
+[Festival: not when nothing can attack]
+cards=Festival
+activeplayer=human
+activephase=UPKEEP
+aibattlefield=Plains;Plains;Grizzly Bears
+aihand=Festival
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain
+until=ai:UPKEEP
+expect=nocast Festival
+
+[Festival: kept for the upkeep before the Angel would kill it]
+cards=Festival
+activeplayer=ai
+activephase=MAIN1
+ailife=4
+aibattlefield=Plains;Plains;Hill Giant
+aihand=Festival
+humanbattlefield=Serra Angel;Plains;Plains;Plains
+until=human:END_OF_TURN
+expect=cast Festival
+expect=life ai >= 4
+
+[Festival: not against one Savannah Lions at 20 life]
+cards=Festival
+activeplayer=human
+activephase=UPKEEP
+aibattlefield=Plains;Plains;Craw Wurm
+aihand=Festival
+humanbattlefield=Savannah Lions;Plains;Plains
+until=ai:UPKEEP
+expect=nocast Festival
+
+[Fiery Gambit: an even chance to kill the Hill Giant with nothing else to do]
+cards=Fiery Gambit
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Fiery Gambit
+humanbattlefield=Hill Giant;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Fiery Gambit -> Hill Giant
+
+[Fiery Gambit: the only way left to win before it dies]
+cards=Fiery Gambit
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Fiery Gambit
+humanbattlefield=Serra Angel;Hill Giant;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Fiery Gambit
+
+[Fiery Gambit: keeps it when its own Hill Giant is the only creature]
+cards=Fiery Gambit
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant
+aihand=Fiery Gambit
+humanbattlefield=Plains;Plains
+until=ai:END_OF_TURN:2
+expect=nocast Fiery Gambit
+
+[Fiery Gambit: aims at the Hypnotic Specter, not at the Piker or the Wall]
+cards=Fiery Gambit
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Fiery Gambit
+humanbattlefield=Goblin Piker;Hypnotic Specter;Wall of Stone;Swamp;Swamp;Swamp
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+until=ai:END_OF_TURN:2
+expect=cast Fiery Gambit -> Hypnotic Specter
+
+[Fighting Chance: five attackers that would trade with five blockers]
+cards=Fighting Chance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Bloodrock Cyclops;Bloodrock Cyclops;Bloodrock Cyclops;Bloodrock Cyclops;Bloodrock Cyclops
+aihand=Fighting Chance
+humanbattlefield=Hill Giant;Hill Giant;Hill Giant;Hill Giant;Hill Giant
+humanlife=3
+until=ai:END_OF_TURN
+expect=cast Fighting Chance
+expect=zone Bloodrock Cyclops Battlefield
+expect=zone Hill Giant Graveyard
+
+[Fighting Chance: five Juggernauts that would trade with five blockers]
+cards=Fighting Chance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Juggernaut;Juggernaut;Juggernaut;Juggernaut;Juggernaut
+aihand=Fighting Chance
+humanbattlefield=Hill Giant;Hill Giant;Hill Giant;Hill Giant;Hill Giant
+humanlife=5
+until=ai:END_OF_TURN
+expect=cast Fighting Chance
+expect=zone Juggernaut Battlefield
+expect=zone Hill Giant Graveyard
+
+[Fighting Chance: keeps it when the blocker can't hurt the attacker]
+cards=Fighting Chance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Craw Wurm
+aihand=Fighting Chance
+humanbattlefield=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN
+expect=nocast Fighting Chance
+
+[Fighting Chance: two Juggernauts that must trade with two Giants]
+cards=Fighting Chance
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Mountain;Mountain;Juggernaut;Juggernaut
+aihand=Fighting Chance
+humanbattlefield=Hill Giant;Hill Giant;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Fighting Chance
+
+[Fighting Chance: not while its own Giants are the blockers]
+cards=Fighting Chance
+activeplayer=human
+activephase=MAIN1
+ailife=6
+aibattlefield=Mountain;Mountain;Hill Giant;Hill Giant;Hill Giant
+aihand=Fighting Chance
+humanbattlefield=Craw Wurm;Forest;Forest;Forest
+until=human:END_OF_TURN
+expect=nocast Fighting Chance
+
+[Flaring Pain: gets the lethal attack past Urza's Armor]
+cards=Flaring Pain
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Flaring Pain
+humanbattlefield=Forest;Forest;Forest;Urza's Armor
+until=ai:END_OF_TURN
+expect=cast Flaring Pain
+expect=life human <= 0
+
+[Flaring Pain: gets the lethal attack past Energy Field]
+cards=Flaring Pain
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Craw Wurm
+aihand=Flaring Pain
+humanbattlefield=Island;Island;Island;Energy Field
+until=ai:END_OF_TURN
+expect=cast Flaring Pain
+expect=life human <= 0
+
+[Flaring Pain: is held when nothing prevents damage]
+cards=Flaring Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Hill Giant
+aihand=Flaring Pain
+humanbattlefield=Forest;Forest;Forest;Craw Wurm
+until=ai:END_OF_TURN:2
+expect=nocast Flaring Pain
+
+[Flaring Pain: flashed back it lets the Lightning Bolt through Sphere of Law]
+cards=Flaring Pain
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Mountain;Mountain
+aihand=Lightning Bolt
+humanbattlefield=Sphere of Law;Plains;Plains;Plains;Wall of Stone
+aigraveyard=Flaring Pain
+until=ai:END_OF_TURN
+expect=cast Flaring Pain
+expect=life human <= 0
+
+[Flaring Pain: Sphere of Law does nothing against its green Bears]
+cards=Flaring Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears
+aihand=Flaring Pain
+humanbattlefield=Sphere of Law;Plains;Plains;Plains
+until=ai:END_OF_TURN:2
+expect=nocast Flaring Pain
+
+[Flesh Reaver: a two-mana 4/4 wins the race against an empty board]
+cards=Flesh Reaver
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Swamp;Swamp
+aihand=Flesh Reaver
+until=ai:END_OF_TURN:2
+expect=cast Flesh Reaver
+expect=life human <= 0
+
+[Flesh Reaver: attacks for the win even at 3 life]
+cards=Flesh Reaver
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+ailife=3
+aibattlefield=Swamp;Swamp;Flesh Reaver
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Flesh Reaver: does not attack when its own damage would kill the bot]
+cards=Flesh Reaver
+activeplayer=ai
+activephase=MAIN1
+ailife=4
+aibattlefield=Swamp;Swamp;Flesh Reaver
+until=ai:END_OF_TURN
+expect=life ai >= 4
+expect=untapped Flesh Reaver
+
+[Flesh Reaver: a 4/4 on turn two against a Grizzly Bears]
+cards=Flesh Reaver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Flesh Reaver
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Flesh Reaver
+
+[Flesh Reaver: does not block at 4 life, its own damage would kill the bot]
+cards=Flesh Reaver
+activeplayer=human
+activephase=MAIN1
+ailife=4
+aibattlefield=Swamp;Swamp;Flesh Reaver
+humanbattlefield=Mountain;Mountain;Valley Dasher
+until=human:END_OF_TURN
+expect=life ai >= 2
+
+[Flesh Reaver: lets the Wall of Stone block the Cyclops at 3 life]
+cards=Flesh Reaver
+activeplayer=human
+activephase=MAIN1
+ailife=3
+aibattlefield=Swamp;Swamp;Flesh Reaver;Wall of Stone
+humanbattlefield=Mountain;Mountain;Bloodrock Cyclops
+until=human:END_OF_TURN
+expect=life ai >= 3
+
+[Flesh Reaver: does not trade itself and the game for a Goblin at 3 life]
+cards=Flesh Reaver
+activeplayer=human
+activephase=MAIN1
+ailife=3
+aibattlefield=Swamp;Swamp;Flesh Reaver
+humanbattlefield=Mountain;Mountain;Valley Dasher
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Flickerform: saves the Angel from Murder]
+cards=Flickerform
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Serra Angel|Id:10;Flickerform|AttachedTo:10
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+humanputonstack=Murder->10
+until=ai:END_OF_TURN
+expect=cast Flickerform
+expect=controller Serra Angel ai
+expect=controller Flickerform ai
+
+[Flickerform: flickers Cloudblazer for two more cards]
+cards=Flickerform
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Island;Island;Cloudblazer|Id:10;Flickerform|AttachedTo:10
+ailibrary=White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn
+humanbattlefield=Wall of Stone;Forest;Forest;Forest
+until=ai:UPKEEP
+expect=cast Flickerform
+expect=hand ai >= 2
+expect=life ai >= 22
+
+[Flickerform: goes on Cloudblazer, six lands to flicker it at once]
+cards=Flickerform
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Island;Island;Cloudblazer
+aihand=Flickerform
+ailibrary=White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn;White Knight;Plains;Serra Angel;Plains;Pearled Unicorn
+humanbattlefield=Wall of Stone;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Flickerform -> Cloudblazer
+expect=life ai >= 22
+
+[Flickerform: the only creature is the opponent's]
+cards=Flickerform
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Flickerform
+humanbattlefield=Hill Giant;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN:2
+expect=nocast Flickerform
+
+[Flickerform: carries the Angel past Wrath of God]
+cards=Flickerform
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Serra Angel|Id:10;Flickerform|AttachedTo:10
+humanbattlefield=Plains|Tapped;Plains|Tapped;Plains|Tapped;Plains|Tapped
+humanputonstack=Wrath of God
+until=ai:END_OF_TURN
+expect=cast Flickerform
+expect=controller Serra Angel ai
+
+[Flickerform: does not flicker a Hill Giant that nothing threatens]
+cards=Flickerform
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Hill Giant|Id:10;Flickerform|AttachedTo:10
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Flickerform
+expect=life human <= 14
+
+[Foresight: a card for two mana with nothing else to do]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Foresight
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Air Elemental;Air Elemental;Air Elemental;Phantom Warrior;Phantom Warrior;Phantom Warrior;Snapping Drake;Snapping Drake;Snapping Drake;Horned Turtle;Horned Turtle;Horned Turtle
+humanbattlefield=Forest
+until=human:END_OF_TURN
+expect=cast Foresight
+expect=hand ai >= 1
+
+[Foresight: exiles lands it no longer needs, not its Angel]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island;Island
+aihand=Foresight
+ailibrary=Serra Angel;Air Elemental;Mahamoti Djinn;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=cast Foresight
+expect=zone Island Exile
+expect=zone Serra Angel Library
+expect=zone Air Elemental Library
+expect=zone Mahamoti Djinn Library
+
+[Foresight: does not exile the last cards of its library]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island
+aihand=Foresight
+ailibrary=Island;Island;Island;Island
+humanbattlefield=Forest
+until=human:END_OF_TURN
+expect=nocast Foresight
+
+[Foresight: with eight lands it exiles Islands, and keeps its creatures in the library]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Island;Island;Island
+aihand=Foresight
+ailibrary=Island;Air Elemental;Island;Island;Mahamoti Djinn;Island;Island;Island;Air Elemental;Island;Island;Mahamoti Djinn;Island;Island;Island;Air Elemental;Island;Island;Island;Mahamoti Djinn
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=human:UPKEEP
+expect=cast Foresight
+expect=zone Island Exile
+
+[Foresight: the mana is needed for a blocker]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+ailife=2
+aibattlefield=Island;Island
+aihand=Foresight;Coral Merfolk
+ailibrary=Island;Island;Island;Island;Island;Island;Island;Island;Air Elemental;Air Elemental;Air Elemental;Air Elemental
+humanbattlefield=Goblin Piker;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+until=ai:UPKEEP
+expect=nocast Foresight
+expect=cast Coral Merfolk
+expect=life ai >= 2
+
+[Foresight: exiles Swamps, not one of its two Nightmares]
+cards=Foresight
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Swamp;Swamp;Swamp;Swamp;Swamp;Island;Island
+aihand=Foresight
+ailibrary=Nightmare;Sengir Vampire;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Foresight
+expect=zone Nightmare Library
+expect=zone Sengir Vampire Library
+
+[Forgotten Lore: gets back Craw Wurm, the only card there, and casts it]
+cards=Forgotten Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Forgotten Lore
+humanbattlefield=Plains;Plains;Plains;Plains;Hill Giant
+aigraveyard=Craw Wurm
+until=ai:END_OF_TURN
+expect=cast Forgotten Lore
+expect=zone Craw Wurm Battlefield
+
+[Forgotten Lore: ends with Craw Wurm in play, not with the Swamp]
+cards=Forgotten Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Forgotten Lore
+humanbattlefield=Plains;Plains;Plains;Plains;Hill Giant
+aigraveyard=Craw Wurm;Swamp
+until=ai:END_OF_TURN
+expect=cast Forgotten Lore
+expect=zone Craw Wurm Battlefield
+
+[Forgotten Lore: is held with only lands to get back and lands in hand]
+cards=Forgotten Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest
+aihand=Forgotten Lore;Grizzly Bears;Forest;Forest
+humanbattlefield=Plains;Plains;Plains;Savannah Lions
+aigraveyard=Swamp;Swamp
+until=ai:END_OF_TURN
+expect=nocast Forgotten Lore
+expect=zone Grizzly Bears Battlefield
+
+[Forgotten Lore: pays once more for the Lightning Bolt and wins]
+cards=Forgotten Lore
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Forest;Forest;Mountain
+aihand=Forgotten Lore
+aigraveyard=Swamp;Lightning Bolt
+humanbattlefield=Plains;Plains;Wall of Stone
+until=ai:END_OF_TURN
+expect=cast Forgotten Lore
+expect=cast Lightning Bolt
+expect=life human <= 0
+
+[Forgotten Lore: is held with an empty graveyard]
+cards=Forgotten Lore
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Forgotten Lore
+humanbattlefield=Plains;Plains;Wall of Stone
+until=ai:END_OF_TURN
+expect=nocast Forgotten Lore
+
+[Forsaken City: the fifth land for the Angel]
+cards=Forsaken City
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Forsaken City;Serra Angel
+humanbattlefield=Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=zone Forsaken City Battlefield
+expect=zone Serra Angel Battlefield
+
+[Forsaken City: a useless card untaps it for the Dragon]
+cards=Forsaken City
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Forsaken City|Tapped
+aihand=Darksteel Colossus;Shivan Dragon
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=zone Shivan Dragon Battlefield
+expect=zone Darksteel Colossus Exile
+
+[Forsaken City: does not exile the Angel it can cast anyway]
+cards=Forsaken City
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Forsaken City|Tapped
+aihand=Serra Angel
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=zone Serra Angel Battlefield
+
+[Forsaken City: a spare Mountain untaps it for the Fire Elemental]
+cards=Forsaken City
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Mountain;Mountain;Mountain;Forsaken City|Tapped
+aihand=Fire Elemental;Mountain;Mountain
+ailibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+humanbattlefield=Forest;Forest;Forest
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+until=ai:END_OF_TURN
+expect=zone Fire Elemental Battlefield
+expect=zone Forsaken City Battlefield
+
+[Fossil Find: gets its Shivan Dragon back and casts it]
+cards=Fossil Find
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Fossil Find
+humanbattlefield=Hill Giant;Mountain;Mountain
+aigraveyard=Shivan Dragon
+until=ai:END_OF_TURN
+expect=cast Fossil Find
+expect=zone Shivan Dragon Battlefield
+
+[Fossil Find: gets back a Lightning Bolt for the last three damage]
+cards=Fossil Find
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Mountain;Mountain
+aihand=Fossil Find
+humanbattlefield=Wall of Stone;Mountain;Mountain
+aigraveyard=Lightning Bolt;Lightning Bolt;Lightning Bolt
+until=ai:END_OF_TURN
+expect=cast Fossil Find
+expect=life human <= 0
+
+[Fossil Find: keeps it with an empty graveyard]
+cards=Fossil Find
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Hill Giant
+aihand=Fossil Find
+humanbattlefield=Grizzly Bears;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Fossil Find
+
+[Fossil Find: any card of a rich graveyard is better than an empty hand]
+cards=Fossil Find
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Forest;Forest
+aihand=Fossil Find
+aigraveyard=Craw Wurm;Hill Giant;Lightning Bolt;Serra Angel
+humanbattlefield=Grizzly Bears;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Fossil Find
+
+[Fossil Find: casts its Hill Giant rather than dig for a Mountain]
+cards=Fossil Find
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Fossil Find;Hill Giant
+aigraveyard=Mountain;Shock
+humanbattlefield=Grizzly Bears;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=zone Hill Giant Battlefield
+
+[Freed from the Real: ties down the attacker that would kill it]
+cards=Freed from the Real
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Freed from the Real
+ailife=6
+humanbattlefield=Craw Wurm;Forest;Forest
+until=human:END_OF_TURN
+expect=cast Freed from the Real -> Craw Wurm
+expect=life ai >= 6
+
+[Freed from the Real: untaps its pinger again and again for the last 5 damage]
+cards=Freed from the Real
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Prodigal Sorcerer|Id:1;Freed from the Real|AttachedTo:1;Island;Island;Island;Island
+humanbattlefield=Wall of Stone;Mountain;Mountain
+humanlife=5
+until=ai:END_OF_TURN
+expect=cast Freed from the Real
+expect=life human <= 0
+
+[Freed from the Real: keeps it when a Wall is the only creature]
+cards=Freed from the Real
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Freed from the Real
+humanbattlefield=Wall of Stone;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=nocast Freed from the Real
+
+[Freed from the Real: cast on its pinger it untaps it twice for the last 3 damage]
+cards=Freed from the Real
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Island;Island;Island;Island;Island;Prodigal Sorcerer
+aihand=Freed from the Real
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Freed from the Real -> Prodigal Sorcerer
+expect=life human <= 0
+
+[Freed from the Real: ties down the Dragon, not the Bears]
+cards=Freed from the Real
+activeplayer=ai
+activephase=MAIN1
+ailife=6
+aibattlefield=Island;Island;Island;Island;Wall of Stone
+aihand=Freed from the Real
+humanbattlefield=Grizzly Bears;Shivan Dragon;Forest;Forest;Forest
+until=human:END_OF_TURN
+expect=cast Freed from the Real -> Shivan Dragon
+expect=life ai >= 4
+
+[Frenetic Ogre: is cast as a creature]
+cards=Frenetic Ogre
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Frenetic Ogre
+humanbattlefield=Forest;Forest;Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Frenetic Ogre
+expect=zone Frenetic Ogre Battlefield
+
+[Frenetic Ogre: two pumps deal the last 8 damage]
+cards=Frenetic Ogre
+activeplayer=ai
+activephase=MAIN1
+humanlife=8
+aibattlefield=Mountain;Mountain;Frenetic Ogre
+aihand=Plains;Plains
+humanbattlefield=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Frenetic Ogre
+expect=life human <= 0
+
+[Frenetic Ogre: does not throw away a good hand for 3 damage]
+cards=Frenetic Ogre
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Frenetic Ogre
+aihand=Shivan Dragon;Serra Angel
+humanbattlefield=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Frenetic Ogre
+
+[Frenetic Ogre: even a Dragon goes for the last five points]
+cards=Frenetic Ogre
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Mountain;Frenetic Ogre
+aihand=Shivan Dragon
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Frenetic Ogre
+expect=life human <= 0
+
+[Frenetic Ogre: no pump into two Walls]
+cards=Frenetic Ogre
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+ailandsplayed=1
+aibattlefield=Mountain;Mountain;Mountain;Frenetic Ogre
+aihand=Shivan Dragon;Hill Giant
+humanbattlefield=Wall of Stone;Wall of Stone;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Frenetic Ogre
+
+[Frenetic Sliver: cast as a 2/2 that attacks an empty board, no needless coin flips]
+cards=Frenetic Sliver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Volcanic Island;Volcanic Island;Plateau
+aihand=Frenetic Sliver
+until=ai:END_OF_TURN:2
+expect=cast Frenetic Sliver
+expect=controller Frenetic Sliver ai
+expect=life human <= 18
+
+[Frenetic Sliver: flips the coin in answer to Murder]
+cards=Frenetic Sliver
+activephase=MAIN1
+activeplayer=human
+aibattlefield=Volcanic Island;Frenetic Sliver|Id:1
+humanputonstack=Murder->1
+humanbattlefield=Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Frenetic Sliver
+
+[Frenetic Sliver: no coin flip when nothing threatens it]
+cards=Frenetic Sliver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Volcanic Island;Frenetic Sliver
+humanbattlefield=Swamp;Swamp;Swamp
+until=ai:END_OF_TURN:2
+expect=nocast Frenetic Sliver
+expect=controller Frenetic Sliver ai
+expect=life human <= 16
+
+[Frenetic Sliver: flips the coin in answer to Lightning Bolt]
+cards=Frenetic Sliver
+activephase=MAIN1
+activeplayer=human
+aibattlefield=Volcanic Island;Frenetic Sliver|Id:1;Hill Giant
+humanputonstack=Lightning Bolt->1
+humanbattlefield=Mountain|Tapped;Mountain
+until=human:END_OF_TURN
+expect=cast Frenetic Sliver
+
+[Frenetic Sliver: the Murder is aimed at the Hill Giant, so no Sliver flips]
+cards=Frenetic Sliver
+activephase=MAIN1
+activeplayer=human
+aibattlefield=Volcanic Island;Frenetic Sliver;Hill Giant|Id:1
+humanputonstack=Murder->1
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+until=human:END_OF_TURN
+expect=nocast Frenetic Sliver
+expect=controller Frenetic Sliver ai
+
+[Frenetic Sliver: joins a Muscle Sliver, both attack and none is flipped away]
+cards=Frenetic Sliver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Volcanic Island;Volcanic Island;Volcanic Island;Muscle Sliver
+aihand=Frenetic Sliver
+humanbattlefield=Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Frenetic Sliver
+expect=controller Frenetic Sliver ai
+expect=controller Muscle Sliver ai
+expect=life human <= 13
+
+[Frenetic Sliver: with a Muscle Sliver and nobody to fear, no Sliver flips a coin]
+cards=Frenetic Sliver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Volcanic Island;Frenetic Sliver;Muscle Sliver
+humanbattlefield=Forest;Forest
+until=ai:END_OF_TURN:2
+expect=controller Frenetic Sliver ai
+expect=controller Muscle Sliver ai
+expect=life human <= 10
+
+[Gaea's Blessing: three cards left in the library, puts the creatures back]
+cards=Gaea's Blessing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Gaea's Blessing
+ailibrary=Forest;Forest;Forest
+aigraveyard=Craw Wurm;Craw Wurm;Craw Wurm
+humanbattlefield=Wall of Stone;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Gaea's Blessing
+expect=zone Craw Wurm Library
+
+[Gaea's Blessing: its own Wurms go back, not the opponent's Dragon]
+cards=Gaea's Blessing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Gaea's Blessing
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aigraveyard=Craw Wurm;Craw Wurm;Enormous Baloth
+humangraveyard=Shivan Dragon;Serra Angel
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Gaea's Blessing
+expect=zone Craw Wurm Library
+expect=zone Shivan Dragon Graveyard
+expect=zone Serra Angel Graveyard
+
+[Gaea's Blessing: never gives the opponent's best creatures back]
+cards=Gaea's Blessing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest
+aihand=Gaea's Blessing
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+humangraveyard=Shivan Dragon;Serra Angel
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=zone Shivan Dragon Graveyard
+expect=zone Serra Angel Graveyard
+
+[Gaea's Blessing: flooded, puts the three creatures back and leaves the lands]
+cards=Gaea's Blessing
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Gaea's Blessing
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+aigraveyard=Forest;Craw Wurm;Forest;Enormous Baloth;Forest;Spined Wurm;Giant Growth
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Gaea's Blessing
+expect=zone Craw Wurm Library
+expect=zone Enormous Baloth Library
+expect=zone Spined Wurm Library
+
+[Gaea's Blessing: at 3 life the Trained Armodon comes first]
+cards=Gaea's Blessing
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+aibattlefield=Forest;Forest;Forest
+aihand=Gaea's Blessing;Trained Armodon
+aigraveyard=Craw Wurm;Enormous Baloth
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast Gaea's Blessing
+expect=zone Trained Armodon Battlefield
+
+[Game of Chaos: one flip may win while it risks one life]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+humanlife=1
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Game of Chaos
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=cast Game of Chaos
+
+[Game of Chaos: gambles when it is dead next turn]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+humanlife=1
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Game of Chaos
+humanbattlefield=Craw Wurm;Shivan Dragon;Forest
+until=ai:END_OF_TURN
+expect=cast Game of Chaos
+
+[Game of Chaos: does not flip for its last life]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+ailife=1
+aibattlefield=Mountain;Mountain;Mountain;Serra Angel
+aihand=Game of Chaos
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=nocast Game of Chaos
+
+[Game of Chaos: from 18 life against an opponent at 2 who has the better board]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+ailife=18
+humanlife=2
+aibattlefield=Mountain;Mountain;Mountain
+aihand=Game of Chaos
+humanbattlefield=Forest;Forest;Craw Wurm;Air Elemental
+until=ai:END_OF_TURN
+expect=cast Game of Chaos
+
+[Game of Chaos: not at 2 life with a Shivan Dragon that is winning]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+ailife=2
+humanlife=20
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Shivan Dragon;Wall of Stone
+aihand=Game of Chaos
+humanbattlefield=Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Game of Chaos
+
+[Game of Chaos: not at 3 life when Serra Angel wins next turn]
+cards=Game of Chaos
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=8
+aibattlefield=Mountain;Mountain;Mountain;Serra Angel;Wall of Stone
+aihand=Game of Chaos
+humanbattlefield=Forest;Forest;Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=nocast Game of Chaos
+expect=life human <= 0
+
+[Gaze of Pain: its unblocked attackers kill the tapped Serra Angel]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Craw Wurm;Hill Giant
+aihand=Gaze of Pain
+humanbattlefield=Serra Angel|Tapped
+until=ai:END_OF_TURN
+expect=cast Gaze of Pain
+expect=zone Serra Angel Graveyard
+
+[Gaze of Pain: its evasive attackers kill two creatures that cannot block them]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Air Elemental;Phantom Warrior
+aihand=Gaze of Pain
+humanbattlefield=Hill Giant;Prodigal Sorcerer
+until=ai:END_OF_TURN
+expect=cast Gaze of Pain
+expect=zone Hill Giant Graveyard
+expect=zone Prodigal Sorcerer Graveyard
+
+[Gaze of Pain: keeps it without an attacker]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Wall of Stone
+aihand=Gaze of Pain
+humanbattlefield=Hill Giant
+until=human:END_OF_TURN
+expect=nocast Gaze of Pain
+
+[Gaze of Pain: its unblockable Warrior kills the Specter]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Phantom Warrior
+aihand=Gaze of Pain
+humanbattlefield=Hypnotic Specter;Wall of Stone;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Gaze of Pain
+expect=zone Hypnotic Specter Graveyard
+
+[Gaze of Pain: does not shoot a Giant when the damage wins]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Swamp;Swamp;Air Elemental
+aihand=Gaze of Pain
+humanbattlefield=Hill Giant;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Gaze of Pain: not with a Bear that would be blocked]
+cards=Gaze of Pain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Grizzly Bears
+aihand=Gaze of Pain
+humanbattlefield=Craw Wurm;Hill Giant;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Gaze of Pain
+
+[Gibbering Descent: the opponent at 1 life dies in the next upkeep]
+cards=Gibbering Descent
+activeplayer=ai
+activephase=MAIN1
+humanlife=1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gibbering Descent
+humanbattlefield=Forest;Forest;Forest;Forest;Hill Giant;Grizzly Bears
+until=human:END_OF_TURN
+expect=cast Gibbering Descent
+expect=life human <= 0
+
+[Gibbering Descent: empty-handed itself, takes a card and a life from the opponent each turn]
+cards=Gibbering Descent
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gibbering Descent
+humanbattlefield=Forest;Forest;Forest;Forest
+humanhand=Serra Angel;Shivan Dragon;Air Elemental
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Serra Angel;Shivan Dragon;Air Elemental;Serra Angel;Shivan Dragon;Air Elemental;Serra Angel;Shivan Dragon;Air Elemental
+until=ai:END_OF_TURN:2
+expect=cast Gibbering Descent
+expect=hand human <= 3
+expect=life human <= 19
+expect=life ai >= 20
+
+[Gibbering Descent: is held at 1 life with cards in hand]
+cards=Gibbering Descent
+activeplayer=ai
+activephase=MAIN1
+ailife=1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gibbering Descent;Serra Angel;Shivan Dragon;Craw Wurm
+humanbattlefield=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Gibbering Descent
+
+[Gibbering Descent: discarded to Unnerve, comes into play for its madness cost]
+cards=Gibbering Descent
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gibbering Descent;Swamp
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+humanhand=Serra Angel;Sengir Vampire
+humanputonstack=Unnerve
+until=human:END_OF_TURN
+expect=zone Gibbering Descent Battlefield
+
+[Gibbering Descent: a hand of good spells against an empty one]
+cards=Gibbering Descent
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gibbering Descent;Grave Titan;Sengir Vampire;Hypnotic Specter;Murder
+ailibrary=Swamp;Murder;Swamp;Sengir Vampire;Swamp;Murder;Swamp;Sengir Vampire;Swamp
+humanbattlefield=Plains;Plains;Plains;Plains;Plains;Serra Angel
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+until=ai:END_OF_TURN
+expect=nocast Gibbering Descent
+
+[Glacial Chasm: no damage in the turn that would kill it]
+cards=Glacial Chasm
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Glacial Chasm
+humanbattlefield=Craw Wurm;Hill Giant;Forest;Forest;Forest
+until=ai:UPKEEP
+expect=zone Glacial Chasm Battlefield
+expect=life ai >= 5
+
+[Glacial Chasm: buys the turn its Prodigal Sorcerer needs to win]
+cards=Glacial Chasm
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+humanlife=2
+aibattlefield=Island;Island;Island;Island;Prodigal Sorcerer
+aihand=Glacial Chasm
+humanbattlefield=Craw Wurm;Hill Giant;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=life human <= 0
+
+[Glacial Chasm: pays 2 of its last 5 life for one more safe turn, and wins in it]
+cards=Glacial Chasm
+activeplayer=human
+activephase=MAIN2
+ailife=5
+humanlife=3
+aibattlefield=Island;Island;Island;Island;Prodigal Sorcerer;Glacial Chasm
+humanbattlefield=Craw Wurm;Hill Giant;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=life human <= 0
+
+[Glacial Chasm: not while its own attackers are winning]
+cards=Glacial Chasm
+activeplayer=ai
+activephase=MAIN1
+humanlife=8
+aibattlefield=Plains;Plains;Plains;Plains;Serra Angel
+aihand=Glacial Chasm
+humanbattlefield=Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=zone Glacial Chasm Hand
+expect=life human <= 0
+
+[Glacial Chasm: pays 2 life out of 9 for one more safe turn, and wins in it]
+cards=Glacial Chasm
+activeplayer=human
+activephase=MAIN2
+ailife=9
+humanlife=3
+aibattlefield=Island;Island;Island;Island;Prodigal Sorcerer;Glacial Chasm
+humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Forest;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=life human <= 0
+
+[Glacial Chasm: plays the Plains at a safe twenty life]
+cards=Glacial Chasm
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Wall of Stone
+aihand=Glacial Chasm;Plains;Serra Angel
+humanbattlefield=Grizzly Bears;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=zone Glacial Chasm Hand
+expect=zone Serra Angel Hand
+
+[Glacial Chasm: rather than a Plains for the Angel that stops only one of two Giants]
+cards=Glacial Chasm
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+aibattlefield=Plains;Plains;Plains;Plains
+aihand=Glacial Chasm;Plains;Serra Angel
+humanbattlefield=Hill Giant;Hill Giant;Mountain;Mountain;Mountain;Mountain
+until=human:END_OF_TURN
+expect=zone Glacial Chasm Battlefield
+expect=life ai >= 3
+
+[Glacial Chasm: stops paying when the upkeep costs more than the Bears deal]
+cards=Glacial Chasm
+activeplayer=human
+activephase=MAIN2
+ailife=10
+aibattlefield=Forest;Forest;Forest;Forest;Wall of Wood;Glacial Chasm|Counters:AGE=3
+humanbattlefield=Grizzly Bears;Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=life ai >= 8
+
+[Glamerdye: makes the Doom Blade miss its Shivan Dragon]
+cards=Glamerdye
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Shivan Dragon|Id:1
+aihand=Glamerdye
+humanbattlefield=Swamp|Tapped;Swamp|Tapped
+humanputonstack=Doom Blade->1
+until=human:END_OF_TURN
+expect=cast Glamerdye
+expect=zone Shivan Dragon Battlefield
+
+[Glamerdye: its White Knight blocks the Craw Wurm with protection from green]
+cards=Glamerdye
+activeplayer=human
+activephase=MAIN1
+ailife=5
+aibattlefield=Island;Island;White Knight
+aihand=Glamerdye
+humanbattlefield=Craw Wurm;Forest
+until=human:END_OF_TURN
+expect=cast Glamerdye -> White Knight
+expect=zone White Knight Battlefield
+expect=life ai >= 5
+
+[Glamerdye: keeps it when no card in play has a color word]
+cards=Glamerdye
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Hill Giant
+aihand=Glamerdye
+humanbattlefield=Craw Wurm;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=nocast Glamerdye
+
+[Glamerdye: its White Knight gets protection from red against the Bolt]
+cards=Glamerdye
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;White Knight|Id:1
+aihand=Glamerdye
+humanbattlefield=Mountain|Tapped
+humanputonstack=Lightning Bolt->1
+until=human:END_OF_TURN
+expect=cast Glamerdye
+expect=zone White Knight Battlefield
+
+[Glamerdye: cast again from the graveyard for a spare Island it saves the Dragon from Doom Blade]
+cards=Glamerdye
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Shivan Dragon|Id:1
+aihand=Island
+humanbattlefield=Swamp|Tapped;Swamp|Tapped
+aigraveyard=Glamerdye
+humanputonstack=Doom Blade->1
+until=human:END_OF_TURN
+expect=cast Glamerdye
+expect=zone Shivan Dragon Battlefield
+
+[Glamerdye: again the green word, on a Terror]
+cards=Glamerdye
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Craw Wurm|Id:1
+aihand=Glamerdye
+humanbattlefield=Swamp|Tapped;Swamp|Tapped
+humanputonstack=Terror->1
+until=human:END_OF_TURN
+expect=cast Glamerdye
+expect=zone Craw Wurm Battlefield
+
+[Glyph of Doom: destroys the attacker its Wall blocked]
+cards=Glyph of Doom
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=6
+aibattlefield=Swamp;Swamp;Wall of Stone
+aihand=Glyph of Doom
+humanbattlefield=Forest;Forest;Forest;Craw Wurm|Attacking
+until=human:END_OF_TURN
+expect=cast Glyph of Doom -> Wall of Stone
+expect=zone Craw Wurm Graveyard
+
+[Glyph of Doom: destroys the Serra Angel its Wall of Swords blocked]
+cards=Glyph of Doom
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=4
+aibattlefield=Swamp;Swamp;Wall of Swords
+aihand=Glyph of Doom
+humanbattlefield=Plains;Plains;Plains;Serra Angel|Attacking
+until=human:END_OF_TURN
+expect=cast Glyph of Doom -> Wall of Swords
+expect=zone Serra Angel Graveyard
+
+[Glyph of Doom: is held when its Wall blocks nothing]
+cards=Glyph of Doom
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Wall of Stone
+aihand=Glyph of Doom
+humanbattlefield=Forest;Forest;Forest;Llanowar Elves
+until=ai:END_OF_TURN:2
+expect=nocast Glyph of Doom
+
+[Glyph of Doom: its Wall blocks the Wurm and not the Bears, and the Wurm dies]
+cards=Glyph of Doom
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=6
+aibattlefield=Swamp;Swamp;Wall of Stone
+aihand=Glyph of Doom
+humanbattlefield=Forest;Forest;Forest;Craw Wurm|Attacking;Grizzly Bears|Attacking
+until=human:END_OF_TURN
+expect=cast Glyph of Doom -> Wall of Stone
+expect=zone Craw Wurm Graveyard
+
+[Glyph of Doom: is held when the blocked attacker is indestructible]
+cards=Glyph of Doom
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=20
+aibattlefield=Swamp;Swamp;Wall of Stone
+aihand=Glyph of Doom
+humanbattlefield=Forest;Forest;Forest;Darksteel Colossus|Attacking
+until=human:END_OF_TURN
+expect=nocast Glyph of Doom
+
+[Glyph of Life: gains 7 life when its Wall blocks an Enormous Baloth]
+cards=Glyph of Life
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=4
+aibattlefield=Plains;Wall of Stone
+aihand=Glyph of Life
+humanbattlefield=Enormous Baloth|Attacking
+until=human:END_OF_TURN
+expect=cast Glyph of Life -> Wall of Stone
+expect=life ai >= 11
+
+[Glyph of Life: the life saves it from the opponent's Copper Tablet at 1 life]
+cards=Glyph of Life
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=1
+aibattlefield=Plains;Wall of Stone
+aihand=Glyph of Life
+humanbattlefield=Craw Wurm|Attacking;Copper Tablet
+until=ai:END_OF_TURN
+expect=cast Glyph of Life -> Wall of Stone
+expect=life ai >= 6
+
+[Glyph of Life: holds it when nobody attacks]
+cards=Glyph of Life
+activephase=MAIN1
+activeplayer=human
+aibattlefield=Plains;Wall of Stone
+aihand=Glyph of Life
+humanbattlefield=Grizzly Bears|Tapped
+until=ai:END_OF_TURN
+expect=nocast Glyph of Life
+
+[Glyph of Life: two attackers, the Wall stops the Wurm and gives 6 life]
+cards=Glyph of Life
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+ailife=6
+aibattlefield=Plains;Wall of Stone
+aihand=Glyph of Life
+humanbattlefield=Craw Wurm|Attacking;Hill Giant|Attacking
+until=human:END_OF_TURN
+expect=cast Glyph of Life -> Wall of Stone
+expect=life ai >= 9
+
+[Glyph of Life: a blocked Ornithopter deals no damage]
+cards=Glyph of Life
+activeplayer=human
+activephase=COMBAT_DECLARE_ATTACKERS
+aibattlefield=Plains;Wall of Swords
+aihand=Glyph of Life
+humanbattlefield=Ornithopter|Attacking;Island;Island
+until=human:END_OF_TURN
+expect=nocast Glyph of Life
+
+[Goblin Cadets: no blockers, comes down and attacks]
+cards=Goblin Cadets
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain
+aihand=Goblin Cadets
+humanbattlefield=Plains;Plains
+until=ai:END_OF_TURN:2
+expect=cast Goblin Cadets
+expect=life human <= 18
+
+[Goblin Cadets: the only blocker is tapped, attacks for the last two points]
+cards=Goblin Cadets
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Goblin Cadets
+humanbattlefield=Plains;Plains;Hill Giant|Tapped
+humanlife=2
+until=ai:END_OF_TURN
+expect=life human <= 0
+
+[Goblin Cadets: does not attack or block into a Giant and hand itself over]
+cards=Goblin Cadets
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Goblin Cadets
+humanbattlefield=Mountain;Mountain;Hill Giant
+until=ai:END_OF_TURN:2
+expect=controller Goblin Cadets ai
+
+[Goblin Cadets: blocks and is lost, but the bot lives at 2 life]
+cards=Goblin Cadets
+activeplayer=human
+activephase=MAIN1
+ailife=2
+aibattlefield=Mountain;Mountain;Goblin Cadets
+humanbattlefield=Mountain;Mountain;Goblin Piker
+until=human:END_OF_TURN
+expect=life ai >= 2
+
+[Goblin Cadets: stays home with a Llanowar Elves ready to block]
+cards=Goblin Cadets
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Hill Giant;Goblin Cadets
+humanbattlefield=Forest;Forest;Llanowar Elves;Craw Wurm
+until=ai:END_OF_TURN
+expect=controller Goblin Cadets ai
+
+[Gravebind: the blocking Drudge Skeletons stay dead]
+cards=Gravebind
+activeplayer=ai
+activephase=MAIN1
+humanlife=5
+aibattlefield=Swamp;Juggernaut
+aihand=Gravebind
+ailibrary=Hypnotic Specter;Abyssal Specter;Swamp;Craw Wurm;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Craw Wurm;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Craw Wurm;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Craw Wurm;Royal Assassin
+humanbattlefield=Grizzly Bears|Tapped;Drudge Skeletons;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Gravebind -> Drudge Skeletons
+expect=zone Drudge Skeletons Graveyard
+
+[Gravebind: with nothing to kill it draws a card for one mana]
+cards=Gravebind
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Gravebind
+ailibrary=Hypnotic Specter;Abyssal Specter;Swamp;Sengir Vampire;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Sengir Vampire;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Sengir Vampire;Royal Assassin;Hypnotic Specter;Abyssal Specter;Swamp;Sengir Vampire;Royal Assassin
+humanbattlefield=Wall of Stone;Mountain
+until=ai:MAIN1
+expect=cast Gravebind
+expect=hand ai >= 2
+
+[Gravebind: then the Lightning Bolt kills the River Boa for good]
+cards=Gravebind
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Mountain;Hill Giant
+aihand=Gravebind;Lightning Bolt
+ailibrary=Hypnotic Specter;Swamp;Royal Assassin;Hypnotic Specter;Swamp;Royal Assassin;Hypnotic Specter;Swamp;Royal Assassin;Hypnotic Specter;Swamp;Royal Assassin;Hypnotic Specter;Swamp;Royal Assassin;Hypnotic Specter;Swamp;Royal Assassin
+humanbattlefield=River Boa;Forest;Forest
+until=ai:END_OF_TURN:2
+expect=cast Gravebind -> River Boa
+expect=zone River Boa Graveyard
+
+[Grid Monitor: a 4/6 blocker with no creature in hand to give up]
+cards=Grid Monitor
+activeplayer=ai
+activephase=MAIN1
+ailife=6
+aibattlefield=Island;Island;Island;Island
+aihand=Grid Monitor
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker
+until=human:END_OF_TURN
+expect=cast Grid Monitor
+expect=controller Grid Monitor ai
+expect=life ai >= 1
+
+[Grid Monitor: casts it and wins with it next turn]
+cards=Grid Monitor
+activeplayer=ai
+activephase=MAIN1
+humanlife=4
+aibattlefield=Island;Island;Island;Island
+aihand=Grid Monitor
+humanbattlefield=Forest
+until=ai:END_OF_TURN:2
+expect=cast Grid Monitor
+expect=life human <= 0
+
+[Grid Monitor: casts one Angel but does not lock the other in hand with its last four lands]
+cards=Grid Monitor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains
+aihand=Grid Monitor;Serra Angel;Baneslayer Angel
+humanbattlefield=Hill Giant
+until=ai:END_OF_TURN
+expect=nocast Grid Monitor
+
+[Grid Monitor: a hand without creatures loses nothing]
+cards=Grid Monitor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Grid Monitor;Divination;Counterspell
+ailibrary=Island;Divination;Island;Counterspell;Island;Divination;Island;Counterspell;Island;Divination
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+until=ai:END_OF_TURN:2
+expect=cast Grid Monitor
+
+[Grid Monitor: would lock the Air Elemental and the Djinn it casts next turns]
+cards=Grid Monitor
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island
+aihand=Grid Monitor;Air Elemental;Mahamoti Djinn;Island;Island
+ailibrary=Island;Air Elemental;Island;Phantom Monster;Island;Air Elemental;Island;Phantom Monster
+humanbattlefield=Goblin Piker;Mountain;Mountain;Mountain
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
+until=ai:END_OF_TURN
+expect=nocast Grid Monitor
+
+[Grim Reminder: punishes the Grizzly Bears the opponent just cast for the last 6]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN1
+humanlife=6
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Grim Reminder
+humanbattlefield=Forest;Forest
+humanhand=Grizzly Bears
+humanlibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+ailibrary=Grizzly Bears;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+until=human:CLEANUP
+expect=cast Grim Reminder
+expect=life human <= 0
+
+[Grim Reminder: names the Lightning Bolt the opponent just cast]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Grim Reminder
+humanbattlefield=Mountain
+humanputonstack=Lightning Bolt->ai
+ailibrary=Swamp;Swamp;Swamp;Lightning Bolt;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Grim Reminder
+expect=life human <= 14
+
+[Grim Reminder: is held when nothing in the library matches the opponent's spells]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp
+aihand=Grim Reminder
+humanbattlefield=Forest;Forest
+humanhand=Grizzly Bears
+humanlibrary=Darksteel Colossus;Darksteel Colossus;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+ailibrary=Swamp;Swamp;Swamp;Terror;Hill Giant;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=nocast Grim Reminder
+
+[Grim Reminder: six life for the Craw Wurm just cast]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN1
+humanlife=20
+aibattlefield=Swamp;Swamp;Swamp;Swamp
+aihand=Grim Reminder
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Craw Wurm;Terror;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest
+humanhand=Craw Wurm
+humanlibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+until=human:CLEANUP
+expect=cast Grim Reminder
+expect=life human <= 14
+
+[Grim Reminder: buys it back from the graveyard with idle mana]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aigraveyard=Grim Reminder
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest
+humanlibrary=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=ai:END_OF_TURN
+expect=zone Grim Reminder Hand
+
+[Grim Reminder: idle mana buys it back against a deck of Grizzly Bears]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone
+aigraveyard=Grim Reminder
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Grizzly Bears;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears
+humangraveyard=Grizzly Bears;Grizzly Bears
+humanlibrary=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=human:END_OF_TURN:2
+expect=cast Grim Reminder
+expect=life human <= 14
+
+[Grim Reminder: eight Swamps and an empty hand, the opponent at six]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN2
+humanlife=6
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Wall of Stone
+aigraveyard=Grim Reminder
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Forest;Forest;Forest;Forest;Forest;Forest;Grizzly Bears
+humangraveyard=Grizzly Bears;Grizzly Bears
+humanlibrary=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=human:END_OF_TURN:2
+expect=life human <= 0
+
+[Grim Reminder: is taken back at the upkeep with nothing else to spend on]
+cards=Grim Reminder
+activeplayer=human
+activephase=MAIN2
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant
+aigraveyard=Grim Reminder
+ailibrary=Swamp;Swamp;Hypnotic Specter;Swamp;Swamp;Terror;Swamp;Hypnotic Specter;Swamp;Terror;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Swamp;Swamp;Swamp;Swamp;Hypnotic Specter|Tapped
+humangraveyard=Terror;Hypnotic Specter
+humanlibrary=Swamp;Terror;Swamp;Hypnotic Specter;Swamp;Terror;Swamp;Hypnotic Specter;Swamp;Terror;Swamp
+until=ai:END_OF_TURN
+expect=zone Grim Reminder Hand
+
+[Grinning Totem: takes the Angel out of their library and casts it]
+cards=Grinning Totem
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains
+aihand=Grinning Totem
+humanbattlefield=Plains;Plains;Plains
+humanlibrary=Plains;Plains;Grizzly Bears;Plains;Serra Angel;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN:2
+expect=cast Grinning Totem
+expect=controller Serra Angel ai
+
+[Grinning Totem: takes the Bolt that wins]
+cards=Grinning Totem
+activeplayer=ai
+activephase=MAIN1
+humanlife=3
+aibattlefield=Mountain;Mountain;Mountain;Grinning Totem
+humanbattlefield=Wall of Stone;Mountain;Mountain;Mountain
+humanlibrary=Mountain;Divination;Lightning Bolt;Craw Wurm;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Grinning Totem
+expect=life human <= 0
+
+[Grinning Totem: kept while it could cast nothing it finds]
+cards=Grinning Totem
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Grinning Totem
+humanbattlefield=Forest;Forest;Forest
+humanlibrary=Serra Angel;Craw Wurm;Shivan Dragon;Serra Angel;Craw Wurm;Shivan Dragon;Serra Angel;Craw Wurm;Shivan Dragon;Serra Angel;Craw Wurm;Shivan Dragon;Serra Angel;Craw Wurm;Shivan Dragon
+until=ai:END_OF_TURN
+expect=nocast Grinning Totem
+
+[Grinning Totem: takes the Murder it can cast, not the Angel it cannot, and kills the Dragon]
+cards=Grinning Totem
+activeplayer=ai
+activephase=MAIN1
+ailife=9
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Grinning Totem
+humanbattlefield=Shivan Dragon;Swamp;Swamp;Swamp
+humanlibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Baneslayer Angel;Swamp;Swamp;Swamp;Murder;Craw Wurm;Swamp;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN
+expect=cast Grinning Totem
+expect=zone Shivan Dragon Graveyard
+
+[Gustha's Scepter: hides a Shivan Dragon from the Mind Rot, then takes it back and casts it]
+cards=Gustha's Scepter
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Gustha's Scepter;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Shivan Dragon;Shivan Dragon
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+humanputonstack=Mind Rot->ai
+until=ai:END_OF_TURN
+expect=cast Gustha's Scepter
+expect=zone Shivan Dragon Battlefield
+
+[Gustha's Scepter: keeps its Shivan Dragon out of reach of the Hypnotic Specter]
+cards=Gustha's Scepter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Gustha's Scepter;Shivan Dragon
+ailibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hypnotic Specter;Swamp;Swamp;Swamp
+until=ai:END_OF_TURN:2
+expect=cast Gustha's Scepter
+expect=zone Shivan Dragon Battlefield
+
+[Gustha's Scepter: does not hide the Craw Wurm it can cast]
+cards=Gustha's Scepter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Gustha's Scepter;Forest;Forest;Forest;Forest;Forest;Forest
+aihand=Craw Wurm
+humanbattlefield=Grizzly Bears;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Gustha's Scepter
+expect=zone Craw Wurm Battlefield
+
+[Gustha's Scepter: saves the Baneslayer Angel from Wit's End and casts it]
+cards=Gustha's Scepter
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Wit's End->ai
+aibattlefield=Gustha's Scepter;Plains;Plains;Plains;Plains;Plains
+aihand=Baneslayer Angel;Plains;Plains
+humanbattlefield=Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped;Swamp|Tapped
+until=ai:END_OF_TURN
+expect=cast Gustha's Scepter
+expect=zone Baneslayer Angel Battlefield
+
+[Gustha's Scepter: hides nothing under a Scepter that is being destroyed]
+cards=Gustha's Scepter
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Disenchant->1
+aibattlefield=Gustha's Scepter|Id:1;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Shivan Dragon
+humanbattlefield=Plains|Tapped;Plains|Tapped
+until=human:END_OF_TURN
+expect=zone Shivan Dragon Hand

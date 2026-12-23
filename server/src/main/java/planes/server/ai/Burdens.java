@@ -10,7 +10,13 @@ import forge.game.spellability.SpellAbility;
  */
 final class Burdens {
 
-    static final int PRICE = -45;
+    private static final int PRICE = -45;
+    /** With no creature to pay with it stays where it is, and hurts every turn. */
+    private static final int STAYS = -75;
+
+    static int price(final Card c) {
+        return c.getController().getCreaturesInPlay().isEmpty() ? STAYS : PRICE;
+    }
 
     private Burdens() {
     }

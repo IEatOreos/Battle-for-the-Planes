@@ -61,4 +61,74 @@ final class SpentLands {
             }
         }
     }
+
+    // an X spell with everything the lands can make -----------------------------------------------------------------------
+
+    /** Lands' abilities that make several mana for another land sacrificed (Lake of the Dead). */
+    private static List<SpellAbility> bursts(final Player p) {
+        final List<SpellAbility> out = new ArrayList<>();
+        for (Card land : p.getCardsIn(ZoneType.Battlefield)) {
+            for (SpellAbility ma : land.isLand() && !land.isTapped() ? land.getManaAbilities() : List.<SpellAbility>of()) {
+                ma.setActivatingPlayer(p);
+                if (ma.amountOfManaGenerated(true) > 1 && ma.getPayCosts().getTotalMana().isZero() && ma.getPayCosts().getCostParts().stream()
+                        .anyMatch(c -> c instanceof CostSacrifice && !c.payCostFromSource()) && ma.canPlay()) {
+                    out.add(ma);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The biggest X the player can pay for with all its lands and what is in its pool. */
+    static int most(final SpellAbility sa, final Player p) {
+        // "spend only black mana on X"
+        final byte only = sa.hasParam("XColor") ? forge.card.MagicColor.fromName(sa.getParam("XColor")) : 0;
+        int mana = p.getManaPool().totalMana();
+        int right = only == 0 ? 0 : p.getManaPool().getAmountOfColor(only);
+        for (Card c : p.getCardsIn(ZoneType.Battlefield)) {
+            final int n = !c.isTapped() && !c.getManaAbilities().isEmpty() && (c.isLand() || !c.isSick()) ? 1 : 0;
+            mana += n;
+            right += (LongLook.makes(c) & only) != 0 ? n : 0;
+        }
+        for (SpellAbility ma : bursts(p)) {
+            final int more = ma.amountOfManaGenerated(true) - 1;
+            mana += more;
+            right += (LongLook.makes(ma.getHostCard()) & only) != 0 ? more : 0;
+        }
+        final int left = Math.min(mana - cost(sa), only == 0 ? mana : right - sa.getPayCosts().getTotalMana().getShardCount(
+                forge.card.mana.ManaCostShard.valueOf(only)));
+        return Math.max(0, left / Math.max(1, sa.getPayCosts().getTotalMana().countX()));
+    }
+
+    /** Whether this is a spell for X damage to a player that kills with that much mana, more than Forge would pay for it. */
+    static boolean kills(final SpellAbility sa, final Player p) {
+        if (sa.isCastFaceDown() || sa.getApi() != forge.game.ability.ApiType.DealDamage || sa.getPayCosts() == null || !sa.canPlay()
+                || sa.getPayCosts().getTotalMana().countX() == 0 || !"X".equals(sa.getParam("NumDmg"))
+                || !"Count$xPaid".equals(sa.getSVar("X")) || !SimFallback.payable(sa, p)
+                || p.getManaPool().totalMana() == 0 && bursts(p).isEmpty()) {
+            return false;
+        }
+        return most(sa, p) >= p.getWeakestOpponent().getLife();
+    }
+
+    /** Makes the mana for it: the other lands first, so that one that is tapped already is sacrificed. */
+    static void burst(final SpellAbility sa, final Player p) {
+        final List<SpellAbility> bursts = bursts(p);
+        for (Card land : new ArrayList<>(p.getCardsIn(ZoneType.Battlefield))) {
+            if (land.isLand() && !land.isTapped() && !land.getManaAbilities().isEmpty() && bursts.stream().noneMatch(b -> b.getHostCard() == land)) {
+                play(land.getManaAbilities().get(0), p);
+            }
+        }
+        for (SpellAbility ma : bursts) {
+            play(ma, p);
+        }
+    }
+
+    private static void play(final SpellAbility ma, final Player p) {
+        ma.setActivatingPlayer(p);
+        if (ma.canPlay()) {
+            ComputerUtil.playNoStack(p, ma, p.getGame(), true);
+        }
+    }
 }

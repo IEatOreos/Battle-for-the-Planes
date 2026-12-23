@@ -23,6 +23,22 @@ final class Luck {
         return false;
     }
 
+    /** Whether it does the same over and over with a card from a library or the like (Kaboom!). */
+    static boolean repeats(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            final SpellAbility each = s.getAdditionalAbility("RepeatSubAbility");
+            if (each != null && LongLook.unseen(each)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether chance picks what is lost (Whims of the Fates). */
+    static boolean picks(final SpellAbility sa) {
+        return sa.getApi() == ApiType.MultiplePiles && sa.hasParam("RandomChosen");
+    }
+
     /**
      * The number to choose, or -1 for a card without a rule. Squee's Revenge draws two cards a flip, but only if all are
      * won: one flip and two are worth a card each on average, more flips less, and one wins more often.

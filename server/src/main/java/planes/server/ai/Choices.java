@@ -50,6 +50,8 @@ final class Choices {
     /** How the next questions are answered unless the answers say otherwise ({@link LongLook.Use}): their number counts from here. */
     private Map<String, String> hints = Map.of();
     private final Map<String, Integer> hinted = new HashMap<>();
+    /** The abilities whose last pick from a zone was "none". */
+    private final Map<String, Integer> ended = new HashMap<>();
     /** Whether the play itself has been made: what comes after it the same turn is asked too ({@link FollowUp}). */
     private boolean made;
     /** What the play was aimed at, by id. */
@@ -79,6 +81,12 @@ final class Choices {
             c.made = true;
             OF.put(ai.getGame(), c);
         }
+    }
+
+    /** What the bot has decided to answer this card's questions this turn. */
+    static Map<String, String> planned(final Player ai, final int focus) {
+        final Choices c = OF.get(ai.getGame());
+        return c == null || c.recording || c.focus != focus || c.turn != ai.getGame().getPhaseHandler().getTurn() ? Map.of() : c.answers;
     }
 
     /** The play has been made in this copy. */
@@ -144,6 +152,20 @@ final class Choices {
         return a == null ? given : a;
     }
 
+    /** The same for something decided once for the whole turn, however often it comes up. */
+    static String askTurn(final Player p, final String kind, final String given, final String other) {
+        final Choices c = OF.get(p.getGame());
+        if (c == null || !after(p)) {
+            return given;
+        }
+        final String key = c.focus + "|" + kind;
+        final String a = c.answers.getOrDefault(key, given);
+        if (c.recording && c.asked.stream().noneMatch(q -> q.key.equals(key))) {
+            c.asked.add(new Question(key, a, List.of(a.equals(given) ? other : given), p.getGame().getPhaseHandler().getTurn()));
+        }
+        return a;
+    }
+
     static void forget(final Game g) {
         OF.remove(g);
     }
@@ -182,6 +204,9 @@ final class Choices {
             return given;
         }
         final String base = host(sa).getId() + "|" + kind;
+        if (c.ended.getOrDefault(base, 0) == System.identityHashCode(sa)) {
+            given = "none"; // enough of them: Forge asks for each of "any number" anew (Sink into Takenuma)
+        }
         final String key = counted ? base + "|" + (c.seen.merge(base, 1, Integer::sum) - 1) : base;
         final String a = c.answers.get(key);
         if (c.recording && (counted || c.asked.stream().noneMatch(q -> q.key.equals(key)))) {
@@ -194,6 +219,9 @@ final class Choices {
             if (c.sink != null) {
                 c.sink.add(c.asked.get(c.asked.size() - 1));
             }
+        }
+        if (kind.equals("zone") && "none".equals(a == null ? given : a)) {
+            c.ended.put(base, System.identityHashCode(sa));
         }
         return a == null ? given : a;
     }
@@ -353,6 +381,8 @@ final class Choices {
             // as many as there are: said in words, for a library or a hand that holds other cards than this copy's
             out.add(ALL_LANDS);
             out.add(ALL_SPELLS);
+        } else if (min <= 0 && max >= sorted.size() && sorted.stream().noneMatch(Card::isInPlay)) {
+            out.add(lands.isEmpty() ? ALL_SPELLS : ALL_LANDS); // the same: the ten on top may be other ones
         } else if (!lands.isEmpty() && !spells.isEmpty()) {
             for (List<Card> side : List.of(lands, spells)) {
                 if (side.size() >= min) {

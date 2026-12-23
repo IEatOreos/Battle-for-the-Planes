@@ -975,6 +975,20 @@ public final class SimFallback {
         return playOut(game, ai, sa, focus, careful, null, null, 1, List.of());
     }
 
+    /** A copy brings players who have left the game back to life: they leave it too. */
+    static void leave(final Game game, final Game copy) {
+        if (game.getRegisteredPlayers().size() == game.getPlayers().size()) {
+            return;
+        }
+        for (Player p : game.getRegisteredPlayers()) {
+            final Player there = game.getPlayers().contains(p) ? null : byId(copy, p);
+            if (there != null && copy.getPlayers().contains(there)) {
+                there.concede();
+                copy.onPlayerLost(there);
+            }
+        }
+    }
+
     /** The careful bot's score with this turn played on through its end step, nothing more cast. */
     static int playToEnd(final Game game, final Player ai) {
         return playToEnd(game, ai, null);
@@ -986,12 +1000,16 @@ public final class SimFallback {
         forge.util.MyRandom.setRandom(new java.util.Random(game.getPhaseHandler().getTurn() * 31L + game.getId()));
         try {
             final GameSimulator sim = new GameSimulator(game, ai);
+            leave(game, sim.getSimulatedGameState());
             if (sa != null && !sim.applySpellAbility(sa)) {
                 return Integer.MIN_VALUE;
             }
             final Game g = sim.getSimulatedGameState();
             final Player me = sim.getSimulatedAiPlayer();
             final Player opp = me.getWeakestOpponent();
+            if (opp == null || g.isGameOver()) {
+                return finish(g, me, null, true); // that use has won (or lost) it: Voodoo Doll's last two points
+            }
             g.getPhaseHandler().devAdvanceToPhase(PhaseType.END_OF_TURN, () -> GameSimulator.resolveStack(g, opp));
             GameSimulator.resolveStack(g, opp);
             return finish(g, me, null, true);
@@ -1027,13 +1045,21 @@ public final class SimFallback {
             // with the spell being answered in the copy too: without it, a counterspell saved nothing (the Murder was
             // never there) and an answer looked worse than doing nothing
             final GameSimulator sim = new GameSimulator(game, ai, STACK_COPY && !game.getStack().isEmpty());
+            leave(game, sim.getSimulatedGameState());
             carryAttacked(game, sim.getSimulatedGameState());
             if (careful) {
+                if (!game.isSimulationCopy()) {
+                    // the bot doesn't know the opponent's hand, nor what is on top of any library
+                    forge.ai.simulation.HiddenInfoShuffler.shuffle(sim.getSimulatedGameState(), sim.getGameCopier(), ai,
+                            new java.util.Random(game.getPhaseHandler().getTurn() * 31L + 17));
+                }
                 carryCasts(game, sim.getSimulatedGameState());
                 Kept.carry(game, sim.getGameCopier());
+                Outside.carry(game, sim.getGameCopier());
                 FollowUp.carryGrants(game, sim.getGameCopier());
                 carryDamage(game, sim.getGameCopier());
                 carryBlocks(game, sim.getSimulatedGameState());
+                carryAbility(game, sim.getGameCopier(), ai);
             }
             if (with != null && sa != null) {
                 asking = sim.getSimulatedGameState();
@@ -1043,7 +1069,7 @@ public final class SimFallback {
             if (sa != null && CarefulPlay.floats(sa)) {
                 CarefulPlay.tapLands(sim.getSimulatedAiPlayer());
             }
-            if (sa != null && !(careful ? Ransom.apply(sim, sa) : sim.applySpellAbility(sa))) {
+            if (sa != null && !(careful ? Repeats.apply(sim, sa) : sim.applySpellAbility(sa))) {
                 return Integer.MIN_VALUE;
             }
             for (int n = 1; n < times && sim.applySpellAbility(sa); n++) {
@@ -1055,9 +1081,13 @@ public final class SimFallback {
             final Game g = sim.getSimulatedGameState();
             final Player me = sim.getSimulatedAiPlayer();
             final Player opp = me.getWeakestOpponent();
-            if (!g.getStack().isEmpty()) {
+            if (!g.getStack().isEmpty() && opp != null) {
                 // what the opponent put on the stack resolves too, answered or not
                 GameSimulator.resolveStack(g, opp);
+            }
+            if (opp == null || g.isGameOver()) {
+                // won or lost with something still on the stack (Throes of Chaos: the Bolt it cascades into)
+                return finish(g, me, focus, careful);
             }
             if (careful && sa != null && (atEndStep(sa) || effectAtEndStep(sa)) && !g.isGameOver()
                     && g.getPhaseHandler().getPhase().isBefore(PhaseType.END_OF_TURN)) {
@@ -1091,6 +1121,7 @@ public final class SimFallback {
                 if (boost(sa)) {
                     // more mana from the lands is worth something only if it casts more than the lands cast anyway
                     final GameSimulator plain = new GameSimulator(game, ai);
+                    leave(game, plain.getSimulatedGameState());
                     if (next <= followUp(plain.getSimulatedGameState(), plain.getSimulatedAiPlayer(), focus, careful)) {
                         return finish(g, me, focus, careful);
                     }
@@ -1114,7 +1145,7 @@ public final class SimFallback {
                 return score;
             }
             return finish(g, me, focus, careful);
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | StackOverflowError ex) {
             if (DEBUG) {
                 ex.printStackTrace(System.out);
             }
@@ -1226,6 +1257,43 @@ public final class SimFallback {
         there.addAll(game.getStack().getSpellsCastThisTurn());
     }
 
+    /**
+     * The opponent's ability on top of the stack, which the copy leaves out (it takes spells along alone): the Prodigal
+     * Sorcerer's shot that is about to kill the bot's Nim Replica.
+     */
+    static void carryAbility(final Game game, final forge.ai.simulation.GameCopier copier, final Player ai) {
+        final SpellAbility was = game.getStack().isEmpty() ? null : game.getStack().peekAbility();
+        final SpellAbility top = was instanceof forge.game.trigger.WrappedAbility w ? w.getWrappedAbility() : was;
+        if (top == null || top.isSpell() || !top.isActivatedAbility() || top.getActivatingPlayer() == null || !top.getActivatingPlayer().isOpponentOf(ai)) {
+            return;
+        }
+        final Card host = copier.find(top.getHostCard());
+        if (host == null) {
+            return;
+        }
+        for (SpellAbility sa : host.getNonManaAbilities()) {
+            if (!sa.getDescription().equals(top.getDescription())) {
+                continue;
+            }
+            sa.setActivatingPlayer((Player) copier.find(top.getActivatingPlayer()));
+            sa.setXManaCostPaid(top.getXManaCostPaid());
+            final List<SpellAbility> from = Aim.parts(top);
+            final List<SpellAbility> to = Aim.parts(sa);
+            for (int i = 0; i < from.size() && i < to.size(); i++) {
+                to.get(i).resetTargets();
+                for (forge.game.GameObject o : from.get(i).getTargets()) {
+                    final forge.game.GameObject there = copier.find(o);
+                    if (there == null) {
+                        return;
+                    }
+                    to.get(i).getTargets().add(there);
+                }
+            }
+            host.getGame().getStack().add(sa);
+            return;
+        }
+    }
+
     private static Player byId(final Game copy, final Player p) {
         for (Player cp : copy.getRegisteredPlayers()) {
             if (cp.getId() == p.getId()) {
@@ -1239,7 +1307,7 @@ public final class SimFallback {
     private static int finish(final Game g, final Player me, final Card focus, final boolean careful) {
         final Player opp = me.getWeakestOpponent();
         final PhaseType now = g.getPhaseHandler().getPhase();
-        if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
+        if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE) && !g.isGameOver()) {
             // a combat still to come this turn is played out here, for the same reason
             g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
         }
@@ -1367,6 +1435,7 @@ public final class SimFallback {
                 }
                 try {
                     final GameSimulator sim = new GameSimulator(g, me);
+                    leave(g, sim.getSimulatedGameState());
                     if (sim.applySpellAbility(s2)) {
                         final int score = finish(sim.getSimulatedGameState(), sim.getSimulatedAiPlayer(), focus, careful);
                         if (DEBUG) {

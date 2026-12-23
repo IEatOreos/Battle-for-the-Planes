@@ -13,6 +13,7 @@ import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
+import forge.game.keyword.Keyword;
 import forge.game.keyword.KeywordsChange;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -92,7 +93,21 @@ final class FollowUp {
         if (all.size() > given.size() && !out.contains(Choices.code(all))) {
             out.add(Choices.code(all));
         }
+        if (!given.isEmpty()) {
+            // or none, to stand ready for creatures that must attack (Taunt)
+            out.add("none");
+        }
         return out;
+    }
+
+    /** Whether the land in hand waits until after the attack: it may be worth more as a discard (Oblivion Crown). */
+    static boolean keepsLand(final Player p) {
+        final Card focus = Choices.after(p) ? Choices.focus(p) : null;
+        if (focus == null || !p.getGame().getPhaseHandler().is(PhaseType.MAIN1, p) || p.getCreaturesInPlay().isEmpty()
+                || !focus.getOracleText().contains("Discard a card:") || !p.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)) {
+            return false;
+        }
+        return "yes".equals(Choices.askTurn(p, "keep land", "no", "yes"));
     }
 
     // the next spell ----------------------------------------------------------------------------------------------------
@@ -110,6 +125,13 @@ final class FollowUp {
         if (focus == null) {
             return null;
         }
+        if (focus.isCreature() && focus.isInPlay() && !FreedCards.careful(focus)) {
+            // a creature cast for the haste a careful card gives it
+            final Map<String, SpellAbility> gives = hastens(p, focus);
+            final String pick = gives.isEmpty() ? null
+                    : Choices.askFocus(p, "next " + game.getPhaseHandler().getPhase(), "any", () -> new ArrayList<>(gives.keySet()));
+            return pick == null ? null : gives.get(pick);
+        }
         final String text = focus.getOracleText().toLowerCase(java.util.Locale.ROOT);
         final boolean thins = text.contains("your library for any number");
         // what comes right after it matters to a card that says so, and to one just handed to the opponent
@@ -120,10 +142,67 @@ final class FollowUp {
         final String code = Choices.askFocus(p, "next " + game.getPhaseHandler().getPhase(), "any", () -> new ArrayList<>(casts.keySet()));
         final SpellAbility next = code == null ? null : casts.get(code);
         casts.values().stream().filter(sa -> sa != next).forEach(Aim::clear);
-        if (next != null && SpentLands.cover(next, p)) {
+        if (next != null && next.getXManaCostPaid() != null && next.getXManaCostPaid() > 0) {
+            SpentLands.burst(next, p);
+        } else if (next != null && SpentLands.cover(next, p)) {
             SpentLands.pay(next, p);
         }
         return next;
+    }
+
+    /** The careful cards in hand that give this creature haste (Prophetic Ravings), aimed at it. */
+    private static Map<String, SpellAbility> hastens(final Player p, final Card creature) {
+        final Map<String, SpellAbility> out = new LinkedHashMap<>();
+        for (Card c : p.getCardsIn(ZoneType.Hand)) {
+            for (SpellAbility sa : gives(c) ? c.getSpells() : List.<SpellAbility>of()) {
+                sa.setActivatingPlayer(p);
+                if (sa.isCastFaceDown() || !sa.canPlay() || !SimFallback.payable(sa, p)) {
+                    continue;
+                }
+                for (Aim.Targets t : Aim.all(sa, p, 40)) {
+                    if (t.parts().size() == 1 && t.parts().get(0).keySet().equals(java.util.Set.of(creature)) && Aim.set(sa, t)) {
+                        out.put(Choices.code(c), sa);
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean gives(final Card c) {
+        return FreedCards.careful(c) && HASTE.matcher(c.getOracleText()).find() && c.getSpells().stream().anyMatch(SpellAbility::usesTargeting);
+    }
+
+    private static final Pattern HASTE = Pattern.compile("(gains?|has|have) [a-z, ]*haste");
+
+    /**
+     * The creatures the bot could cast now with mana left for a careful card that gives them haste, each with that plan: by
+     * itself neither card does much, together they are an attack this turn.
+     */
+    static Map<SpellAbility, Map<String, String>> withHaste(final Player p) {
+        final Map<SpellAbility, Map<String, String>> out = new LinkedHashMap<>();
+        for (Card c : p.getCardsIn(ZoneType.Hand)) {
+            if (!gives(c)) {
+                continue;
+            }
+            final int mana = forge.ai.ComputerUtilMana.getAvailableManaEstimate(p) - c.getCMC();
+            for (Card o : p.getCardsIn(ZoneType.Hand)) {
+                if (!o.isCreature() || FreedCards.careful(o) || o.getCMC() > mana || o.getNetPower() <= 0 || o.hasKeyword(Keyword.HASTE)
+                        || o.hasKeyword(Keyword.DEFENDER)) {
+                    continue;
+                }
+                for (SpellAbility sa : o.getSpells()) {
+                    sa.setActivatingPlayer(p);
+                    if (!sa.isCastFaceDown() && !sa.usesTargeting() && sa.getPayCosts().getTotalMana().countX() == 0 && sa.canPlay()
+                            && SimFallback.payable(sa, p)) {
+                        out.putIfAbsent(sa, Map.of(o.getId() + "|next MAIN1|0", Choices.code(c)));
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /** Aims a spell that may hit a player at the opponent (Lava Axe, Soul Feast); false if it needs any other target. */
@@ -181,6 +260,12 @@ final class FollowUp {
                     out.putIfAbsent(Choices.code(c), sa);
                     break;
                 }
+                if (SpentLands.kills(sa, p) && face(sa, p)) {
+                    // an X as big as all the mana makes it, where that wins (Consume Spirit off a Lake of the Dead)
+                    sa.setXManaCostPaid(SpentLands.most(sa, p));
+                    out.put(Choices.code(c), sa);
+                    break;
+                }
                 if (aimed && !sa.isCastFaceDown() && sa.getApi() != null && sa.canPlay() && SimFallback.payable(sa, p)
                         && Aim.parts(sa).size() == 1 && !out.containsKey(Choices.code(c))) {
                     // at the opponent's best; and that is where it goes if it is chosen
@@ -234,6 +319,7 @@ final class FollowUp {
      * it could not cast them.
      */
     static void carryGrants(final Game game, final GameCopier copier) {
+        carryEffects(game, copier);
         for (Card c : granted(game)) {
             final Card there = copier.find(c);
             if (there == null || !there.getChangedCardKeywords().column(0L).isEmpty()) {
@@ -243,6 +329,39 @@ final class FollowUp {
                 there.getChangedCardKeywords().put(e.getKey(), 0L, e.getValue().copy(there, true));
             }
             there.updateKeywordsCache();
+        }
+    }
+
+    /**
+     * What a careful card's effect waits for this turn ("whenever a creature is dealt damage", Shriveling Rot; "the next
+     * time you would draw"): a copy of the game has the effect, but not its triggers and replacements.
+     */
+    private static void carryEffects(final Game game, final GameCopier copier) {
+        for (Card c : game.getCardsIn(ZoneType.Command)) {
+            if (!c.isImmutable() || c.getEffectSource() == null || !FreedCards.careful(c.getEffectSource())
+                    || c.getTriggers().isEmpty() && c.getReplacementEffects().isEmpty()) {
+                continue;
+            }
+            final Card there = copier.find(c);
+            if (there == null || !there.getTriggers().isEmpty() || !there.getReplacementEffects().isEmpty()) {
+                continue;
+            }
+            there.setSVars(c.getSVars());
+            if (!there.hasRemembered()) {
+                for (Object o : c.getRemembered()) {
+                    final Object same = o instanceof forge.game.GameObject g ? copier.find(g) : o;
+                    if (same != null) {
+                        there.addRemembered(same);
+                    }
+                }
+            }
+            for (forge.game.trigger.Trigger t : c.getTriggers()) {
+                there.addTrigger(t.copy(there, false));
+            }
+            for (forge.game.replacement.ReplacementEffect r : c.getReplacementEffects()) {
+                there.addReplacementEffect(r.copy(there, false));
+            }
+            there.getGame().getTriggerHandler().registerActiveTrigger(there, false);
         }
     }
 
@@ -273,6 +392,18 @@ final class FollowUp {
                 }
             }
         }
+        for (Card c : game.getCardsIn(ZoneType.Battlefield)) {
+            // the shots a spell gave the creatures for the turn (Brawl): the copy put them off to its next turn, every time
+            for (com.google.common.collect.Table.Cell<Long, Long, forge.game.card.ICardTraitChanges> e : c.getChangedCardTraits().cellSet()) {
+                if (e.getColumnKey() == 0L && e.getValue() instanceof forge.game.card.CardTraitChanges given
+                        && given.getAbilities().stream().anyMatch(FollowUp::forTheTurn)) {
+                    final Card there = copier.find(c);
+                    if (there != null) {
+                        there.removeChangedCardTraits(e.getRowKey(), 0L);
+                    }
+                }
+            }
+        }
         for (Player q : game.getPlayers()) {
             for (Card c : new ArrayList<>(q.getCardsIn(ZoneType.Command))) {
                 final SpellAbility from = c.isImmutable() ? c.getEffectSourceAbility() : null;
@@ -282,6 +413,36 @@ final class FollowUp {
                 }
             }
         }
+    }
+
+    /** Whether an instant or sorcery gave a permanent this ability until the end of the turn. */
+    static boolean forTheTurn(final SpellAbility sa) {
+        final Card from = sa.getOriginalHost();
+        return from != null && (from.isInstant() || from.isSorcery()) && from.getSpellAbilities().stream()
+                .anyMatch(s -> (s.getApi() == ApiType.AnimateAll || s.getApi() == ApiType.Animate) && !s.hasParam("Duration"));
+    }
+
+    /**
+     * The abilities of this permanent that deal damage, while an effect of a careful card lasts that makes something of any
+     * damage (Shriveling Rot: one point from a Prodigal Sorcerer destroys an Angel).
+     */
+    static List<SpellAbility> shots(final Player p, final Card c) {
+        List<SpellAbility> out = List.of();
+        if (p.getCardsIn(ZoneType.Command).isEmpty()) {
+            return out;
+        }
+        boolean lasts = false;
+        for (Card e : p.getCardsIn(ZoneType.Command)) {
+            lasts |= e.isImmutable() && e.getEffectSource() != null && FreedCards.careful(e.getEffectSource())
+                    && e.getTriggers().stream().anyMatch(t -> t.getMode().name().startsWith("DamageDone"));
+        }
+        for (SpellAbility sa : lasts ? c.getNonManaAbilities() : List.<SpellAbility>of()) {
+            if (sa.isActivatedAbility() && sa.getApi() == ApiType.DealDamage) {
+                out = out.isEmpty() ? new ArrayList<>() : out;
+                out.add(sa);
+            }
+        }
+        return out;
     }
 
     /** The phase of the look ahead in which such cards are cast. */

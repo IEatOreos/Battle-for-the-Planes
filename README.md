@@ -217,7 +217,10 @@ messages for animation. Details in [protocol/README.md](protocol/README.md).
   bots play it out and checks what they did. `--flatmc` runs it as in a real game, `--forge-logic` shows what
   Forge's own logic does with the flag cleared, `--verbose` prints the game log and the AI's decisions of a
   failed run. Cards that pass go in `server/src/main/resources/planes/ai/freed-cards.txt`, which the server
-  unflags at start up.
+  unflags at start up. The bots play the ones that are also in `careful-cards.txt` only when a look ahead, a few turns
+  played out in copies of the game, says it pays (`CarefulPlay` and `LongLook`, at most 8 seconds a decision); their
+  boards are the `careful-*.txt` files, about 90 minutes of playing, so they run only by name:
+  `java -cp server/target/planes-server.jar planes.server.BotBench --runs 1 --flatmc careful-a-b.txt`.
 - Update Forge: `cd forge && git fetch --depth 1 origin master && git checkout FETCH_HEAD`, then update
   `<forge.version>` in `server/pom.xml` if Forge's version changed, rebuild, and commit the new submodule
   commit.

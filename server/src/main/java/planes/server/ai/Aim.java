@@ -88,6 +88,10 @@ final class Aim {
                 part.addDividedAllocation(o, e.getValue());
             }
         }
+        if (chooser(part) != null) {
+            // in the real game it is asked for its choice as the ability is used
+            part.setTargetingPlayer(chooser(part));
+        }
         return part.isTargetNumberValid();
     }
 
@@ -206,6 +210,11 @@ final class Aim {
             return out;
         }
         final List<GameObject> all = candidates(part, ai, Math.min(max, 6));
+        final Player chooser = chooser(part);
+        if (chooser != null && max == 1 && !all.isEmpty()) {
+            out.add(one(worst(all, ai)));
+            return out;
+        }
         if (part.isDividedAsYouChoose()) {
             divide(part, ai, all, max, out);
         } else if (max == 1) {
@@ -231,6 +240,45 @@ final class Aim {
             cut.add(Map.of());
         }
         return cut;
+    }
+
+    /** The opponent who picks the target of this ability, or null if its controller does. */
+    private static Player chooser(final SpellAbility part) {
+        if (!part.hasParam("TargetingPlayer")) {
+            return null;
+        }
+        final Player me = part.getActivatingPlayer() == null ? part.getHostCard().getController() : part.getActivatingPlayer();
+        for (Player p : AbilityUtils.getDefinedPlayers(part.getHostCard(), part.getParam("TargetingPlayer"), part)) {
+            if (p.isOpponentOf(me)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What an opponent aims harm at (Nova Pentacle's damage): the bot's best creature, of those that would die of its
+     * strongest creature's damage if there are any; without one its own least.
+     */
+    private static GameObject worst(final List<GameObject> all, final Player ai) {
+        int hit = 0;
+        for (Player o : ai.getOpponents()) {
+            for (Card c : o.getCreaturesInPlay()) {
+                hit = Math.max(hit, c.getNetCombatDamage());
+            }
+        }
+        GameObject best = null;
+        int most = Integer.MIN_VALUE;
+        for (GameObject o : all) {
+            final Card c = o instanceof Card k ? k : null;
+            final boolean mine = c == null ? o == ai : c.getController() == ai;
+            final int v = c == null ? mine ? 0 : -10_000 : mine ? Choices.worth(c) + (c.getLethalDamage() <= hit ? 1000 : 0) : -Choices.worth(c);
+            if (v > most) {
+                most = v;
+                best = o;
+            }
+        }
+        return best;
     }
 
     private static Map<GameObject, Integer> one(final GameObject o) {
@@ -354,6 +402,8 @@ final class Aim {
             for (Map.Entry<GameObject, Integer> e : p.entrySet()) {
                 if (e.getKey() instanceof GameEntity ge) {
                     one.add(Choices.code(ge) + (e.getValue() > 0 ? "=" + e.getValue() : ""));
+                } else if (e.getKey() instanceof SpellAbility s && s.getHostCard() != null) {
+                    one.add("s" + s.getHostCard().getId() + ":" + s.getHostCard().getName()); // which spell a counterspell is for
                 }
             }
             sb.append(one.isEmpty() ? "none" : String.join(";", one));

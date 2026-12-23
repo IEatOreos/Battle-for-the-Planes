@@ -38,7 +38,9 @@ final class Kept {
     static void carry(final Game game, final GameCopier copier) {
         for (Card c : game.getCardsIn(ZoneType.Exile)) {
             final Card by = c.getExiledWith();
-            if (by != null && copier.find(c) instanceof Card there && copier.find(by) instanceof Card with) {
+            final Card there = by == null ? null : copier.find(c);
+            final Card with = by == null ? null : copier.find(by);
+            if (there != null && with != null) {
                 there.setExiledWith(with);
                 with.addExiledCard(there);
             }

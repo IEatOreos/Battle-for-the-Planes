@@ -12,23 +12,36 @@ import forge.game.card.Card;
 final class Narrow {
 
     /** One to a line, so that two people can add to it at once. */
-    private static final Set<String> CARDS = Set.of("Seedtime", 
+    private static final Set<String> CARDS = Set.of(
             "Aleatory",
+            "Cruel Fate",
             "Dark Deal",
+            "Extract",
+            "Foresight",
             "Gravebind",
             "Grim Reminder",
             "Marshaling the Troops",
             "Measure of Wickedness",
             "Renounce",
             "Savage Summoning",
+            "Seedtime",
             "Simulacrum",
+            "Spy Network",
             "Telim'Tor's Edict");
+
+    /**
+     * Cards that win a game when the turn for them comes (all of the bot's life on one attacker, all of its lands for two
+     * big creatures): they are not spent on one Hill Giant, or on two 1/1s for a land.
+     */
+    private static final Set<String> WINNERS = Set.of(
+            "Devastating Summons",
+            "Hatred");
 
     private Narrow() {
     }
 
-    /** What the card is worth while it waits in hand: {@code usual}, or less for a card of few moments. */
+    /** What the card is worth while it waits in hand: {@code usual}, less for a card of few moments, more for a winner. */
     static int held(final Card c, final int usual) {
-        return CARDS.contains(c.getName()) ? usual * 2 / 5 : usual;
+        return WINNERS.contains(c.getName()) ? usual * 4 : CARDS.contains(c.getName()) ? usual * 2 / 5 : usual;
     }
 }

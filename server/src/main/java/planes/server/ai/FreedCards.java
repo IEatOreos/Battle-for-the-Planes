@@ -136,7 +136,7 @@ public final class FreedCards {
             }
         }
         System.out.println("[planes] Bot logic installed; " + freed + " cards freed for the bots"
-                + (usableOn() ? ", and " + usable + " more they can use (not checked as good plays)." : "; the usable-only cards stay flagged."));
+                + (usable > 0 ? ", and " + usable + " more they can use (not checked as good plays)." : "."));
     }
 
     /** Clears the AI:RemoveDeck:All flag of every card with this name; false if there is no such card. */

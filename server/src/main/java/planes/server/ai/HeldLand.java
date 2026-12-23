@@ -44,7 +44,33 @@ final class HeldLand {
         return lands > 0 && lands < ENOUGH;
     }
 
-    private static boolean leaves(final Card c) {
+    /** Another land to play instead of this one: one that makes a color the bot lacks and its hand needs, else any; null if none. */
+    static SpellAbility other(final Player p, final Card not) {
+        final byte have = colors(p, ZoneType.Battlefield);
+        SpellAbility best = null;
+        int most = -1;
+        for (Card c : p.getCardsIn(ZoneType.Hand)) {
+            if (c == not || !c.isLand() || FreedCards.careful(c) || !p.canPlayLand(c, false, null)) {
+                continue;
+            }
+            final byte made = (byte) (have | LongLook.makes(c));
+            int casts = 0;
+            for (Card o : p.getCardsIn(ZoneType.Hand)) {
+                casts += !o.isLand() && o.getManaCost().canBePaidWithAvailable(made) ? 2 : 0;
+            }
+            casts += c.isBasicLand() ? 1 : 0;
+            for (SpellAbility sa : c.getAllPossibleAbilities(p, true)) {
+                if (sa.isLandAbility() && casts > most) {
+                    best = sa;
+                    most = casts;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** A land that goes when its owner plays another. */
+    static boolean leaves(final Card c) {
         for (Trigger t : c.getTriggers()) {
             final SpellAbility sa = t.getMode() == TriggerType.LandPlayed ? t.ensureAbility() : null;
             if (sa != null && sa.getApi() == ApiType.Sacrifice && !sa.hasParam("SacValid")) {

@@ -132,7 +132,11 @@ namespace Planes
 
         public static ArrowLayer Create(Transform parent)
         {
-            var layer = UIKit.Rect("Arrows", parent).Fill().gameObject.AddComponent<ArrowLayer>();
+            var go = UIKit.Rect("Arrows", parent).Fill().gameObject;
+            // a Graphic draws through a CanvasRenderer, and this Unity does not add one for a Graphic of our own: without
+            // it the layer was never drawn at all (no spell, block or attack line showed, 9.1 to 9.8)
+            if (go.GetComponent<CanvasRenderer>() == null) go.AddComponent<CanvasRenderer>();
+            var layer = go.AddComponent<ArrowLayer>();
             layer.raycastTarget = false;
             return layer;
         }

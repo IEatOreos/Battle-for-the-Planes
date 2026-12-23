@@ -342,6 +342,18 @@ public final class BridgeGuiGame extends AbstractGuiGame {
         if (closed) {
             return;
         }
+        if (ev instanceof forge.game.event.GameEventCombatChanged || ev instanceof forge.game.event.GameEventCombatUpdate) {
+            // a block made or taken back while blockers are being chosen: the table's combat view (who blocks whom)
+            // follows at once, so the block's link, Cancel Blocks and a click on a second attacker see it (9.5)
+            try {
+                GameView gv = getGameView();
+                if (gv != null && gv.getGame() != null) {
+                    gv.getGame().updateCombatForView();
+                }
+            } catch (RuntimeException ignored) {
+                // the next state carries it
+            }
+        }
         try {
             JsonObject out = serializer.event(ev);
             if (ev instanceof forge.game.event.GameEventCardDamaged || ev instanceof forge.game.event.GameEventPlayerDamaged) {
@@ -403,8 +415,26 @@ public final class BridgeGuiGame extends AbstractGuiGame {
                       .replace("\u0001", "ai");
         forge.game.GameState state = new forge.game.GameState();
         state.parse(java.util.Arrays.asList(lines.split("\\r?\\n")));
-        state.applyToGame(game);
-        markDirty();
+        game.getAction().invoke(() -> {
+            state.applyToGame(game);         // on the game thread already: applied at once
+            // the question waiting for this client was asked about the old table: ask it again, so what can be played,
+            // attacked with or chosen now is worked out for the new cards
+            if (getGameController() instanceof forge.player.PlayerControllerHuman pch) {
+                // its list of playable cards was worked out for the old cards: drop it, so it is worked out again
+                try {
+                    java.lang.reflect.Field cached = forge.player.PlayerControllerHuman.class.getDeclaredField("cachedActionableCards");
+                    cached.setAccessible(true);
+                    cached.set(pch, null);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // an engine without that cache: nothing to drop
+                }
+                forge.gamemodes.match.input.Input waiting = pch.getInputQueue().getInput();
+                if (waiting != null) {
+                    waiting.showMessageInitial();
+                }
+            }
+            markDirty();
+        });
     }
 
     /** AI vs AI: the game is being stopped before its end; write what there is of its log. */

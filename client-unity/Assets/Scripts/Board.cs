@@ -2858,6 +2858,9 @@ namespace Planes
             if (!string.IsNullOrEmpty(sourceName) && t.StartsWith(sourceName + " - ", StringComparison.Ordinal)) t = t.Substring(sourceName.Length + 3);
             t = Regex.Replace(t, @"\s*\(Targeting:.*$", "", RegexOptions.Singleline);
             t = t.Replace("[[", "").Replace("]]", "");
+            // Forge adds what caused a trigger in brackets ("[Card: Lightning Bolt, Activator: You, ...]"), meant for its
+            // own log: the panel shows the item's own rules text without it (the cause is the item below, on the stack)
+            t = Regex.Replace(t, @"\s*\[(Card|Activator|SpellAbility|Cause|Source)[^\]]*\]", "");
             t = Regex.Replace(t, @"\s\(\d+\)", "");
             return t.Trim();
         }

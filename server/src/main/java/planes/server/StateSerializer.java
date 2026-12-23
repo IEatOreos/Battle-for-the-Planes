@@ -386,8 +386,12 @@ final class StateSerializer {
             GameEntityView def = combat.getDefender(a);
             o.add("defender", def == null ? JsonNull.INSTANCE : ref(def));
             JsonArray blockers = new JsonArray();
-            if (combat.getBlockers(a) != null) {
-                for (CardView b : combat.getBlockers(a)) {
+            // declared blocks; while blockers are still being chosen Forge keeps them as planned blocks, which the
+            // table needs too (the block's link, Cancel Blocks, a second attacker clicked)
+            var declared = combat.getBlockers(a);
+            var shown = declared != null && !declared.isEmpty() ? declared : combat.getPlannedBlockers(a);
+            if (shown != null) {
+                for (CardView b : shown) {
                     blockers.add(b.getId());
                 }
             }

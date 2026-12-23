@@ -26,6 +26,10 @@ namespace Planes
 {
     public static class BattleSounds
     {
+        /// <summary>Told of every impact that actually starts (its clip and the damage it stands for): for the review
+        /// recorder's cue trace. Nothing in the game listens.</summary>
+        public static System.Action<string, int> Traced;
+
         const int Voices = 4;
         const float Jitter = 0.04f, TierJitter = 0.02f, Together = 0.05f, TierGain = 0.85f;
         const int HeavyFrom = 5;
@@ -94,6 +98,7 @@ namespace Planes
             v.volume = volume;
             v.clip = clip;
             v.Play();
+            if (Traced != null) Traced(clip.name, amount);
         }
 
         static float Spread() { return (float)(dice.NextDouble() * 2.0 - 1.0); }

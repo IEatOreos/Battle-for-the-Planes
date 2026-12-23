@@ -18,13 +18,20 @@ final class LandSense {
     /** A land to play when nothing else is left to do; null if there is none. */
     static SpellAbility landDrop(final Player me) {
         final int lands = me.getLandsInPlay().size();
-        if (lands >= ENOUGH) {
+        if (lands >= ENOUGH || me.getLandsPlayedThisTurn() >= 3) { // Fastbond and bounce lands: no end to it
             return null;
         }
+        // from five lands on Forge keeps a cycling land to cycle it. By now it had the chance this turn; it is a land
+        // again when the hand costs more than the lands pay for, or is too full to keep
+        int costs = 0;
+        for (Card c : me.getCardsIn(ZoneType.Hand)) {
+            costs += c.isLand() ? 0 : c.getCMC();
+        }
+        final boolean needed = lands < 5 || costs > lands || me.getCardsIn(ZoneType.Hand).size() > me.getMaxHandSize();
         SpellAbility best = null;
         int bestScore = 0;
         for (Card c : me.getCardsIn(ZoneType.Hand)) {
-            if (!c.isLand() || c.isModal() || c.hasKeyword(Keyword.CYCLING) && lands >= 5 || !me.canPlayLand(c, false, null)) {
+            if (!c.isLand() || c.isModal() || c.hasKeyword(Keyword.CYCLING) && !needed || !me.canPlayLand(c, false, null)) {
                 continue;
             }
             if (c.getType().isLegendary() && me.isCardInPlay(c.getName())) {

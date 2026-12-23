@@ -1,10 +1,14 @@
 package planes.server.ai;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+
+import forge.game.player.Player;
 
 /**
  * General play decisions the bots make on top of Forge's AI (as opposed to {@link BotLogic}, which is about single
@@ -55,12 +59,20 @@ public enum PlaySense {
     TEAM_BLOCK,
     /** Don't throw a creature in front of an attacker while the player's life can take the hit. */
     LATE_CHUMP,
+    /** Cast a creature whose enters effect has no target with mana that would go unused: Forge held an 8/8 for four turns. */
+    SPEND_BODY,
     ;
+
+    /** Repairs of plain faults. The easy levels get only these: the others are judgement, which is what those levels lack. */
+    public static final Set<PlaySense> REPAIRS = EnumSet.of(LAND_DROP, MARKER_REPAIR, LOOP_GUARD, FETCH_COLOR);
 
     /** The ones that earned their place. */
     static final Set<PlaySense> ON = EnumSet.noneOf(PlaySense.class);
 
     private static final Map<String, Integer> COUNTS = new TreeMap<>();
+    /** What the arena can look up afterwards: turn, player, sense and the cards. Capped, a long match keeps the first ones. */
+    private static final List<String> NOTES = new ArrayList<>();
+    private static final int MAX_NOTES = 60;
 
     /** The senses bots have in normal games. */
     public static Set<PlaySense> defaults() {
@@ -89,6 +101,21 @@ public enum PlaySense {
         }
     }
 
+    static void count(final String what, final Player who, final String detail) {
+        count(what);
+        synchronized (COUNTS) {
+            if (NOTES.size() < MAX_NOTES) {
+                NOTES.add("T" + who.getGame().getPhaseHandler().getTurn() + " " + who.getName() + " " + what + ": " + detail);
+            }
+        }
+    }
+
+    public static List<String> notes() {
+        synchronized (COUNTS) {
+            return new ArrayList<>(NOTES);
+        }
+    }
+
     public static Map<String, Integer> counts() {
         synchronized (COUNTS) {
             return new TreeMap<>(COUNTS);
@@ -98,6 +125,7 @@ public enum PlaySense {
     public static void resetCounts() {
         synchronized (COUNTS) {
             COUNTS.clear();
+            NOTES.clear();
         }
     }
 }

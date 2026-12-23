@@ -106,7 +106,7 @@ final class LoopGuard {
     }
 
     /** Forge's normal logic would cast it now, with everything Forge asks of its own picks. This also chooses the targets and X. */
-    private static boolean approved(final SpellAbility sa, final Player me, final AiController ai) {
+    static boolean approved(final SpellAbility sa, final Player me, final AiController ai) {
         try {
             final Method ask = AiController.class.getDeclaredMethod("playDecision", SpellAbility.class);
             ask.setAccessible(true);

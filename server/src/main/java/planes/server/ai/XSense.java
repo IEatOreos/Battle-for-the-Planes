@@ -213,7 +213,7 @@ final class XSense {
         if (x > 0) {
             sa.setXManaCostPaid(x);
             if (ComputerUtilCost.canPayCost(sa, me, false)) {
-                PlaySense.count("set-x");
+                PlaySense.count("set-x", me, sa.getHostCard() + " X " + old + " to " + x);
                 return true;
             }
         }

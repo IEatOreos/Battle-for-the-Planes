@@ -149,6 +149,11 @@ final class ArenaWatch {
                 } catch (RuntimeException ex) {
                     why = null;
                 }
+                final ApiType api = sa.getApi();
+                if (!instant && opponent(me).getCreaturesInPlay().isEmpty()
+                        && (api == ApiType.DestroyAll || api == ApiType.DamageAll || api == ApiType.Attach && sa.isCurse())) {
+                    break; // nothing to sweep, nothing to enchant
+                }
                 if (!instant) {
                     any = true;
                     s.castable++;

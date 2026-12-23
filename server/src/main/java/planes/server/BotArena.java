@@ -192,6 +192,9 @@ public final class BotArena {
             super(game, p, seat, seat.slipPercent, seat.personality == null ? null : new AiPersonality.Mind(seat.personality));
             this.seat = seat;
             setSenses(seat.senses);
+            if (seat.slipPercent > 0) {
+                repairsOnly(); // as in a normal game
+            }
             if (seat.max != null) {
                 getAi().setFlatMonteCarloMaxOverride(seat.max);
             }
@@ -320,6 +323,7 @@ public final class BotArena {
         }
         watch.report(o);
         o.add("sensesUsed", GSON.toJsonTree(PlaySense.counts()));
+        o.add("senseNotes", GSON.toJsonTree(PlaySense.notes()));
         final StringBuilder log = new StringBuilder(GSON.toJson(spec)).append('\n');
         for (GameLogEntry e : Lists.reverse(game.getGameLog().getLogEntries(null))) {
             log.append(e.type()).append(": ").append(e.message()).append('\n');

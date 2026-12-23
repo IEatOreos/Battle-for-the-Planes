@@ -65,6 +65,14 @@ public final class BotPlayers {
             this.senses = senses;
         }
 
+        /** An easy level: only what repairs a fault, no better judgement. */
+        protected final void repairsOnly() {
+            final java.util.Set<PlaySense> some = java.util.EnumSet.noneOf(PlaySense.class);
+            some.addAll(senses);
+            some.retainAll(PlaySense.REPAIRS);
+            senses = some;
+        }
+
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             repairMarkers();
@@ -119,12 +127,12 @@ public final class BotPlayers {
             final SpellAbility sa = chosen.get(0);
             try {
                 if (senses.contains(PlaySense.LOOP_GUARD) && loopGuard.refuses(sa, getPlayer(), getAi())) {
-                    PlaySense.count("loop-guard");
+                    PlaySense.count("loop-guard", getPlayer(), String.valueOf(sa.getHostCard()));
                     return true;
                 }
                 if (senses.contains(PlaySense.HOLD_X) && XSense.tooSmall(sa, getPlayer(), getAi())) {
                     getAi().noteFailedCast(forge.ai.AiController.castKey(sa));
-                    PlaySense.count("hold-x");
+                    PlaySense.count("hold-x", getPlayer(), String.valueOf(sa.getHostCard()));
                     return true;
                 }
             } catch (RuntimeException ex) {
@@ -148,7 +156,7 @@ public final class BotPlayers {
             try {
                 final forge.game.card.Card better = fetch.better(picked, fetchList, sa, getPlayer());
                 if (better != picked && better != null && !getGame().isSimulationCopy()) {
-                    PlaySense.count("fetch-color");
+                    PlaySense.count("fetch-color", getPlayer(), sa.getHostCard() + " takes " + better + " instead of " + picked);
                 }
                 return better == null ? picked : better;
             } catch (RuntimeException ex) {
@@ -159,11 +167,12 @@ public final class BotPlayers {
 
         @Override
         public boolean pilotsNonAggroDeck() {
-            return senses.contains(PlaySense.HOME_GUARD) || super.pilotsNonAggroDeck();
+            return senses.contains(PlaySense.HOME_GUARD) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO) || super.pilotsNonAggroDeck();
         }
 
         private int spentTurn = -1;
         private final java.util.Set<Integer> spent = new java.util.HashSet<>();
+        private final java.util.Map<Integer, Integer> heldBodies = new java.util.HashMap<>();
 
         /** Forge's AI is done with its turn: a land or a permanent it would have left in hand for no good reason. */
         private SpellAbility endOfTurnPlay() {
@@ -174,22 +183,25 @@ public final class BotPlayers {
                 if (senses.contains(PlaySense.LAND_DROP)) {
                     final SpellAbility land = LandSense.landDrop(getPlayer());
                     if (land != null) {
-                        PlaySense.count("land-drop");
+                        PlaySense.count("land-drop", getPlayer(), String.valueOf(land.getHostCard()));
                         return land;
                     }
                 }
-                if (senses.contains(PlaySense.SPEND_MANA)) {
-                    final SpellAbility spell = SpendSense.choose(getPlayer(), getAi());
-                    final int turn = getGame().getPhaseHandler().getTurn();
-                    if (turn != spentTurn) {
-                        spentTurn = turn;
-                        spent.clear();
-                    }
-                    // once a turn for each card: a cast that fails would come back for ever
-                    if (spell != null && !UpkeepGate.blocks(java.util.List.of(spell)) && spent.add(spell.getHostCard().getId())) {
-                        PlaySense.count("spend-mana");
-                        return spell;
-                    }
+                final int turn = getGame().getPhaseHandler().getTurn();
+                if (turn != spentTurn) {
+                    spentTurn = turn;
+                    spent.clear();
+                }
+                SpellAbility spell = senses.contains(PlaySense.SPEND_MANA) ? SpendSense.choose(getPlayer(), getAi()) : null;
+                String why = "spend-mana";
+                if (spell == null && senses.contains(PlaySense.SPEND_BODY)) {
+                    spell = SpendSense.body(getPlayer(), getAi(), heldBodies);
+                    why = "spend-body";
+                }
+                // once a turn for each card: a cast that fails would come back for ever
+                if (spell != null && !UpkeepGate.blocks(java.util.List.of(spell)) && spent.add(spell.getHostCard().getId())) {
+                    PlaySense.count(why, getPlayer(), String.valueOf(spell.getHostCard()));
+                    return spell;
                 }
             } catch (RuntimeException ex) {
                 System.err.println("[planes] end of turn play failed: " + ex);
@@ -217,13 +229,17 @@ public final class BotPlayers {
             finishAttack(attacker, combat);
         }
 
-        /** Called again after a personality changed the attack. */
-        protected final void finishAttack(final Player attacker, final forge.game.combat.Combat combat) {
+        private void finishAttack(final Player attacker, final forge.game.combat.Combat combat) {
             if (getGame().isSimulationCopy()) {
                 return;
             }
-            sense(PlaySense.HOLD_BACK, () -> CombatSense.holdBack(attacker, combat));
-            sense(PlaySense.SURE_KILL, () -> CombatSense.sureKill(attacker, combat));
+            sense(PlaySense.HOLD_BACK, combat, () -> CombatSense.holdBack(attacker, combat));
+            finishKill(attacker, combat);
+        }
+
+        /** Also after a personality changed the attack. What it risks is its own business, a sure kill is one for everybody. */
+        protected final void finishKill(final Player attacker, final forge.game.combat.Combat combat) {
+            sense(PlaySense.SURE_KILL, combat, () -> CombatSense.sureKill(attacker, combat));
         }
 
         @Override
@@ -232,19 +248,32 @@ public final class BotPlayers {
             if (getGame().isSimulationCopy()) {
                 return;
             }
-            sense(PlaySense.TEAM_BLOCK, () -> BlockSense.teamBlock(defender, combat));
-            sense(PlaySense.LATE_CHUMP, () -> BlockSense.lateChump(defender, combat));
-            sense(PlaySense.LAST_STAND, () -> CombatSense.lastStand(defender, combat));
+            sense(PlaySense.TEAM_BLOCK, combat, () -> BlockSense.teamBlock(defender, combat));
+            sense(PlaySense.LATE_CHUMP, combat, () -> BlockSense.lateChump(defender, combat));
+            sense(PlaySense.LAST_STAND, combat, () -> CombatSense.lastStand(defender, combat));
+        }
+
+        private static String describe(final forge.game.combat.Combat combat) {
+            final StringBuilder s = new StringBuilder();
+            for (forge.game.card.Card a : combat.getAttackers()) {
+                s.append(s.length() == 0 ? "" : ", ").append(a);
+                if (!combat.getBlockers(a).isEmpty()) {
+                    s.append(" blocked by ").append(combat.getBlockers(a));
+                }
+            }
+            return s.length() == 0 ? "no attack" : s.toString();
         }
 
         /** Runs one of the combat checks, if this bot has it. */
-        private void sense(final PlaySense which, final java.util.function.BooleanSupplier check) {
+        private void sense(final PlaySense which, final forge.game.combat.Combat combat, final java.util.function.BooleanSupplier check) {
             if (!senses.contains(which)) {
                 return;
             }
             try {
+                final String before = describe(combat);
                 if (check.getAsBoolean()) {
-                    PlaySense.count(which.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
+                    PlaySense.count(which.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), getPlayer(),
+                            before + " became " + describe(combat));
                 }
             } catch (RuntimeException ex) {
                 System.err.println("[planes] " + which + " check failed: " + ex);

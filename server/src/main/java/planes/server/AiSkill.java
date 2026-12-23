@@ -374,6 +374,9 @@ final class AiSkill {
             super(game, p, lp);
             this.slipPercent = slipPercent;
             this.mind = mind;
+            if (slipPercent > 0) {
+                repairsOnly();
+            }
         }
 
         /**
@@ -431,7 +434,7 @@ final class AiSkill {
             if (mind != null) {
                 try {
                     mind.attack(attacker, combat);
-                    finishAttack(attacker, combat);
+                    finishKill(attacker, combat);
                 } catch (RuntimeException ex) {
                     PlanesServer.log("personality attack failed (Forge's attack stands): " + ex);
                 }

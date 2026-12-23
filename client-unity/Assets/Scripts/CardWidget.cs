@@ -399,12 +399,20 @@ namespace Planes
         /// <summary>Makes the card lunge at <paramref name="target"/> (in the table's units) after <paramref name="delay"/>
         /// seconds: it rears back and rises, dashes most of the way there, calls <paramref name="onImpact"/> as it
         /// lands, and glides back to its place.</summary>
-        public void Lunge(Vector2 target, float delay, System.Action onImpact)
+        public void Lunge(Vector2 target, float delay, System.Action onImpact, string step = null)
         {
+            // a blow of a later damage step (first strike, then regular damage) is a swing of its own, even at the same place
+            if (lungeStart >= 0 && step != null && lungeStep != null && step != lungeStep)
+            {
+                nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
+                nextSteps.Add(step);
+                return;
+            }
             if (lungeStart >= 0 && (target - lungeTo).sqrMagnitude > SameTarget * SameTarget)
             {
                 // already swinging at something else: this blow gets a swing of its own once that one is done
                 nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
+                nextSteps.Add(step);
                 return;
             }
             if (lungeStart >= 0 && !lungeLanded && lungeImpact != null)
@@ -418,7 +426,11 @@ namespace Planes
             lungeTo = target;
             lungeLanded = false;
             lungeImpact = onImpact;
+            lungeStep = step;
         }
+
+        string lungeStep;
+        readonly List<string> nextSteps = new List<string>();
 
         public bool Lunging { get { return lungeStart >= 0; } }
 
@@ -447,10 +459,12 @@ namespace Planes
             if (t < 0) return Vector2.zero;
             if (DestroyWhenStill && t >= LungeHit)
             {
-                // it died in this clash: its blow has landed, so it leaves from where it is now
+                // it died in this clash: its blow has landed. A blow of a later step still waiting gets its swing
+                // first (a double striker's regular blow); then it leaves from where it is
                 Land();
                 lungeStart = -1f;
-                StartDeparture();
+                if (nextLunges.Count > 0) NextLunge();
+                else StartDeparture();
                 return Vector2.zero;
             }
             if (Settings.ReducedMotion)
@@ -499,6 +513,8 @@ namespace Planes
             if (nextLunges.Count == 0) return;
             var next = nextLunges[0];
             nextLunges.RemoveAt(0);
+            lungeStep = nextSteps.Count > 0 ? nextSteps[0] : null;
+            if (nextSteps.Count > 0) nextSteps.RemoveAt(0);
             lungeStart = Time.time;
             lungeTo = next.Key;
             lungeLanded = false;
@@ -510,6 +526,7 @@ namespace Planes
             // the blows still waiting land now (their numbers and sounds belong to what happened)
             foreach (var n in nextLunges) if (n.Value != null) n.Value();
             nextLunges.Clear();
+            nextSteps.Clear();
             Depart(LeaveToward, LeaveAsToken);
         }
 
@@ -1260,8 +1277,9 @@ namespace Planes
                 float damp = hovered || selectable || chosen ? 0.25f : 1f;
                 drift = Mathf.Sin((Time.time / period + phase) * Mathf.PI * 2f) * FlightDrift * damp;
             }
-            // a swing starts from the flier's height and adds only part of its own lift on top
-            return eased * (FlightHeight + drift) * (rise > 0f ? 0.5f : 1f);
+            // a swing starts from the flier's height and adds only part of its own lift on top: the share eases with
+            // the swing's own rise, so neither the windup nor the recovery steps
+            return eased * (FlightHeight + drift) * Mathf.Lerp(1f, 0.5f, Mathf.Clamp01(rise / 0.55f));
         }
 
         /// <summary>The small wing mark at the left edge of a flier (Data "flying"), shown at once when the state

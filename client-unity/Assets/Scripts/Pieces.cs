@@ -201,7 +201,9 @@ namespace Planes
                 (string)card["power"], (string)card["toughness"], (string)card["damage"],
                 counters != null ? counters.ToString(Newtonsoft.Json.Formatting.None) : "",
                 card.Value<bool?>("selectable") == true ? "s" : "", card.Value<bool?>("actionable") == true ? "a" : "",
-                card.Value<bool?>("summoningSick") == true ? "z" : "", card.Value<bool?>("faceDown") == true ? "f" : "");
+                card.Value<bool?>("summoningSick") == true ? "z" : "", card.Value<bool?>("faceDown") == true ? "f" : "",
+                // a token that flies and one that doesn't are told apart at a glance: never one stack
+                card.Value<bool?>("flying") == true ? "w" : "");
         }
     }
 }

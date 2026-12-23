@@ -3282,7 +3282,7 @@ namespace Planes
 
         /// <summary>A creature swings at something: it lunges, and <paramref name="impact"/> plays as it lands.
         /// Several blows in a row land one after another.</summary>
-        void Strike(CardWidget attacker, Vector2 at, Action impact, PlayerAvatar victim)
+        void Strike(CardWidget attacker, Vector2 at, Action impact, PlayerAvatar victim, string step = null)
         {
             float delay = attacker.Lunging ? 0f : Mathf.Max(0f, nextStrike - Time.time);
             if (!attacker.Lunging) nextStrike = Time.time + delay + 0.17f;
@@ -3301,7 +3301,7 @@ namespace Planes
                     var whoosh = BattleAudio.Play("Attack/SwingA", BattleAudio.Cast);
                     BattleAudio.FadeAt(whoosh, BattleAudio.Now + CardWidget.LungeContact);
                 });
-            attacker.Lunge(at, delay, impact);
+            attacker.Lunge(at, delay, impact, step);
         }
 
         static int RefId(JToken r)
@@ -3373,7 +3373,7 @@ namespace Planes
                         && (at = AvatarOnTable(av)) != null)
                     {
                         string blow = "blow " + (data.Value<string>("step") ?? "?") + " #" + src + " on player " + pid;
-                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim), blow); av.Hit(amount); }, av);
+                        Strike(sw, at.Value, () => { BattleSounds.Hit(amount, FinishingBlow(av, victim), blow); av.Hit(amount); }, av, data.Value<string>("step"));
                     }
                     else
                     {
@@ -3418,7 +3418,7 @@ namespace Planes
                             // a creature this blow killed leaves now, from where it is (it is no longer in the game)
                             if (target.PendingContacts == 0 && !widgets.ContainsValue(target) && !target.Lunging && !target.Departing)
                                 target.Depart(target.LeaveToward, target.LeaveAsToken);
-                        }, null);
+                        }, null, data.Value<string>("step"));
                         RefreshArrows();
                     }
                     else hit();

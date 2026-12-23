@@ -55,6 +55,7 @@ namespace Planes
             {
                 float target = PlanesApp.LoadingShown ? 0f : 1f;
                 group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
+                Settle();
             };
             // the table goes dark behind the hand, and nothing under it can be clicked
             var veil = UIKit.Panel("Veil", root, new Color(0.02f, 0.03f, 0.07f, 0.82f));
@@ -159,6 +160,7 @@ namespace Planes
                 shownKey = key;
                 UIKit.Clear(row);
                 cards.Clear();
+                lifted.Clear();
                 marks.Clear();
                 int n = hand.Count;
                 float w = CardSize.x, step = w + Gap, scale = n * step - Gap > 1760f ? 1760f / (n * step - Gap) : 1f;
@@ -219,8 +221,24 @@ namespace Planes
             {
                 bool on = chosen != null && chosen.Contains(kv.Key);
                 marks[kv.Key].gameObject.SetActive(on);
+                lifted[kv.Key] = on;
+            }
+        }
+
+        /// <summary>A card chosen for the bottom rises 20 units with its gold frame; taken back, it settles again. Both
+        /// ease over about 150 ms from wherever the card is, so a quick choose-and-undo reverses smoothly.</summary>
+        readonly Dictionary<int, bool> lifted = new Dictionary<int, bool>();
+
+        void Settle()
+        {
+            float k = Settings.ReducedMotion ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime * 18f);
+            foreach (var kv in cards)
+            {
+                if (kv.Value == null) continue;
+                bool on;
+                lifted.TryGetValue(kv.Key, out on);
                 var p = kv.Value.anchoredPosition;
-                kv.Value.anchoredPosition = new Vector2(p.x, on ? 20f : 0f);
+                kv.Value.anchoredPosition = new Vector2(p.x, Mathf.Lerp(p.y, on ? 20f : 0f, k));
             }
         }
     }

@@ -180,7 +180,6 @@ public final class SimFallback {
             return null;
         }
         SpellAbility best = null;
-        final List<Option> careful = new ArrayList<>();
         int bestIndex = -1;
         Integer bestX = null;
         GameEntity bestSingle = null;
@@ -210,12 +209,6 @@ public final class SimFallback {
                         final int score = playOut(game, ai, sa);
                         if (DEBUG) {
                             System.out.println("[sim] " + sa.getHostCard() + " -> " + top + ": " + score + " vs " + base);
-                        }
-                        if (LongLook.ON && FreedCards.careful(sa.getHostCard())) {
-                            if (score != Integer.MIN_VALUE) {
-                                careful.add(new Option(sa, x, null, -1, top, score));
-                            }
-                            continue;
                         }
                         if (score != Integer.MIN_VALUE && score - MARGIN > Math.max(bestScore, bar)) {
                             bestScore = score - MARGIN;
@@ -279,13 +272,6 @@ public final class SimFallback {
                     }
                     // (not for a usable-only card, which only has to leave the bot no worse off: Abandon Hope's X
                     // is cards from both hands, Restless Dreams' a land for a creature the playout can't value)
-                    if (LongLook.ON && FreedCards.careful(sa.getHostCard())) {
-                        careful.add(new Option(sa, x, singles != null ? singles.get(i) : null, selector != null ? i : -1, null, score));
-                        if (selector == null && singles == null) {
-                            break;
-                        }
-                        continue;
-                    }
                     final int worth = score - (x != null && !FreedCards.careful(sa.getHostCard()) ? 10 * x : 0) - (respond ? MARGIN : 0);
                     if (worth > bestScore && (worth > bar || FreedCards.careful(sa.getHostCard()) && worth >= base - USABLE_SLACK)) {
                         bestScore = worth;
@@ -303,16 +289,6 @@ public final class SimFallback {
                 sa.setXManaCostPaid(null);
             }
             resetAllTargets(sa);
-        }
-        if (best == null && !careful.isEmpty()) {
-            final Option o = lookAhead(ai, careful);
-            if (o != null) {
-                best = o.sa;
-                bestX = o.x;
-                bestSingle = o.single;
-                bestStack = o.stack;
-                bestIndex = o.index;
-            }
         }
         if (best != null) {
             if (bestX != null) {
@@ -343,64 +319,9 @@ public final class SimFallback {
         return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
     }
 
-    /** In a copy played out for another decision, a card that takes a look ahead of its own is left alone. */
+    /** A card that takes a look ahead of its own is left to {@link CarefulPlay}, and alone in a copy played out for another. */
     private static boolean leave(final Card c) {
-        return LongLook.ON && c.getGame().isSimulationCopy() && FreedCards.careful(c);
-    }
-
-    /** One way to play a careful card, and how the copy of this turn scored it. */
-    private record Option(SpellAbility sa, Integer x, GameEntity single, int index, SpellAbility stack, int score) {
-        boolean aim() {
-            if (x != null) {
-                sa.setXManaCostPaid(x);
-            }
-            if (single != null || stack != null) {
-                sa.resetTargets();
-                if (single != null) {
-                    sa.getTargets().add(single);
-                } else {
-                    sa.getTargets().add(stack);
-                }
-            }
-            return index < 0 || new MultiTargetSelector(sa, null).selectTargetsByIndex(index);
-        }
-    }
-
-    /** At most this many ways to play the careful cards are looked at further, the best of this turn first. */
-    private static final int LOOKS = 10;
-
-    /** The way to play a careful card that gains the most by the end of the bot's next turn, if any gains enough. */
-    private static Option lookAhead(final Player ai, final List<Option> options) {
-        final LongLook look = new LongLook(ai);
-        options.sort((a, b) -> Integer.compare(b.score, a.score));
-        final Map<Option, Integer> first = new java.util.LinkedHashMap<>();
-        for (Option o : options.subList(0, Math.min(LOOKS, options.size()))) {
-            first.put(o, o.aim() ? look.gain(o.sa, 1) : Integer.MIN_VALUE);
-            reset(o);
-        }
-        final List<Option> order = new ArrayList<>(first.keySet());
-        order.sort((a, b) -> Integer.compare(first.get(b), first.get(a)));
-        Option best = null;
-        int bestGain = LongLook.GAIN - 1;
-        for (Option o : order.subList(0, Math.min(3, order.size()))) {
-            if (first.get(o) == Integer.MIN_VALUE || !o.aim()) {
-                continue;
-            }
-            final int gain = look.gain(o.sa, LongLook.DEALS, first.get(o));
-            if (gain > bestGain) {
-                best = o;
-                bestGain = gain;
-            }
-            reset(o);
-        }
-        return best;
-    }
-
-    private static void reset(final Option o) {
-        if (o.x != null) {
-            o.sa.setXManaCostPaid(null);
-        }
-        resetAllTargets(o.sa);
+        return (CarefulPlay.ON || LongLook.ON && c.getGame().isSimulationCopy()) && FreedCards.careful(c);
     }
 
     /**
@@ -409,7 +330,7 @@ public final class SimFallback {
      */
     private static SpellAbility crackForCard(final Player ai, final List<Integer> tried) {
         for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
-            if (!FreedCards.forgeFlagged(c) || tried.contains(-c.getId())) {
+            if (leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(-c.getId())) {
                 continue;
             }
             for (SpellAbility sa : c.getSpellAbilities()) {
@@ -441,7 +362,7 @@ public final class SimFallback {
         // phase and nothing in hand to cast next turn, it is the best use of the mana
         if (!hasNextPlay(ai)) {
             for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-                if (!FreedCards.forgeFlagged(c) || !(c.isSorcery() || c.isInstant()) || tried.contains(-c.getId())) {
+                if (leave(c) || !FreedCards.forgeFlagged(c) || !(c.isSorcery() || c.isInstant()) || tried.contains(-c.getId())) {
                     continue;
                 }
                 for (SpellAbility sa : c.getSpellAbilities()) {
@@ -462,7 +383,7 @@ public final class SimFallback {
             // morph around): its cycling is all it can give
             if (CYCLE_DEAD) {
                 for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-                    if (!FreedCards.forgeFlagged(c) || tried.contains(CYCLE - c.getId()) || !deadNow(c, ai)) {
+                    if (leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(CYCLE - c.getId()) || !deadNow(c, ai)) {
                         continue;
                     }
                     for (SpellAbility sa : c.getSpellAbilities()) {
@@ -694,7 +615,7 @@ public final class SimFallback {
         final Game game = ai.getGame();
         int base = Integer.MIN_VALUE;
         for (Card c : ai.getCardsIn(ZoneType.Hand)) {
-            if (!c.isInstant() || !FreedCards.forgeFlagged(c) || tried.contains(CANTRIP - c.getId())) {
+            if (!c.isInstant() || leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(CANTRIP - c.getId())) {
                 continue;
             }
             tried.add(CANTRIP - c.getId());
@@ -775,7 +696,7 @@ public final class SimFallback {
         // card drawn is worth less to the evaluation than the margin. A tap ability draws every turn; a permanent that
         // sacrifices itself goes only once the hand holds no spell and nothing waits to be cast
         for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
-            if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(DRAWER - c.getId())) {
+            if (c.isLand() || leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(DRAWER - c.getId())) {
                 continue;
             }
             for (SpellAbility sa : c.getSpellAbilities()) {
@@ -1045,7 +966,12 @@ public final class SimFallback {
      * combat is played out in that same copy: Forge's evaluation would copy it again, and lose what the spell's
      * effect does there (Forfend's "prevent all damage to creatures" did nothing in the second copy).
      */
-    private static int playOut(final Game game, final Player ai, final SpellAbility sa) {
+    static int playOut(final Game game, final Player ai, final SpellAbility sa) {
+        return playOut(game, ai, sa, null, false);
+    }
+
+    /** The same, with the bot's position valued as the look ahead does ({@link LongLook#score}): a card in hand is a card. */
+    static int playOut(final Game game, final Player ai, final SpellAbility sa, final Card focus, final boolean careful) {
         // the copy draws on its own random numbers, so that trying a spell never changes what happens in the real game
         final java.util.Random real = forge.util.MyRandom.getRandom();
         forge.util.MyRandom.setRandom(new java.util.Random(game.getPhaseHandler().getTurn() * 31L + game.getId()));
@@ -1087,18 +1013,18 @@ public final class SimFallback {
             if (sa != null && (ritual(sa) && !me.getManaPool().isEmpty() || boost(sa))) {
                 // mana in the pool, in a copy that has not moved on yet: scored by the best play it pays for (each
                 // in a copy of its own), or by none
-                final int next = followUp(g, me);
+                final int next = followUp(g, me, focus, careful);
                 if (boost(sa)) {
                     // more mana from the lands is worth something only if it casts more than the lands cast anyway
                     final GameSimulator plain = new GameSimulator(game, ai);
-                    if (next <= followUp(plain.getSimulatedGameState(), plain.getSimulatedAiPlayer())) {
-                        return finish(g, me);
+                    if (next <= followUp(plain.getSimulatedGameState(), plain.getSimulatedAiPlayer(), focus, careful)) {
+                        return finish(g, me, focus, careful);
                     }
                 }
-                return Math.max(next, finish(g, me));
+                return Math.max(next, finish(g, me, focus, careful));
             }
             if (TRACE) {
-                final int score = finish(g, me);
+                final int score = finish(g, me, focus, careful);
                 System.out.println("[trace] " + sa + " -> " + score);
                 final List<forge.game.GameLogEntry> log = new ArrayList<>(g.getGameLog().getLogEntries(null));
                 Collections.reverse(log);
@@ -1107,7 +1033,7 @@ public final class SimFallback {
                 }
                 return score;
             }
-            return finish(g, me);
+            return finish(g, me, focus, careful);
         } catch (RuntimeException ex) {
             if (DEBUG) {
                 ex.printStackTrace(System.out);
@@ -1147,14 +1073,15 @@ public final class SimFallback {
     }
 
     /** The rest of this turn's combat played out in the copy, and the bot's score in it. */
-    private static int finish(final Game g, final Player me) {
+    private static int finish(final Game g, final Player me, final Card focus, final boolean careful) {
         final Player opp = me.getWeakestOpponent();
         final PhaseType now = g.getPhaseHandler().getPhase();
         if (now != null && !now.isAfter(PhaseType.COMBAT_DAMAGE)) {
             // a combat still to come this turn is played out here, for the same reason
             g.getPhaseHandler().devAdvanceToPhase(PhaseType.COMBAT_END, () -> GameSimulator.resolveStack(g, opp));
         }
-        return new GameStateEvaluator().getScoreForGameState(g, me).value;
+        return careful && !g.isGameOver() && me.isInGame() ? LongLook.score(g, me, focus)
+                : new GameStateEvaluator().getScoreForGameState(g, me).value;
     }
 
     /** A part of the spell that happens at this turn's end step. */
@@ -1208,7 +1135,7 @@ public final class SimFallback {
      * The best score of the plays the mana in the pool pays for: each card in hand the bot can cast now, cast in a copy
      * of its own (targets as the bot's logic picks them), resolved and the combat played out.
      */
-    private static int followUp(final Game g, final Player me) {
+    private static int followUp(final Game g, final Player me, final Card focus, final boolean careful) {
         int best = Integer.MIN_VALUE;
         int budget = 8;
         for (Card c : new ArrayList<>(me.getCardsIn(ZoneType.Hand))) {
@@ -1227,7 +1154,7 @@ public final class SimFallback {
                 try {
                     final GameSimulator sim = new GameSimulator(g, me);
                     if (sim.applySpellAbility(s2)) {
-                        final int score = finish(sim.getSimulatedGameState(), sim.getSimulatedAiPlayer());
+                        final int score = finish(sim.getSimulatedGameState(), sim.getSimulatedAiPlayer(), focus, careful);
                         if (DEBUG) {
                             System.out.println("[sim]   then " + s2.getHostCard() + ": " + score);
                         }

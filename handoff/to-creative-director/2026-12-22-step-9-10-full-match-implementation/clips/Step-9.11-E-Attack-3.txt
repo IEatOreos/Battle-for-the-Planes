@@ -1,0 +1,23 @@
+00.000  recording Step-9.11-E-Attack-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.514  SCRIPTED hover an attacker Torch Fiend #425: button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna, or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color>"
+01.515  still 1080-E-focus.png
+02.405  SCRIPTED click portrait back to Forge AI
+03.689  SCRIPTED click card Torch Fiend #425
+04.573  PASS E: deselecting removes that tag (Valley Dasher->Vesna)   [Step-9.11-E-Attack-3 04.573 s]
+05.273  SCRIPTED click card Torch Fiend #425
+05.406  CUE Attack/AttackSelect gain 0.65
+06.156  INFO E: reselected: Torch Fiend->Forge AI, Valley Dasher->Vesna
+07.006  SCRIPTED click portrait switch to Corrin
+08.390  SCRIPTED click card Raging Goblin #427
+08.507  CUE Attack/AttackSelect gain 0.65
+09.174  SCRIPTED click card Goblin Piker #428
+09.307  CUE Attack/AttackSelect gain 0.65
+10.257  INFO E: four attackers: tags Torch Fiend->Forge AI, Valley Dasher->Vesna, Raging Goblin->Corrin, Goblin Piker->Corrin
+11.158  still 1080-E-crowded.png
+11.295  pausing the clip for the 720p still
+
+stopped: 678 frames at 60 fps (663 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 543744 samples captured for 542400 in the video, peak -11.2 dBFS (before the sound setting: -11.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+05.46  -11.7
+08.55  -11.7

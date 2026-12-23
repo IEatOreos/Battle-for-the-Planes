@@ -1,0 +1,11 @@
+00.000  recording Step-9.11-E-Attack-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.713  SCRIPTED click card Valley Dasher #426
+00.846  CUE Attack/AttackSelect gain 0.65
+01.796  PASS E: Valley Dasher's tag names Vesna (Torch Fiend->Forge AI, Valley Dasher->Vesna)   [Step-9.11-E-Attack-2 01.796 s]
+02.697  still 1080-E-split.png
+02.834  pausing the clip for the 720p still
+
+stopped: 171 frames at 60 fps (163 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 137216 samples captured for 136800 in the video, peak -11.7 dBFS (before the sound setting: -12.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.89  -11.7

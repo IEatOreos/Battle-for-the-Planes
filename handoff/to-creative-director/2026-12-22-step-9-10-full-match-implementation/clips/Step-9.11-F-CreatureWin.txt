@@ -1,0 +1,39 @@
+00.000  recording Step-9.11-F-CreatureWin.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.448  SCRIPTED click pass ("Next|To Combat")
+00.582  CUE Attack/ChooseGroup gain 0.65
+01.282  SCRIPTED click card Grizzly Bears #145
+01.415  CUE Attack/AttackSelect gain 0.65
+02.365  CUE Attack/AttackEdge gain 0.65
+02.665  SCRIPTED click confirm the attacker ("1 Attacker|To Blockers")
+02.765  CUE Attack/AttackConfirm gain 0.65
+02.765  CUE Attack/SwingA gain 0.55
+03.049  no control for confirm attackers
+03.066  CUE impact WinningHit7 for 2 damage (blow 9:COMBAT_DAMAGE #145 on player 1)
+03.199  CUE Result/DefeatBurst gain 0.70
+04.700  CUE Result/Victory gain 0.70
+04.700  INFO F: the result came up 1.98 s after confirming the attack
+04.700  PASS F-creature-win: the result screen came up   [Step-9.11-F-CreatureWin 04.700 s]
+05.306  INFO F-creature-win: title "VICTORY" rect (1500.00, 230.00), preferred height 178, rendered characters 7, vertices 28, overflow Overflow
+05.306  PASS F-creature-win: the VICTORY title renders (all 7 letters drawn)   [Step-9.11-F-CreatureWin 05.306 s]
+05.306  PASS F-creature-win: the line reads "You win the game" ("You win the game")   [Step-9.11-F-CreatureWin 05.306 s]
+05.306  still 1080-F-creature-win-result-title.png
+05.909  CUE Result/Coins gain 0.65
+06.842  INFO F-creature-win: earned line "+550 coins     +325 Mastery XP"
+08.643  INFO F-creature-win: toasts now: Welcome to the Planes milestone: 1 pack | Achievement: Win a game   150 coins | Achievement: Win a 60-card Duel   150 coins
+08.643  still 1080-F-creature-win-result-earned.png
+10.278  Game view 1280x720
+11.278  still 720-F-creature-win-result.png
+12.840  Game view 1920x1080
+14.340  SCRIPTED click Back to menu ("Back to menu")
+14.423  CUE Result/Claim gain 0.65
+14.924  CUE Result/LeaveResult gain 0.65
+17.008  PASS F-creature-win: Back to menu returns to Home (Home)   [Step-9.11-F-CreatureWin 17.008 s]
+17.008  still 1080-F-creature-win-menu-return.png
+
+stopped: 1030 frames at 60 fps (1003 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 824320 samples captured for 824000 in the video, peak -4.9 dBFS (before the sound setting: -5.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.63  -23.6
+01.47  -11.7
+02.81  -5.2
+14.54  -16.6

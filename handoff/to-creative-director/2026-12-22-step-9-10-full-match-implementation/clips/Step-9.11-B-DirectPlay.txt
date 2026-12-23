@@ -1,0 +1,11 @@
+00.000  recording Step-9.11-B-DirectPlay.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.815  SCRIPTED click card Mountain #177
+00.932  CUE Land/MountainShort gain 0.55
+02.899  INFO B: direct play (a click): cues Land/MountainShort
+02.899  PASS B: SCRIPTED direct play: no swish, one landing   [Step-9.11-B-DirectPlay 02.899 s]
+02.899  sound set to Off (listener volume 0)
+
+stopped: 174 frames at 60 fps (174 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 139264 samples captured for 139200 in the video, peak -10.6 dBFS (before the sound setting: -10.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

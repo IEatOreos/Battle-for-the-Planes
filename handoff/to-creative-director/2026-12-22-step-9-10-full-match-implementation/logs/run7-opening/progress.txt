@@ -1,0 +1,87 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-211251  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-211251\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (Silver Tier 4, 30 BP: a loss can take BP away)
+0001.76  FIXTURE deck Review Red -> con:Review Red
+0002.29  FIXTURE deck Review Blue -> con:Review Blue
+0002.85  FIXTURE deck Review Neheb -> my:Review Neheb
+0006.36  === A: the opening hand (Bot Match, Review Red against Review Blue, Easy). We let the AI go first, inspect, redraw twice, double-click Keep, choose the bottom cards
+0010.85  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0013.45  [Step-9.11-A-Opening 00.000]  recording Step-9.11-A-Opening.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0013.45  [Step-9.11-A-Opening 00.000]  PASS battle setup offers Start for Review Red   [Step-9.11-A-Opening 00.000 s]
+0015.46  [Step-9.11-A-Opening 02.104]  SCRIPTED click Start ("Start Game")
+0015.55  [Step-9.11-A-Opening 02.188]  CUE Entry/QueueStart gain 0.65
+0015.64  [Step-9.11-A-Opening 02.256]  CUE Entry/Versus gain 0.70
+0015.98  [Step-9.11-A-Opening 02.532]  PASS the game began after Start (0.4 s)   [Step-9.11-A-Opening 02.532 s]
+0015.99  [Step-9.11-A-Opening 02.532]  game_started
+0016.21  [Step-9.11-A-Opening 02.845]  CUE Entry/HandIn gain 0.65
+0016.21  [Step-9.11-A-Opening 02.845]  PASS A: the opening hand shows centred over the dimmed table   [Step-9.11-A-Opening 02.845 s]
+0017.41  [Step-9.11-A-Opening 04.053]  A: hand #1 Goblin Piker {{1}{R}}, #53 Shock {{R}}, #56 Shock {{R}}, #12 Lava Spike {{R}}, #9 Lava Spike {{R}}, #48 Raging Goblin {{R}}, #25 Mountain {no cost}, library 53; button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards"
+0017.41  [Step-9.11-A-Opening 04.053]  PASS A: going second: the heading names the AI as first ("◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards")   [Step-9.11-A-Opening 04.053 s]
+0017.41  [Step-9.11-A-Opening 04.053]  PASS A: seven cards and Keep 7 (Keep 7)   [Step-9.11-A-Opening 04.053 s]
+0017.41  [Step-9.11-A-Opening 04.053]  still 1080-A-opening-keep7.png
+0017.53  [Step-9.11-A-Opening 04.173]  pausing the clip for the 720p still
+0017.58  [Step-9.11-A-Opening 04.190]  stopped Step-9.11-A-Opening: 251 frames (4.2 s)
+0019.34  Game view 1280x720
+0020.35  still 720-A-opening-keep7.png
+0022.40  Game view 1920x1080
+0023.00  [Step-9.11-A-Opening-2 00.000]  recording Step-9.11-A-Opening-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0023.36  [Step-9.11-A-Opening-2 00.365]  CUE Entry/OpenerInspectA gain 0.65
+0024.41  [Step-9.11-A-Opening-2 01.415]  CUE Entry/OpenerInspectA gain 0.65
+0025.46  [Step-9.11-A-Opening-2 02.465]  CUE Entry/OpenerInspectA gain 0.65
+0026.16  [Step-9.11-A-Opening-2 03.166]  still 1080-A-opening-inspect.png
+0027.18  [Step-9.11-A-Opening-2 04.178]  CUE Entry/MulliganFocus gain 0.65
+0027.47  [Step-9.11-A-Opening-2 04.478]  SCRIPTED click Mulligan ("Mulligan")
+0028.82  [Step-9.11-A-Opening-2 05.819]  A: after the first redraw: #60 Valley Dasher, #34 Mountain, #52 Searing Spear, #10 Lava Spike, #33 Mountain, #44 Mountain, #56 Shock, library 53, keepBottom 1; button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards   ·   Keep 6, then choose 1 card for the bottom"
+0028.82  [Step-9.11-A-Opening-2 05.819]  PASS A: a paid redraw shows seven new cards (7)   [Step-9.11-A-Opening-2 05.819 s]
+0028.82  [Step-9.11-A-Opening-2 05.819]  PASS A: the button says Keep 6 (Keep 6)   [Step-9.11-A-Opening-2 05.819 s]
+0028.82  [Step-9.11-A-Opening-2 05.819]  still 1080-A-opening-keep6.png
+0028.93  [Step-9.11-A-Opening-2 05.934]  pausing the clip for the 720p still
+0028.99  [Step-9.11-A-Opening-2 05.951]  stopped Step-9.11-A-Opening-2: 357 frames (6.0 s)
+0030.75  Game view 1280x720
+0031.75  still 720-A-opening-keep6.png
+0033.79  Game view 1920x1080
+0034.40  [Step-9.11-A-Opening-3 00.000]  recording Step-9.11-A-Opening-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0035.21  [Step-9.11-A-Opening-3 00.814]  SCRIPTED click Mulligan again ("Mulligan")
+0036.55  [Step-9.11-A-Opening-3 02.152]  PASS A: a second redraw: seven cards again and Keep 5, nothing chosen first (7, Keep 5)   [Step-9.11-A-Opening-3 02.152 s]
+0036.55  [Step-9.11-A-Opening-3 02.152]  still 1080-A-opening-keep5.png
+0037.16  [Step-9.11-A-Opening-3 02.766]  CUE Entry/KeepFocus gain 0.65
+0037.46  [Step-9.11-A-Opening-3 03.066]  SCRIPTED double click Keep (two pointer clicks 40 ms apart, each as Unity's input module sends it)
+0037.46  [Step-9.11-A-Opening-3 03.066]  CUE Entry/KeepHand gain 0.65
+0038.51  [Step-9.11-A-Opening-3 04.116]  A: after Keep: turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 2 card(s) to the bottom of your library" ok off cancel "Auto" limits 0-0, life You 20, Forge AI 20  ||  button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 0 of 2 selected   ·   Bottom of library"
+0038.51  [Step-9.11-A-Opening-3 04.116]  PASS A: only after Keep: choose 2 cards for the bottom ("Return 2 card(s) to the bottom of your library")   [Step-9.11-A-Opening-3 04.116 s]
+0038.51  [Step-9.11-A-Opening-3 04.116]  PASS A: Confirm is off until two cards are chosen   [Step-9.11-A-Opening-3 04.116 s]
+0038.51  [Step-9.11-A-Opening-3 04.116]  still 1080-A-opening-bottom-none.png
+0038.63  [Step-9.11-A-Opening-3 04.237]  pausing the clip for the 720p still
+0038.69  [Step-9.11-A-Opening-3 04.253]  stopped Step-9.11-A-Opening-3: 255 frames (4.3 s)
+0040.45  Game view 1280x720
+0041.45  still 720-A-opening-bottom-none.png
+0043.49  Game view 1920x1080
+0044.10  [Step-9.11-A-Opening-4 00.000]  recording Step-9.11-A-Opening-4.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0044.51  [Step-9.11-A-Opening-4 00.414]  CUE Entry/OpenerInspectA gain 0.65
+0044.71  [Step-9.11-A-Opening-4 00.614]  SCRIPTED click a card for the bottom ("?")
+0045.34  [Step-9.11-A-Opening-4 01.248]  chosen now: button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 1 of 2 selected   ·   Bottom of library"
+0045.94  [Step-9.11-A-Opening-4 01.848]  SCRIPTED click a card for the bottom ("?")
+0046.58  [Step-9.11-A-Opening-4 02.481]  chosen now: button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 2 of 2 selected   ·   Bottom of library"
+0047.18  [Step-9.11-A-Opening-4 03.086]  SCRIPTED click a card for the bottom ("?")
+0047.81  [Step-9.11-A-Opening-4 03.719]  chosen now: button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 1 of 2 selected   ·   Bottom of library"
+0048.41  [Step-9.11-A-Opening-4 04.319]  SCRIPTED click a card for the bottom ("?")
+0049.05  [Step-9.11-A-Opening-4 04.953]  chosen now: button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 2 of 2 selected   ·   Bottom of library"
+0049.05  [Step-9.11-A-Opening-4 04.953]  PASS A: two cards chosen (#1 Goblin Piker, #18 Lightning Strike), Confirm 2 cards on   [Step-9.11-A-Opening-4 04.953 s]
+0049.05  [Step-9.11-A-Opening-4 04.953]  still 1080-A-opening-bottom-chosen.png
+0049.16  [Step-9.11-A-Opening-4 05.070]  pausing the clip for the 720p still
+0049.23  [Step-9.11-A-Opening-4 05.086]  stopped Step-9.11-A-Opening-4: 305 frames (5.1 s)
+0050.98  Game view 1280x720
+0051.98  still 720-A-opening-bottom-chosen.png
+0054.03  Game view 1920x1080
+0054.63  [Step-9.11-A-Opening-5 00.000]  recording Step-9.11-A-Opening-5.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0055.44  [Step-9.11-A-Opening-5 00.814]  SCRIPTED click Confirm ("Confirm 2 cards")
+0055.54  [Step-9.11-A-Opening-5 00.914]  CUE Turns/OpponentB gain 0.70
+0055.58  [Step-9.11-A-Opening-5 00.947]  A: the first turn begins: turn 1 MAIN1, active Forge AI, priority Forge AI, stack empty, mode None, prompt "Return 0 card(s) to the bottom of your library" ok "OK" limits 0-0, life You 20, Forge AI 20; our hand 5, library 55
+0055.58  [Step-9.11-A-Opening-5 00.947]  PASS A: two redraws, two to the bottom: 5 in hand, 55 in the library before any draw (5, 55)   [Step-9.11-A-Opening-5 00.947 s]
+0055.59  [Step-9.11-A-Opening-5 00.947]  PASS A: the opening hand leaves with the first turn   [Step-9.11-A-Opening-5 00.947 s]
+0057.62  [Step-9.11-A-Opening-5 02.967]  stopped Step-9.11-A-Opening-5: 177 frames (3.0 s)
+0057.89  conceding the opening game
+0058.42  SCRIPTED click Back to menu ("Back to menu")
+0058.52  CUE Result/Claim gain 0.65
+0059.00  CUE Result/LeaveResult gain 0.65

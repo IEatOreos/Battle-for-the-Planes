@@ -1,0 +1,21 @@
+00.000  recording Step-9.11-C-Cast.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.265  CUE Hand/FocusA gain 0.65
+01.265  SCRIPTED hover Lightning Bolt
+01.732  CUE Hand/Lift gain 0.65
+01.732  SCRIPTED pick up Lightning Bolt #281
+02.432  SCRIPTED release Lightning Bolt
+03.365  C: target prompt: turn 1 MAIN1, active You, priority You, stack empty, mode Target, prompt "Lightning Bolt (281) - Lightning Bolt deals 3 damage to any target." ok off cancel "Cancel" limits 1-1, life You 20, Forge AI 20  ||  button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / <color=#9AA0C8>a target</color>"
+03.365  PASS C: the engine's limits for Bolt are 1 to 1 (a one-click choice)   [Step-9.11-C-Cast 03.365 s]
+03.365  PASS C: no Submit 0; the click-to-choose hint stands in its place   [Step-9.11-C-Cast 03.365 s]
+03.365  PASS C: "Choose a target" with the restriction in the help box by the controls   [Step-9.11-C-Cast 03.365 s]
+03.365  PASS C: nothing across the middle of the table   [Step-9.11-C-Cast 03.365 s]
+03.365  PASS C: the spell's own dropped card is hidden: one casting preview, on the right   [Step-9.11-C-Cast 03.365 s]
+03.365  still 1080-C-target-prompt.png
+03.505  pausing the clip for the 720p still
+
+stopped: 211 frames at 60 fps (203 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 167936 samples captured for 168800 in the video, peak -12.0 dBFS (before the sound setting: -12.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.30  -24.4
+01.41  -29.3
+01.75  -12.0

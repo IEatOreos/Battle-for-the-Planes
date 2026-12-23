@@ -1,0 +1,553 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-205144  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-205144\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (Silver Tier 4, 30 BP: a loss can take BP away)
+0001.75  FIXTURE deck Review Red -> con:Review Red
+0002.29  FIXTURE deck Review Blue -> con:Review Blue
+0002.86  FIXTURE deck Review Neheb -> my:Review Neheb
+0006.36  === B, C, D: a Bot Match (Review Red against Review Blue, Easy) laid out by fixtures
+0010.86  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0013.36  PASS battle setup offers Start for Review Red
+0015.46  SCRIPTED click Start ("Start Game")
+0015.54  CUE Entry/QueueStart gain 0.65
+0015.62  CUE Entry/Versus gain 0.70
+0015.92  PASS the game began after Start (0.4 s)
+0015.92  game_started
+0016.80  engine question answered with the game's own default
+0016.89  CUE Entry/HandIn gain 0.65
+0018.10  SCRIPTED click portrait ours (we go first)
+0019.38  CUE Entry/KeepFocus gain 0.65
+0019.58  SCRIPTED click Keep ("Keep 7")
+0019.66  CUE Entry/KeepHand gain 0.65
+0019.80  === B: land play
+0019.80  FIXTURE B land (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=3
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanhand=Mountain;Mountain;Lightning Strike;Raging Goblin
+    humanbattlefield=Mountain;Mountain
+    humanlandsplayed=0
+    aibattlefield=Forest;Forest
+0022.04  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20
+    field: 
+0022.14  [Step-9.11-B-Land 00.000]  recording Step-9.11-B-Land.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0023.45  [Step-9.11-B-Land 01.414]  OS-CURSOR: map (768.00, 442.60) -> (726.49, 693.24), (1152.00, 624.40) -> (1193.51, 471.89) (scale 1.216, -1.218)
+0023.45  [Step-9.11-B-Land 01.414]  INFO B: input OS-CURSOR (the Windows cursor and button, read by Unity's input module)
+0023.45  [Step-9.11-B-Land 01.414]  B: the hand's top edge at screen y 161 (1080 high)
+0023.87  [Step-9.11-B-Land 01.830]  OS-CURSOR move to beside the hand (Unity mouse (388.38, 99.73, 0.00))
+0024.99  [Step-9.11-B-Land 02.947]  OS-CURSOR move to the Mountain (hover) (Unity mouse (647.43, 70.54, 0.00))
+0025.99  [Step-9.11-B-Land 03.948]  INFO B: OS-CURSOR hover on the Mountain: the board's hovered card #-1 (Mountain #121), cues 
+0025.99  [Step-9.11-B-Land 03.948]  FAIL B: OS-CURSOR live hover: the game sees the cursor on the Mountain and plays one focus sound   [Step-9.11-B-Land 03.948 s]
+0025.99  [Step-9.11-B-Land 03.948]  still 1080-B-land-hover.png
+0026.56  [Step-9.11-B-Land 04.518]  OS-CURSOR move to off the hand (Unity mouse (647.43, 289.46, 0.00))
+0027.36  [Step-9.11-B-Land 05.318]  CUE Hand/FocusA gain 0.65
+0028.02  [Step-9.11-B-Land 05.985]  CUE Land/LandPickup gain 0.65
+0028.03  [Step-9.11-B-Land 05.985]  SCRIPTED pick up the Mountain
+0028.62  [Step-9.11-B-Land 06.585]  SCRIPTED paused just below the hand's edge
+0029.32  [Step-9.11-B-Land 07.286]  INFO B: picked up, paused below the edge: cues Land/LandPickup
+0029.46  [Step-9.11-B-Land 07.419]  CUE Land/LandCross gain 0.65
+0029.67  [Step-9.11-B-Land 07.636]  SCRIPTED across the edge (over the table)
+0030.27  [Step-9.11-B-Land 08.236]  still 1080-B-land-crossed.png
+0030.76  [Step-9.11-B-Land 08.721]  SCRIPTED back below the edge
+0031.56  [Step-9.11-B-Land 09.521]  SCRIPTED jitter on the edge
+0031.91  [Step-9.11-B-Land 09.871]  SCRIPTED across the edge again
+0033.01  [Step-9.11-B-Land 10.972]  CUE Hand/Return gain 0.65
+0033.01  [Step-9.11-B-Land 10.972]  SCRIPTED release in the hand (cancel)
+0034.61  [Step-9.11-B-Land 12.572]  INFO B: cancelled land drag: cues Land/LandPickup, Land/LandCross, Hand/Return
+0034.61  [Step-9.11-B-Land 12.572]  PASS B: SCRIPTED cancel: one pickup, one swish at the first crossing (none on retreat, jitter or recross), one return, no landing   [Step-9.11-B-Land 12.572 s]
+0034.61  [Step-9.11-B-Land 12.572]  PASS B: the cancelled Mountain is back in the hand   [Step-9.11-B-Land 12.572 s]
+0035.13  [Step-9.11-B-Land 13.089]  CUE Land/LandPickup gain 0.65
+0035.13  [Step-9.11-B-Land 13.089]  SCRIPTED pick up Mountain #121
+0035.21  [Step-9.11-B-Land 13.172]  CUE Land/LandCross gain 0.65
+0035.36  [Step-9.11-B-Land 13.322]  SCRIPTED release Mountain
+0035.41  [Step-9.11-B-Land 13.372]  CUE Land/MountainShort gain 0.55
+0037.36  [Step-9.11-B-Land 15.322]  INFO B: fast land play: cues Land/LandPickup, Land/LandCross, Land/MountainShort
+0037.36  [Step-9.11-B-Land 15.322]  PASS B: SCRIPTED fast play: one pickup, one swish, one short Mountain landing once the land is on the battlefield   [Step-9.11-B-Land 15.322 s]
+0037.36  [Step-9.11-B-Land 15.322]  still 1080-B-land-played.png
+0037.94  [Step-9.11-B-Land 15.905]  CUE Hand/FocusA gain 0.65
+0037.94  [Step-9.11-B-Land 15.905]  SCRIPTED hover Mountain
+0038.31  [Step-9.11-B-Land 16.272]  CUE Land/LandPickup gain 0.65
+0038.31  [Step-9.11-B-Land 16.272]  SCRIPTED pick up Mountain #122
+0039.21  [Step-9.11-B-Land 17.172]  CUE Hand/Return gain 0.65
+0039.21  [Step-9.11-B-Land 17.172]  SCRIPTED release Mountain
+0040.61  [Step-9.11-B-Land 18.572]  INFO B: refused land drag: cues Hand/FocusA, Land/LandPickup, Hand/Return
+0040.61  [Step-9.11-B-Land 18.572]  PASS B: SCRIPTED refused drag (no second land this turn): no swish, no landing, one return   [Step-9.11-B-Land 18.572 s]
+0040.61  [Step-9.11-B-Land 18.572]  still 1080-B-land-refused.png
+0041.19  [Step-9.11-B-Land 19.150]  CUE Hand/FocusA gain 0.65
+0041.19  [Step-9.11-B-Land 19.150]  SCRIPTED hover Lightning Strike
+0041.45  [Step-9.11-B-Land 19.417]  CUE Hand/Lift gain 0.65
+0041.46  [Step-9.11-B-Land 19.417]  SCRIPTED pick up Lightning Strike #123
+0042.25  [Step-9.11-B-Land 20.217]  SCRIPTED carry Lightning Strike back
+0042.75  [Step-9.11-B-Land 20.717]  CUE Hand/Return gain 0.65
+0042.76  [Step-9.11-B-Land 20.717]  SCRIPTED release Lightning Strike
+0043.96  [Step-9.11-B-Land 21.917]  INFO B: spell lift: cues Hand/FocusA, Hand/Lift, Hand/Return
+0043.96  [Step-9.11-B-Land 21.917]  PASS B: SCRIPTED spell lift keeps Hand/Lift and its return, no land sounds   [Step-9.11-B-Land 21.917 s]
+0044.03  [Step-9.11-B-Land 21.934]  stopped Step-9.11-B-Land: 1316 frames (21.9 s)
+0044.27  FIXTURE B direct play (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=4
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanhand=Mountain;Lightning Strike
+    humanbattlefield=Mountain;Mountain
+    humanlandsplayed=0
+    aibattlefield=Forest
+0046.51  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20
+    field: 
+0046.52  [Step-9.11-B-DirectPlay 00.000]  recording Step-9.11-B-DirectPlay.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0047.02  [Step-9.11-B-DirectPlay 00.515]  CUE Hand/FocusA gain 0.65
+0047.32  [Step-9.11-B-DirectPlay 00.815]  SCRIPTED click card Mountain #177
+0047.46  [Step-9.11-B-DirectPlay 00.948]  CUE Land/MountainShort gain 0.55
+0049.41  [Step-9.11-B-DirectPlay 02.898]  INFO B: direct play (a click): cues Hand/FocusA, Land/MountainShort
+0049.41  [Step-9.11-B-DirectPlay 02.898]  PASS B: SCRIPTED direct play: no swish, one landing   [Step-9.11-B-DirectPlay 02.898 s]
+0049.41  [Step-9.11-B-DirectPlay 02.898]  sound set to Off (listener volume 0)
+0049.45  [Step-9.11-B-DirectPlay 02.907]  stopped Step-9.11-B-DirectPlay: 174 frames (2.9 s)
+0049.72  FIXTURE B muted (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=5
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanhand=Mountain
+    humanbattlefield=Mountain
+    humanlandsplayed=0
+    aibattlefield=Forest
+0051.97  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20
+    field: 
+0051.97  [Step-9.11-B-Muted 00.000]  recording Step-9.11-B-Muted.mp4 at 1920x1080, sound Off, reduced motion off, card speed 1
+0052.43  [Step-9.11-B-Muted 00.465]  CUE Hand/FocusB gain 0.65
+0052.50  [Step-9.11-B-Muted 00.532]  CUE Land/LandPickup gain 0.65
+0052.50  [Step-9.11-B-Muted 00.532]  SCRIPTED pick up Mountain #230
+0052.61  [Step-9.11-B-Muted 00.648]  CUE Land/LandCross gain 0.65
+0052.81  [Step-9.11-B-Muted 00.849]  SCRIPTED release Mountain
+0052.87  [Step-9.11-B-Muted 00.899]  CUE Land/MountainShort gain 0.55
+0054.86  [Step-9.11-B-Muted 02.867]  stopped Step-9.11-B-Muted: 171 frames (2.9 s)
+0055.13  INFO B: the muted land play's track summary is in Step-9.11-B-Muted.txt (expected silent)
+0055.14  === C: casting and the stack
+0055.14  FIXTURE C cast (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=5
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanhand=Lightning Bolt;Forked Bolt
+    humanbattlefield=Mountain;Mountain;Mountain;Mountain;Monastery Swiftspear
+    aibattlefield=Llanowar Elves;Forest;Forest
+0057.38  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20
+    field: #311 Monastery Swiftspear (You) 1/2 grounded; #336 Llanowar Elves (Forge AI) 1/1 grounded
+0057.38  [Step-9.11-C-Cast 00.000]  recording Step-9.11-C-Cast.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0058.64  [Step-9.11-C-Cast 01.265]  CUE Hand/FocusA gain 0.65
+0058.64  [Step-9.11-C-Cast 01.265]  SCRIPTED hover Lightning Bolt
+0059.11  [Step-9.11-C-Cast 01.732]  CUE Hand/Lift gain 0.65
+0059.11  [Step-9.11-C-Cast 01.732]  SCRIPTED pick up Lightning Bolt #281
+0059.81  [Step-9.11-C-Cast 02.432]  SCRIPTED release Lightning Bolt
+0060.74  [Step-9.11-C-Cast 03.365]  C: target prompt: turn 1 MAIN1, active You, priority You, stack empty, mode Target, prompt "Lightning Bolt (281) - Lightning Bolt deals 3 damage to any target." ok off cancel "Cancel" limits 1-1, life You 20, Forge AI 20  ||  button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / <color=#9AA0C8>a target</color>"
+0060.74  [Step-9.11-C-Cast 03.365]  PASS C: the engine's limits for Bolt are 1 to 1 (a one-click choice)   [Step-9.11-C-Cast 03.365 s]
+0060.75  [Step-9.11-C-Cast 03.365]  PASS C: no Submit 0; the click-to-choose hint stands in its place   [Step-9.11-C-Cast 03.365 s]
+0060.75  [Step-9.11-C-Cast 03.365]  PASS C: "Choose a target" with the restriction in the help box by the controls   [Step-9.11-C-Cast 03.365 s]
+0060.75  [Step-9.11-C-Cast 03.365]  PASS C: nothing across the middle of the table   [Step-9.11-C-Cast 03.365 s]
+0060.75  [Step-9.11-C-Cast 03.365]  PASS C: the spell's own dropped card is hidden: one casting preview, on the right   [Step-9.11-C-Cast 03.365 s]
+0060.75  [Step-9.11-C-Cast 03.365]  still 1080-C-target-prompt.png
+0060.88  [Step-9.11-C-Cast 03.505]  pausing the clip for the 720p still
+0060.93  [Step-9.11-C-Cast 03.522]  stopped Step-9.11-C-Cast: 211 frames (3.5 s)
+0062.70  Game view 1280x720
+0063.70  still 720-C-target-prompt.png
+0065.75  Game view 1920x1080
+0066.38  [Step-9.11-C-Cast-2 00.000]  recording Step-9.11-C-Cast-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0066.95  [Step-9.11-C-Cast-2 00.602]  SCRIPTED hover legal Llanowar Elves #336: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+0068.05  [Step-9.11-C-Cast-2 01.702]  PASS C: hover on a legal creature names it in the hint ("Llanowar Elves")   [Step-9.11-C-Cast-2 01.702 s]
+0068.05  [Step-9.11-C-Cast-2 01.702]  PASS C: the target's preview opens on the far side from the spell (left of it)   [Step-9.11-C-Cast-2 01.702 s]
+0068.05  [Step-9.11-C-Cast-2 01.702]  still 1080-C-target-hover-legal.png
+0068.78  [Step-9.11-C-Cast-2 02.434]  SCRIPTED hover illegal (our Mountain) Mountain #307: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / <color=#9AA0C8>a target</color>"
+0069.68  [Step-9.11-C-Cast-2 03.335]  PASS C: an illegal card is not named ("<color=#9AA0C8>a target</color>")   [Step-9.11-C-Cast-2 03.335 s]
+0070.68  [Step-9.11-C-Cast-2 04.335]  PASS C: on exit the hint goes back to "a target"   [Step-9.11-C-Cast-2 04.335 s]
+0071.18  [Step-9.11-C-Cast-2 04.835]  SCRIPTED hover portrait the AI (legal player target): button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Forge AI"
+0072.18  [Step-9.11-C-Cast-2 05.836]  PASS C: hover on the AI's portrait names it   [Step-9.11-C-Cast-2 05.836 s]
+0072.18  [Step-9.11-C-Cast-2 05.836]  still 1080-C-target-hover-player.png
+0073.21  [Step-9.11-C-Cast-2 06.865]  SCRIPTED click Cancel ("Cancel")
+0074.55  [Step-9.11-C-Cast-2 08.199]  PASS C: Cancel puts Bolt back in the hand, nothing paid   [Step-9.11-C-Cast-2 08.199 s]
+0074.55  [Step-9.11-C-Cast-2 08.199]  PASS C: the hidden copy shows again in the hand after Cancel   [Step-9.11-C-Cast-2 08.199 s]
+0075.00  [Step-9.11-C-Cast-2 08.650]  CUE Hand/FocusA gain 0.65
+0075.00  [Step-9.11-C-Cast-2 08.650]  SCRIPTED hover Lightning Bolt
+0075.26  [Step-9.11-C-Cast-2 08.916]  CUE Hand/Lift gain 0.65
+0075.26  [Step-9.11-C-Cast-2 08.916]  SCRIPTED pick up Lightning Bolt #281
+0075.86  [Step-9.11-C-Cast-2 09.516]  SCRIPTED release Lightning Bolt
+0077.02  [Step-9.11-C-Cast-2 10.666]  SCRIPTED hover legal Llanowar Elves #336: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+0077.81  [Step-9.11-C-Cast-2 11.467]  SCRIPTED click card Llanowar Elves #336
+0077.90  [Step-9.11-C-Cast-2 11.550]  C: after the click: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+0078.00  [Step-9.11-C-Cast-2 11.650]  CUE Casting/RedPay gain 0.55
+0079.20  [Step-9.11-C-Cast-2 12.850]  C: two on the stack: turn 1 MAIN1, active You, priority You, stack 2 (#3 trigger Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) [Card: Lightning Bolt (281), Activator: You, SpellAbility: Lightning Bolt deals 3 damage to any target.] by You targets ; #2 spell Lightning Bolt (281) - Lightning Bolt (281) deals 3 damage to Llanowar Elves (336). by You targets card:336:Llanowar Elves), mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | 2 OF 2   ·   SPELL   ·   <color=#FFFFFF>Lightning Bolt</color>]
+0079.20  [Step-9.11-C-Cast-2 12.850]  PASS C: Pass priority / 2 on stack ("Pass priority|2 on stack" / "2 on stack")   [Step-9.11-C-Cast-2 12.850 s]
+0079.20  [Step-9.11-C-Cast-2 12.850]  PASS C: the stack panel: Prowess (Swiftspear's trigger) resolves next, in gold   [Step-9.11-C-Cast-2 12.850 s]
+0079.20  [Step-9.11-C-Cast-2 12.850]  PASS C: the second row names Bolt (2 of 2)   [Step-9.11-C-Cast-2 12.850 s]
+0079.21  [Step-9.11-C-Cast-2 12.850]  INFO C: arrows now: {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 696, canvas Canvas ScreenSpaceOverlay} [60C8FF s0.70 from (847.04, 308.69) to (0.00, 199.56) box (x:-88.50, y:129.32, width:177.00, height:139.18) "Lightning Bolt  →  Llanowar Elves"] target Llanowar Elves
+0079.21  [Step-9.11-C-Cast-2 12.850]  PASS C: Bolt's arrow from its exposed edge, with the label while Prowess covers it   [Step-9.11-C-Cast-2 12.850 s]
+0079.21  [Step-9.11-C-Cast-2 12.850]  still 1080-C-prowess-over-bolt.png
+0079.34  [Step-9.11-C-Cast-2 12.988]  pausing the clip for the 720p still
+0079.40  [Step-9.11-C-Cast-2 13.005]  stopped Step-9.11-C-Cast-2: 780 frames (13.0 s)
+0081.15  Game view 1280x720
+0082.15  still 720-C-prowess-over-bolt.png
+0084.20  Game view 1920x1080
+0084.81  [Step-9.11-C-Cast-3 00.000]  recording Step-9.11-C-Cast-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0085.42  [Step-9.11-C-Cast-3 00.615]  SCRIPTED hover the top of the stack Monastery Swiftspear #311: button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | 2 OF 2   ·   SPELL   ·   <color=#FFFFFF>Lightning Bolt</color>]
+0086.62  [Step-9.11-C-Cast-3 01.815]  still 1080-C-stack-hover-top.png
+0088.65  [Step-9.11-C-Cast-3 03.845]  C: inspecting Bolt's exposed edge: button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | INSPECTING  2 OF 2 | SPELL | Lightning Bolt | Lightning Bolt - Lightning Bolt deals 3 damage to Llanowar Elves. / Target:  Llanowar Elves  <color=#9AA0C8>(Forge AI's)</color>]
+0088.65  [Step-9.11-C-Cast-3 03.845]  PASS C: Bolt's exposed edge opens its row in blue with its target; the gold top stays Prowess   [Step-9.11-C-Cast-3 03.845 s]
+0088.65  [Step-9.11-C-Cast-3 03.845]  PASS C: no duplicate label while the row is open   [Step-9.11-C-Cast-3 03.845 s]
+0088.65  [Step-9.11-C-Cast-3 03.845]  still 1080-C-stack-inspect-bolt.png
+0090.28  [Step-9.11-C-Cast-3 05.481]  PASS C: the second row is reachable on its own (hover opens it)   [Step-9.11-C-Cast-3 05.481 s]
+0090.78  [Step-9.11-C-Cast-3 05.981]  PASS C: leaving the row closes it   [Step-9.11-C-Cast-3 05.981 s]
+0090.78  [Step-9.11-C-Cast-3 05.981]  PASS C: inspecting sent nothing (the stack and state are unchanged)   [Step-9.11-C-Cast-3 05.981 s]
+0091.28  [Step-9.11-C-Cast-3 06.481]  SCRIPTED click Pass priority (2 on stack) ("Pass priority|2 on stack")
+0091.37  [Step-9.11-C-Cast-3 06.564]  CUE Casting/ResolvePress gain 0.65
+0092.42  [Step-9.11-C-Cast-3 07.614]  C: one left: turn 1 MAIN1, active You, priority You, stack 1 (#2 spell Lightning Bolt (281) - Lightning Bolt (281) deals 3 damage to Llanowar Elves (336). by You targets card:336:Llanowar Elves), mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | SPELL | Lightning Bolt | Lightning Bolt - Lightning Bolt deals 3 damage to Llanowar Elves. / Target:  Llanowar Elves  <color=#9AA0C8>(Forge AI's)</color>]
+0092.42  [Step-9.11-C-Cast-3 07.614]  PASS C: after one pass: 1 on stack   [Step-9.11-C-Cast-3 07.614 s]
+0092.42  [Step-9.11-C-Cast-3 07.614]  PASS C: Bolt is on top now: its arrow full strength, no label   [Step-9.11-C-Cast-3 07.614 s]
+0092.42  [Step-9.11-C-Cast-3 07.614]  still 1080-C-bolt-alone.png
+0093.05  [Step-9.11-C-Cast-3 08.250]  SCRIPTED click Pass priority (1 on stack) ("Pass priority|1 on stack")
+0093.14  [Step-9.11-C-Cast-3 08.333]  CUE Casting/ResolvePress gain 0.65
+0094.69  [Step-9.11-C-Cast-3 09.883]  C: stack empty: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Next|To Combat" sub "To Combat" +pass-until-turn second "Undo"
+0094.69  [Step-9.11-C-Cast-3 09.883]  PASS C: the phase destination is back at zero ("To Combat")   [Step-9.11-C-Cast-3 09.883 s]
+0094.69  [Step-9.11-C-Cast-3 09.883]  PASS C: the Elves left the battlefield (toward the AI's graveyard)   [Step-9.11-C-Cast-3 09.883 s]
+0094.69  [Step-9.11-C-Cast-3 09.883]  still 1080-C-stack-empty.png
+0095.27  [Step-9.11-C-Cast-3 10.464]  CUE Hand/FocusA gain 0.65
+0095.27  [Step-9.11-C-Cast-3 10.464]  SCRIPTED hover Forked Bolt
+0095.63  [Step-9.11-C-Cast-3 10.831]  CUE Hand/Lift gain 0.65
+0095.64  [Step-9.11-C-Cast-3 10.831]  SCRIPTED pick up Forked Bolt #282
+0096.23  [Step-9.11-C-Cast-3 11.431]  SCRIPTED release Forked Bolt
+0097.09  [Step-9.11-C-Cast-3 12.281]  C: Forked Bolt prompt: turn 1 MAIN1, active You, priority You, stack empty, mode Target, prompt "Forked Bolt (282) - Forked Bolt deals 2 damage divided as you choose among one or two targets." ok off cancel "Cancel" limits 1-2, life You 20, Forge AI 20  ||  button "-" top "Cancel" bottom "Submit 0" (off) help "Choose a target / Any target to distribute damage to."
+0097.09  [Step-9.11-C-Cast-3 12.281]  PASS C: one or two targets: the counted Submit stays (no hint)   [Step-9.11-C-Cast-3 12.281 s]
+0097.78  [Step-9.11-C-Cast-3 12.981]  SCRIPTED click portrait the AI as the first target
+0098.67  [Step-9.11-C-Cast-3 13.865]  C: one chosen: button "-" top "Cancel" bottom "Submit 1" help "Choose a target / Any target to distribute damage to."
+0098.67  [Step-9.11-C-Cast-3 13.865]  PASS C: Submit 1 after one target   [Step-9.11-C-Cast-3 13.865 s]
+0098.67  [Step-9.11-C-Cast-3 13.865]  still 1080-C-divided-submit1.png
+0099.40  [Step-9.11-C-Cast-3 14.602]  SCRIPTED click Submit 1 ("Submit 1")
+0099.59  [Step-9.11-C-Cast-3 14.785]  CUE Casting/RedPay gain 0.55
+0099.97  [Step-9.11-C-Cast-3 15.168]  not clicked: pay automatically (the game moved on before the click)
+0100.41  [Step-9.11-C-Cast-3 15.602]  SCRIPTED click pass ("Pass priority|2 on stack")
+0100.49  [Step-9.11-C-Cast-3 15.685]  CUE Casting/ResolvePress gain 0.65
+0100.97  [Step-9.11-C-Cast-3 16.169]  SCRIPTED click pass ("Pass priority|1 on stack")
+0101.06  [Step-9.11-C-Cast-3 16.252]  CUE Casting/ResolvePress gain 0.65
+0101.07  [Step-9.11-C-Cast-3 16.269]  CUE Casting/RedBurst gain 0.55
+0102.17  [Step-9.11-C-Cast-3 17.319]  stopped Step-9.11-C-Cast-3: 1039 frames (17.3 s)
+0102.42  === C: an opposing spell and an opposing trigger
+0102.42  FIXTURE C opposing (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=6
+    activeplayer=ai
+    activephase=UPKEEP
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    aihand=Man-o'-War
+    aibattlefield=Island;Island;Island;Forest;Forest
+    humanbattlefield=Goblin Piker;Mountain;Mountain;Mountain
+0104.66  after the fixture: turn 1 UPKEEP, active Forge AI, priority You, stack empty, mode None, prompt "Priority: Forge AI" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20
+    field: #363 Goblin Piker (You) 2/1 grounded
+0104.67  [Step-9.11-C-Opposing 00.000]  recording Step-9.11-C-Opposing.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0105.18  [Step-9.11-C-Opposing 00.515]  SCRIPTED click pass ("Pass|To Draw")
+0105.26  [Step-9.11-C-Opposing 00.598]  CUE Attack/PriorityPass gain 0.65
+0105.81  [Step-9.11-C-Opposing 01.149]  not clicked: pass (the game moved on before the click)
+0106.31  [Step-9.11-C-Opposing 01.649]  SCRIPTED click pass ("Pass|To Next turn")
+0106.39  [Step-9.11-C-Opposing 01.732]  CUE Attack/PriorityPass gain 0.65
+0106.41  [Step-9.11-C-Opposing 01.749]  CUE Turns/LocalA gain 0.70
+0106.93  [Step-9.11-C-Opposing 02.266]  SCRIPTED click pass ("Next|To Combat")
+0107.06  [Step-9.11-C-Opposing 02.399]  CUE Attack/ChooseGroup gain 0.65
+0107.36  [Step-9.11-C-Opposing 02.699]  CUE Attack/AttackEdge gain 0.65
+0107.46  [Step-9.11-C-Opposing 02.799]  SCRIPTED click no attacks ("No Attacks")
+0108.10  [Step-9.11-C-Opposing 03.432]  SCRIPTED click pass ("End Turn")
+0108.20  [Step-9.11-C-Opposing 03.532]  CUE Turns/OpponentB gain 0.70
+0109.23  [Step-9.11-C-Opposing 04.569]  C: opposing spell waits: turn 8 MAIN2, active Forge AI, priority You, stack 1 (#10 spell Man-o'-War - Creature 2 / 2 by Forge AI targets ), mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "End Turn" stack [◆  RESOLVES NEXT | SPELL | Man-o'-War | Creature 2 / 2]
+0109.24  [Step-9.11-C-Opposing 04.569]  PASS C: an opposing spell on the AI's turn: Pass priority / 1 on stack, the panel says SPELL   [Step-9.11-C-Opposing 04.569 s]
+0109.24  [Step-9.11-C-Opposing 04.569]  still 1080-C-opposing-spell.png
+0109.36  [Step-9.11-C-Opposing 04.701]  pausing the clip for the 720p still
+0109.42  [Step-9.11-C-Opposing 04.717]  stopped Step-9.11-C-Opposing: 283 frames (4.7 s)
+0111.18  Game view 1280x720
+0112.18  still 720-C-opposing-spell.png
+0114.23  Game view 1920x1080
+0114.84  [Step-9.11-C-Opposing-2 00.000]  recording Step-9.11-C-Opposing-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0115.35  [Step-9.11-C-Opposing-2 00.514]  SCRIPTED click pass ("Pass priority|1 on stack")
+0115.43  [Step-9.11-C-Opposing-2 00.597]  CUE Casting/ResolvePress gain 0.65
+0116.50  [Step-9.11-C-Opposing-2 01.663]  C: opposing trigger waits: turn 8 MAIN2, active Forge AI, priority You, stack 1 (#11 trigger When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker (363)]]) [Zone Changer: Man-o'-War (367)] by Forge AI targets card:363:Goblin Piker), mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "End Turn" stack [◆  RESOLVES NEXT | TRIGGER | Man-o'-War | When Man-o'-War enters, return target creature to its owner's hand. / Target:  Goblin Piker  <color=#9AA0C8>(yours)</color>]
+0116.50  [Step-9.11-C-Opposing-2 01.663]  PASS C: the trigger in gold names its target with whose it is ("When Man-o'-War enters, return target creature to its owner's hand. / Target:  Goblin Piker  <color=#9AA0C8>(yours)</color>")   [Step-9.11-C-Opposing-2 01.663 s]
+0116.50  [Step-9.11-C-Opposing-2 01.663]  still 1080-C-opposing-trigger.png
+0116.63  [Step-9.11-C-Opposing-2 01.796]  pausing the clip for the 720p still
+0116.68  [Step-9.11-C-Opposing-2 01.812]  stopped Step-9.11-C-Opposing-2: 108 frames (1.8 s)
+0118.45  Game view 1280x720
+0119.45  still 720-C-opposing-trigger.png
+0121.50  Game view 1920x1080
+0122.11  [Step-9.11-C-Opposing-3 00.000]  recording Step-9.11-C-Opposing-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0122.62  [Step-9.11-C-Opposing-3 00.514]  SCRIPTED hover the trigger's face Man-o'-War #367: button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "End Turn" stack [◆  RESOLVES NEXT | TRIGGER | Man-o'-War | When Man-o'-War enters, return target creature to its owner's hand. / Target:  Goblin Piker  <color=#9AA0C8>(yours)</color>]
+0123.91  [Step-9.11-C-Opposing-3 01.814]  still 1080-C-opposing-trigger-hover.png
+0124.54  [Step-9.11-C-Opposing-3 02.443]  SCRIPTED click pass ("Pass priority|1 on stack")
+0124.63  [Step-9.11-C-Opposing-3 02.526]  CUE Casting/ResolvePress gain 0.65
+0126.18  [Step-9.11-C-Opposing-3 04.076]  INFO C: after the trigger: #367 Man-o'-War (Forge AI) 2/2 grounded
+0126.23  [Step-9.11-C-Opposing-3 04.093]  stopped Step-9.11-C-Opposing-3: 245 frames (4.1 s)
+0126.49  === D: blocking (two attackers)
+0126.50  FIXTURE D block (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=7
+    activeplayer=ai
+    activephase=COMBAT_DECLARE_ATTACKERS
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    aibattlefield=Grizzly Bears|Attacking;Centaur Courser|Attacking;Forest;Forest;Forest;Forest
+    humanbattlefield=Goblin Piker;Raging Goblin;Mountain;Mountain;Mountain
+    humanhand=Shock
+0126.52  CUE Attack/Incoming gain 0.65
+0128.74  after the fixture: turn 8 COMBAT_DECLARE_ATTACKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20
+    field: #422 Goblin Piker (You) 2/1 grounded; #423 Raging Goblin (You) 1/1 grounded; #451 Grizzly Bears (Forge AI) 2/2 grounded attacking; #452 Centaur Courser (Forge AI) 3/3 grounded attacking
+0129.16  SCRIPTED click pass ("Pass|To Blockers")
+0129.24  CUE Attack/PriorityPass gain 0.65
+0129.28  CUE Attack/BlockPrompt gain 0.65
+0129.29  [Step-9.11-D-Block 00.000]  recording Step-9.11-D-Block.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0130.28  [Step-9.11-D-Block 01.000]  D: block prompt: turn 8 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode Block, prompt "Select creatures to block Grizzly Bears (451) or select another attacker to declare blockers for." ok "OK" limits 0-0, life You 20, Forge AI 20  ||  button "-" bottom "No Blocks" help "Choose blockers / Drag or click to assign a block."
+    field: #422 Goblin Piker (You) 2/1 grounded; #423 Raging Goblin (You) 1/1 grounded; #451 Grizzly Bears (Forge AI) 2/2 grounded attacking; #452 Centaur Courser (Forge AI) 3/3 grounded attacking
+0130.28  [Step-9.11-D-Block 01.000]  PASS D: the block prompt sits in the help box above the buttons   [Step-9.11-D-Block 01.000 s]
+0130.29  [Step-9.11-D-Block 01.000]  PASS D: nothing crosses the cards in the middle   [Step-9.11-D-Block 01.000 s]
+0130.73  [Step-9.11-D-Block 01.450]  SCRIPTED hover Goblin Piker
+0131.20  [Step-9.11-D-Block 01.917]  SCRIPTED pick up Goblin Piker #422
+0132.20  [Step-9.11-D-Block 02.918]  SCRIPTED release Goblin Piker on Card 451
+0132.25  [Step-9.11-D-Block 02.968]  CUE Attack/BlockAssign gain 0.65
+0133.25  [Step-9.11-D-Block 03.968]  D: assigned by drag: button "-" top "Cancel Blocks" bottom "1 Blocker|To Damage" modesub "To Damage" help "Choose blockers / Drag or click to assign a block."
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 678, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)]
+0134.15  [Step-9.11-D-Block 04.868]  still 1080-D-block-assigned.png
+0134.29  [Step-9.11-D-Block 05.007]  pausing the clip for the 720p still
+0134.36  [Step-9.11-D-Block 05.024]  stopped Step-9.11-D-Block: 301 frames (5.0 s)
+0136.10  Game view 1280x720
+0137.10  still 720-D-block-assigned.png
+0139.16  Game view 1920x1080
+0139.76  [Step-9.11-D-Block-2 00.000]  recording Step-9.11-D-Block-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0140.57  [Step-9.11-D-Block-2 00.814]  SCRIPTED click Cancel Blocks ("Cancel Blocks")
+0141.50  [Step-9.11-D-Block-2 01.747]  PASS D: Cancel Blocks takes the block and its link away   [Step-9.11-D-Block-2 01.747 s]
+0142.20  [Step-9.11-D-Block-2 02.447]  SCRIPTED click card Goblin Piker #422
+0143.49  [Step-9.11-D-Block-2 03.731]  SCRIPTED click card Grizzly Bears #451
+0143.62  [Step-9.11-D-Block-2 03.864]  CUE Attack/BlockAssign gain 0.65
+0144.62  [Step-9.11-D-Block-2 04.865]  D: assigned by click: button "-" top "Cancel Blocks" bottom "1 Blocker|To Damage" modesub "To Damage" help "Choose blockers / Drag or click to assign a block."
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 696, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-98.10, 76.67) to (-157.69, 111.92)]
+0145.52  [Step-9.11-D-Block-2 05.765]  still 1080-D-block-reassigned.png
+0146.46  [Step-9.11-D-Block-2 06.699]  SCRIPTED click confirm 1 blocker ("1 Blocker|To Damage")
+0147.61  [Step-9.11-D-Block-2 07.850]  D: after confirmation: turn 8 COMBAT_DECLARE_BLOCKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass|To Damage" sub "To Damage" +pass-until-turn second "End Turn"
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 678, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)]
+0147.61  [Step-9.11-D-Block-2 07.850]  PASS D: the shield link stays through confirmation and our priority   [Step-9.11-D-Block-2 07.850 s]
+0147.61  [Step-9.11-D-Block-2 07.850]  still 1080-D-block-priority.png
+0147.74  [Step-9.11-D-Block-2 07.983]  pausing the clip for the 720p still
+0147.80  [Step-9.11-D-Block-2 07.999]  stopped Step-9.11-D-Block-2: 479 frames (8.0 s)
+0149.56  Game view 1280x720
+0150.56  still 720-D-block-priority.png
+0152.61  Game view 1920x1080
+0153.22  [Step-9.11-D-Block-3 00.000]  recording Step-9.11-D-Block-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0153.66  [Step-9.11-D-Block-3 00.450]  CUE Hand/FocusA gain 0.65
+0153.66  [Step-9.11-D-Block-3 00.450]  SCRIPTED hover Shock
+0154.03  [Step-9.11-D-Block-3 00.817]  CUE Hand/Lift gain 0.65
+0154.03  [Step-9.11-D-Block-3 00.817]  SCRIPTED pick up Shock #397
+0154.63  [Step-9.11-D-Block-3 01.417]  SCRIPTED release Shock
+0155.71  [Step-9.11-D-Block-3 02.474]  SCRIPTED hover legal Centaur Courser #452: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Centaur Courser"
+0156.28  [Step-9.11-D-Block-3 03.074]  still 1080-D-block-spell-aim.png
+0156.61  [Step-9.11-D-Block-3 03.407]  SCRIPTED click card Centaur Courser #452
+0156.80  [Step-9.11-D-Block-3 03.590]  CUE Casting/RedPay gain 0.55
+0157.80  [Step-9.11-D-Block-3 04.591]  D: Shock waits with the block: button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | SPELL | Shock | Shock - Shock deals 2 damage to Centaur Courser. / Target:  Centaur Courser  <color=#9AA0C8>(Forge AI's)</color>]
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 1410, canvas Canvas ScreenSpaceOverlay} [60C8FF s1.00 from (779.51, 240.58) to (97.63, 174.73) box (x:0.55, y:98.48, width:191.59, height:149.94)] [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)] target Centaur Courser
+0157.80  [Step-9.11-D-Block-3 04.591]  PASS D: the block's link and the spell's arrow both show   [Step-9.11-D-Block-3 04.591 s]
+0157.80  [Step-9.11-D-Block-3 04.591]  still 1080-D-block-spell-waiting.png
+0158.44  [Step-9.11-D-Block-3 05.232]  SCRIPTED click Pass priority (Shock) ("Pass priority|1 on stack")
+0158.52  [Step-9.11-D-Block-3 05.315]  CUE Casting/ResolvePress gain 0.65
+0159.76  [Step-9.11-D-Block-3 06.548]  D: after Shock: #422 Goblin Piker (You) 2/1 grounded blocking; #423 Raging Goblin (You) 1/1 grounded; #451 Grizzly Bears (Forge AI) 2/2 grounded attacking; #452 Centaur Courser (Forge AI) 3/3 grounded attacking
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 660, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)]
+0159.76  [Step-9.11-D-Block-3 06.548]  PASS D: the surviving block's link is rebuilt after the response   [Step-9.11-D-Block-3 06.548 s]
+0160.26  [Step-9.11-D-Block-3 07.048]  SCRIPTED click pass to damage ("Pass|To Damage")
+0160.34  [Step-9.11-D-Block-3 07.132]  CUE Attack/PriorityPass gain 0.65
+0160.36  [Step-9.11-D-Block-3 07.148]  CUE Attack/SwingA gain 0.55
+0160.54  [Step-9.11-D-Block-3 07.332]  CUE Attack/SwingA gain 0.55
+0160.66  [Step-9.11-D-Block-3 07.449]  CUE impact DirectHit_446 for 2 damage (clash 7:COMBAT_DAMAGE|422|451)
+0160.71  [Step-9.11-D-Block-3 07.499]  CUE Attack/SwingA gain 0.55
+0160.84  [Step-9.11-D-Block-3 07.632]  CUE impact DirectHit_446 for 3 damage (blow 7:COMBAT_DAMAGE #452 on player 0)
+0163.89  [Step-9.11-D-Block-3 10.682]  INFO D: damage cues Attack/PriorityPass, Attack/SwingA, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446; field #423 Raging Goblin (You) 1/1 grounded; #452 Centaur Courser (Forge AI) 3/3 grounded
+0163.89  [Step-9.11-D-Block-3 10.682]  still 1080-D-block-after.png
+0164.09  [Step-9.11-D-Block-3 10.831]  stopped Step-9.11-D-Block-3: 649 frames (10.8 s)
+0164.34  tidy table: conceding the game left open
+0165.55  CUE Result/Coins gain 0.65
+0168.36  CUE Result/Claim gain 0.65
+0168.84  CUE Result/LeaveResult gain 0.65
+0172.84  === I: reduced motion (flight, a block, a loss) and a dense board
+0177.34  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0179.84  PASS battle setup offers Start for Review Red
+0181.94  SCRIPTED click Start ("Start Game")
+0182.02  CUE Entry/QueueStart gain 0.65
+0182.02  CUE Entry/Versus gain 0.70
+0182.03  PASS the game began after Start (0.0 s)
+0182.03  game_started
+0182.83  engine question answered with the game's own default
+0182.88  CUE Entry/HandIn gain 0.65
+0184.13  SCRIPTED click portrait ours (we go first)
+0185.42  CUE Entry/KeepFocus gain 0.65
+0185.61  SCRIPTED click Keep ("Keep 7")
+0185.70  CUE Entry/KeepHand gain 0.65
+0185.85  FIXTURE I dense board (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=11
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanbattlefield=Serra Angel;Grizzly Bears;Raging Goblin;Goblin Piker;Hill Giant;Craw Wurm;Cloudkin Seer;Hill Giant;T:r_1_1_goblin;T:r_1_1_goblin;T:r_1_1_goblin;T:w_1_1_soldier;T:w_1_1_soldier;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Plains;Plains;Plains
+    aibattlefield=Giant Spider;Grizzly Bears;Centaur Courser;Llanowar Elves;Cloudkin Seer;Coral Merfolk;Wall of Wood;Hill Giant;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+0188.10  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20
+    field: #153 Goblin Token (You) 1/1 grounded token; #154 Goblin Token (You) 1/1 grounded token; #155 Goblin Token (You) 1/1 grounded token; #156 Soldier Token (You) 1/1 grounded token; #157 Soldier Token (You) 1/1 grounded token; #145 Serra Angel (You) 4/4 FLYING; #146 Grizzly Bears (You) 2/2 grounded; #147 Raging Goblin (You) 1/1 grounded; #148 Goblin Piker (You) 2/1 grounded; #149 Hill Giant (You) 3/3 grounded; #150 Craw Wurm (You) 6/4 grounded; #151 Cloudkin Seer (You) 2/1 FLYING; #152 Hill Giant (You) 3/3 grounded; #192 Giant Spider (Forge AI) 2/4 grounded; #193 Grizzly Bears (Forge AI) 2/2 grounded; #194 Centaur Courser (Forge AI) 3/3 grounded; #195 Llanowar Elves (Forge AI) 1/1 grounded; #196 Cloudkin Seer (Forge AI) 2/1 FLYING; #197 Coral Merfolk (Forge AI) 2/1 grounded; #198 Wall of Wood (Forge AI) 0/3 grounded; #199 Hill Giant (Forge AI) 3/3 grounded
+0188.10  [Step-9.11-I-Dense 00.000]  recording Step-9.11-I-Dense.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0194.11  [Step-9.11-I-Dense 06.020]  INFO I: dense board at rest for 6 s: 361 frames, worst 18 ms, 0 slower than 20 ms
+0194.11  [Step-9.11-I-Dense 06.020]  still 1080-I-dense-board.png
+0194.25  [Step-9.11-I-Dense 06.153]  pausing the clip for the 720p still
+0194.30  [Step-9.11-I-Dense 06.171]  stopped Step-9.11-I-Dense: 370 frames (6.2 s)
+0196.06  Game view 1280x720
+0197.06  still 720-I-dense-board.png
+0199.11  Game view 1920x1080
+0199.72  [Step-9.11-I-Dense-2 00.000]  recording Step-9.11-I-Dense-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0200.03  [Step-9.11-I-Dense-2 00.315]  CUE Attack/AttackEdge gain 0.65
+0200.16  [Step-9.11-I-Dense-2 00.448]  SCRIPTED click pass ("Next|To Combat")
+0200.30  [Step-9.11-I-Dense-2 00.582]  CUE Attack/ChooseGroup gain 0.65
+0200.70  [Step-9.11-I-Dense-2 00.982]  SCRIPTED click card Grizzly Bears #146
+0200.83  [Step-9.11-I-Dense-2 01.115]  CUE Attack/AttackSelect gain 0.65
+0201.38  [Step-9.11-I-Dense-2 01.665]  SCRIPTED click card Raging Goblin #147
+0201.50  [Step-9.11-I-Dense-2 01.782]  CUE Attack/AttackSelect gain 0.65
+0202.06  [Step-9.11-I-Dense-2 02.349]  SCRIPTED click card Goblin Piker #148
+0202.20  [Step-9.11-I-Dense-2 02.482]  CUE Attack/AttackSelect gain 0.65
+0202.75  [Step-9.11-I-Dense-2 03.032]  SCRIPTED click card Hill Giant #149
+0202.88  [Step-9.11-I-Dense-2 03.166]  CUE Attack/AttackSelect gain 0.65
+0203.43  [Step-9.11-I-Dense-2 03.716]  CUE Attack/AttackEdge gain 0.65
+0203.63  [Step-9.11-I-Dense-2 03.916]  SCRIPTED click confirm attackers ("4 Attackers|To Blockers")
+0203.73  [Step-9.11-I-Dense-2 04.016]  CUE Attack/GroupCommit gain 0.65
+0203.78  [Step-9.11-I-Dense-2 04.071]  CUE Attack/SwingA gain 0.55
+0203.97  [Step-9.11-I-Dense-2 04.255]  CUE Attack/SwingA gain 0.55
+0204.09  [Step-9.11-I-Dense-2 04.371]  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|146|194)
+0204.13  [Step-9.11-I-Dense-2 04.421]  CUE Attack/SwingA gain 0.55
+0204.27  [Step-9.11-I-Dense-2 04.555]  CUE impact DirectHit_446 for 2 damage (clash 11:COMBAT_DAMAGE|147|193)
+0204.30  [Step-9.11-I-Dense-2 04.588]  CUE Attack/SwingA gain 0.55
+0204.43  [Step-9.11-I-Dense-2 04.721]  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|148|199)
+0204.47  [Step-9.11-I-Dense-2 04.755]  CUE Attack/SwingA gain 0.55
+0204.60  [Step-9.11-I-Dense-2 04.888]  CUE impact DirectHit_446 for 3 damage (clash 11:COMBAT_DAMAGE|149|192)
+0204.63  [Step-9.11-I-Dense-2 04.921]  CUE Attack/SwingA gain 0.55
+0204.82  [Step-9.11-I-Dense-2 05.105]  CUE Attack/SwingA gain 0.55
+0204.94  [Step-9.11-I-Dense-2 05.221]  CUE impact DirectHit_446 for 1 damage (clash 11:COMBAT_DAMAGE|149|195)
+0204.98  [Step-9.11-I-Dense-2 05.271]  CUE Attack/SwingA gain 0.55
+0205.15  [Step-9.11-I-Dense-2 05.438]  CUE Attack/SwingA gain 0.55
+0206.09  [Step-9.11-I-Dense-2 06.372]  INFO I: dense combat: 4 frames, worst 17 ms, 0 slower than 20 ms; cues Attack/GroupCommit, Attack/SwingA, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, Attack/SwingA
+0206.09  [Step-9.11-I-Dense-2 06.372]  still 1080-I-dense-after-combat.png
+0206.28  [Step-9.11-I-Dense-2 06.522]  stopped Step-9.11-I-Dense-2: 391 frames (6.5 s)
+0206.54  reduced motion ON
+0206.54  FIXTURE I reduced flight (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=12
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=30
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanbattlefield=Serra Ascendant;Serra Angel;Grizzly Bears;Plains;Plains;Plains
+    aibattlefield=Cloudkin Seer;Forest;Forest
+0208.79  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 30, Forge AI 20
+    field: #232 Serra Ascendant (You) 6/6 FLYING; #233 Serra Angel (You) 4/4 FLYING; #234 Grizzly Bears (You) 2/2 grounded; #262 Cloudkin Seer (Forge AI) 2/1 FLYING
+0208.79  [Step-9.11-I-Reduced-Flight 00.000]  recording Step-9.11-I-Reduced-Flight.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+0213.30  [Step-9.11-I-Reduced-Flight 04.516]  PASS I: reduced motion: the flier holds a steady height (no drift: moved 0.00 units in 3.5 s)   [Step-9.11-I-Reduced-Flight 04.516 s]
+0213.30  [Step-9.11-I-Reduced-Flight 04.516]  still 1080-I-reduced-flight.png
+0213.49  [Step-9.11-I-Reduced-Flight 04.663]  stopped Step-9.11-I-Reduced-Flight: 279 frames (4.7 s)
+0213.75  FIXTURE I reduced block (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=13
+    activeplayer=ai
+    activephase=COMBAT_DECLARE_ATTACKERS
+    removesummoningsickness=true
+    humanlife=20
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    aibattlefield=Grizzly Bears|Attacking;Forest;Forest
+    humanbattlefield=Goblin Piker;Mountain;Mountain
+0213.77  CUE Attack/Incoming gain 0.65
+0216.00  after the fixture: turn 1 COMBAT_DECLARE_ATTACKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: Forge AI" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20
+    field: #289 Goblin Piker (You) 2/1 grounded; #316 Grizzly Bears (Forge AI) 2/2 grounded attacking
+0216.42  SCRIPTED click pass ("Pass|To Blockers")
+0216.50  CUE Attack/PriorityPass gain 0.65
+0216.53  CUE Attack/BlockPrompt gain 0.65
+0216.56  [Step-9.11-I-Reduced-Block 00.000]  recording Step-9.11-I-Reduced-Block.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+0217.59  [Step-9.11-I-Reduced-Block 01.055]  SCRIPTED hover Goblin Piker
+0217.96  [Step-9.11-I-Reduced-Block 01.422]  SCRIPTED pick up Goblin Piker #289
+0218.76  [Step-9.11-I-Reduced-Block 02.222]  SCRIPTED release Goblin Piker on Card 316
+0218.81  [Step-9.11-I-Reduced-Block 02.272]  CUE Attack/BlockAssign gain 0.65
+0220.46  [Step-9.11-I-Reduced-Block 03.923]  still 1080-I-reduced-block-assigned.png
+0221.21  [Step-9.11-I-Reduced-Block 04.673]  SCRIPTED click confirm the block ("1 Blocker|To Damage")
+0221.79  [Step-9.11-I-Reduced-Block 05.257]  not clicked: no blocks (the game moved on before the click)
+0222.22  [Step-9.11-I-Reduced-Block 05.690]  SCRIPTED click pass ("Pass|To Damage")
+0222.31  [Step-9.11-I-Reduced-Block 05.774]  CUE Attack/PriorityPass gain 0.65
+0222.32  [Step-9.11-I-Reduced-Block 05.790]  CUE Attack/SwingA gain 0.55
+0222.51  [Step-9.11-I-Reduced-Block 05.974]  CUE Attack/SwingA gain 0.55
+0222.62  [Step-9.11-I-Reduced-Block 06.090]  CUE impact DirectHit_446 for 2 damage (clash 13:COMBAT_DAMAGE|289|316)
+0223.84  [Step-9.11-I-Reduced-Block 07.307]  INFO I: reduced-motion clash cues Attack/PriorityPass, Attack/SwingA, Attack/SwingA, HIT DirectHit_446; field 
+0223.84  [Step-9.11-I-Reduced-Block 07.307]  still 1080-I-reduced-block-after.png
+0224.03  [Step-9.11-I-Reduced-Block 07.458]  stopped Step-9.11-I-Reduced-Block: 447 frames (7.5 s)
+0224.29  FIXTURE I reduced loss (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=14
+    activeplayer=ai
+    activephase=COMBAT_DECLARE_ATTACKERS
+    removesummoningsickness=true
+    humanlife=2
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    aibattlefield=Raging Goblin|Attacking;Grizzly Bears|Attacking;Forest;Forest
+    humanbattlefield=Mountain;Mountain
+0224.31  CUE Attack/Incoming gain 0.65
+0226.54  after the fixture: turn 1 COMBAT_DECLARE_ATTACKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 2, Forge AI 20
+    field: #369 Raging Goblin (Forge AI) 1/1 grounded attacking; #370 Grizzly Bears (Forge AI) 2/2 grounded attacking
+0226.54  [Step-9.11-I-Reduced-Loss 00.000]  recording Step-9.11-I-Reduced-Loss.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+0226.54  [Step-9.11-I-Reduced-Loss 00.000]  I-reduced-loss: a blow lands on our portrait (pending 0)
+0226.93  [Step-9.11-I-Reduced-Loss 00.400]  SCRIPTED click pass ("Pass|To Blockers")
+0227.02  [Step-9.11-I-Reduced-Loss 00.483]  CUE Attack/PriorityPass gain 0.65
+0227.47  [Step-9.11-I-Reduced-Loss 00.934]  SCRIPTED click pass ("Pass|To Damage")
+0227.55  [Step-9.11-I-Reduced-Loss 01.017]  CUE Attack/PriorityPass gain 0.65
+0227.57  [Step-9.11-I-Reduced-Loss 01.034]  CUE Attack/SwingA gain 0.55
+0227.57  [Step-9.11-I-Reduced-Loss 01.034]  I-reduced-loss: blows on their way 2
+0227.57  [Step-9.11-I-Reduced-Loss 01.034]  I-reduced-loss: the result screen starts
+0227.57  [Step-9.11-I-Reduced-Loss 01.034]  INFO I-reduced-loss: last contact to result start 3.148 s (realtime clock; reduced motion True); OUT not seen
+0227.57  [Step-9.11-I-Reduced-Loss 01.034]  FAIL I-reduced-loss: reduced motion: no extra wait (3.148 s)   [Step-9.11-I-Reduced-Loss 01.034 s]
+0227.58  [Step-9.11-I-Reduced-Loss 01.034]  FAIL I-reduced-loss: OUT and the settled life show before the result   [Step-9.11-I-Reduced-Loss 01.034 s]
+0227.58  [Step-9.11-I-Reduced-Loss 01.034]  PASS I-reduced-loss: the result screen came up   [Step-9.11-I-Reduced-Loss 01.034 s]
+0227.74  [Step-9.11-I-Reduced-Loss 01.206]  CUE Attack/SwingA gain 0.55
+0227.87  [Step-9.11-I-Reduced-Loss 01.339]  CUE impact DirectHit_446 for 1 damage (blow 14:COMBAT_DAMAGE #369 on player 0)
+0228.04  [Step-9.11-I-Reduced-Loss 01.506]  CUE impact WinningHit7 for 2 damage (blow 14:COMBAT_DAMAGE #370 on player 0)
+0228.17  [Step-9.11-I-Reduced-Loss 01.639]  INFO I-reduced-loss: title "DEFEAT" rect (1500.00, 230.00), preferred height 178, rendered characters 6, vertices 24, overflow Overflow
+0228.17  [Step-9.11-I-Reduced-Loss 01.639]  PASS I-reduced-loss: the DEFEAT title renders (all 6 letters drawn)   [Step-9.11-I-Reduced-Loss 01.639 s]
+0228.17  [Step-9.11-I-Reduced-Loss 01.639]  still 1080-I-reduced-loss-result-title.png
+0228.77  [Step-9.11-I-Reduced-Loss 02.236]  CUE Result/Coins gain 0.65
+0229.69  [Step-9.11-I-Reduced-Loss 03.153]  INFO I-reduced-loss: earned line "+50 Mastery XP"
+0231.49  [Step-9.11-I-Reduced-Loss 04.954]  INFO I-reduced-loss: toasts now: 
+0231.49  [Step-9.11-I-Reduced-Loss 04.954]  still 1080-I-reduced-loss-result-earned.png
+0233.10  [Step-9.11-I-Reduced-Loss 06.568]  Game view 1280x720
+0234.10  [Step-9.11-I-Reduced-Loss 07.568]  still 720-I-reduced-loss-result.png
+0235.66  [Step-9.11-I-Reduced-Loss 09.128]  Game view 1920x1080
+0236.66  [Step-9.11-I-Reduced-Loss 10.129]  SCRIPTED click Back to menu (early) ("Back to menu")
+0236.76  [Step-9.11-I-Reduced-Loss 10.212]  CUE Result/Claim gain 0.65
+0237.26  [Step-9.11-I-Reduced-Loss 10.728]  CUE Result/LeaveResult gain 0.65
+0239.25  [Step-9.11-I-Reduced-Loss 12.712]  INFO I: after an early exit: toasts 
+0239.25  [Step-9.11-I-Reduced-Loss 12.712]  still 1080-I-early-exit-menu.png
+0239.39  [Step-9.11-I-Reduced-Loss 12.819]  stopped Step-9.11-I-Reduced-Loss: 769 frames (12.8 s)

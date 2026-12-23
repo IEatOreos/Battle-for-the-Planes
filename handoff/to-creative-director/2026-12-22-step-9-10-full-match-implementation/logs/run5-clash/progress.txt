@@ -1,0 +1,88 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-210331  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-210331\profile.json
+0000.00  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.00  FIXTURE ranked: Constructed placed with 230 BP (Silver Tier 4, 30 BP: a loss can take BP away)
+0001.75  FIXTURE deck Review Red -> con:Review Red
+0002.29  FIXTURE deck Review Blue -> con:Review Blue
+0002.85  FIXTURE deck Review Neheb -> my:Review Neheb
+0006.35  === D audio: one impact per clash (fixture: six blocks of different kinds and one unblocked attacker)
+0010.85  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0013.35  PASS battle setup offers Start for Review Red
+0015.45  SCRIPTED click Start ("Start Game")
+0015.53  CUE Entry/QueueStart gain 0.65
+0015.61  CUE Entry/Versus gain 0.70
+0015.95  PASS the game began after Start (0.4 s)
+0015.95  game_started
+0016.81  engine question answered with the game's own default
+0016.91  CUE Entry/HandIn gain 0.65
+0018.12  SCRIPTED click portrait ours (we go first)
+0019.40  CUE Entry/KeepFocus gain 0.65
+0019.60  SCRIPTED click Keep ("Keep 7")
+0019.68  CUE Entry/KeepHand gain 0.65
+0019.78  CUE Entry/OpenerInspectA gain 0.65
+0019.93  FIXTURE D clash matrix (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=6
+    activeplayer=ai
+    activephase=COMBAT_DECLARE_ATTACKERS
+    removesummoningsickness=true
+    humanlife=30
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    aibattlefield=Grizzly Bears|Attacking;Raging Goblin|Attacking;Goblin Piker|Attacking;Grizzly Bears|Attacking;Raging Goblin|Attacking;Fencing Ace|Attacking;Hill Giant|Attacking;Forest;Forest;Forest
+    humanbattlefield=Raging Goblin;Grizzly Bears;Craw Wurm;Wall of Wood;Kor Firewalker;Hill Giant;Mountain;Mountain
+0020.15  CUE Attack/Incoming gain 0.65
+0022.19  after the fixture: turn 1 COMBAT_DECLARE_ATTACKERS, active Forge AI, priority You, stack empty, mode None, prompt "Priority: Forge AI" ok "OK" cancel "End Turn" limits 0-0, life You 30, Forge AI 20
+    field: #145 Raging Goblin (You) 1/1 grounded; #146 Grizzly Bears (You) 2/2 grounded; #147 Craw Wurm (You) 6/4 grounded; #148 Wall of Wood (You) 0/3 grounded; #149 Kor Firewalker (You) 2/2 grounded; #150 Hill Giant (You) 3/3 grounded; #177 Grizzly Bears (Forge AI) 2/2 grounded attacking; #178 Raging Goblin (Forge AI) 1/1 grounded attacking; #179 Goblin Piker (Forge AI) 2/1 grounded attacking; #180 Grizzly Bears (Forge AI) 2/2 grounded attacking; #181 Raging Goblin (Forge AI) 1/1 grounded attacking; #182 Fencing Ace (Forge AI) 1/1 grounded attacking; #183 Hill Giant (Forge AI) 3/3 grounded attacking
+0022.60  SCRIPTED click pass ("Pass|To Blockers")
+0022.69  CUE Attack/PriorityPass gain 0.65
+0022.73  CUE Attack/BlockPrompt gain 0.65
+0023.53  D audio pair: attacker #177 blocked by #145: 2/2 attacker vs 1/1 blocker (reciprocal)
+0023.53  D audio pair: attacker #178 blocked by #146: 1/1 attacker vs 2/2 blocker (the other direction)
+0023.53  D audio pair: attacker #179 blocked by #147: 2 then a heavy 6 return
+0023.53  D audio pair: attacker #180 blocked by #148: one-sided (a 0/3 wall)
+0023.53  D audio pair: attacker #181 blocked by #149: the red Goblin's damage fully prevented (protection from red)
+0023.53  D audio pair: attacker #182 blocked by #150: double strike: first-strike step one-sided, regular step reciprocal
+0023.53  D audio: Hill Giant #183 unblocked (a separate blow on us)
+0023.58  CUE Attack/BlockAssign gain 0.65
+0023.92  CUE Attack/BlockAssign gain 0.65
+0024.27  CUE Attack/BlockAssign gain 0.65
+0024.62  CUE Attack/BlockAssign gain 0.65
+0024.97  CUE Attack/BlockAssign gain 0.65
+0025.33  CUE Attack/BlockAssign gain 0.65
+0025.63  SCRIPTED six blocks assigned through the board's own block action (attacker, then blocker)
+0025.74  [Step-9.11-D-Clash 00.000]  recording Step-9.11-D-Clash.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0026.45  [Step-9.11-D-Clash 00.814]  still 1080-D-clash-assigned.png
+0027.38  [Step-9.11-D-Clash 01.749]  SCRIPTED click confirm 6 blockers ("6 Blockers|To Damage")
+0027.95  [Step-9.11-D-Clash 02.317]  SCRIPTED click pass ("Pass|To Damage")
+0028.04  [Step-9.11-D-Clash 02.400]  CUE Attack/PriorityPass gain 0.65
+0028.05  [Step-9.11-D-Clash 02.417]  CUE Attack/SwingA gain 0.55
+0028.23  [Step-9.11-D-Clash 02.600]  CUE Attack/SwingA gain 0.55
+0028.35  [Step-9.11-D-Clash 02.717]  CUE impact DirectHit_446 for 1 damage (clash 6:COMBAT_FIRST_STRIKE_DAMAGE|150|182)
+0028.40  [Step-9.11-D-Clash 02.767]  CUE Attack/SwingA gain 0.55
+0028.54  [Step-9.11-D-Clash 02.900]  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|145|177)
+0028.57  [Step-9.11-D-Clash 02.934]  CUE Attack/SwingA gain 0.55
+0028.67  [Step-9.11-D-Clash 03.034]  CUE impact DirectHit_446 for 3 damage (clash 6:COMBAT_DAMAGE|150|182)
+0028.70  [Step-9.11-D-Clash 03.067]  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|146|178)
+0028.73  [Step-9.11-D-Clash 03.100]  CUE Attack/SwingA gain 0.55
+0028.87  [Step-9.11-D-Clash 03.234]  CUE impact HeavyBlock6 for 6 damage (clash 6:COMBAT_DAMAGE|147|179)
+0028.90  [Step-9.11-D-Clash 03.267]  CUE Attack/SwingA gain 0.55
+0029.03  [Step-9.11-D-Clash 03.400]  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|148|180)
+0029.08  [Step-9.11-D-Clash 03.450]  CUE Attack/SwingA gain 0.55
+0029.20  [Step-9.11-D-Clash 03.567]  CUE impact DirectHit_446 for 3 damage (blow 6:COMBAT_DAMAGE #183 on player 0)
+0029.25  [Step-9.11-D-Clash 03.618]  CUE Attack/SwingA gain 0.55
+0029.42  [Step-9.11-D-Clash 03.784]  CUE Attack/SwingA gain 0.55
+0029.59  [Step-9.11-D-Clash 03.951]  CUE Attack/SwingA gain 0.55
+0029.75  [Step-9.11-D-Clash 04.118]  CUE Attack/SwingA gain 0.55
+0029.89  [Step-9.11-D-Clash 04.251]  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|149|181)
+0030.59  [Step-9.11-D-Clash 04.952]  INFO D audio: impact cues in order: HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT HeavyBlock6, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446; for: clash 6:COMBAT_FIRST_STRIKE_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|145|177; clash 6:COMBAT_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|146|178; clash 6:COMBAT_DAMAGE|147|179; clash 6:COMBAT_DAMAGE|148|180; blow 6:COMBAT_DAMAGE #183 on player 0; clash 6:COMBAT_DAMAGE|149|181
+0030.59  [Step-9.11-D-Clash 04.952]  PASS D audio: each impact stands for a different clash or blow (no pair sounded twice)   [Step-9.11-D-Clash 04.952 s]
+0030.59  [Step-9.11-D-Clash 04.952]  PASS D audio: 8 impacts for 7 blows that land in pairs and alone (8): one per clash per step, distinct pairs and the unblocked hit apart   [Step-9.11-D-Clash 04.952 s]
+0030.59  [Step-9.11-D-Clash 04.952]  PASS D audio: the heavy return (Craw Wurm's 6) picks the heavy tier once, at the first contact   [Step-9.11-D-Clash 04.952 s]
+0030.59  [Step-9.11-D-Clash 04.952]  INFO D audio: after combat: #146 Grizzly Bears (You) 2/2 grounded; #147 Craw Wurm (You) 6/4 grounded; #148 Wall of Wood (You) 0/3 grounded; #149 Kor Firewalker (You) 2/2 grounded; #150 Hill Giant (You) 3/3 grounded; #177 Grizzly Bears (Forge AI) 2/2 grounded; #180 Grizzly Bears (Forge AI) 2/2 grounded; #183 Hill Giant (Forge AI) 3/3 grounded; lives You 27, Forge AI 20
+0030.59  [Step-9.11-D-Clash 04.952]  still 1080-D-clash-after.png
+0030.79  [Step-9.11-D-Clash 05.104]  stopped Step-9.11-D-Clash: 306 frames (5.1 s)
+0031.04  tidy clash: conceding the game left open
+0032.25  CUE Result/Coins gain 0.65
+0035.05  CUE Result/Claim gain 0.65
+0035.54  CUE Result/LeaveResult gain 0.65

@@ -1,0 +1,8 @@
+00.000  recording Step-9.11-I-Reduced-Flight.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+04.516  PASS I: reduced motion: the flier holds a steady height (no drift: moved 0.00 units in 3.5 s)   [Step-9.11-I-Reduced-Flight 04.516 s]
+04.516  still 1080-I-reduced-flight.png
+
+stopped: 279 frames at 60 fps (272 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 224256 samples captured for 223200 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

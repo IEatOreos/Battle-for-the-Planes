@@ -1,0 +1,36 @@
+00.000  recording Step-9.11-D-Clash.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.814  still 1080-D-clash-assigned.png
+01.749  SCRIPTED click confirm 6 blockers ("6 Blockers|To Damage")
+02.317  SCRIPTED click pass ("Pass|To Damage")
+02.400  CUE Attack/PriorityPass gain 0.65
+02.417  CUE Attack/SwingA gain 0.55
+02.600  CUE Attack/SwingA gain 0.55
+02.717  CUE impact DirectHit_446 for 1 damage (clash 6:COMBAT_FIRST_STRIKE_DAMAGE|150|182)
+02.767  CUE Attack/SwingA gain 0.55
+02.900  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|145|177)
+02.934  CUE Attack/SwingA gain 0.55
+03.034  CUE impact DirectHit_446 for 3 damage (clash 6:COMBAT_DAMAGE|150|182)
+03.067  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|146|178)
+03.100  CUE Attack/SwingA gain 0.55
+03.234  CUE impact HeavyBlock6 for 6 damage (clash 6:COMBAT_DAMAGE|147|179)
+03.267  CUE Attack/SwingA gain 0.55
+03.400  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|148|180)
+03.450  CUE Attack/SwingA gain 0.55
+03.567  CUE impact DirectHit_446 for 3 damage (blow 6:COMBAT_DAMAGE #183 on player 0)
+03.618  CUE Attack/SwingA gain 0.55
+03.784  CUE Attack/SwingA gain 0.55
+03.951  CUE Attack/SwingA gain 0.55
+04.118  CUE Attack/SwingA gain 0.55
+04.251  CUE impact DirectHit_446 for 2 damage (clash 6:COMBAT_DAMAGE|149|181)
+04.952  INFO D audio: impact cues in order: HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT HeavyBlock6, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446; for: clash 6:COMBAT_FIRST_STRIKE_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|145|177; clash 6:COMBAT_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|146|178; clash 6:COMBAT_DAMAGE|147|179; clash 6:COMBAT_DAMAGE|148|180; blow 6:COMBAT_DAMAGE #183 on player 0; clash 6:COMBAT_DAMAGE|149|181
+04.952  PASS D audio: each impact stands for a different clash or blow (no pair sounded twice)   [Step-9.11-D-Clash 04.952 s]
+04.952  PASS D audio: 8 impacts for 7 blows that land in pairs and alone (8): one per clash per step, distinct pairs and the unblocked hit apart   [Step-9.11-D-Clash 04.952 s]
+04.952  PASS D audio: the heavy return (Craw Wurm's 6) picks the heavy tier once, at the first contact   [Step-9.11-D-Clash 04.952 s]
+04.952  INFO D audio: after combat: #146 Grizzly Bears (You) 2/2 grounded; #147 Craw Wurm (You) 6/4 grounded; #148 Wall of Wood (You) 0/3 grounded; #149 Kor Firewalker (You) 2/2 grounded; #150 Hill Giant (You) 3/3 grounded; #177 Grizzly Bears (Forge AI) 2/2 grounded; #180 Grizzly Bears (Forge AI) 2/2 grounded; #183 Hill Giant (Forge AI) 3/3 grounded; lives You 27, Forge AI 20
+04.952  still 1080-D-clash-after.png
+
+stopped: 306 frames at 60 fps (286 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 239616 samples captured for 244800 in the video, peak 0.7 dBFS (before the sound setting: 0.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.31  -16.4
+02.58  -2.4

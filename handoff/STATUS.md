@@ -1,12 +1,13 @@
 # Battle for the Planes: where things stand
 
-_Last updated 2026-12-22 after Step 4.6 went onto Marshall's PC and the Step 9.1 full-match captures were delivered. Update this page after every change to the game._
+_Last updated 2026-12-22 after the Step 9.10 Full Match implementation and its Unity evidence (sandbox only; not yet on Marshall's PC). Update this page after every change to the game._
 
 ## The current build
 
 | | |
 |---|---|
 | **Build on Marshall's PC** | `local/combined-2026-12-21`, game code at `e7dfcb7` (installed 2026-12-22): every feature branch combined, the bot card logic, Step 3.8 and the Step 4.6 Packs work. Engine rebuilt (jar SHA-256 `24FB085EA934…`). The editor-only capture tools on top (`22dce70`) change nothing in the game. |
+| **Phase 9 work (not installed)** | `claude/project-thread-kc87ji` at `c8b6257`: the eight approved 9.2–9.9 changes, the gameplay motion supplement, and two older faults fixed (lines between cards never drew; blocks only showed after Confirm). Tested in the review sandbox only. Installing it is Marshall's call. |
 | **Engine** | Builds cleanly (`build-server.bat`). The bots can play 1,928 more cards than stock Forge, and 428 more "usable" ones. |
 | **Main branch** | `main` is from December 14 and far behind. Nothing merges into it until Marshall says so. |
 | **Backup** | `pc-backup/2026-12-21` on GitHub keeps every local branch and stash that was on the PC. |
@@ -50,7 +51,9 @@ _Last updated 2026-12-22 after Step 4.6 went onto Marshall's PC and the Step 9.1
 
 ## Open work
 
-- **Step 9.1 Full Match captures** | Delivered 2026-12-22 in [Claude's reply](to-creative-director/2026-12-22-step-9-1-full-match.md): 13 native 1080p clips with game audio and native 720p stills from real games on the installed build: the action button with an opposing spell, an opposing trigger and our own spell waiting (it keeps naming the next phase: Pass / To End, To Combat), the opening, first land, cancelled drag, target, attack, block, a win, a ranked loss with −5 BP, a mulligan, and four-player seats, priority and a defender switch. Missing: a winning combat blow, a four-player block, Play again and a Home return. 9.2 can start.
+- **Step 9.10 Full Match implemented** | Delivered 2026-12-22 in [Claude's reply](to-creative-director/2026-12-22-step-9-10-full-match-implementation.md): all eight approved changes from 9.2 to 9.9, the gameplay motion supplement (flight, tap timing, separate swings, creatures leaving for their pile, draws from the library, turn sweep, reduced motion), with 38 native 1080p60 clips, 720p stills and a cue trace. Open: a four-player block (the AI never attacked us), Watch at 4×, and the game-wide motion note's remaining checks. Next: [9.11 Unity review](creative-steps/Step-9.11-Full-Match-Unity-Review.md).
+
+- **Step 9.1 Full Match captures** | Delivered 2026-12-22 in [Claude's reply](to-creative-director/2026-12-22-step-9-1-full-match.md): 13 native 1080p clips with game audio and native 720p stills from real games on the installed build: the action button with an opposing spell, an opposing trigger and our own spell waiting (it keeps naming the next phase: Pass / To End, To Combat), the opening, first land, cancelled drag, target, attack, block, a win, a ranked loss with −5 BP, a mulligan, and four-player seats, priority and a defender switch. Missing: a winning combat blow, a four-player block, Play again and a Home return. The baseline is complete.
 - **Creative order set by Marshall on 2026-12-21** — **9 → 6 → 7 → 5 → 8 → 10**. [Step 9.1 Full Match review](creative-steps/Step-9.1-Full-Match-Review.md) is first. Keep 4.7 open separately. Defer Store captures until after Phase 7. [Priority note](to-claude/2026-12-21-creative-priority-order.md).
 
 - **Bots learning every card:** in progress on `claude/project-thread-wpc1vq` (wave 64 so far).
@@ -71,7 +74,7 @@ _Last updated 2026-12-22 after Step 4.6 went onto Marshall's PC and the Step 9.1
 - Art slots that still need art: `docs/art-slots.md` in the repo.
 - Design docs: `docs/` (avatar borders, pack opening, ranked play, wildcard crafting).
 - Reviewing in Unity without touching real saves: Tools > Battle for the Planes > Review sandbox (Step 3.8 checks,
-  stills and the route recording live there too). Step 9.1 adds `Step91Match.cs` (same branch): real games against the AI with clips of the action button, duel, results and four-player Commander, written to `%TEMP%\PlanesReviewSandbox\Step91`, unattended with `-executeMethod Planes.EditorTools.Step91Match.Launch` (`-step91only duel|block|loss|four` for one game). Step 4.6 adds `Step46Packs.cs` (same branch): every Packs check at native 1080p and 720p, written to `%TEMP%\PlanesReviewSandbox\Step46`, unattended with `-executeMethod Planes.EditorTools.Step46Packs.Launch`. Step 4.1 adds the Packs capture there (editor tool `Step41Packs.cs`,
+  stills and the route recording live there too). Step 9.10 adds `Step911Review.cs` (same branch): the 9.11 evidence routes A to I in real games with sandbox fixtures (the engine lays out the table from Forge's game-state text, test hooks only), a cue trace of every sound and impact, written to `%TEMP%\PlanesReviewSandbox\Step911`, unattended with `-executeMethod Planes.EditorTools.Step911Review.Launch` (`-step911only table,clash,flight,opening,creaturewin,spellwin,loss,reduced,four` for some routes). Step 9.1 adds `Step91Match.cs` (same branch): real games against the AI with clips of the action button, duel, results and four-player Commander, written to `%TEMP%\PlanesReviewSandbox\Step91`, unattended with `-executeMethod Planes.EditorTools.Step91Match.Launch` (`-step91only duel|block|loss|four` for one game). Step 4.6 adds `Step46Packs.cs` (same branch): every Packs check at native 1080p and 720p, written to `%TEMP%\PlanesReviewSandbox\Step46`, unattended with `-executeMethod Planes.EditorTools.Step46Packs.Launch`. Step 4.1 adds the Packs capture there (editor tool `Step41Packs.cs`,
   committed as `7714db9` on `claude/project-thread-kc87ji`; on the PC it sits in the working tree, not yet in the combined
   branch). Its clips are written to `%TEMP%\PlanesReviewSandbox\Step41`, because Unity empties `client-unity/Temp` when it
   starts or quits.

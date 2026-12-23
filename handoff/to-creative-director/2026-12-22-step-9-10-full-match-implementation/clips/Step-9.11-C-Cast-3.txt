@@ -1,0 +1,53 @@
+00.000  recording Step-9.11-C-Cast-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.615  SCRIPTED hover the top of the stack Monastery Swiftspear #311: button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | 2 OF 2   ·   SPELL   ·   <color=#FFFFFF>Lightning Bolt</color>]
+01.815  still 1080-C-stack-hover-top.png
+03.845  C: inspecting Bolt's exposed edge: button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | INSPECTING  2 OF 2 | SPELL | Lightning Bolt | Lightning Bolt - Lightning Bolt deals 3 damage to Llanowar Elves. / Target:  Llanowar Elves  <color=#9AA0C8>(Forge AI's)</color>]
+03.845  PASS C: Bolt's exposed edge opens its row in blue with its target; the gold top stays Prowess   [Step-9.11-C-Cast-3 03.845 s]
+03.845  PASS C: no duplicate label while the row is open   [Step-9.11-C-Cast-3 03.845 s]
+03.845  still 1080-C-stack-inspect-bolt.png
+05.481  PASS C: the second row is reachable on its own (hover opens it)   [Step-9.11-C-Cast-3 05.481 s]
+05.981  PASS C: leaving the row closes it   [Step-9.11-C-Cast-3 05.981 s]
+05.981  PASS C: inspecting sent nothing (the stack and state are unchanged)   [Step-9.11-C-Cast-3 05.981 s]
+06.481  SCRIPTED click Pass priority (2 on stack) ("Pass priority|2 on stack")
+06.564  CUE Casting/ResolvePress gain 0.65
+07.614  C: one left: turn 1 MAIN1, active You, priority You, stack 1 (#2 spell Lightning Bolt (281) - Lightning Bolt (281) deals 3 damage to Llanowar Elves (336). by You targets card:336:Llanowar Elves), mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | SPELL | Lightning Bolt | Lightning Bolt - Lightning Bolt deals 3 damage to Llanowar Elves. / Target:  Llanowar Elves  <color=#9AA0C8>(Forge AI's)</color>]
+07.614  PASS C: after one pass: 1 on stack   [Step-9.11-C-Cast-3 07.614 s]
+07.614  PASS C: Bolt is on top now: its arrow full strength, no label   [Step-9.11-C-Cast-3 07.614 s]
+07.614  still 1080-C-bolt-alone.png
+08.250  SCRIPTED click Pass priority (1 on stack) ("Pass priority|1 on stack")
+08.333  CUE Casting/ResolvePress gain 0.65
+09.883  C: stack empty: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Next|To Combat" sub "To Combat" +pass-until-turn second "Undo"
+09.883  PASS C: the phase destination is back at zero ("To Combat")   [Step-9.11-C-Cast-3 09.883 s]
+09.883  PASS C: the Elves left the battlefield (toward the AI's graveyard)   [Step-9.11-C-Cast-3 09.883 s]
+09.883  still 1080-C-stack-empty.png
+10.464  CUE Hand/FocusA gain 0.65
+10.464  SCRIPTED hover Forked Bolt
+10.831  CUE Hand/Lift gain 0.65
+10.831  SCRIPTED pick up Forked Bolt #282
+11.431  SCRIPTED release Forked Bolt
+12.281  C: Forked Bolt prompt: turn 1 MAIN1, active You, priority You, stack empty, mode Target, prompt "Forked Bolt (282) - Forked Bolt deals 2 damage divided as you choose among one or two targets." ok off cancel "Cancel" limits 1-2, life You 20, Forge AI 20  ||  button "-" top "Cancel" bottom "Submit 0" (off) help "Choose a target / Any target to distribute damage to."
+12.281  PASS C: one or two targets: the counted Submit stays (no hint)   [Step-9.11-C-Cast-3 12.281 s]
+12.981  SCRIPTED click portrait the AI as the first target
+13.865  C: one chosen: button "-" top "Cancel" bottom "Submit 1" help "Choose a target / Any target to distribute damage to."
+13.865  PASS C: Submit 1 after one target   [Step-9.11-C-Cast-3 13.865 s]
+13.865  still 1080-C-divided-submit1.png
+14.602  SCRIPTED click Submit 1 ("Submit 1")
+14.785  CUE Casting/RedPay gain 0.55
+15.168  not clicked: pay automatically (the game moved on before the click)
+15.602  SCRIPTED click pass ("Pass priority|2 on stack")
+15.685  CUE Casting/ResolvePress gain 0.65
+16.169  SCRIPTED click pass ("Pass priority|1 on stack")
+16.252  CUE Casting/ResolvePress gain 0.65
+16.269  CUE Casting/RedBurst gain 0.55
+
+stopped: 1039 frames at 60 fps (1003 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 830464 samples captured for 831200 in the video, peak -8.2 dBFS (before the sound setting: -8.2 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+06.59  -23.1
+08.36  -23.1
+10.50  -24.4
+10.61  -18.9
+10.84  -12.0
+14.81  -13.7
+15.70  -23.1
+16.28  -10.5

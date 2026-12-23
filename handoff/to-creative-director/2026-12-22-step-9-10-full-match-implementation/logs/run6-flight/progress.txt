@@ -1,0 +1,201 @@
+0000.00  Game view 1920x1080
+0000.00  sandbox: persistentDataPath=C:/Users/marsh/AppData/LocalLow/DefaultCompany/client-unity (review sandbox)  product=client-unity (review sandbox)  sandbox=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-210531  profile=C:\Users\marsh\AppData\Local\Temp\PlanesReviewSandbox\20261222-210531\profile.json
+0000.03  FIXTURE collection: the sandbox player owns the review decks' cards (40 names)
+0000.04  FIXTURE ranked: Constructed placed with 230 BP (Silver Tier 4, 30 BP: a loss can take BP away)
+0001.86  FIXTURE deck Review Red -> con:Review Red
+0002.54  FIXTURE deck Review Blue -> con:Review Blue
+0003.13  FIXTURE deck Review Neheb -> my:Review Neheb
+0006.64  === H: battlefield states (Bot Match, fixtures)
+0011.14  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0013.64  PASS battle setup offers Start for Review Red
+0015.74  SCRIPTED click Start ("Start Game")
+0015.82  CUE Entry/QueueStart gain 0.65
+0015.91  CUE Entry/Versus gain 0.70
+0016.22  PASS the game began after Start (0.4 s)
+0016.22  game_started
+0016.51  CUE Entry/HandIn gain 0.65
+0017.71  CUE Entry/KeepFocus gain 0.65
+0017.91  SCRIPTED click Keep ("Keep 7")
+0017.99  CUE Entry/KeepHand gain 0.65
+0018.04  CUE Entry/OpenerInspectA gain 0.65
+0018.20  FIXTURE H flight (Forge game-state text, applied by the sandbox engine's test hook):
+    turn=8
+    activeplayer=human
+    activephase=MAIN1
+    removesummoningsickness=true
+    humanlife=27
+    ailife=20
+    humanlibrary=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+    ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+    humanbattlefield=Serra Ascendant;Serra Angel;Grizzly Bears;T:r_1_1_goblin;T:r_1_1_goblin;Plains;Plains;Plains;Plains;Plains;Island;Island;Island;Mountain;Mountain
+    humanhand=Revitalize;Jump;Turn to Frog;Shock
+    aibattlefield=Cloudkin Seer;Giant Spider;Exalted Angel|FaceDown;Forest;Forest;Forest
+0020.45  after the fixture: turn 1 MAIN1, active You, priority You, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 27, Forge AI 20
+    field: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0020.59  [Step-9.11-H-Flight 00.000]  recording Step-9.11-H-Flight.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0021.95  [Step-9.11-H-Flight 01.504]  H: at 27 life: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0021.95  [Step-9.11-H-Flight 01.504]  PASS H: Serra Ascendant at 27 life is a grounded 1/1 (1/1)   [Step-9.11-H-Flight 01.504 s]
+0021.95  [Step-9.11-H-Flight 01.504]  PASS H: Serra Angel flies (the engine's flag)   [Step-9.11-H-Flight 01.504 s]
+0021.95  [Step-9.11-H-Flight 01.504]  PASS H: the opponent's Cloudkin Seer flies   [Step-9.11-H-Flight 01.504 s]
+0021.95  [Step-9.11-H-Flight 01.504]  PASS H: the face-down card stays grounded and unnamed (its other face hidden)   [Step-9.11-H-Flight 01.504 s]
+0021.95  [Step-9.11-H-Flight 01.504]  INFO H: wing marks: Grizzly Bears -, Serra Angel wing, Goblin Token -, Goblin Token -, Serra Ascendant -, Cloudkin Seer wing, Giant Spider -, Face-down creature -
+0021.95  [Step-9.11-H-Flight 01.504]  still 1080-H-flight-rest.png
+0022.08  [Step-9.11-H-Flight 01.643]  pausing the clip for the 720p still
+0022.14  [Step-9.11-H-Flight 01.660]  stopped Step-9.11-H-Flight: 99 frames (1.7 s)
+0023.90  Game view 1280x720
+0024.90  still 720-H-flight-rest.png
+0026.95  Game view 1920x1080
+0027.56  [Step-9.11-H-Flight-2 00.000]  recording Step-9.11-H-Flight-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0028.17  [Step-9.11-H-Flight-2 00.615]  SCRIPTED hover held still on the flier (two drift cycles) Serra Angel #150: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"
+0034.67  [Step-9.11-H-Flight-2 07.116]  PASS H: SCRIPTED hover held for 6.5 s: one enter, no flicker of focus (1 hover events)   [Step-9.11-H-Flight-2 07.116 s]
+0034.67  [Step-9.11-H-Flight-2 07.116]  still 1080-H-flight-hover.png
+0035.26  [Step-9.11-H-Flight-2 07.704]  SCRIPTED hover Revitalize
+0035.53  [Step-9.11-H-Flight-2 07.971]  CUE Hand/Lift gain 0.65
+0035.53  [Step-9.11-H-Flight-2 07.971]  SCRIPTED pick up Revitalize #121
+0036.13  [Step-9.11-H-Flight-2 08.571]  SCRIPTED release Revitalize
+0037.21  [Step-9.11-H-Flight-2 09.655]  SCRIPTED click pass ("Pass priority|1 on stack")
+0037.29  [Step-9.11-H-Flight-2 09.738]  CUE Casting/ResolvePress gain 0.65
+0038.54  [Step-9.11-H-Flight-2 10.989]  H: at 30 life: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 6/6 FLYING; #150 Serra Angel (You) 4/4 FLYING; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0038.54  [Step-9.11-H-Flight-2 10.989]  PASS H: at 30 life Serra Ascendant is a 6/6 flier   [Step-9.11-H-Flight-2 10.989 s]
+0038.54  [Step-9.11-H-Flight-2 10.989]  still 1080-H-flight-gained.png
+0039.12  [Step-9.11-H-Flight-2 11.569]  SCRIPTED hover Jump
+0039.39  [Step-9.11-H-Flight-2 11.835]  CUE Hand/Lift gain 0.65
+0039.39  [Step-9.11-H-Flight-2 11.835]  SCRIPTED pick up Jump #122
+0039.99  [Step-9.11-H-Flight-2 12.435]  SCRIPTED release Jump
+0041.24  [Step-9.11-H-Flight-2 13.686]  SCRIPTED click card Goblin Token #152
+0041.81  [Step-9.11-H-Flight-2 14.252]  not clicked: pay automatically (the game moved on before the click)
+0042.24  [Step-9.11-H-Flight-2 14.686]  SCRIPTED click pass ("Pass priority|1 on stack")
+0042.32  [Step-9.11-H-Flight-2 14.769]  CUE Casting/ResolvePress gain 0.65
+0043.87  [Step-9.11-H-Flight-2 16.320]  H: tokens: #152 flying, #153 grounded
+0043.87  [Step-9.11-H-Flight-2 16.320]  PASS H: two identical tokens, flight given to one: they stand apart, one flies   [Step-9.11-H-Flight-2 16.320 s]
+0043.87  [Step-9.11-H-Flight-2 16.320]  still 1080-H-flight-token.png
+0044.46  [Step-9.11-H-Flight-2 16.904]  SCRIPTED hover Turn to Frog
+0044.72  [Step-9.11-H-Flight-2 17.170]  CUE Hand/Lift gain 0.65
+0044.72  [Step-9.11-H-Flight-2 17.170]  SCRIPTED pick up Turn to Frog #123
+0045.32  [Step-9.11-H-Flight-2 17.770]  SCRIPTED release Turn to Frog
+0046.57  [Step-9.11-H-Flight-2 19.020]  SCRIPTED click card Serra Angel #150
+0047.14  [Step-9.11-H-Flight-2 19.587]  not clicked: pay automatically (the game moved on before the click)
+0047.57  [Step-9.11-H-Flight-2 20.021]  SCRIPTED click pass ("Pass priority|1 on stack")
+0047.67  [Step-9.11-H-Flight-2 20.113]  CUE Casting/ResolvePress gain 0.65
+0049.22  [Step-9.11-H-Flight-2 21.662]  PASS H: the Angel turned into a Frog: no flying, lowered   [Step-9.11-H-Flight-2 21.662 s]
+0049.22  [Step-9.11-H-Flight-2 21.662]  still 1080-H-flight-lost.png
+0049.80  [Step-9.11-H-Flight-2 22.251]  SCRIPTED hover Shock
+0050.07  [Step-9.11-H-Flight-2 22.517]  CUE Hand/Lift gain 0.65
+0050.07  [Step-9.11-H-Flight-2 22.517]  SCRIPTED pick up Shock #124
+0050.67  [Step-9.11-H-Flight-2 23.117]  SCRIPTED release Shock
+0052.02  [Step-9.11-H-Flight-2 24.468]  SCRIPTED click portrait ourselves
+0052.21  [Step-9.11-H-Flight-2 24.651]  CUE Casting/RedPay gain 0.55
+0052.59  [Step-9.11-H-Flight-2 25.035]  not clicked: pay automatically (the game moved on before the click)
+0053.02  [Step-9.11-H-Flight-2 25.468]  SCRIPTED click pass ("Pass priority|1 on stack")
+0053.11  [Step-9.11-H-Flight-2 25.552]  CUE Casting/ResolvePress gain 0.65
+0054.36  [Step-9.11-H-Flight-2 26.802]  H: at 28 life: #152 Goblin Token (You) 1/1 FLYING token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 1/1 grounded; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0054.36  [Step-9.11-H-Flight-2 26.802]  PASS H: below 30 life Serra Ascendant is grounded again   [Step-9.11-H-Flight-2 26.802 s]
+0054.36  [Step-9.11-H-Flight-2 26.802]  still 1080-H-flight-landed.png
+0054.62  [Step-9.11-H-Flight-2 26.955]  stopped Step-9.11-H-Flight-2: 1617 frames (27.0 s)
+0054.81  [Step-9.11-H-Flight-Combat 00.000]  recording Step-9.11-H-Flight-Combat.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0055.26  [Step-9.11-H-Flight-Combat 00.449]  SCRIPTED click pass ("Next|To Combat")
+0055.39  [Step-9.11-H-Flight-Combat 00.582]  CUE Attack/ChooseGroup gain 0.65
+0056.89  [Step-9.11-H-Flight-Combat 02.083]  SCRIPTED click card Goblin Token #152
+0057.03  [Step-9.11-H-Flight-Combat 02.216]  CUE Attack/AttackSelect gain 0.65
+0057.67  [Step-9.11-H-Flight-Combat 02.866]  SCRIPTED click card Grizzly Bears #151
+0057.81  [Step-9.11-H-Flight-Combat 03.000]  CUE Attack/AttackSelect gain 0.65
+0058.56  [Step-9.11-H-Flight-Combat 03.750]  PASS H: the attack prompt is in the help box, clear of the cards   [Step-9.11-H-Flight-Combat 03.750 s]
+0059.46  [Step-9.11-H-Flight-Combat 04.650]  still 1080-H-attack-chosen.png
+0059.59  [Step-9.11-H-Flight-Combat 04.781]  pausing the clip for the 720p still
+0059.65  [Step-9.11-H-Flight-Combat 04.797]  stopped Step-9.11-H-Flight-Combat: 287 frames (4.8 s)
+0061.41  Game view 1280x720
+0062.41  still 720-H-attack-chosen.png
+0064.46  Game view 1920x1080
+0065.06  [Step-9.11-H-Flight-Combat-2 00.000]  recording Step-9.11-H-Flight-Combat-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0065.57  [Step-9.11-H-Flight-Combat-2 00.513]  CUE Attack/AttackEdge gain 0.65
+0065.87  [Step-9.11-H-Flight-Combat-2 00.813]  SCRIPTED click confirm attackers ("2 Attackers|To Blockers")
+0065.97  [Step-9.11-H-Flight-Combat-2 00.914]  CUE Attack/GroupCommit gain 0.65
+0066.01  [Step-9.11-H-Flight-Combat-2 00.947]  CUE Attack/SwingA gain 0.55
+0066.31  [Step-9.11-H-Flight-Combat-2 01.248]  CUE impact DirectHit_446 for 1 damage (blow 8:COMBAT_DAMAGE #152 on player 1)
+0066.46  [Step-9.11-H-Flight-Combat-2 01.398]  not clicked: Cancel Attacks (the game moved on before the click)
+0067.96  [Step-9.11-H-Flight-Combat-2 02.899]  H: after combat: #152 Goblin Token (You) 1/1 FLYING tapped token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 1/1 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0067.96  [Step-9.11-H-Flight-Combat-2 02.899]  PASS H: the Bears tapped to attack   [Step-9.11-H-Flight-Combat-2 02.899 s]
+0067.96  [Step-9.11-H-Flight-Combat-2 02.899]  still 1080-H-after-attack.png
+0068.52  [Step-9.11-H-Flight-Combat-2 03.463]  SCRIPTED click pass ("End Turn")
+0068.62  [Step-9.11-H-Flight-Combat-2 03.563]  CUE Turns/OpponentB gain 0.70
+0068.66  [Step-9.11-H-Flight-Combat-2 03.596]  H: the AI's turn begins: turn 9 MAIN1, active Forge AI, priority Forge AI, stack empty, mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 28, Forge AI 19
+0069.66  [Step-9.11-H-Flight-Combat-2 04.596]  still 1080-H-turn-ai.png
+0070.22  [Step-9.11-H-Flight-Combat-2 05.161]  SCRIPTED click pass ("Pass|To Next turn")
+0070.30  [Step-9.11-H-Flight-Combat-2 05.244]  CUE Attack/PriorityPass gain 0.65
+0070.32  [Step-9.11-H-Flight-Combat-2 05.261]  CUE Turns/LocalA gain 0.70
+0071.90  [Step-9.11-H-Flight-Combat-2 06.843]  H: our turn again: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+0071.91  [Step-9.11-H-Flight-Combat-2 06.843]  PASS H: everything untapped at the start of our turn   [Step-9.11-H-Flight-Combat-2 06.843 s]
+0071.91  [Step-9.11-H-Flight-Combat-2 06.843]  still 1080-H-turn-ours.png
+0073.32  [Step-9.11-H-Flight-Combat-2 07.362]  stopped Step-9.11-H-Flight-Combat-2: 436 frames (7.3 s)
+0073.33  tidy flight: conceding the game left open
+0077.38  tidy flight: conceding the game left open
+0081.58  tidy flight: conceding the game left open
+0085.58  tidy flight: conceding the game left open
+0089.59  tidy flight: conceding the game left open
+0093.59  tidy flight: conceding the game left open
+0097.59  tidy flight: conceding the game left open
+0101.59  tidy flight: conceding the game left open
+0105.59  tidy flight: conceding the game left open
+0109.59  tidy flight: conceding the game left open
+0113.59  tidy flight: conceding the game left open
+0117.59  tidy flight: conceding the game left open
+0121.59  tidy flight: conceding the game left open
+0125.59  tidy flight: conceding the game left open
+0129.59  tidy flight: conceding the game left open
+0135.10  === A: the opening hand (Bot Match, Review Red against Review Blue, Easy). We let the AI go first, inspect, redraw twice, double-click Keep, choose the bottom cards
+0137.10  tidy before Review Red: conceding the game left open
+0141.10  tidy before Review Red: conceding the game left open
+0145.10  tidy before Review Red: conceding the game left open
+0149.10  tidy before Review Red: conceding the game left open
+0153.10  tidy before Review Red: conceding the game left open
+0157.10  tidy before Review Red: conceding the game left open
+0161.10  tidy before Review Red: conceding the game left open
+0165.10  tidy before Review Red: conceding the game left open
+0169.10  tidy before Review Red: conceding the game left open
+0173.10  tidy before Review Red: conceding the game left open
+0177.10  tidy before Review Red: conceding the game left open
+0181.10  tidy before Review Red: conceding the game left open
+0185.10  tidy before Review Red: conceding the game left open
+0189.10  tidy before Review Red: conceding the game left open
+0193.10  tidy before Review Red: conceding the game left open
+0199.60  FIXTURE setup: deck Review Red, ladder none, four-player False, AI deck Review Blue, AI skill apprentice, from page Decks (set as the Play menu would)
+0202.12  [Step-9.11-A-Opening 00.000]  recording Step-9.11-A-Opening.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0202.12  [Step-9.11-A-Opening 00.000]  FAIL battle setup offers Start for Review Red   [Step-9.11-A-Opening 00.000 s]
+0203.11  [Step-9.11-A-Opening 01.011]  no control for Start
+0203.11  [Step-9.11-A-Opening 01.011]  PASS the game began after Start (0.0 s)   [Step-9.11-A-Opening 01.011 s]
+0203.11  [Step-9.11-A-Opening 01.011]  game_started
+0205.14  [Step-9.11-A-Opening 03.034]  CUE Result/Coins gain 0.65
+0323.12  [Step-9.11-A-Opening 121.022]  FAIL A: the opening hand shows centred over the dimmed table   [Step-9.11-A-Opening 121.022 s]
+0324.33  [Step-9.11-A-Opening 122.222]  A: hand #125 Mountain {no cost}, #126 Mountain {no cost}, library 22; button "-" wait "Waiting…"
+0324.33  [Step-9.11-A-Opening 122.222]  PASS A: going second: the heading names the AI as first ("◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards")   [Step-9.11-A-Opening 122.222 s]
+0324.33  [Step-9.11-A-Opening 122.222]  FAIL A: seven cards and Keep 7 (-)   [Step-9.11-A-Opening 122.222 s]
+0324.33  [Step-9.11-A-Opening 122.222]  still 1080-A-opening-keep7.png
+0324.43  [Step-9.11-A-Opening 122.330]  pausing the clip for the 720p still
+0324.65  [Step-9.11-A-Opening 122.347]  stopped Step-9.11-A-Opening: 7340 frames (122.3 s)
+0326.25  Game view 1280x720
+0327.25  still 720-A-opening-keep7.png
+0329.29  Game view 1920x1080
+0329.92  [Step-9.11-A-Opening-2 00.000]  recording Step-9.11-A-Opening-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0333.05  [Step-9.11-A-Opening-2 03.160]  still 1080-A-opening-inspect.png
+0333.56  [Step-9.11-A-Opening-2 03.663]  no control for Mulligan
+0344.76  [Step-9.11-A-Opening-2 14.866]  A: after the first redraw: #125 Mountain, #126 Mountain, library 22, keepBottom ; button "-" wait "Waiting…"
+0344.76  [Step-9.11-A-Opening-2 14.866]  FAIL A: a paid redraw shows seven new cards (2)   [Step-9.11-A-Opening-2 14.866 s]
+0344.76  [Step-9.11-A-Opening-2 14.866]  FAIL A: the button says Keep 6 (-)   [Step-9.11-A-Opening-2 14.866 s]
+0344.76  [Step-9.11-A-Opening-2 14.866]  still 1080-A-opening-keep6.png
+0344.86  [Step-9.11-A-Opening-2 14.967]  pausing the clip for the 720p still
+0344.93  [Step-9.11-A-Opening-2 14.983]  stopped Step-9.11-A-Opening-2: 898 frames (15.0 s)
+0346.68  Game view 1280x720
+0347.68  still 720-A-opening-keep6.png
+0349.73  Game view 1920x1080
+0350.36  [Step-9.11-A-Opening-3 00.000]  recording Step-9.11-A-Opening-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+0350.36  [Step-9.11-A-Opening-3 00.000]  no control for Mulligan again
+0361.57  [Step-9.11-A-Opening-3 11.246]  FAIL A: a second redraw: seven cards again and Keep 5, nothing chosen first (2, -)   [Step-9.11-A-Opening-3 11.246 s]
+0361.57  [Step-9.11-A-Opening-3 11.246]  still 1080-A-opening-keep5.png
+0361.68  [Step-9.11-A-Opening-3 11.352]  STOPPED: System.NullReferenceException: Object reference not set to an instance of an object
+  at Planes.EditorTools.R911.UiScreen (UnityEngine.Component c) [0x00000] in E:\Battle-for-the-Planes\client-unity\Assets\Editor\Step911Review.cs:559 
+  at Planes.EditorTools.R911+<>c__DisplayClass137_0.<OpeningGame>b__5 () [0x00000] in E:\Battle-for-the-Planes\client-unity\Assets\Editor\Step911Review.cs:1038 
+  at (wrapper delegate-invoke) System.Func`1[UnityEngine.Vector2].invoke_TResult()
+  at Planes.EditorTools.R911+<MoveTo>d__96.MoveNext () [0x0006f] in E:\Battle-for-the-Planes\client-unity\Assets\Editor\Step911Review.cs:571 
+  at Planes.EditorTools.R911+<Safe>d__38.MoveNext () [0x00044] in E:\Battle-for-the-Planes\client-unity\Assets\Editor\Step911Review.cs:351 
+0361.73  CUE Result/Claim gain 0.65
+0362.18  CUE Result/LeaveResult gain 0.65

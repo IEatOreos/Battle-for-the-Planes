@@ -1,0 +1,22 @@
+00.000  recording Step-9.11-E-SameNames.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.309  CUE Attack/AttackEdge gain 0.65
+00.442  SCRIPTED click pass ("Next|To Combat")
+00.575  CUE Attack/ChooseGroup gain 0.65
+01.276  SCRIPTED click card Torch Fiend #522
+01.409  CUE Attack/AttackSelect gain 0.65
+02.209  SCRIPTED click portrait switch to the second Vesna
+02.993  SCRIPTED click card Valley Dasher #523
+03.126  CUE Attack/AttackSelect gain 0.65
+04.076  INFO E: same names: tags Valley Dasher->Vesna, Torch Fiend->Left
+04.076  PASS E: two players with one name: the tags give the seat   [Step-9.11-E-SameNames 04.076 s]
+04.993  still 1080-E-same-names.png
+05.129  pausing the clip for the 720p still
+
+stopped: 308 frames at 60 fps (300 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 244736 samples captured for 246400 in the video, peak -11.7 dBFS (before the sound setting: -12.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.31  -24.3
+00.42  -23.6
+00.57  -23.6
+01.43  -11.7
+03.11  -11.7

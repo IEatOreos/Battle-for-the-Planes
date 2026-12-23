@@ -1,0 +1,37 @@
+00.000  recording Step-9.11-I-Reduced-Loss.mp4 at 1920x1080, sound Full, reduced motion on, card speed 1
+00.000  I-reduced-loss: a blow lands on our portrait (pending 0)
+00.400  SCRIPTED click pass ("Pass|To Blockers")
+00.483  CUE Attack/PriorityPass gain 0.65
+00.934  SCRIPTED click pass ("Pass|To Damage")
+01.017  CUE Attack/PriorityPass gain 0.65
+01.034  CUE Attack/SwingA gain 0.55
+01.034  I-reduced-loss: blows on their way 2
+01.034  I-reduced-loss: the result screen starts
+01.034  INFO I-reduced-loss: last contact to result start 3.148 s (realtime clock; reduced motion True); OUT not seen
+01.034  FAIL I-reduced-loss: reduced motion: no extra wait (3.148 s)   [Step-9.11-I-Reduced-Loss 01.034 s]
+01.034  FAIL I-reduced-loss: OUT and the settled life show before the result   [Step-9.11-I-Reduced-Loss 01.034 s]
+01.034  PASS I-reduced-loss: the result screen came up   [Step-9.11-I-Reduced-Loss 01.034 s]
+01.206  CUE Attack/SwingA gain 0.55
+01.339  CUE impact DirectHit_446 for 1 damage (blow 14:COMBAT_DAMAGE #369 on player 0)
+01.506  CUE impact WinningHit7 for 2 damage (blow 14:COMBAT_DAMAGE #370 on player 0)
+01.639  INFO I-reduced-loss: title "DEFEAT" rect (1500.00, 230.00), preferred height 178, rendered characters 6, vertices 24, overflow Overflow
+01.639  PASS I-reduced-loss: the DEFEAT title renders (all 6 letters drawn)   [Step-9.11-I-Reduced-Loss 01.639 s]
+01.639  still 1080-I-reduced-loss-result-title.png
+02.236  CUE Result/Coins gain 0.65
+03.153  INFO I-reduced-loss: earned line "+50 Mastery XP"
+04.954  INFO I-reduced-loss: toasts now: 
+04.954  still 1080-I-reduced-loss-result-earned.png
+06.568  Game view 1280x720
+07.568  still 720-I-reduced-loss-result.png
+09.128  Game view 1920x1080
+10.129  SCRIPTED click Back to menu (early) ("Back to menu")
+10.212  CUE Result/Claim gain 0.65
+10.728  CUE Result/LeaveResult gain 0.65
+12.712  INFO I: after an early exit: toasts 
+12.712  still 1080-I-early-exit-menu.png
+
+stopped: 769 frames at 60 fps (751 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 615424 samples captured for 615200 in the video, peak -2.1 dBFS (before the sound setting: -3.7 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.50  -22.0
+10.29  -16.6

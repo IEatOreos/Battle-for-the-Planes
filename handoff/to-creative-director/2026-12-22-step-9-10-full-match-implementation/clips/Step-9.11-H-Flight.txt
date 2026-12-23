@@ -1,0 +1,14 @@
+00.000  recording Step-9.11-H-Flight.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.504  H: at 27 life: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 4/4 FLYING; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+01.504  PASS H: Serra Ascendant at 27 life is a grounded 1/1 (1/1)   [Step-9.11-H-Flight 01.504 s]
+01.504  PASS H: Serra Angel flies (the engine's flag)   [Step-9.11-H-Flight 01.504 s]
+01.504  PASS H: the opponent's Cloudkin Seer flies   [Step-9.11-H-Flight 01.504 s]
+01.504  PASS H: the face-down card stays grounded and unnamed (its other face hidden)   [Step-9.11-H-Flight 01.504 s]
+01.504  INFO H: wing marks: Grizzly Bears -, Serra Angel wing, Goblin Token -, Goblin Token -, Serra Ascendant -, Cloudkin Seer wing, Giant Spider -, Face-down creature -
+01.504  still 1080-H-flight-rest.png
+01.643  pausing the clip for the 720p still
+
+stopped: 99 frames at 60 fps (84 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 72704 samples captured for 79200 in the video, peak -45.0 dBFS (before the sound setting: -45.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

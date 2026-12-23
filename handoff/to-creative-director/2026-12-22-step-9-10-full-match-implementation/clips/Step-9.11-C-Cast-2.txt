@@ -1,0 +1,39 @@
+00.000  recording Step-9.11-C-Cast-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.602  SCRIPTED hover legal Llanowar Elves #336: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+01.702  PASS C: hover on a legal creature names it in the hint ("Llanowar Elves")   [Step-9.11-C-Cast-2 01.702 s]
+01.702  PASS C: the target's preview opens on the far side from the spell (left of it)   [Step-9.11-C-Cast-2 01.702 s]
+01.702  still 1080-C-target-hover-legal.png
+02.434  SCRIPTED hover illegal (our Mountain) Mountain #307: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / <color=#9AA0C8>a target</color>"
+03.335  PASS C: an illegal card is not named ("<color=#9AA0C8>a target</color>")   [Step-9.11-C-Cast-2 03.335 s]
+04.335  PASS C: on exit the hint goes back to "a target"   [Step-9.11-C-Cast-2 04.335 s]
+04.835  SCRIPTED hover portrait the AI (legal player target): button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Forge AI"
+05.836  PASS C: hover on the AI's portrait names it   [Step-9.11-C-Cast-2 05.836 s]
+05.836  still 1080-C-target-hover-player.png
+06.865  SCRIPTED click Cancel ("Cancel")
+08.199  PASS C: Cancel puts Bolt back in the hand, nothing paid   [Step-9.11-C-Cast-2 08.199 s]
+08.199  PASS C: the hidden copy shows again in the hand after Cancel   [Step-9.11-C-Cast-2 08.199 s]
+08.650  CUE Hand/FocusA gain 0.65
+08.650  SCRIPTED hover Lightning Bolt
+08.916  CUE Hand/Lift gain 0.65
+08.916  SCRIPTED pick up Lightning Bolt #281
+09.516  SCRIPTED release Lightning Bolt
+10.666  SCRIPTED hover legal Llanowar Elves #336: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+11.467  SCRIPTED click card Llanowar Elves #336
+11.550  C: after the click: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Llanowar Elves"
+11.650  CUE Casting/RedPay gain 0.55
+12.850  C: two on the stack: turn 1 MAIN1, active You, priority You, stack 2 (#3 trigger Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) [Card: Lightning Bolt (281), Activator: You, SpellAbility: Lightning Bolt deals 3 damage to any target.] by You targets ; #2 spell Lightning Bolt (281) - Lightning Bolt (281) deals 3 damage to Llanowar Elves (336). by You targets card:336:Llanowar Elves), mode None, prompt "Priority: You" ok "OK" cancel "Undo" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|2 on stack" sub "2 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | TRIGGER | Monastery Swiftspear | Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.) | 2 OF 2   ·   SPELL   ·   <color=#FFFFFF>Lightning Bolt</color>]
+12.850  PASS C: Pass priority / 2 on stack ("Pass priority|2 on stack" / "2 on stack")   [Step-9.11-C-Cast-2 12.850 s]
+12.850  PASS C: the stack panel: Prowess (Swiftspear's trigger) resolves next, in gold   [Step-9.11-C-Cast-2 12.850 s]
+12.850  PASS C: the second row names Bolt (2 of 2)   [Step-9.11-C-Cast-2 12.850 s]
+12.850  INFO C: arrows now: {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 696, canvas Canvas ScreenSpaceOverlay} [60C8FF s0.70 from (847.04, 308.69) to (0.00, 199.56) box (x:-88.50, y:129.32, width:177.00, height:139.18) "Lightning Bolt  →  Llanowar Elves"] target Llanowar Elves
+12.850  PASS C: Bolt's arrow from its exposed edge, with the label while Prowess covers it   [Step-9.11-C-Cast-2 12.850 s]
+12.850  still 1080-C-prowess-over-bolt.png
+12.988  pausing the clip for the 720p still
+
+stopped: 780 frames at 60 fps (758 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 623616 samples captured for 624000 in the video, peak -12.0 dBFS (before the sound setting: -12.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+08.66  -24.4
+08.77  -18.9
+08.97  -12.0
+11.66  -13.7

@@ -1,0 +1,22 @@
+00.000  recording Step-9.11-E-FreeMulligan.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.514  CUE Entry/MulliganFocus gain 0.65
+01.714  SCRIPTED click Mulligan (free) ("Mulligan")
+02.848  PASS A: four players: the first redraw is free (Keep 7 again)   [Step-9.11-E-FreeMulligan 02.848 s]
+02.848  still 1080-A-free-mulligan.png
+03.654  SCRIPTED click Mulligan (paid) ("Mulligan")
+04.788  PASS A: the second redraw costs one (Keep 6)   [Step-9.11-E-FreeMulligan 04.788 s]
+05.188  CUE Entry/KeepFocus gain 0.65
+05.388  SCRIPTED click Keep 6 ("Keep 6")
+05.471  CUE Entry/KeepHand gain 0.65
+05.921  CUE Entry/OpenerInspectA gain 0.65
+06.122  SCRIPTED click a card for the bottom ("?")
+06.855  SCRIPTED click Confirm 1 card ("Confirm 1 card")
+08.439  still 1080-A-four-waiting.png
+
+stopped: 515 frames at 60 fps (502 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 412672 samples captured for 412000 in the video, peak -10.8 dBFS (before the sound setting: -10.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.56  -32.7
+01.65  -32.7
+05.22  -19.3
+05.51  -13.8

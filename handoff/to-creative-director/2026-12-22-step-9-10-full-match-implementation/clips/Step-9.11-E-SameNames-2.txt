@@ -1,0 +1,12 @@
+00.000  recording Step-9.11-E-SameNames-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.414  SCRIPTED hover an attacker Torch Fiend #522: button "-" top "Cancel Attacks" bottom "2 Attackers|To Blockers" modesub "To Blockers" help "Choose attackers / Click a creature to attack Vesna, or a portrait to switch." banner "New attackers face  <color=#FFC25A>Vesna</color>"
+01.414  INFO E: same names, focus: tags Valley Dasher->Across, Torch Fiend->Vesna
+01.914  CUE Attack/AttackEdge gain 0.65
+02.114  SCRIPTED click Cancel Attacks ("Cancel Attacks")
+03.497  SCRIPTED click No Attacks ("No Attacks")
+
+stopped: 215 frames at 60 fps (215 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 173056 samples captured for 172000 in the video, peak -32.4 dBFS (before the sound setting: -32.4 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+01.93  -32.4
+02.04  -32.4

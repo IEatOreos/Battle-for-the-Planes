@@ -1,0 +1,39 @@
+00.000  recording Step-9.11-D-Block-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.450  CUE Hand/FocusA gain 0.65
+00.450  SCRIPTED hover Shock
+00.817  CUE Hand/Lift gain 0.65
+00.817  SCRIPTED pick up Shock #397
+01.417  SCRIPTED release Shock
+02.474  SCRIPTED hover legal Centaur Courser #452: button "-" top "Cancel" help "Choose a target / Any target." hint "CLICK TO CHOOSE / Centaur Courser"
+03.074  still 1080-D-block-spell-aim.png
+03.407  SCRIPTED click card Centaur Courser #452
+03.590  CUE Casting/RedPay gain 0.55
+04.591  D: Shock waits with the block: button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "Undo" stack [◆  RESOLVES NEXT | SPELL | Shock | Shock - Shock deals 2 damage to Centaur Courser. / Target:  Centaur Courser  <color=#9AA0C8>(Forge AI's)</color>]
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 1410, canvas Canvas ScreenSpaceOverlay} [60C8FF s1.00 from (779.51, 240.58) to (97.63, 174.73) box (x:0.55, y:98.48, width:191.59, height:149.94)] [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)] target Centaur Courser
+04.591  PASS D: the block's link and the spell's arrow both show   [Step-9.11-D-Block-3 04.591 s]
+04.591  still 1080-D-block-spell-waiting.png
+05.232  SCRIPTED click Pass priority (Shock) ("Pass priority|1 on stack")
+05.315  CUE Casting/ResolvePress gain 0.65
+06.548  D: after Shock: #422 Goblin Piker (You) 2/1 grounded blocking; #423 Raging Goblin (You) 1/1 grounded; #451 Grizzly Bears (Forge AI) 2/2 grounded attacking; #452 Centaur Courser (Forge AI) 3/3 grounded attacking
+    arrows {layer active True, enabled True, rect (1920.00, 1080.00), sibling 9/11, alpha 1, cull False, mesh verts 660, canvas Canvas ScreenSpaceOverlay} [6EAAFF s0.95 from (-98.10, 76.67) to (-156.15, 106.23)]
+06.548  PASS D: the surviving block's link is rebuilt after the response   [Step-9.11-D-Block-3 06.548 s]
+07.048  SCRIPTED click pass to damage ("Pass|To Damage")
+07.132  CUE Attack/PriorityPass gain 0.65
+07.148  CUE Attack/SwingA gain 0.55
+07.332  CUE Attack/SwingA gain 0.55
+07.449  CUE impact DirectHit_446 for 2 damage (clash 7:COMBAT_DAMAGE|422|451)
+07.499  CUE Attack/SwingA gain 0.55
+07.632  CUE impact DirectHit_446 for 3 damage (blow 7:COMBAT_DAMAGE #452 on player 0)
+10.682  INFO D: damage cues Attack/PriorityPass, Attack/SwingA, Attack/SwingA, HIT DirectHit_446, Attack/SwingA, HIT DirectHit_446; field #423 Raging Goblin (You) 1/1 grounded; #452 Centaur Courser (Forge AI) 3/3 grounded
+10.682  still 1080-D-block-after.png
+
+stopped: 649 frames at 60 fps (613 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 519168 samples captured for 519200 in the video, peak -2.7 dBFS (before the sound setting: -2.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.49  -24.4
+00.60  -18.9
+00.84  -12.0
+03.59  -13.7
+05.36  -23.1
+07.13  -16.5
+07.45  -2.7

@@ -1,0 +1,19 @@
+00.000  recording Step-9.11-A-Opening.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.000  PASS battle setup offers Start for Review Red   [Step-9.11-A-Opening 00.000 s]
+02.104  SCRIPTED click Start ("Start Game")
+02.188  CUE Entry/QueueStart gain 0.65
+02.256  CUE Entry/Versus gain 0.70
+02.532  PASS the game began after Start (0.4 s)   [Step-9.11-A-Opening 02.532 s]
+02.532  game_started
+02.845  CUE Entry/HandIn gain 0.65
+02.845  PASS A: the opening hand shows centred over the dimmed table   [Step-9.11-A-Opening 02.845 s]
+04.053  A: hand #1 Goblin Piker {{1}{R}}, #53 Shock {{R}}, #56 Shock {{R}}, #12 Lava Spike {{R}}, #9 Lava Spike {{R}}, #48 Raging Goblin {{R}}, #25 Mountain {no cost}, library 53; button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards"
+04.053  PASS A: going second: the heading names the AI as first ("◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 7 cards")   [Step-9.11-A-Opening 04.053 s]
+04.053  PASS A: seven cards and Keep 7 (Keep 7)   [Step-9.11-A-Opening 04.053 s]
+04.053  still 1080-A-opening-keep7.png
+04.173  pausing the clip for the 720p still
+
+stopped: 251 frames at 60 fps (227 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 195584 samples captured for 200800 in the video, peak -10.4 dBFS (before the sound setting: -10.4 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.09  -10.4

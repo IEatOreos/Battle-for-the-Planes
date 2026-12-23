@@ -1,0 +1,16 @@
+00.000  recording Step-9.11-H-Flight-Combat.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.449  SCRIPTED click pass ("Next|To Combat")
+00.582  CUE Attack/ChooseGroup gain 0.65
+02.083  SCRIPTED click card Goblin Token #152
+02.216  CUE Attack/AttackSelect gain 0.65
+02.866  SCRIPTED click card Grizzly Bears #151
+03.000  CUE Attack/AttackSelect gain 0.65
+03.750  PASS H: the attack prompt is in the help box, clear of the cards   [Step-9.11-H-Flight-Combat 03.750 s]
+04.650  still 1080-H-attack-chosen.png
+04.781  pausing the clip for the 720p still
+
+stopped: 287 frames at 60 fps (280 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 229376 samples captured for 229600 in the video, peak -11.7 dBFS (before the sound setting: -11.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.61  -23.6
+02.26  -11.7

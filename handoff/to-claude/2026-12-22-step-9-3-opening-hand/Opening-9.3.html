@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><title>Opening hand • 9.3</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1019;color:#fff6e3;margin:2.5vw;font:1.18vw Segoe UI, sans-serif}h1{font:3vw Georgia;margin:0 0 1.6vw}small,b{color:#efc481;letter-spacing:.13em;font:bold 1vw Segoe UI}main{display:grid;grid-template-columns:1fr 1fr;gap:1.5vw}article{container-type:inline-size}section,video{width:100%;aspect-ratio:16/9;display:block}section{background:linear-gradient(#070d1bee,#142032d9 45%,#080e1afc 88%),url(current.png) center/cover;text-align:center;padding-top:6cqw;border:1px solid #756043}section:first-child{background:url(current.png) center/cover;border:none}h2{font:4.5cqw Georgia;margin:0 0 1cqw}p{margin:0;color:#efdbb9;font:2.2cqw Segoe UI}div{display:flex;justify-content:center;gap:.8cqw;align-items:center;height:25cqw}img{width:12.6cqw;border-radius:.65cqw;box-shadow:0 .6cqw 1.5cqw #0009;transition:.2s}img:hover{transform:scale(1.85);z-index:1}img.pick{transform:translateY(-1.2cqw);outline:.45cqw solid #ffd17b}span,button{display:inline-block;background:#161a26;border:1px solid #bd9659;border-radius:5cqw;padding:.8cqw 3cqw;font:2.45cqw Georgia;margin:0 .6cqw;color:white}span:last-child,button{background:linear-gradient(#ffac39,#bd400b 55%,#9f3109);box-shadow:0 0 2cqw #ff83153d;text-shadow:0 1px 3px #622}footer{margin:1.5vw 0;color:#bbcad5}button{font:1.25vw Segoe UI;cursor:pointer;padding:.5vw 2vw}aside{margin:1.4vw 0}strong{color:#ffcd82}
+</style>
+<small>BATTLE FOR THE PLANES &nbsp; / &nbsp; FULL MATCH &nbsp; / &nbsp; 09.03</small>
+<h1>Opening hand and mulligan</h1>
+<main><b>01 &nbsp; CURRENT &nbsp; / &nbsp; BOT MATCH</b><b>02 &nbsp; PROPOSAL &nbsp; / &nbsp; SAME SEVEN CARDS</b>
+<article><section></section></article><article id="opening"></article>
+<b>03 &nbsp; RANKED &nbsp; / &nbsp; CHOOSE A CARD</b><b>04 &nbsp; RANKED &nbsp; / &nbsp; AFTER CONFIRMATION</b>
+<article id="choice"></article><article id="six"></article></main>
+<footer>e7dfcb7 &nbsp; · &nbsp; Scaled from 1080p &nbsp; · &nbsp; Ranked uses an all-Mountain test deck. Hover to inspect a proposed card.</footer>
+<aside><button id="play">Play ranked comparison</button> 18 seconds with original audio &nbsp; · &nbsp; Use the video controls to pause or scrub.</aside>
+<main id="motion"><b>CURRENT &nbsp; / &nbsp; UNITY</b><b>PROPOSAL &nbsp; / &nbsp; TIMED STUDY</b><video controls src="source.mp4"></video><article id="live"></article></main>
+<script>
+const v=document.querySelector('video')
+function draw(el,n,mixed=false){
+let pick=n===1||n===2
+el.innerHTML='<section><h2>You go first</h2><p>'+['Opening hand','Choose 1 card to put on the bottom of your library','1 of 1 selected  ·  Bottom of library','6 cards remaining'][n]+'</p><div>'+Array.from({length:n===3?6:7},(_,i)=>'<img class="'+(n===2&&i===6?'pick':'')+'" src="'+(mixed?i:0)+'.png">').join('')+'</div>'+['<span>Mulligan</span><span>Keep 7</span>','<span>Auto</span>','<span>Confirm 1 card</span>','<span>Mulligan</span><span>Keep 6</span>'][n]+'</section>'
+}
+draw(opening,0,true);draw(choice,2);draw(six,3)
+let last=-1
+function sync(){let t=v.currentTime,n=t<2.72?0:t<7.11?1:t<9.22?2:t<11.84?3:4
+if(n!==last){last=n;if(n===4)live.innerHTML='<section style="padding-top:22cqw"><h2>Turn one</h2><p>6 Mountains in hand &nbsp; · &nbsp; 54 in library</p></section>';else draw(live,n)
+live.animate([{opacity:.55,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:150})}
+requestAnimationFrame(sync)}sync()
+document.querySelector('button').onclick=()=>{motion.scrollIntoView();v.currentTime=0;v.play()}
+</script>

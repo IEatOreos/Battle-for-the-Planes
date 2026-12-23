@@ -1,0 +1,59 @@
+00.000  recording Step-9.11-H-Flight-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.615  SCRIPTED hover held still on the flier (two drift cycles) Serra Angel #150: button "Next|To Combat" sub "To Combat" +pass-until-turn second "End Turn"
+07.116  PASS H: SCRIPTED hover held for 6.5 s: one enter, no flicker of focus (1 hover events)   [Step-9.11-H-Flight-2 07.116 s]
+07.116  still 1080-H-flight-hover.png
+07.704  SCRIPTED hover Revitalize
+07.971  CUE Hand/Lift gain 0.65
+07.971  SCRIPTED pick up Revitalize #121
+08.571  SCRIPTED release Revitalize
+09.655  SCRIPTED click pass ("Pass priority|1 on stack")
+09.738  CUE Casting/ResolvePress gain 0.65
+10.989  H: at 30 life: #152 Goblin Token (You) 1/1 grounded token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 6/6 FLYING; #150 Serra Angel (You) 4/4 FLYING; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+10.989  PASS H: at 30 life Serra Ascendant is a 6/6 flier   [Step-9.11-H-Flight-2 10.989 s]
+10.989  still 1080-H-flight-gained.png
+11.569  SCRIPTED hover Jump
+11.835  CUE Hand/Lift gain 0.65
+11.835  SCRIPTED pick up Jump #122
+12.435  SCRIPTED release Jump
+13.686  SCRIPTED click card Goblin Token #152
+14.252  not clicked: pay automatically (the game moved on before the click)
+14.686  SCRIPTED click pass ("Pass priority|1 on stack")
+14.769  CUE Casting/ResolvePress gain 0.65
+16.320  H: tokens: #152 flying, #153 grounded
+16.320  PASS H: two identical tokens, flight given to one: they stand apart, one flies   [Step-9.11-H-Flight-2 16.320 s]
+16.320  still 1080-H-flight-token.png
+16.904  SCRIPTED hover Turn to Frog
+17.170  CUE Hand/Lift gain 0.65
+17.170  SCRIPTED pick up Turn to Frog #123
+17.770  SCRIPTED release Turn to Frog
+19.020  SCRIPTED click card Serra Angel #150
+19.587  not clicked: pay automatically (the game moved on before the click)
+20.021  SCRIPTED click pass ("Pass priority|1 on stack")
+20.113  CUE Casting/ResolvePress gain 0.65
+21.662  PASS H: the Angel turned into a Frog: no flying, lowered   [Step-9.11-H-Flight-2 21.662 s]
+21.662  still 1080-H-flight-lost.png
+22.251  SCRIPTED hover Shock
+22.517  CUE Hand/Lift gain 0.65
+22.517  SCRIPTED pick up Shock #124
+23.117  SCRIPTED release Shock
+24.468  SCRIPTED click portrait ourselves
+24.651  CUE Casting/RedPay gain 0.55
+25.035  not clicked: pay automatically (the game moved on before the click)
+25.468  SCRIPTED click pass ("Pass priority|1 on stack")
+25.552  CUE Casting/ResolvePress gain 0.65
+26.802  H: at 28 life: #152 Goblin Token (You) 1/1 FLYING token; #153 Goblin Token (You) 1/1 grounded token; #149 Serra Ascendant (You) 1/1 grounded; #150 Serra Angel (You) 1/1 grounded; #151 Grizzly Bears (You) 2/2 grounded; #188 Cloudkin Seer (Forge AI) 2/1 FLYING; #189 Giant Spider (Forge AI) 2/4 grounded; #190 Face-down creature (Forge AI) 2/2 grounded face-down
+26.802  PASS H: below 30 life Serra Ascendant is grounded again   [Step-9.11-H-Flight-2 26.802 s]
+26.802  still 1080-H-flight-landed.png
+
+stopped: 1617 frames at 60 fps (1579 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1293312 samples captured for 1293600 in the video, peak -12.0 dBFS (before the sound setting: -12.0 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+08.00  -12.0
+09.77  -23.1
+11.84  -12.0
+14.81  -23.1
+17.20  -12.0
+20.16  -23.1
+22.53  -12.0
+24.69  -13.7
+25.58  -23.1

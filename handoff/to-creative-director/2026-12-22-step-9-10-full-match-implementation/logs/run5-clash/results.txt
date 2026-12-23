@@ -1,0 +1,7 @@
+PASS battle setup offers Start for Review Red
+PASS the game began after Start (0.4 s)
+INFO D audio: impact cues in order: HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446, HIT HeavyBlock6, HIT DirectHit_446, HIT DirectHit_446, HIT DirectHit_446; for: clash 6:COMBAT_FIRST_STRIKE_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|145|177; clash 6:COMBAT_DAMAGE|150|182; clash 6:COMBAT_DAMAGE|146|178; clash 6:COMBAT_DAMAGE|147|179; clash 6:COMBAT_DAMAGE|148|180; blow 6:COMBAT_DAMAGE #183 on player 0; clash 6:COMBAT_DAMAGE|149|181   [Step-9.11-D-Clash 04.952 s]
+PASS D audio: each impact stands for a different clash or blow (no pair sounded twice)   [Step-9.11-D-Clash 04.952 s]
+PASS D audio: 8 impacts for 7 blows that land in pairs and alone (8): one per clash per step, distinct pairs and the unblocked hit apart   [Step-9.11-D-Clash 04.952 s]
+PASS D audio: the heavy return (Craw Wurm's 6) picks the heavy tier once, at the first contact   [Step-9.11-D-Clash 04.952 s]
+INFO D audio: after combat: #146 Grizzly Bears (You) 2/2 grounded; #147 Craw Wurm (You) 6/4 grounded; #148 Wall of Wood (You) 0/3 grounded; #149 Kor Firewalker (You) 2/2 grounded; #150 Hill Giant (You) 3/3 grounded; #177 Grizzly Bears (Forge AI) 2/2 grounded; #180 Grizzly Bears (Forge AI) 2/2 grounded; #183 Hill Giant (Forge AI) 3/3 grounded; lives You 27, Forge AI 20   [Step-9.11-D-Clash 04.952 s]

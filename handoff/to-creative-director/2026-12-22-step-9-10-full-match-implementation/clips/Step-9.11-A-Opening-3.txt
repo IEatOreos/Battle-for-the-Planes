@@ -1,0 +1,18 @@
+00.000  recording Step-9.11-A-Opening-3.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.814  SCRIPTED click Mulligan again ("Mulligan")
+02.152  PASS A: a second redraw: seven cards again and Keep 5, nothing chosen first (7, Keep 5)   [Step-9.11-A-Opening-3 02.152 s]
+02.152  still 1080-A-opening-keep5.png
+02.766  CUE Entry/KeepFocus gain 0.65
+03.066  SCRIPTED double click Keep (two pointer clicks 40 ms apart, each as Unity's input module sends it)
+03.066  CUE Entry/KeepHand gain 0.65
+04.116  A: after Keep: turn 0 , active ?, priority -, stack empty, mode None, prompt "Return 2 card(s) to the bottom of your library" ok off cancel "Auto" limits 0-0, life You 20, Forge AI 20  ||  button "-" opening "◆   O P E N I N G   H A N D   ◆ / Forge AI goes first / 0 of 2 selected   ·   Bottom of library"
+04.116  PASS A: only after Keep: choose 2 cards for the bottom ("Return 2 card(s) to the bottom of your library")   [Step-9.11-A-Opening-3 04.116 s]
+04.116  PASS A: Confirm is off until two cards are chosen   [Step-9.11-A-Opening-3 04.116 s]
+04.116  still 1080-A-opening-bottom-none.png
+04.237  pausing the clip for the 720p still
+
+stopped: 255 frames at 60 fps (242 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 203776 samples captured for 204000 in the video, peak -10.8 dBFS (before the sound setting: -10.8 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.77  -35.1
+03.08  -13.8

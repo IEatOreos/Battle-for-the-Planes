@@ -1,0 +1,11 @@
+00.000  recording Step-9.11-A-Opening-5.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.814  SCRIPTED click Confirm ("Confirm 2 cards")
+00.914  CUE Turns/OpponentB gain 0.70
+00.947  A: the first turn begins: turn 1 MAIN1, active Forge AI, priority Forge AI, stack empty, mode None, prompt "Return 0 card(s) to the bottom of your library" ok "OK" limits 0-0, life You 20, Forge AI 20; our hand 5, library 55
+00.947  PASS A: two redraws, two to the bottom: 5 in hand, 55 in the library before any draw (5, 55)   [Step-9.11-A-Opening-5 00.947 s]
+00.947  PASS A: the opening hand leaves with the first turn   [Step-9.11-A-Opening-5 00.947 s]
+
+stopped: 177 frames at 60 fps (177 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 142336 samples captured for 141600 in the video, peak -10.1 dBFS (before the sound setting: -10.9 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.90  -16.3

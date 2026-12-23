@@ -1,0 +1,65 @@
+00.000  recording Step-9.11-B-Land.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+01.406  OS-CURSOR: map (768.00, 442.60) -> (726.49, 693.24), (1152.00, 624.40) -> (1193.51, 471.89) (scale 1.216, -1.218)
+01.406  INFO B: input OS-CURSOR (the Windows cursor and button, read by Unity's input module)
+01.406  B: the hand's top edge at screen y 161 (1080 high)
+01.823  OS-CURSOR move to beside the hand (Unity mouse (388.38, 99.73, 0.00))
+02.707  CUE Hand/FocusA gain 0.65
+02.940  OS-CURSOR move to the Mountain (hover) (Unity mouse (647.43, 70.54, 0.00))
+03.940  INFO B: OS-CURSOR hover on the Mountain: the board's hovered card #121 (Mountain #121), cues Hand/FocusA
+03.940  PASS B: OS-CURSOR live hover: the game sees the cursor on the Mountain and plays one focus sound   [Step-9.11-B-Land 03.940 s]
+03.940  still 1080-B-land-hover.png
+04.515  OS-CURSOR move to off the hand (Unity mouse (647.43, 289.46, 0.00))
+04.931  CUE Hand/FocusA gain 0.65
+05.982  CUE Land/LandPickup gain 0.65
+05.982  SCRIPTED pick up the Mountain
+06.582  SCRIPTED paused just below the hand's edge
+07.282  INFO B: picked up, paused below the edge: cues Land/LandPickup
+07.415  CUE Land/LandCross gain 0.65
+07.632  SCRIPTED across the edge (over the table)
+08.232  still 1080-B-land-crossed.png
+08.717  SCRIPTED back below the edge
+09.517  SCRIPTED jitter on the edge
+09.867  SCRIPTED across the edge again
+10.967  CUE Hand/Return gain 0.65
+10.967  SCRIPTED release in the hand (cancel)
+12.568  INFO B: cancelled land drag: cues Land/LandPickup, Land/LandCross, Hand/Return
+12.568  PASS B: SCRIPTED cancel: one pickup, one swish at the first crossing (none on retreat, jitter or recross), one return, no landing   [Step-9.11-B-Land 12.568 s]
+12.568  PASS B: the cancelled Mountain is back in the hand   [Step-9.11-B-Land 12.568 s]
+13.085  CUE Land/LandPickup gain 0.65
+13.085  SCRIPTED pick up Mountain #121
+13.168  CUE Land/LandCross gain 0.65
+13.318  SCRIPTED release Mountain
+13.368  CUE Land/MountainShort gain 0.55
+15.319  INFO B: fast land play: cues Land/LandPickup, Land/LandCross, Land/MountainShort
+15.319  PASS B: SCRIPTED fast play: one pickup, one swish, one short Mountain landing once the land is on the battlefield   [Step-9.11-B-Land 15.319 s]
+15.319  still 1080-B-land-played.png
+15.901  SCRIPTED hover Mountain
+16.267  CUE Land/LandPickup gain 0.65
+16.267  SCRIPTED pick up Mountain #122
+17.167  CUE Hand/Return gain 0.65
+17.167  SCRIPTED release Mountain
+18.568  INFO B: refused land drag: cues Land/LandPickup, Hand/Return
+18.568  PASS B: SCRIPTED refused drag (no second land this turn): no swish, no landing, one return   [Step-9.11-B-Land 18.568 s]
+18.568  still 1080-B-land-refused.png
+19.147  SCRIPTED hover Lightning Strike
+19.414  CUE Hand/Lift gain 0.65
+19.414  SCRIPTED pick up Lightning Strike #123
+20.214  SCRIPTED carry Lightning Strike back
+20.714  CUE Hand/Return gain 0.65
+20.714  SCRIPTED release Lightning Strike
+21.914  INFO B: spell lift: cues Hand/Lift, Hand/Return
+21.914  PASS B: SCRIPTED spell lift keeps Hand/Lift and its return, no land sounds   [Step-9.11-B-Land 21.914 s]
+
+stopped: 1315 frames at 60 fps (1282 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 1047552 samples captured for 1052000 in the video, peak -10.6 dBFS (before the sound setting: -10.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+02.64  -24.4
+02.76  -29.3
+04.88  -24.4
+05.00  -29.3
+05.92  -17.4
+07.32  -18.7
+11.18  -34.1
+17.37  -34.1
+19.33  -12.0
+20.91  -34.1

@@ -1,0 +1,12 @@
+00.000  recording Step-9.11-C-Opposing-2.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.514  SCRIPTED click pass ("Pass priority|1 on stack")
+00.597  CUE Casting/ResolvePress gain 0.65
+01.663  C: opposing trigger waits: turn 8 MAIN2, active Forge AI, priority You, stack 1 (#11 trigger When Man-o'-War enters, return target creature to its owner's hand. (Targeting: [[Goblin Piker (363)]]) [Zone Changer: Man-o'-War (367)] by Forge AI targets card:363:Goblin Piker), mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "End Turn" stack [◆  RESOLVES NEXT | TRIGGER | Man-o'-War | When Man-o'-War enters, return target creature to its owner's hand. / Target:  Goblin Piker  <color=#9AA0C8>(yours)</color>]
+01.663  PASS C: the trigger in gold names its target with whose it is ("When Man-o'-War enters, return target creature to its owner's hand. / Target:  Goblin Piker  <color=#9AA0C8>(yours)</color>")   [Step-9.11-C-Opposing-2 01.663 s]
+01.663  still 1080-C-opposing-trigger.png
+01.796  pausing the clip for the 720p still
+
+stopped: 108 frames at 60 fps (100 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 87040 samples captured for 86400 in the video, peak -23.1 dBFS (before the sound setting: -23.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.64  -23.1

@@ -1,0 +1,23 @@
+00.000  recording Step-9.11-C-Opposing.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.515  SCRIPTED click pass ("Pass|To Draw")
+00.598  CUE Attack/PriorityPass gain 0.65
+01.149  not clicked: pass (the game moved on before the click)
+01.649  SCRIPTED click pass ("Pass|To Next turn")
+01.732  CUE Attack/PriorityPass gain 0.65
+01.749  CUE Turns/LocalA gain 0.70
+02.266  SCRIPTED click pass ("Next|To Combat")
+02.399  CUE Attack/ChooseGroup gain 0.65
+02.699  CUE Attack/AttackEdge gain 0.65
+02.799  SCRIPTED click no attacks ("No Attacks")
+03.432  SCRIPTED click pass ("End Turn")
+03.532  CUE Turns/OpponentB gain 0.70
+04.569  C: opposing spell waits: turn 8 MAIN2, active Forge AI, priority You, stack 1 (#10 spell Man-o'-War - Creature 2 / 2 by Forge AI targets ), mode None, prompt "Priority: You" ok "OK" cancel "End Turn" limits 0-0, life You 20, Forge AI 20  ||  button "Pass priority|1 on stack" sub "1 on stack" +pass-until-turn second "End Turn" stack [◆  RESOLVES NEXT | SPELL | Man-o'-War | Creature 2 / 2]
+04.569  PASS C: an opposing spell on the AI's turn: Pass priority / 1 on stack, the panel says SPELL   [Step-9.11-C-Opposing 04.569 s]
+04.569  still 1080-C-opposing-spell.png
+04.701  pausing the clip for the 720p still
+
+stopped: 283 frames at 60 fps (275 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 226304 samples captured for 226400 in the video, peak -9.6 dBFS (before the sound setting: -10.6 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.60  -22.0
+01.74  -14.4

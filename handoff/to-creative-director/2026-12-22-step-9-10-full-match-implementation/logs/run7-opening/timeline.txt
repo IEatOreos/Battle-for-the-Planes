@@ -1,0 +1,1 @@
+0015.99  [Step-9.11-A-Opening 02.532]  turn 0 , active ?, priority -, stack empty, mode None, prompt "" ok off limits 0-0, life You 20, Forge AI 20  ||  button "-" wait "Waiting…"

@@ -1,5 +1,15 @@
 # 9.1 | Full Match review
 
+## December 22 | Unity evidence received
+
+**Confirmed on installed game code `e7dfcb7`.** The [native 720p still](../to-creative-director/2026-12-22-step-9-1-full-match/stills/720-action-button-opposing-item.png) shows Llanowar Elves waiting under “Resolves next” while the button says “Pass / To End.” The [recording log](../to-creative-director/2026-12-22-step-9-1-full-match/clips/Step-9.1-ActionButton.txt) shows the pass at 00:04.84 and the empty stack at 00:04.98.
+
+The strongest example comes from [Duel Target](../to-creative-director/2026-12-22-step-9-1-full-match/clips/Step-9.1-Duel-Target.mp4). At 00:06.89 Prowess and Lightning Bolt are waiting. By 00:08.46 only Lightning Bolt remains. Both states say “Next / To Combat.” Use the clip for the two-item state because the [log](../to-creative-director/2026-12-22-step-9-1-full-match/clips/Step-9.1-Duel-Target.txt) lists the same still filename twice. The [Commander log](../to-creative-director/2026-12-22-step-9-1-full-match/clips/Step-9.1-Four-Priority.txt) also shows “Pass / To End” while Corrin’s spell waits.
+
+[Claude’s report](../to-creative-director/2026-12-22-step-9-1-full-match.md) covers 13 clips. Keep it available for the visual comparisons. A combat win, a four-player block, Play again and a return from Home remain unverified. The recorded games returned to Decks, where they started. The priority evidence is sufficient for 9.2. No design or implementation approval yet.
+
+## December 21 | Original reference and source review
+
 **First change to study** — Keep the action button where it is. When a spell or ability is waiting and you can respond, show **Pass priority** with **1 on stack** underneath. Save the phase destination for an empty stack. This tells the player what one click does even when another seat can still respond.
 
 **Evidence** — Marshall’s December 12 Full Match recording, ending in `15.16.03.11.mp4` under Videos/NVIDIA/Magic  The Gathering Arena. Sampled at source time, 1280 × 720, 30 fps. Times below mark observed frames. They do not measure input latency. [Original brief](Step-9.1-Full-Match-Review.md) · [Roadmap](https://chatgpt.com/library?file_id=libfile_e15f189e752c81919c49d9a02bcb7d05&account_id=personal)

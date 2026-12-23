@@ -1,0 +1,21 @@
+00.000  recording Step-9.11-E-Attack.mp4 at 1920x1080, sound Full, reduced motion off, card speed 1
+00.301  CUE Attack/AttackEdge gain 0.65
+00.434  SCRIPTED click pass ("Next|To Combat")
+00.567  CUE Attack/ChooseGroup gain 0.65
+01.567  E: attack prompt: button "-" top "No Attacks" bottom "All Attack" help "Choose attackers / Click a creature to attack Forge AI, or a portrait to switch." banner "New attackers face  <color=#FFC25A>Forge AI</color>"
+01.567  PASS E: "New attackers face Forge AI"   [Step-9.11-E-Attack 01.567 s]
+02.267  SCRIPTED click card Torch Fiend #425
+02.401  CUE Attack/AttackSelect gain 0.65
+03.351  INFO E: Torch Fiend assigned: tags Torch Fiend->Forge AI
+04.301  SCRIPTED click portrait switch to Vesna
+05.385  PASS E: the portrait switch changes the banner only; Torch Fiend's tag still names Forge AI (Torch Fiend->Forge AI)   [Step-9.11-E-Attack 05.385 s]
+06.285  still 1080-E-switched.png
+06.424  pausing the clip for the 720p still
+
+stopped: 386 frames at 60 fps (379 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 309248 samples captured for 308800 in the video, peak -11.7 dBFS (before the sound setting: -12.1 dBFS)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+00.33  -24.3
+00.44  -23.6
+00.59  -23.6
+02.43  -11.7

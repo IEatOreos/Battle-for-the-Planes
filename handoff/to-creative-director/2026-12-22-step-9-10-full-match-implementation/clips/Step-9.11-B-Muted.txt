@@ -1,0 +1,11 @@
+00.000  recording Step-9.11-B-Muted.mp4 at 1920x1080, sound Off, reduced motion off, card speed 1
+00.531  CUE Land/LandPickup gain 0.65
+00.531  SCRIPTED pick up Mountain #230
+00.648  CUE Land/LandCross gain 0.65
+00.831  SCRIPTED release Mountain
+00.881  CUE Land/MountainShort gain 0.55
+
+stopped: 170 frames at 60 fps (170 rendered), track recorded directly at 48000 Hz, 2 channels from the listener, 136192 samples captured for 136000 in the video, peak silence (before the sound setting: silence)
+
+sound onsets in the recorded track (seconds, peak dBFS):
+none (the track is silent)

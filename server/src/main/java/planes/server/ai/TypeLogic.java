@@ -357,17 +357,13 @@ public class TypeLogic extends ChooseTypeAi {
         }
     }
 
-    /** The type line and the rules text of what the ability targets, where a text-changing spell finds its words. */
+    /** The type line and the rules text of what the ability (or the one it is part of) targets, where a text-changing spell finds its words. */
     static String text(final SpellAbility sa) {
-        final StringBuilder sb = new StringBuilder();
-        for (forge.game.GameObject o : sa.getTargets()) {
-            final Card c = o instanceof Card t ? t : o instanceof SpellAbility s ? s.getHostCard() : null;
-            if (c != null) {
-                sb.append(c.getType()).append(' ').append(c.getOracleText()).append(' ');
-                // a word in a cost or a keyword's own name ("Forestwalk")
-                c.getKeywords().forEach(k -> sb.append(k.getOriginal()).append(' '));
-            }
-        }
-        return sb.toString();
+        return WordLogic.text(sa);
+    }
+
+    /** Whether a text has the color word ("red", not "triggered"). */
+    static boolean hasColor(final String text, final String color) {
+        return java.util.regex.Pattern.compile("\\b(non)?" + color + "\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text).find();
     }
 }

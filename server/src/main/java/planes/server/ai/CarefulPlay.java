@@ -50,6 +50,8 @@ final class CarefulPlay {
     private static final int FULL = 3;
     /** A play that does this much for the board now is made even when the bot expects to win without it. */
     private static final int SURE = 100;
+    /** Copies of this turn in which the best ways are given other answers to what the card asks. */
+    private static final int REPLIES = 60;
     /** How often one card is looked at anew in one phase, as the board changes. */
     private static final int TIMES = 4;
 
@@ -64,10 +66,14 @@ final class CarefulPlay {
         final Integer x;
         final List<AbilitySub> modes;
         final Aim.Targets aim;
-        /** Whether the bot taps all its lands for mana first: the spell untaps them (Early Harvest). */
+        /** Whether the bot taps all its lands for mana first: the spell untaps them (Early Harvest) or sacrifices them (Mana Seism). */
         boolean tap;
         int score;
         int gain = Integer.MIN_VALUE;
+        /** The answers that did best this turn to what the card asks as it resolves (Mind Bend: which word, and what for it). */
+        Map<String, String> with = Map.of();
+        /** What it asked in the copy. */
+        List<Choices.Question> asked = List.of();
 
         Way(final SpellAbility sa, final Integer x, final List<AbilitySub> modes, final Aim.Targets aim) {
             this.sa = sa;
@@ -91,6 +97,22 @@ final class CarefulPlay {
             return Aim.set(sa, aim);
         }
 
+        /**
+         * The targets of the modes themselves too, for the real cast: Forge links the chosen modes to the spell anew as it
+         * is cast, and the links it made here, which carry the targets, are gone.
+         */
+        void aimModes() {
+            if (modes == null) {
+                return;
+            }
+            final List<SpellAbility> linked = Aim.parts(sa);
+            final List<SpellAbility> own = new ArrayList<>();
+            modes.forEach(m -> own.addAll(Aim.parts(m)));
+            for (int i = 0; i < own.size() && own.size() == linked.size(); i++) {
+                own.get(i).setTargets(linked.get(i).getTargets().clone());
+            }
+        }
+
         void unset() {
             FLOATS.remove(sa);
             if (x != null) {
@@ -106,7 +128,8 @@ final class CarefulPlay {
         @Override
         public String toString() {
             return (tap ? "all mana, then " : "") + sa.getHostCard() + (sa.isSpell() ? "" : " (ability)") + (x == null ? "" : " X=" + x)
-                    + (modes == null ? "" : " modes " + modes.stream().map(m -> m.getSVar("CharmOrder")).toList()) + " " + aim;
+                    + (modes == null ? "" : " modes " + modes.stream().map(m -> m.getSVar("CharmOrder")).toList()) + " " + aim
+                    + (with.isEmpty() ? "" : " with " + with);
         }
     }
 
@@ -129,10 +152,13 @@ final class CarefulPlay {
         }
     }
 
-    private static boolean untapsLands(final SpellAbility sa) {
+    /** Whether the lands are better tapped for mana before the spell: it untaps them, or sacrifices them (Mana Seism). */
+    private static boolean usesLands(final SpellAbility sa) {
         for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
             if (s.getApi() == ApiType.UntapAll && (s.getParamOrDefault("ValidCards", "").contains("Land")
-                    || s.getParamOrDefault("ValidCards", "").contains("Permanent"))) {
+                    || s.getParamOrDefault("ValidCards", "").contains("Permanent"))
+                    || s.getApi() == ApiType.Sacrifice && s.getParamOrDefault("SacValid", "").startsWith("Land")
+                    && "You".equals(s.getParamOrDefault("Defined", "You"))) {
                 return true;
             }
         }
@@ -145,9 +171,37 @@ final class CarefulPlay {
         CharmEffect.chainAbilities(sa, new ArrayList<>(modes));
     }
 
+    /** Notes in the real game that a careful card was played this turn, so what it gives is looked at as one of them. */
+    static void played(final Game game) {
+        TRIED.computeIfAbsent(game, g -> new HashMap<>()).put("played " + game.getPhaseHandler().getTurn(), 1);
+    }
+
+    /** Whether a careful card was played this turn: the spells castable from a graveyard since then may come from it. */
+    static boolean played(final Player ai) {
+        final Map<String, Integer> notes = TRIED.get(ai.getGame());
+        return notes != null && notes.containsKey("played " + ai.getGame().getPhaseHandler().getTurn());
+    }
+
+    /** Whether the bot has decided to keep this card for after combat. */
+    static boolean waits(final Card c) {
+        final Map<String, Integer> notes = TRIED.get(c.getGame());
+        return notes != null && notes.containsKey(waiting(c));
+    }
+
+    private static String waiting(final Card c) {
+        return "wait " + c.getGame().getPhaseHandler().getTurn() + "/" + c.getGame().getPhaseHandler().getPhase() + "/" + c.getId();
+    }
+
     /** Whether the bot has a careful card it could play or use now: nothing else here costs any time. */
     private static List<Card> cards(final Player ai) {
         final List<Card> out = new ArrayList<>();
+        if (played(ai) && FollowUp.when(ai)) {
+            for (SpellAbility sa : FollowUp.elsewhere(ai)) {
+                if (!FreedCards.careful(sa.getHostCard()) && !out.contains(sa.getHostCard())) {
+                    out.add(sa.getHostCard());
+                }
+            }
+        }
         for (ZoneType z : List.of(ZoneType.Hand, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Exile)) {
             for (Card c : ai.getCardsIn(z)) {
                 if (FreedCards.careful(c)) {
@@ -160,12 +214,17 @@ final class CarefulPlay {
         return out;
     }
 
+    /** Whether the permanent has this ability from a careful card. */
+    static boolean gives(final Card c, final SpellAbility sa) {
+        final Card from = sa.getGrantorStatic() != null ? sa.getGrantorStatic().getHostCard() : sa.getOriginalHost();
+        return (sa.isActivatedAbility() || sa.isManaAbility()) && from != null && from != c && FreedCards.careful(from);
+    }
+
     /** The abilities a permanent has from a careful card (Oblivion Crown on a Grizzly Bears). */
     private static List<SpellAbility> given(final Card c) {
         List<SpellAbility> out = List.of();
         for (SpellAbility sa : c.getNonManaAbilities()) {
-            final Card from = sa.getGrantorStatic() != null ? sa.getGrantorStatic().getHostCard() : sa.getOriginalHost();
-            if (sa.isActivatedAbility() && from != null && from != c && FreedCards.careful(from)) {
+            if (gives(c, sa)) {
                 if (out.isEmpty()) {
                     out = new ArrayList<>();
                 }
@@ -217,6 +276,7 @@ final class CarefulPlay {
         final String state = when + "/" + state(ai);
         final Map<String, Integer> tried = TRIED.computeIfAbsent(game, g -> new HashMap<>());
         final List<Way> ways = new ArrayList<>();
+        final boolean landFirst = mine && phase == PhaseType.MAIN1 && top == null && land(ai);
         for (Card c : cards) {
             // once for each state of the board, and a few times a phase
             if (tried.containsKey(state + "/" + c.getId()) || tried.getOrDefault(when + "/" + c.getId(), 0) >= TIMES) {
@@ -226,6 +286,11 @@ final class CarefulPlay {
             tried.merge(when + "/" + c.getId(), 1, Integer::sum);
             for (SpellAbility sa : plays(c, ai)) {
                 if (early(sa, phase, mine, top != null)) {
+                    if (landFirst && sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().countX() > 0) {
+                        // the land first: its mana makes X bigger
+                        tried.remove(state + "/" + c.getId());
+                        continue;
+                    }
                     ways.addAll(ways(sa, ai));
                 }
             }
@@ -233,7 +298,17 @@ final class CarefulPlay {
         if (ways.isEmpty()) {
             return null;
         }
-        return best(ai, ways, phase == PhaseType.MAIN1 && mine && top == null);
+        return best(ai, ways, phase == PhaseType.MAIN1 && mine && top == null, !mine && top == null && phase != PhaseType.END_OF_TURN);
+    }
+
+    /** Whether the bot is about to play a land: it hasn't this turn, and has one in hand. */
+    private static boolean land(final Player ai) {
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            if (c.isLand() && ai.canPlayLand(c, false, null)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether this moment is one to think of the play at: some moments are only for what must come then. */
@@ -241,10 +316,13 @@ final class CarefulPlay {
         if (answer) {
             return true;
         }
+        if (mine && endsTooSoon(sa, phase)) {
+            return false;
+        }
         if (mine && phase == PhaseType.COMBAT_DECLARE_ATTACKERS) {
             // cards for this step alone (Tears of Rage): others wait for the blocks
             return sa.getRestrictions() != null && sa.getRestrictions().getPhases() != null
-                    && sa.getRestrictions().getPhases().contains(PhaseType.COMBAT_DECLARE_ATTACKERS);
+                    && sa.getRestrictions().getPhases().contains(PhaseType.COMBAT_DECLARE_ATTACKERS) || beforeBlocks(sa);
         }
         if (!mine && phase == PhaseType.UPKEEP) {
             // before the draw and the lands are used: a lock for the turn, or what must come in the upkeep
@@ -255,6 +333,29 @@ final class CarefulPlay {
                     || sa.getRestrictions() != null && (sa.getRestrictions().getOpponentTurn() || sa.getRestrictions().getPhases() != null);
         }
         return true;
+    }
+
+    /** Something that keeps a creature already attacking from being blocked: too soon in the main phase, too late after the blocks. */
+    private static boolean beforeBlocks(final SpellAbility sa) {
+        boolean attacking = false;
+        boolean unblockable = false;
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            attacking |= (s.getParamOrDefault("ConditionPresent", "") + s.getParamOrDefault("ValidTgts", "")).contains("attacking");
+            for (String name : s.getParamOrDefault("StaticAbilities", "").split(",")) {
+                unblockable |= s.getSVar(name.trim()).contains("CantBlockBy");
+            }
+            unblockable |= s.getParamOrDefault("KW", "").contains("Unblockable");
+        }
+        return attacking && unblockable;
+    }
+
+    static boolean endsTurn(final SpellAbility sa) {
+        return sa.getApi() == ApiType.EndTurn;
+    }
+
+    /** The bot ends its own turn (Obeka) only when it has fought and played what it wanted to. */
+    static boolean endsTooSoon(final SpellAbility sa, final PhaseType phase) {
+        return endsTurn(sa) && phase != PhaseType.MAIN2 && sa.getHostCard().getGame().getPhaseHandler().isPlayerTurn(sa.getActivatingPlayer());
     }
 
     /** Something that hampers the opponent's turn if it comes before their draw: a tap, a lock, a land taken away. */
@@ -291,12 +392,23 @@ final class CarefulPlay {
         return sb.append(ai.getLandsPlayedThisTurn()).toString();
     }
 
-    /** Everything the bot could do with the card now, other than play it as a land or face down. */
+    /** Whether the card does something as it is turned face up (Shaper Parasite): casting it face down is a way to play it. */
+    private static boolean turnsUp(final Card c) {
+        return c.getTriggers().stream().anyMatch(t -> t.getMode() == forge.game.trigger.TriggerType.TurnFaceUp);
+    }
+
+    /** Everything the bot could do with the card now, other than play it as a land or, for most, face down. */
     private static List<SpellAbility> plays(final Card c, final Player ai) {
         final List<SpellAbility> out = new ArrayList<>();
-        final List<SpellAbility> all = FreedCards.careful(c) ? c.getAllPossibleAbilities(ai, false) : given(c);
+        // an X Forge's own logic left behind makes a cost that counts it look unpayable (Nahiri's Wrath)
+        for (SpellAbility sa : c.getSpellAbilities()) {
+            sa.setXManaCostPaid(null);
+        }
+        final List<SpellAbility> all = FreedCards.careful(c) ? c.getAllPossibleAbilities(ai, false)
+                : c.isInPlay() ? given(c) : FollowUp.elsewhere(c, ai);
         for (SpellAbility sa : all) {
-            if (sa.isLandAbility() || sa.isManaAbility() || sa.isCastFaceDown() || sa.getApi() == null || sa.isTrigger()) {
+            // what makes mana but is aimed too uses the stack, whatever Forge calls it (Witch Engine)
+            if (sa.isLandAbility() || sa.isManaAbility() && Aim.parts(sa).isEmpty() || (sa.isCastFaceDown() ? !turnsUp(c) : sa.getApi() == null) || sa.isTrigger()) {
                 continue;
             }
             sa.setActivatingPlayer(ai);
@@ -360,9 +472,13 @@ final class CarefulPlay {
                 sa.setChosenList(null);
                 continue;
             }
+            final boolean words = WordLogic.changes(sa);
             for (Aim.Targets t : Aim.all(sa, ai, 40)) {
+                if (words && !WordLogic.sensible(sa, t)) {
+                    continue;
+                }
                 out.add(new Way(sa, x, null, t));
-                if (untapsLands(sa) && ai.getGame().getPhaseHandler().getPhase().isMain()) {
+                if (usesLands(sa) && ai.getGame().getPhaseHandler().getPhase().isMain()) {
                     final Way w = new Way(sa, x, null, t);
                     w.tap = true;
                     out.add(w);
@@ -398,7 +514,7 @@ final class CarefulPlay {
     }
 
     /** No X: null. Else the values of X to try, from the most the bot can pay. */
-    private static List<Integer> xs(final SpellAbility sa, final Player ai) {
+    static List<Integer> xs(final SpellAbility sa, final Player ai) {
         final List<Integer> out = new ArrayList<>();
         if (sa.getPayCosts() == null) {
             out.add(null);
@@ -406,7 +522,10 @@ final class CarefulPlay {
         }
         int max = -1;
         boolean life = false;
-        if (sa.getPayCosts().getTotalMana().countX() > 0) {
+        boolean other = false;
+        final String svar = sa.getSVar("X").isEmpty() ? sa.getHostCard().getSVar("X") : sa.getSVar("X");
+        // an X the card itself counts is no choice (the pins on Voodoo Doll: none yet, and nothing to pay)
+        if (sa.getPayCosts().getTotalMana().countX() > 0 && (svar.isEmpty() || svar.startsWith("Count$xPaid"))) {
             sa.setXManaCostPaid(null);
             max = ComputerUtilMana.determineLeftoverMana(sa, ai, false);
         }
@@ -423,13 +542,15 @@ final class CarefulPlay {
             } else if (part instanceof CostSacrifice || part instanceof CostTapType || part instanceof CostReturn) {
                 most = count(ai, ZoneType.Battlefield, part, sa);
             } else if (part instanceof CostExile e && !e.getFrom().isEmpty()) {
-                most = count(ai, e.getFrom().get(0), part, sa);
+                // "from your graveyard and/or the battlefield" (The Enigma Jewel's craft)
+                most = e.getFrom().stream().mapToInt(z -> count(ai, z, part, sa)).sum();
             } else if (part instanceof CostRemoveCounter r) {
                 most = sa.getHostCard().getCounters(r.counter);
             } else {
                 continue;
             }
             max = max < 0 ? most : Math.min(max, most);
+            other = true;
         }
         if (max < 0) {
             out.add(null);
@@ -449,12 +570,15 @@ final class CarefulPlay {
             for (int x = max; x >= 1; x -= max > 14 && x < max - 2 ? 2 : 1) {
                 values.add(x);
             }
-            if (sa.getHostCard().getOracleText().contains("X or less") || sa.getHostCard().getOracleText().contains("mana value X")) {
+            // "any number of": none is a number too (Devouring Rage without a Spirit)
+            if (other || sa.getHostCard().getOracleText().contains("X or less") || sa.getHostCard().getOracleText().contains("mana value X")) {
                 values.add(0);
             }
         }
+        // "craft with four or more": Forge lets the bot pay with none
+        final int least = sa.getPayCosts().getCostMana() == null ? 0 : sa.getPayCosts().getCostMana().getXMin();
         for (int x : values) {
-            if (x >= 0 && x <= max && out.size() < 14 && !(life && x == 0)) {
+            if (x >= least && x <= max && out.size() < 14 && !(life && x == 0)) {
                 out.add(x);
             }
         }
@@ -462,8 +586,10 @@ final class CarefulPlay {
     }
 
     private static int count(final Player ai, final ZoneType zone, final CostPart part, final SpellAbility sa) {
-        int n = CardLists.getValidCards(ai.getCardsIn(zone), part.getType().split(";"), ai, sa.getHostCard(), sa).size();
-        if (zone == ZoneType.Hand && sa.isSpell() && ai.getCardsIn(zone).contains(sa.getHostCard()) && "Card".equals(part.getType())) {
+        // "discard X cards at random": any card will do (Devastating Dreams)
+        final String type = "Random".equals(part.getType()) ? "Card" : part.getType();
+        int n = CardLists.getValidCards(ai.getCardsIn(zone), type.split(";"), ai, sa.getHostCard(), sa).size();
+        if (zone == ZoneType.Hand && sa.isSpell() && ai.getCardsIn(zone).contains(sa.getHostCard()) && "Card".equals(type)) {
             n--;
         }
         return n;
@@ -471,7 +597,58 @@ final class CarefulPlay {
 
     // choosing --------------------------------------------------------------------------------------------------------
 
-    private static SpellAbility best(final Player ai, final List<Way> ways, final boolean firstMain) {
+    /**
+     * The answers to what the card asks that do best this turn, for the ways that ask: with Forge's answers all of them
+     * may look alike, and the one that wins never be looked at any further.
+     */
+    private static void reply(final Player ai, final List<Way> scored) {
+        final List<Way> ask = scored.stream().filter(w -> w.asked.stream().anyMatch(q -> !q.options().isEmpty())).toList();
+        // with few ways the look ahead finds the answers itself
+        if (ask.size() <= FULL) {
+            return;
+        }
+        int left = REPLIES;
+        final int share = Math.max(5, REPLIES / ask.size());
+        for (Way w : ask) {
+            if (left <= 0 || !w.set()) {
+                w.unset();
+                continue;
+            }
+            int mine = Math.min(left, share);
+            left -= mine;
+            for (int round = 0; round < 3 && mine > 0; round++) {
+                Map<String, String> better = null;
+                List<Choices.Question> next = null;
+                for (Choices.Question q : w.asked) {
+                    if (w.with.containsKey(q.key())) {
+                        continue;
+                    }
+                    for (String option : q.options()) {
+                        if (mine-- <= 0) {
+                            break;
+                        }
+                        final Map<String, String> with = new LinkedHashMap<>(w.with);
+                        with.put(q.key(), option);
+                        final List<Choices.Question> asked = new ArrayList<>();
+                        final int score = SimFallback.playOut(ai.getGame(), ai, w.sa, w.sa.getHostCard(), true, with, asked);
+                        if (score > w.score) {
+                            w.score = score;
+                            better = with;
+                            next = asked;
+                        }
+                    }
+                }
+                if (better == null) {
+                    break;
+                }
+                w.with = better;
+                w.asked = next;
+            }
+            w.unset();
+        }
+    }
+
+    private static SpellAbility best(final Player ai, final List<Way> ways, final boolean firstMain, final boolean theirs) {
         final Game game = ai.getGame();
         final LongLook look = new LongLook(ai);
         final int base = SimFallback.playOut(game, ai, null, null, true);
@@ -495,7 +672,8 @@ final class CarefulPlay {
                     continue;
                 }
                 left--;
-                w.score = SimFallback.playOut(game, ai, w.sa, w.sa.getHostCard(), true);
+                w.asked = new ArrayList<>();
+                w.score = SimFallback.playOut(game, ai, w.sa, w.sa.getHostCard(), true, Map.of(), w.asked);
                 w.unset();
                 if (w.score != Integer.MIN_VALUE) {
                     scored.add(w);
@@ -508,6 +686,8 @@ final class CarefulPlay {
         if (scored.isEmpty()) {
             return null;
         }
+        scored.sort((a, b) -> Integer.compare(b.score, a.score));
+        reply(ai, scored);
         if (DEBUG) {
             scored.sort((a, b) -> Integer.compare(b.score, a.score));
             System.out.println("[careful] turn " + game.getPhaseHandler().getTurn() + " " + game.getPhaseHandler().getPhase() + ": "
@@ -533,7 +713,7 @@ final class CarefulPlay {
             if (look.late()) {
                 break;
             }
-            w.gain = w.set() ? look.first(w.sa) : Integer.MIN_VALUE;
+            w.gain = w.set() ? look.first(w.sa, w.with) : Integer.MIN_VALUE;
             w.unset();
             if (DEBUG) {
                 System.out.println("[careful]   " + w + " first " + w.gain);
@@ -545,6 +725,7 @@ final class CarefulPlay {
         looked.sort((a, b) -> Integer.compare(b.gain, a.gain));
         Way best = null;
         int bestGain = Integer.MIN_VALUE;
+        List<Integer> bestEach = List.of();
         final Map<Card, Integer> bases = new HashMap<>();
         Map<String, String> answers = Map.of();
         for (Way w : looked.subList(0, Math.min(FULL, looked.size()))) {
@@ -552,32 +733,60 @@ final class CarefulPlay {
                 w.unset();
                 continue;
             }
-            int gain = look.gain(w.sa, LongLook.DEALS, null);
+            int gain = look.gain(w.sa, LongLook.DEALS, w.with);
             final Map<String, String> with = look.answers();
-            if (gain >= 0 && gain < LongLook.bar(w.sa) && (look.now(w.sa) || w.sa.isSpell() && look.winsAnyway()
+            final List<Integer> each = look.each();
+            if (gain >= 0 && gain < LongLook.bar(w.sa) && (Shield.first(ai, w.sa) || look.now(w.sa) || w.sa.isSpell() && look.winsAnyway()
+                    && !LongLook.deep(w.sa.getHostCard()) // whose price comes after this turn's copy ends (Plague Reaver)
                     && w.score - bases.computeIfAbsent(w.sa.getHostCard(), h -> SimFallback.playOut(game, ai, null, h, true)) >= SURE)) {
                 gain = LongLook.bar(w.sa);
             }
-            if (gain >= LongLook.bar(w.sa) && gain > bestGain && firstMain && !ai.getCreaturesInPlay().isEmpty()
+            final boolean ahead = best == null || (bestGain == LongLook.bar(best.sa) || gain == LongLook.bar(w.sa) ? gain > bestGain
+                    : LongLook.ahead(each, bestEach) > 0);
+            if (gain >= LongLook.bar(w.sa) && ahead && firstMain && !ai.getCreaturesInPlay().isEmpty()
                     && look.betterLater(w.sa)) {
                 // better after combat: it is looked at again then
                 if (DEBUG) {
                     System.out.println("[careful]   " + w + " waits for the second main phase");
                 }
+                TRIED.computeIfAbsent(game, g -> new HashMap<>()).put(waiting(w.sa.getHostCard()), 1);
+                gain = Integer.MIN_VALUE;
+            }
+            if (gain >= LongLook.bar(w.sa) && ahead && look.crowdsOut(w.sa)) {
+                if (DEBUG) {
+                    System.out.println("[careful]   " + w + " waits for the next turn");
+                }
+                gain = Integer.MIN_VALUE;
+            }
+            if (gain >= LongLook.bar(w.sa) && ahead && theirs && look.betterAtAttack(w.sa)) {
+                // once they have attacked they can't think better of it (Trickery Charm on the blocker)
+                if (DEBUG) {
+                    System.out.println("[careful]   " + w + " waits for the attack");
+                }
+                gain = Integer.MIN_VALUE;
+            }
+            if (gain >= LongLook.bar(w.sa) && ahead && theirs && look.canWait(w.sa)) {
+                // as good at the end of the opponent's turn: until then something better to do with it may come up
+                if (DEBUG) {
+                    System.out.println("[careful]   " + w + " waits for the end step");
+                }
                 gain = Integer.MIN_VALUE;
             }
             w.unset();
-            if (gain >= LongLook.bar(w.sa) && gain > bestGain) {
+            if (gain >= LongLook.bar(w.sa) && ahead) {
                 best = w;
                 bestGain = gain;
+                bestEach = each;
                 answers = with;
             }
         }
         if (best == null || !best.set()) {
             return null;
         }
+        best.aimModes();
         look.answers(answers);
         look.plan(best.sa.getHostCard());
+        played(game);
         if (best.tap) {
             FLOATS.remove(best.sa);
             tapLands(ai);

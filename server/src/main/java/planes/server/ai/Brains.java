@@ -1,14 +1,19 @@
 package planes.server.ai;
 
 import java.lang.reflect.Field;
+import java.util.List;
 
+import forge.ai.AiCardMemory;
 import forge.ai.AiController;
 import forge.ai.PlayerControllerAi;
 import forge.game.Game;
+import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
+import forge.game.cost.CostPart;
+import forge.game.cost.CostTapType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
@@ -56,6 +61,9 @@ final class Brains extends AiController {
 
     @Override
     public CardCollection getCardsToDiscard(final int amount, final String[] types, final SpellAbility ability, final CardCollectionView exclude) {
+        if (amount > 0 && types != null && ability != null && chosenInPlay(types)) {
+            return chooseInPlay(amount, types, ability);
+        }
         final CardCollection given = super.getCardsToDiscard(amount, types, ability, exclude);
         if (amount < 1 || ability == null || !Choices.on(me, ability)) {
             return given;
@@ -69,6 +77,69 @@ final class Brains extends AiController {
         }
         final String was = given == null ? "none" : Choices.code(given);
         final String code = Choices.ask(me, "discard for " + String.join(";", types), ability, was, false,
+                () -> Choices.groups(list, amount, amount, me));
+        final CardCollection cards = code.equals(was) ? null : Choices.cards(list, code, amount, amount);
+        return cards == null ? given : cards;
+    }
+
+    /** Creatures kept from being tapped for a cost: Forge taps the weakest, Keldon Battlewagon itself for no power at all. */
+    private final CardCollection spared = new CardCollection();
+
+    /** Asked as an ability is about to be paid for: the moment to say what is tapped for it. */
+    @Override
+    public boolean hasFailedToCast(final SpellAbility sa) {
+        for (Card c : spared) {
+            AiCardMemory.forgetCard(me, c, AiCardMemory.MemorySet.PAYS_TAP_COST);
+        }
+        spared.clear();
+        if (sa.getPayCosts() != null && Choices.on(me, sa)) {
+            for (CostPart part : sa.getPayCosts().getCostParts()) {
+                if (part instanceof CostTapType tap && tap.getType().equals("Creature") && "1".equals(tap.getAmount())) {
+                    final CardCollection list = CardLists.filter(CardLists.getValidCards(me.getCardsIn(ZoneType.Battlefield), "Creature",
+                            me, sa.getHostCard(), sa), CardPredicates.CAN_TAP);
+                    if (!tap.canTapSource) {
+                        list.remove(sa.getHostCard());
+                    }
+                    if (list.size() > 1) {
+                        CardLists.sortByPowerAsc(list);
+                        final Card given = list.get(0);
+                        final Card pick = Choices.find(list, Choices.ask(me, "tap", sa, Choices.code(given), true, () -> Choices.each(list, false)));
+                        for (Card c : list) {
+                            if (c != (pick == null ? given : pick)) {
+                                AiCardMemory.rememberCard(me, c, AiCardMemory.MemorySet.PAYS_TAP_COST);
+                                spared.add(c);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return super.hasFailedToCast(sa);
+    }
+
+    /** Whether a cost asks to choose cards that are not in hand: Forge looks for them there all the same. */
+    private static boolean chosenInPlay(final String[] types) {
+        for (String t : types) {
+            if (t.contains("inZoneBattlefield")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** "Choose a creature you control" as a cost (Close Encounter), which costs nothing: the one with the most power. */
+    private CardCollection chooseInPlay(final int amount, final String[] types, final SpellAbility ability) {
+        final CardCollection list = new CardCollection();
+        for (ZoneType z : List.of(ZoneType.Battlefield, ZoneType.Exile)) {
+            list.addAll(CardLists.getValidCards(me.getCardsIn(z), types, me, ability.getHostCard(), ability));
+        }
+        if (list.size() < amount) {
+            return new CardCollection();
+        }
+        CardLists.sortByPowerDesc(list);
+        final CardCollection given = new CardCollection(list.subList(0, amount));
+        final String was = Choices.code(given);
+        final String code = Choices.ask(me, "choose " + String.join(";", types), ability, was, false,
                 () -> Choices.groups(list, amount, amount, me));
         final CardCollection cards = code.equals(was) ? null : Choices.cards(list, code, amount, amount);
         return cards == null ? given : cards;

@@ -157,7 +157,8 @@ final class Aim {
                 continue;
             }
             for (Card t : game.getCardsIn(z)) {
-                if (!part.canTarget(t)) {
+                if (!part.canTarget(t) || part.isEquip() && part.getHostCard().getEquipping() == t) {
+                    // the equipment is on it already: the mana would be wasted
                     continue;
                 }
                 final String kind = t.getName() + "/" + z + "/" + (z == ZoneType.Battlefield ? t.getController() : t.getOwner()).getId()

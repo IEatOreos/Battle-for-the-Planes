@@ -48,7 +48,54 @@ public final class BotPlayers {
 
         @Override
         public PlayerController createMindSlaveController(final Player master, final Player slave) {
-            return new Controller(slave.getGame(), slave, this);
+            return new Slave(slave.getGame(), slave, this, master);
+        }
+    }
+
+    /**
+     * Plays the turn of a player the bot controls (Worst Fears): wastes it. No land, no spell, no ability, and no
+     * attack but the ones a creature must make; Forge's AI would play the turn as well as it can, against the bot.
+     */
+    private static final class Slave extends Controller {
+        private final Player master;
+
+        Slave(final Game game, final Player p, final LobbyPlayer lp, final Player master) {
+            super(game, p, lp);
+            this.master = master;
+        }
+
+        /** A card this player is made to cast (Word of Command) is aimed as the bot would aim it: Lava Axe at its owner. */
+        @Override
+        public boolean playSaFromPlayEffect(final SpellAbility sa) {
+            if (sa.usesTargeting()) {
+                sa.setActivatingPlayer(master);
+                forge.ai.SpellApiToAi.Converter.get(sa).doTrigger(master, sa, true);
+                sa.setActivatingPlayer(getPlayer());
+                if (sa.isTargetNumberValid() && getGame().getStack().hasLegalTargeting(sa)) {
+                    return forge.ai.ComputerUtil.playStack(sa, getPlayer(), getGame());
+                }
+                sa.resetTargets();
+            }
+            return super.playSaFromPlayEffect(sa);
+        }
+
+        @Override
+        public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
+            return null;
+        }
+
+        @Override
+        public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
+            super.declareAttackers(attacker, combat);
+            final java.util.List<forge.game.card.Card> all = new java.util.ArrayList<>(combat.getAttackers());
+            final java.util.Map<forge.game.card.Card, forge.game.GameEntity> picked = new java.util.LinkedHashMap<>();
+            all.forEach(c -> picked.put(c, combat.getDefenderByAttacker(c)));
+            combat.clearAttackers();
+            for (forge.game.card.Card c : all) {
+                if (!forge.game.combat.CombatUtil.validateAttackers(combat)) {
+                    combat.addAttacker(c, picked.get(c));
+                }
+            }
         }
     }
 
@@ -67,20 +114,40 @@ public final class BotPlayers {
             if (real) {
                 planTurn();
             }
+            if (real && !mainPhase) {
+                final SpellAbility next = FollowUp.next(getPlayer());
+                if (next != null) {
+                    return java.util.List.of(next);
+                }
+            }
             // in its own main phase the bot thinks of its careful cards first: the look ahead weighs them against what
             // its other cards would do with the mana
             if (real && mainPhase) {
+                final SpellAbility use = LongLook.planned(getPlayer());
+                final SpellAbility next = use != null ? use : FollowUp.next(getPlayer());
+                if (next != null) {
+                    return java.util.List.of(next);
+                }
                 final java.util.List<SpellAbility> first = careful();
                 if (first != null) {
                     return first;
                 }
             }
-            java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
+            java.util.List<SpellAbility> chosen = forgesChoice();
+            // where Forge would play a careful card, its other targets, X and modes come into it too (Scapegoat, for one of
+            // the two creatures it could save)
+            if (real && !mainPhase && chosen != null && chosen.size() == 1 && chosen.get(0).getHostCard() != null
+                    && FreedCards.careful(chosen.get(0).getHostCard()) && !chosen.get(0).isManaAbility()) {
+                final java.util.List<SpellAbility> best = careful();
+                if (best != null) {
+                    return best;
+                }
+            }
             // a careful card Forge's own logic would play: only if the longer look agrees, else its next choice
             final LongLook look = new LongLook(getPlayer());
             for (int i = 0; i < 8 && chosen != null && chosen.size() == 1 && unwise(look, chosen.get(0)); i++) {
                 getAi().noteFailedCast(forge.ai.AiController.castKey(chosen.get(0)));
-                chosen = i == 7 ? null : super.chooseSpellAbilityToPlay();
+                chosen = i == 7 ? null : forgesChoice();
             }
             if (chosen != null && UpkeepGate.blocks(chosen)) {
                 chosen = null;
@@ -105,6 +172,21 @@ public final class BotPlayers {
             return sim == null ? chosen : java.util.List.of(sim);
         }
 
+        /** What Forge's own logic would play, its land for the turn too unless that one waits. */
+        private java.util.List<SpellAbility> forgesChoice() {
+            if (!HeldLand.holds(player)) {
+                return super.chooseSpellAbilityToPlay();
+            }
+            // as if the land for the turn had been played
+            final int played = player.getLandsPlayedThisTurn();
+            player.setLandsPlayedThisTurn(played + 100);
+            try {
+                return super.chooseSpellAbilityToPlay();
+            } finally {
+                player.setLandsPlayedThisTurn(played);
+            }
+        }
+
         private java.util.List<SpellAbility> careful() {
             final SpellAbility sa = CarefulPlay.choose(getPlayer());
             if (sa == null) {
@@ -123,17 +205,19 @@ public final class BotPlayers {
          */
         private void planTurn() {
             final forge.game.phase.PhaseHandler ph = getGame().getPhaseHandler();
-            if (!ph.isPlayerTurn(getPlayer()) || getGame().isGameOver()) {
+            if (getGame().isGameOver() || !ph.isPlayerTurn(getPlayer())
+                    && (ph.getPhase() != forge.game.phase.PhaseType.UPKEEP || getGame().getStack().isEmpty())) {
                 return;
             }
+            final boolean mine = ph.isPlayerTurn(getPlayer());
             final boolean upkeep = ph.getPhase() == forge.game.phase.PhaseType.UPKEEP && !getGame().getStack().isEmpty();
-            final boolean main = ph.getPhase() == forge.game.phase.PhaseType.MAIN1 && getGame().getStack().isEmpty();
+            final boolean main = mine && ph.getPhase() == forge.game.phase.PhaseType.MAIN1 && getGame().getStack().isEmpty();
             final String step = ph.getTurn() + "/" + ph.getPhase();
             if (!upkeep && !main || planned.equals(step)) {
                 return;
             }
             for (forge.game.card.Card c : getPlayer().getCardsIn(forge.game.zone.ZoneType.Battlefield)) {
-                if (!FreedCards.careful(c)) {
+                if (!FreedCards.careful(c) || !mine && !waiting(c)) {
                     continue;
                 }
                 boolean asks = false;
@@ -148,14 +232,29 @@ public final class BotPlayers {
             }
         }
 
+        /** Whether a trigger of this card is on the stack (in the opponent's upkeep: Worms of the Earth asks both players). */
+        private boolean waiting(final forge.game.card.Card c) {
+            for (forge.game.spellability.SpellAbilityStackInstance si : getGame().getStack()) {
+                if (si.getSpellAbility().getHostCard() == c) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /** A play with a careful card that leaves the bot no better off after its next turn. */
         private boolean unwise(final LongLook look, final SpellAbility sa) {
-            if (!LongLook.ON || sa.getHostCard() == null || !FreedCards.careful(sa.getHostCard()) || sa.isManaAbility()
-                    || sa.usesTargeting() && !sa.isTargetNumberValid()) {
+            if (!LongLook.ON || sa.getHostCard() == null || sa.isManaAbility() || sa.usesTargeting() && !sa.isTargetNumberValid()) {
                 return false;
             }
+            if (!FreedCards.careful(sa.getHostCard())) {
+                // a spell a careful card gave the bot to cast is part of that play: not one that takes the mana from a
+                // better one which will be gone (Three Wishes: Divination with the Air Elemental beside it)
+                return !getGame().isSimulationCopy() && CarefulPlay.played(player) && FollowUp.given(sa)
+                        && look.gain(sa, LongLook.DEALS, java.util.Map.of()) < 0;
+            }
             // in a copy played out for another decision there is no looking ahead: careful cards stay in hand
-            return getGame().isSimulationCopy() || !look.worth(sa);
+            return getGame().isSimulationCopy() || CarefulPlay.waits(sa.getHostCard()) || !look.worth(sa);
         }
 
         /**
@@ -228,7 +327,10 @@ public final class BotPlayers {
         public boolean confirmAction(final SpellAbility sa, final forge.game.player.PlayerActionConfirmMode mode, final String message,
                                      final java.util.List<String> options, final forge.game.card.Card cardToShow,
                                      final java.util.Map<String, Object> params) {
-            return Choices.yes(player, "confirm", sa, super.confirmAction(sa, mode, message, options, cardToShow, params));
+            // the bot ends the turn (Obeka) because it wants to: Forge's own answer was always no
+            final boolean ends = sa != null && sa.getApi() == forge.game.ability.ApiType.EndTurn && sa.getActivatingPlayer() == player
+                    && Choices.on(player, sa);
+            return Choices.yes(player, "confirm", sa, ends || super.confirmAction(sa, mode, message, options, cardToShow, params));
         }
 
         @Override
@@ -246,6 +348,13 @@ public final class BotPlayers {
         public boolean payCostToPreventEffect(final forge.game.cost.Cost cost, final SpellAbility sa, final boolean alreadyPaid,
                                               final forge.util.collect.FCollectionView<Player> allPayers) {
             if (!Choices.on(player, sa)) {
+                // Forge's logic asks whether the card itself is worth stopping, not what it does: whoever has the mana to
+                // stop an opponent's Soul Strings does, and the bot must count on it
+                if (!alreadyPaid && sa.getHostCard() != null && FreedCards.careful(sa.getHostCard()) && sa.getActivatingPlayer() != null
+                        && sa.getActivatingPlayer().isOpponentOf(player) && cost.hasOnlySpecificCostType(forge.game.cost.CostPartMana.class)) {
+                    return forge.ai.ComputerUtilCost.canPayCost(cost, sa, player, true)
+                            && new forge.game.cost.CostPayment(cost, sa).payComputerCosts(new forge.ai.AiCostDecision(player, sa, true));
+                }
                 return super.payCostToPreventEffect(cost, sa, alreadyPaid, allPayers);
             }
             final boolean given = forge.ai.SpellApiToAi.Converter.get(sa).willPayUnlessCost(player, sa, cost, alreadyPaid, allPayers);
@@ -260,7 +369,11 @@ public final class BotPlayers {
 
         @Override
         public boolean chooseBinary(final SpellAbility sa, final String question, final BinaryChoiceType kind, final Boolean defaultVal) {
-            return Choices.yes(player, "binary", sa, super.chooseBinary(sa, question, kind, defaultVal));
+            boolean given = super.chooseBinary(sa, question, kind, defaultVal);
+            if (kind == BinaryChoiceType.UntapOrLeaveTapped) {
+                given = UntapLogic.untap(player, sa, given);
+            }
+            return Choices.yes(player, "binary", sa, given);
         }
 
         @Override
@@ -286,7 +399,9 @@ public final class BotPlayers {
         }
 
         private int number(final SpellAbility sa, final int given, final int min, final int max) {
-            return !Choices.on(player, sa) ? given : Choices.number(player, "number", sa, given, Choices.range(min, max));
+            final int luck = Luck.number(sa);
+            return luck >= min && luck <= max ? luck
+                    : !Choices.on(player, sa) ? given : Choices.number(player, "number", sa, given, Choices.range(min, max));
         }
 
         @Override
@@ -312,9 +427,9 @@ public final class BotPlayers {
             }
             if (sa.getApi() == forge.game.ability.ApiType.ChangeText && options.size() == 5) {
                 // the word to replace: one the card has
-                final String text = TypeLogic.text(sa).toLowerCase(java.util.Locale.ROOT);
+                final String text = TypeLogic.text(sa);
                 final java.util.List<Integer> there = options.stream()
-                        .filter(n -> text.contains(forge.card.MagicColor.toLongString(n.byteValue()))).toList();
+                        .filter(n -> TypeLogic.hasColor(text, forge.card.MagicColor.toLongString(n.byteValue()))).toList();
                 if (!there.isEmpty()) {
                     return (byte) Choices.number(player, "color", sa, there.contains((int) given) ? given : there.get(0), there);
                 }
@@ -322,12 +437,78 @@ public final class BotPlayers {
             return (byte) Choices.number(player, "color", sa, given, options);
         }
 
+        /** The life the bot keeps when a card lets it pay any amount. */
+        private static final int KEEP = 5;
+
+        /** An X in the cost of something that happens as another thing does ("as it enters, pay any amount of life"). */
+        @Override
+        public void playSpellAbilityNoStack(final SpellAbility effectSA, final boolean canSetupTargets) {
+            if (Choices.on(player, effectSA) && effectSA.getPayCosts() != null && effectSA.getXManaCostPaid() == null
+                    && "Count$xPaid".equals(effectSA.getSVar("X").isEmpty() ? effectSA.getHostCard().getSVar("X") : effectSA.getSVar("X"))) {
+                for (forge.game.cost.CostPart part : effectSA.getPayCosts().getCostParts()) {
+                    if ("X".equals(part.getAmount()) && part instanceof forge.game.cost.CostPayLife) {
+                        // no less life than a player keeps against what the opponent may have in hand, and no more
+                        // paid than the card lets it (Nameless Race)
+                        int most = Math.max(0, player.getLife() - KEEP);
+                        if (effectSA.hasParam("XMax")) {
+                            most = Math.min(most, forge.game.ability.AbilityUtils.calculateAmount(effectSA.getHostCard(),
+                                    effectSA.getParam("XMax"), effectSA));
+                        }
+                        final java.util.List<Integer> range = Choices.range(0, most);
+                        effectSA.setXManaCostPaid(Choices.number(player, "x", effectSA, 0, range));
+                    }
+                }
+            }
+            final Runnable undo = CostPicks.ask(player, effectSA);
+            try {
+                super.playSpellAbilityNoStack(effectSA, canSetupTargets);
+            } finally {
+                undo.run();
+            }
+        }
+
+        /** Whether several cards are being picked one by one, for a question asked about them as a group. */
+        private boolean several;
+
+        @Override
+        public <T extends forge.game.GameEntity> java.util.List<T> chooseEntitiesForEffect(
+                final forge.util.collect.FCollectionView<T> optionList, final int min, final int max,
+                final forge.game.player.DelayedReveal delayedReveal, final SpellAbility sa, final String title,
+                final Player targetedPlayer, final java.util.Map<String, Object> params) {
+            if (max < 3 || optionList.size() < 3 || !Choices.on(player, sa)
+                    || !optionList.stream().allMatch(e -> e instanceof forge.game.card.Card)) {
+                return super.chooseEntitiesForEffect(optionList, min, max, delayedReveal, sa, title, targetedPlayer, params);
+            }
+            final java.util.List<T> given;
+            several = true;
+            try {
+                given = super.chooseEntitiesForEffect(optionList, min, max, delayedReveal, sa, title, targetedPlayer, params);
+            } finally {
+                several = false;
+            }
+            final forge.game.card.CardCollection from = new forge.game.card.CardCollection();
+            optionList.forEach(e -> from.add((forge.game.card.Card) e));
+            final forge.game.card.CardCollection was = new forge.game.card.CardCollection();
+            given.forEach(e -> was.add((forge.game.card.Card) e));
+            final forge.game.card.CardCollectionView picked = group("entities", sa, was, from, min, max);
+            if (picked == was) {
+                return given;
+            }
+            final java.util.List<T> out = new java.util.ArrayList<>();
+            for (T e : optionList) {
+                if (picked.contains(e)) {
+                    out.add(e);
+                }
+            }
+            return out;
+        }
+
         @Override
         public <T extends forge.game.GameEntity> T chooseSingleEntityForEffect(final forge.util.collect.FCollectionView<T> optionList,
                 final forge.game.player.DelayedReveal delayedReveal, final SpellAbility sa, final String title, final boolean isOptional,
                 final Player targetedPlayer, final java.util.Map<String, Object> params) {
             final T given = super.chooseSingleEntityForEffect(optionList, delayedReveal, sa, title, isOptional, targetedPlayer, params);
-            if (!Choices.on(player, sa)) {
+            if (several || !Choices.on(player, sa)) {
                 return given;
             }
             final String code = Choices.ask(player, "entity", sa, Choices.code(given), true, () -> Choices.each(optionList, isOptional));
@@ -382,10 +563,17 @@ public final class BotPlayers {
         public forge.game.card.Card chooseSingleCardForZoneChange(final forge.game.zone.ZoneType destination,
                 final java.util.List<forge.game.zone.ZoneType> origin, final SpellAbility sa, final forge.game.card.CardCollection fetchList,
                 final forge.game.player.DelayedReveal delayedReveal, final String selectPrompt, final boolean isOptional, final Player decider) {
-            final forge.game.card.Card given = super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal,
+            forge.game.card.Card given = super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal,
                     selectPrompt, isOptional, decider);
             if (!Choices.on(player, sa)) {
                 return given;
+            }
+            if (given != null && given.isLand() && given.getOwner().isOpponentOf(player) && origin.contains(forge.game.zone.ZoneType.Library)
+                    && (destination == forge.game.zone.ZoneType.Exile || destination == forge.game.zone.ZoneType.Graveyard)) {
+                // out of the opponent's library Forge took lands: the bot takes the best card there (Jester's Cap)
+                for (forge.game.card.Card c : fetchList) {
+                    given = Choices.worth(c) > Choices.worth(given) ? c : given;
+                }
             }
             final String code = Choices.ask(player, "zone", sa, Choices.code(given), true, () -> Choices.each(fetchList, isOptional));
             if (code.equals("none")) {
@@ -402,11 +590,15 @@ public final class BotPlayers {
             if (!Choices.on(player, sa)) {
                 return given;
             }
+            final boolean words = WordLogic.kinds(sa) && spells.stream().anyMatch(WordLogic::fits);
             final java.util.List<Integer> options = new java.util.ArrayList<>();
             for (int i = 0; i < Math.min(spells.size(), 10); i++) {
-                options.add(i);
+                if (!words || WordLogic.fits(spells.get(i))) {
+                    options.add(i);
+                }
             }
-            final int n = Choices.number(player, "spell", sa, spells.indexOf(given), options);
+            final int was = spells.indexOf(given);
+            final int n = Choices.number(player, "spell", sa, words && !options.contains(was) ? options.get(0) : was, options);
             return n < 0 || n >= spells.size() ? given : spells.get(n);
         }
 
@@ -433,7 +625,14 @@ public final class BotPlayers {
         public Object vote(final SpellAbility sa, final String prompt, final java.util.List<Object> options,
                 final com.google.common.collect.ListMultimap<Object, Player> votes, final Player forPlayer, final boolean optional) {
             final Object given = super.vote(sa, prompt, options, votes, forPlayer, optional);
-            final int n = Choices.number(player, "vote", sa, options.indexOf(given), Choices.range(0, Math.min(options.size(), 8) - 1));
+            // Forge's vote may be random: another one in each deal, and in the game. What a tie gives comes about whatever
+            // the opponent votes (Bite of the Black Rose)
+            int usual = options.indexOf(given);
+            if (Choices.on(player, sa)) {
+                usual = Math.max(0, java.util.List.of(sa.getParamOrDefault("Choices", "").split(",")).indexOf(sa.getParamOrDefault("VoteTiedAbility", "")));
+            }
+            final int n = Choices.number(player, "vote", sa, usual,
+                    Choices.range(0, Math.min(options.size(), 8) - 1));
             return n < 0 || n >= options.size() ? given : options.get(n);
         }
 
@@ -475,11 +674,24 @@ public final class BotPlayers {
         public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
             super.declareAttackers(attacker, combat);
             if (LongLook.looking(getGame()) && attacker == player) {
+                final java.util.Map<forge.game.card.Card, forge.game.GameEntity> all = new java.util.LinkedHashMap<>();
                 for (forge.game.card.Card c : combat.getAttackers()) {
+                    all.put(c, combat.getDefenderByAttacker(c));
+                }
+                for (forge.game.card.Card c : all.keySet()) {
                     if (LongLook.home(c)) {
                         combat.removeFromCombat(c);
                     }
                 }
+                FollowUp.attack(player, combat);
+                if (!forge.game.combat.CombatUtil.validateAttackers(combat)) {
+                    // one that must attack (Primordial Ooze) can't stay home: Forge would ask again for ever
+                    combat.clearAttackers();
+                    all.forEach(combat::addAttacker);
+                }
+                return;
+            }
+            if (CarefulPlay.ON && !getGame().isSimulationCopy() && attacker == player && FollowUp.attack(player, combat)) {
                 return;
             }
             if (!CarefulPlay.ON || getGame().isSimulationCopy() || attacker != player || combat.getAttackers().isEmpty()) {
@@ -524,6 +736,27 @@ public final class BotPlayers {
         @Override
         public forge.card.ColorSet chooseColors(final String message, final SpellAbility sa, final int min, final int max,
                                                 final forge.card.ColorSet options) {
+            final forge.card.ColorSet given = colors(message, sa, min, max, options);
+            if (!Choices.on(player, sa) || min > 1 || max < 1) {
+                return given;
+            }
+            // each color alone, and all of them where the card allows it (Prismatic Lace)
+            final java.util.Map<String, forge.card.ColorSet> sets = new java.util.LinkedHashMap<>();
+            for (final byte c : forge.card.MagicColor.WUBRG) {
+                if (options.hasAnyColor(c)) {
+                    sets.put(forge.card.MagicColor.toLongString(c), forge.card.ColorSet.fromMask(c));
+                }
+            }
+            if (max >= options.countColors() && options.countColors() > 1) {
+                sets.put("all", options);
+            }
+            final String was = sets.entrySet().stream().filter(e -> e.getValue().getColor() == given.getColor())
+                    .map(java.util.Map.Entry::getKey).findFirst().orElse("given");
+            return sets.getOrDefault(Choices.ask(player, "colors", sa, was, true, () -> new java.util.ArrayList<>(sets.keySet())), given);
+        }
+
+        private forge.card.ColorSet colors(final String message, final SpellAbility sa, final int min, final int max,
+                                           final forge.card.ColorSet options) {
             try {
                 final String color = min <= 1 && max >= 1 ? ColorLogic.chooseColor(player, sa) : null;
                 if (color != null && options.hasAnyColor(forge.card.MagicColor.fromName(color))) {

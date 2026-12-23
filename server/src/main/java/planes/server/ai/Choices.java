@@ -44,7 +44,16 @@ final class Choices {
     private final boolean recording;
     final Map<String, String> answers;
     final List<Question> asked = new ArrayList<>();
+    /** Where else the questions are written down, or null. */
+    List<Question> sink;
     private final Map<String, Integer> seen = new HashMap<>();
+    /** How the next questions are answered unless the answers say otherwise ({@link LongLook.Use}): their number counts from here. */
+    private Map<String, String> hints = Map.of();
+    private final Map<String, Integer> hinted = new HashMap<>();
+    /** Whether the play itself has been made: what comes after it the same turn is asked too ({@link FollowUp}). */
+    private boolean made;
+    /** What the play was aimed at, by id. */
+    private Set<Integer> aimed = Set.of();
 
     private Choices(final Player p, final int focus, final Map<String, String> answers, final boolean recording) {
         this.player = p.getId();
@@ -63,11 +72,76 @@ final class Choices {
 
     /** What the bot has decided to answer for the rest of this turn of the real game. */
     static void plan(final Player ai, final int focus, final Map<String, String> answers) {
-        if (answers == null || answers.isEmpty()) {
+        if (answers == null) {
             OF.remove(ai.getGame());
         } else {
-            OF.put(ai.getGame(), new Choices(ai, focus, answers, false));
+            final Choices c = new Choices(ai, focus, answers, false);
+            c.made = true;
+            OF.put(ai.getGame(), c);
         }
+    }
+
+    /** The play has been made in this copy. */
+    void made(final SpellAbility sa) {
+        made = true;
+        aimed = new java.util.HashSet<>();
+        for (SpellAbility s : Aim.parts(sa)) {
+            for (forge.game.GameObject o : s.getTargets()) {
+                if (o instanceof Card c) {
+                    aimed.add(c.getId());
+                }
+            }
+        }
+    }
+
+    /** Whether the player has made its play and is still in the same turn. */
+    static boolean after(final Player p) {
+        final Choices c = OF.get(p.getGame());
+        return c != null && c.made && c.player == p.getId() && c.turn == p.getGame().getPhaseHandler().getTurn();
+    }
+
+    static boolean recording(final Player p) {
+        final Choices c = OF.get(p.getGame());
+        return c != null && c.recording;
+    }
+
+    /** The card whose play is weighed or planned, wherever it is now. */
+    static Card focus(final Player p) {
+        final Choices c = OF.get(p.getGame());
+        return c == null ? null : p.getGame().findById(c.focus);
+    }
+
+    /** Whether the play was aimed at this card, or is attached to it, or it is the card played. */
+    static boolean touched(final Player p, final Card t) {
+        final Choices c = OF.get(p.getGame());
+        if (c == null) {
+            return false;
+        }
+        for (Card a : t.getAttachedCards()) {
+            if (a.getId() == c.focus) {
+                return true;
+            }
+        }
+        return c.aimed.contains(t.getId()) || t.getId() == c.focus;
+    }
+
+    /** A question about the turn after the play, not asked by the card itself. Null in the real game if nothing is planned. */
+    static String askFocus(final Player p, final String kind, final String given, final Supplier<List<String>> options) {
+        final Choices c = OF.get(p.getGame());
+        if (c == null || !after(p)) {
+            return null;
+        }
+        final String base = c.focus + "|" + kind;
+        final String key = base + "|" + (c.seen.merge(base, 1, Integer::sum) - 1);
+        final String a = c.answers.get(key);
+        if (c.recording) {
+            final Set<String> all = new LinkedHashSet<>(options.get());
+            all.remove(given);
+            c.asked.add(new Question(key, a == null ? given : a, new ArrayList<>(all), p.getGame().getPhaseHandler().getTurn()));
+        } else if (a == null) {
+            return null;
+        }
+        return a == null ? given : a;
     }
 
     static void forget(final Game g) {
@@ -92,11 +166,16 @@ final class Choices {
      * @param counted false for a question asked again with the same meaning (what to sacrifice for a cost, also asked to
      *                see whether it can be paid)
      */
-    static String ask(final Player p, final String kind, final SpellAbility sa, final String given,
+    static String ask(final Player p, final String kind, final SpellAbility sa, final String forge,
                       final boolean counted, final Supplier<List<String>> options) {
         final Choices c = OF.get(p.getGame());
         if (c == null || !on(p, sa)) {
-            return given;
+            return forge;
+        }
+        String given = forge;
+        if (!c.hints.isEmpty()) {
+            final String asks = host(sa).getId() + "|" + kind;
+            given = c.hints.getOrDefault(counted ? asks + "|" + (c.hinted.merge(asks, 1, Integer::sum) - 1) : asks, forge);
         }
         if (!c.recording && c.turn != p.getGame().getPhaseHandler().getTurn()) {
             OF.remove(p.getGame());
@@ -107,12 +186,25 @@ final class Choices {
         final String a = c.answers.get(key);
         if (c.recording && (counted || c.asked.stream().noneMatch(q -> q.key.equals(key)))) {
             final Set<String> all = new LinkedHashSet<>(options.get());
-            all.remove(given);
+            all.add(given);
+            all.remove(a == null ? given : a);
             final List<String> list = new ArrayList<>(all);
             c.asked.add(new Question(key, a == null ? given : a, list.size() > OPTIONS ? list.subList(0, OPTIONS) : list,
                     p.getGame().getPhaseHandler().getTurn()));
+            if (c.sink != null) {
+                c.sink.add(c.asked.get(c.asked.size() - 1));
+            }
         }
         return a == null ? given : a;
+    }
+
+    /** In a copy: what to answer to what comes next, found by trying an ability in a copy of that copy. */
+    static void hint(final Player p, final Map<String, String> hints) {
+        final Choices c = OF.get(p.getGame());
+        if (c != null) {
+            c.hints = hints;
+            c.hinted.clear();
+        }
     }
 
     static boolean yes(final Player p, final String kind, final SpellAbility sa, final boolean given) {
@@ -147,7 +239,7 @@ final class Choices {
     static int worth(final Card c) {
         if (c.isCreature()) {
             final int v = ComputerUtilCard.evaluateCreature(c);
-            return ComputerUtilCard.isUselessCreature(c.getController(), c) ? v / 4 : v;
+            return c.isInPlay() && LongLook.stuck(c) ? v / 10 : ComputerUtilCard.isUselessCreature(c.getController(), c) ? v / 4 : v;
         }
         return c.isLand() ? c.isTapped() ? 58 : 60 : 80 + 30 * c.getCMC();
     }
@@ -225,6 +317,11 @@ final class Choices {
         return ids.isEmpty() ? "none" : String.join(";", ids);
     }
 
+    /** A creature that can neither fight nor do anything else (under a Pacifism, an Ornithopter): a card is worth more. */
+    private static boolean useless(final Card c) {
+        return c.isCreature() && (LongLook.stuck(c) || LongLook.idle(c));
+    }
+
     /** Groups of min to max of these cards: the worst few, the best few, one side's, and each single one if one is enough. */
     static List<String> groups(final CardCollectionView from, final int min, final int max, final Player p) {
         final List<Card> sorted = new ArrayList<>();
@@ -252,10 +349,28 @@ final class Choices {
         // lands alone, spells alone: what a flooded hand, or one short of lands, would give up
         final List<Card> lands = sorted.stream().filter(Card::isLand).toList();
         final List<Card> spells = sorted.stream().filter(c -> !c.isLand()).toList();
-        if (!lands.isEmpty() && !spells.isEmpty()) {
+        if (!lands.isEmpty() && !spells.isEmpty() && min <= 0 && max >= sorted.size()) {
+            // as many as there are: said in words, for a library or a hand that holds other cards than this copy's
+            out.add(ALL_LANDS);
+            out.add(ALL_SPELLS);
+        } else if (!lands.isEmpty() && !spells.isEmpty()) {
             for (List<Card> side : List.of(lands, spells)) {
                 if (side.size() >= min) {
                     out.add(code(side.subList(0, Math.min(most, side.size()))));
+                }
+            }
+        }
+        // of any number of its own permanents: those it has no use for, alone and with the lands beyond the sixth
+        if (min <= 0 && own.size() > 1) {
+            final List<Card> junk = new ArrayList<>(own.stream().filter(c -> c.isInPlay() && useless(c)).toList());
+            if (!junk.isEmpty() && junk.size() <= most) {
+                out.add(code(junk));
+            }
+            final List<Card> land = own.stream().filter(c -> c.isInPlay() && c.isLand()).toList();
+            for (int i = 0; i < land.size() - 6 && junk.size() < most; i++) {
+                junk.add(land.get(i));
+                if (i == 1 || i == land.size() - 7) {
+                    out.add(code(junk));
                 }
             }
         }
@@ -274,10 +389,19 @@ final class Choices {
         return new ArrayList<>(out);
     }
 
+    private static final String ALL_LANDS = "every land";
+    private static final String ALL_SPELLS = "every spell";
+
     /** The cards of a coded group among these, or null when one is missing or the number is wrong. */
     static CardCollection cards(final CardCollectionView from, final String code, final int min, final int max) {
         final CardCollection out = new CardCollection();
-        if (!"none".equals(code)) {
+        if (ALL_LANDS.equals(code) || ALL_SPELLS.equals(code)) {
+            from.forEach(c -> {
+                if (c.isLand() == ALL_LANDS.equals(code)) {
+                    out.add(c);
+                }
+            });
+        } else if (!"none".equals(code)) {
             final CardCollection left = new CardCollection(from);
             for (String one : code.split(";")) {
                 final Card c = find(left, one);

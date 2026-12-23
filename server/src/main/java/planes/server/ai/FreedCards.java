@@ -82,6 +82,9 @@ public final class FreedCards {
                 || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
     }
 
+    /** For the bench: every card plays as it would in freed-cards.txt, without the looser rules of usable-only cards. */
+    private static final boolean AS_FREED = Boolean.getBoolean("planes.ai.asfreed");
+
     /** The names in freed-cards.txt: the cards checked to be good plays. */
     private static volatile java.util.Set<String> freedSet;
 
@@ -90,7 +93,7 @@ public final class FreedCards {
      * is not in freed-cards.txt): the simulation casts it when it leaves the bot no worse off, not only when it gains.
      */
     public static boolean usableOnly(final forge.game.card.Card c) {
-        if (!forgeFlagged(c)) {
+        if (AS_FREED || !forgeFlagged(c)) {
             return false;
         }
         java.util.Set<String> freed = freedSet;

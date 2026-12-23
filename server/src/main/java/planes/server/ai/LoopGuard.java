@@ -60,6 +60,7 @@ final class LoopGuard {
                 resetTargets(sa);
                 lost = approved(sa, me, ai);
                 if (lost && canBeCast(sa, game, ai)) {
+                    PlaySense.count("new-targets", me, String.valueOf(sa.getHostCard()));
                     return false;
                 }
                 sa.setXManaCostPaid(x);

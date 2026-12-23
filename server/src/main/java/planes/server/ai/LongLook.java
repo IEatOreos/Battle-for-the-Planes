@@ -39,6 +39,8 @@ final class LongLook {
     private static final int GAME = 3000;
     private static final int BOARD = 1000;
     private static final int HARM = 100;
+    /** What winning a turn sooner is worth. */
+    private static final int SOON = 100;
     /** What each card short of this many left in the library costs the bot: it loses when it has to draw from none. */
     private static final int LIBRARY = 8;
 
@@ -163,7 +165,9 @@ final class LongLook {
                 step.run();
             }
             if (g.isGameOver() || !me.isInGame()) {
-                return me.hasWon() ? GAME * 2 : -GAME * 2;
+                // the sooner a win the better, the later a loss
+                final int turns = SOON * (ph.getTurn() - game.getPhaseHandler().getTurn());
+                return me.hasWon() ? GAME * 2 - turns : -GAME * 2 + turns;
             }
             int v = new GameStateEvaluator().getScoreForGameState(g, me).value;
             final int left = me.getCardsIn(ZoneType.Library).size();

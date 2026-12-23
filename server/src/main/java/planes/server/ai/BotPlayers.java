@@ -62,7 +62,8 @@ public final class BotPlayers {
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
             // a careful card Forge's own logic would play: only if the longer look agrees, else its next choice
-            for (int i = 0; i < 8 && chosen != null && chosen.size() == 1 && unwise(chosen.get(0)); i++) {
+            final LongLook look = new LongLook(getPlayer());
+            for (int i = 0; i < 8 && chosen != null && chosen.size() == 1 && unwise(look, chosen.get(0)); i++) {
                 getAi().noteFailedCast(forge.ai.AiController.castKey(chosen.get(0)));
                 chosen = i == 7 ? null : super.chooseSpellAbilityToPlay();
             }
@@ -71,6 +72,9 @@ public final class BotPlayers {
             }
             if (chosen != null && !chosen.isEmpty() && !untargeted(chosen)) {
                 return chosen;
+            }
+            if (LongLook.looking(getGame())) {
+                return null;
             }
             // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback)
             final SpellAbility sim = SimFallback.choose(getPlayer());
@@ -81,12 +85,13 @@ public final class BotPlayers {
         }
 
         /** A play with a careful card that leaves the bot no better off after its next turn. */
-        private boolean unwise(final SpellAbility sa) {
+        private boolean unwise(final LongLook look, final SpellAbility sa) {
             if (!LongLook.ON || sa.getHostCard() == null || !FreedCards.careful(sa.getHostCard()) || sa.isManaAbility()
                     || sa.usesTargeting() && !sa.isTargetNumberValid()) {
                 return false;
             }
-            return !LongLook.worth(getPlayer(), sa);
+            // in a copy played out for another decision there is no looking ahead: careful cards stay in hand
+            return getGame().isSimulationCopy() || !look.worth(sa);
         }
 
         /**

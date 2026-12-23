@@ -129,7 +129,7 @@ public final class SimFallback {
                     && c.hasKeyword(forge.game.keyword.Keyword.FLASH)
                     : theirEnd ? c.isInstant() && (lasting(c) || FreedCards.careful(c))
                     : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
-            if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
+            if (!fitsWindow || leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
             }
             tried.add(c.getId());
@@ -155,7 +155,7 @@ public final class SimFallback {
                 && game.getPhaseHandler().isPlayerTurn(ai);
         if (ABILITIES && !theirEnd && !theirEarly) {
             for (Card c : ai.getCardsIn(ZoneType.Battlefield)) {
-                if (c.isLand() || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
+                if (c.isLand() || leave(c) || !FreedCards.forgeFlagged(c) || tried.contains(ABILITY - c.getId())) {
                     continue;
                 }
                 tried.add(ABILITY - c.getId());
@@ -343,6 +343,11 @@ public final class SimFallback {
         return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
     }
 
+    /** In a copy played out for another decision, a card that takes a look ahead of its own is left alone. */
+    private static boolean leave(final Card c) {
+        return LongLook.ON && c.getGame().isSimulationCopy() && FreedCards.careful(c);
+    }
+
     /** One way to play a careful card, and how the copy of this turn scored it. */
     private record Option(SpellAbility sa, Integer x, GameEntity single, int index, SpellAbility stack, int score) {
         boolean aim() {
@@ -366,10 +371,11 @@ public final class SimFallback {
 
     /** The way to play a careful card that gains the most by the end of the bot's next turn, if any gains enough. */
     private static Option lookAhead(final Player ai, final List<Option> options) {
+        final LongLook look = new LongLook(ai);
         options.sort((a, b) -> Integer.compare(b.score, a.score));
         final Map<Option, Integer> first = new java.util.LinkedHashMap<>();
         for (Option o : options.subList(0, Math.min(LOOKS, options.size()))) {
-            first.put(o, o.aim() ? LongLook.gain(ai, o.sa, 1) : Integer.MIN_VALUE);
+            first.put(o, o.aim() ? look.gain(o.sa, 1) : Integer.MIN_VALUE);
             reset(o);
         }
         final List<Option> order = new ArrayList<>(first.keySet());
@@ -380,7 +386,7 @@ public final class SimFallback {
             if (first.get(o) == Integer.MIN_VALUE || !o.aim()) {
                 continue;
             }
-            final int gain = LongLook.gain(ai, o.sa, LongLook.DEALS);
+            final int gain = look.gain(o.sa, LongLook.DEALS, first.get(o));
             if (gain > bestGain) {
                 best = o;
                 bestGain = gain;

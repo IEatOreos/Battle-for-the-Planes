@@ -382,6 +382,14 @@ namespace Planes.EditorTools
                     continue;
                 }
                 var b = B;
+                if (b != null && DecisionOpen)
+                {
+                    // a question from the engine holds the game: answer it, or the concession waits behind it
+                    Note("tidy " + name + ": answering the open question first");
+                    Drive.Call(Decisions, "SendAuto");
+                    yield return Drive.Wait(1f);
+                    continue;
+                }
                 if (b != null)
                 {
                     Note("tidy " + name + ": conceding the game left open");

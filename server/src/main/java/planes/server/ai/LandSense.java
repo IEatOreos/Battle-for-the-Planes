@@ -3,7 +3,6 @@ package planes.server.ai;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.keyword.Keyword;
-import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.trigger.Trigger;
@@ -16,11 +15,8 @@ final class LandSense {
 
     private LandSense() { }
 
-    /** A land to play at the end of the bot's second main phase, when nothing else is left to do; null if there is none. */
+    /** A land to play when nothing else is left to do; null if there is none. */
     static SpellAbility landDrop(final Player me) {
-        if (!me.getGame().getPhaseHandler().is(PhaseType.MAIN2, me) || !me.getGame().getStack().isEmpty()) {
-            return null;
-        }
         final int lands = me.getLandsInPlay().size();
         if (lands >= ENOUGH) {
             return null;
@@ -35,7 +31,8 @@ final class LandSense {
                 continue;
             }
             final boolean bounce = returnsALand(c);
-            if (bounce && lands < 1 || c.getManaAbilities().isEmpty()) {
+            if (bounce && lands < 1 || c.getManaAbilities().isEmpty()
+                    || !bounce && c.hasSVar("NeedsToPlay")) { // a land with a price (Gateway Plaza): Forge decides
                 continue;
             }
             for (SpellAbility sa : c.getAllPossibleAbilities(me, true)) {

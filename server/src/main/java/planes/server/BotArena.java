@@ -127,6 +127,11 @@ public final class BotArena {
                 o.addProperty("tier", r.tier);
                 o.addProperty("style", r.style);
                 o.addProperty("aiUnfit", r.aiUnfit);
+                final com.google.gson.JsonArray names = new com.google.gson.JsonArray();
+                for (java.util.Map.Entry<forge.item.PaperCard, Integer> e : p.decks.get(i).getMain()) {
+                    names.add(e.getValue() + " " + e.getKey().getName());
+                }
+                o.add("cards", names);
                 b.append(GSON.toJson(o)).append('\n');
             }
         }

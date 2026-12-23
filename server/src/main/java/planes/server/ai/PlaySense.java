@@ -20,6 +20,16 @@ public enum PlaySense {
      * wait for a basic land to return, so a bot with only nonbasic lands sat on three lands with one in hand.
      */
     LAND_DROP,
+    /**
+     * Keep the lookahead working after the monarchy or the initiative has changed hands. The old holder keeps the marker
+     * card, Forge can't find it when it copies the game, and every lookahead failed for the rest of that game.
+     */
+    MARKER_REPAIR,
+    /**
+     * Cast a permanent the bot approves of with mana that would go unused. The lookahead's scoring doesn't see what an
+     * aura like Pacifism or Faith's Fetters does to a creature, so the bot held those for the whole game.
+     */
+    SPEND_MANA,
     ;
 
     /** The ones that earned their place. */

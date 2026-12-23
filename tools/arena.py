@@ -23,6 +23,10 @@ def make(a):
     rnd = random.Random(a.seed)
     kinds = a.kinds.split(",")
     tiers = [int(t) for t in a.tiers.split(",")]
+    if a.having:  # only decks with enough of the cards named in this file
+        want = {l.strip() for l in open(a.having, encoding="utf-8") if l.strip()}
+        decks = [d for d in decks if sum(int(c.split(" ", 1)[0]) for c in d["cards"] if c.split(" ", 1)[1] in want) >= a.at_least]
+        print(len(decks), "decks have", a.at_least, "or more of the", len(want), "cards")
     pools = {k: [d["id"] for d in decks if d["kind"] == k and d["tier"] in tiers] for k in kinds}
     for p in pools.values():
         rnd.shuffle(p)
@@ -30,6 +34,8 @@ def make(a):
     with open(a.games, "w", encoding="utf-8") as f:
         for i in range(a.pairs):
             kind = kinds[i % len(kinds)]
+            if not pools[kind]:
+                continue
             deck = pools[kind][(i // len(kinds)) % len(pools[kind])]
             seed = rnd.randrange(1 << 30)
             for first in (0, 1):
@@ -125,6 +131,7 @@ q = s.add_parser("make"); q.add_argument("games"); q.add_argument("--decks", req
 q.add_argument("--a", default="none"); q.add_argument("--b", default="all"); q.add_argument("--seed", type=int, default=1)
 q.add_argument("--skill", default="expert"); q.add_argument("--skill-b", default=None); q.add_argument("--style", default="auto")
 q.add_argument("--kinds", default="commander,constructed"); q.add_argument("--tiers", default="3,4,5"); q.add_argument("--prefix", default="")
+q.add_argument("--having", help="a file of card names: only decks that play them"); q.add_argument("--at-least", type=int, default=1)
 q.add_argument("--extra-a", default="{}", help='more of the arm, as JSON: {"max":false,"props":{"FLAT_MC_ATTACK":"true"}}'); q.add_argument("--extra-b", default="{}")
 q = s.add_parser("run"); q.add_argument("games"); q.add_argument("out"); q.add_argument("--workers", type=int, default=4); q.add_argument("--minutes", type=int, default=15)
 q = s.add_parser("report"); q.add_argument("outs", nargs="+"); q.add_argument("--examples"); q.add_argument("--limit", type=int, default=25)

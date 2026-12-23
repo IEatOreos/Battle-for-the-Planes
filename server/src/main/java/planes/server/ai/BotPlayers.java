@@ -67,6 +67,7 @@ public final class BotPlayers {
 
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
+            repairMarkers();
             java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
             if (chosen != null && UpkeepGate.blocks(chosen)) {
                 chosen = null;
@@ -80,14 +81,60 @@ public final class BotPlayers {
                 forgetFailedCast(sim);
                 return java.util.List.of(sim);
             }
-            if ((chosen == null || chosen.isEmpty()) && senses.contains(PlaySense.LAND_DROP)) {
-                final SpellAbility land = LandSense.landDrop(getPlayer());
-                if (land != null) {
-                    PlaySense.count("land-drop");
-                    return java.util.List.of(land);
+            if ((chosen == null || chosen.isEmpty()) && !getGame().isSimulationCopy()) {
+                final SpellAbility more = endOfTurnPlay();
+                if (more != null) {
+                    return java.util.List.of(more);
                 }
             }
             return chosen;
+        }
+
+        private int spentTurn = -1;
+        private final java.util.Set<Integer> spent = new java.util.HashSet<>();
+
+        /** Forge's AI is done with its turn: a land or a permanent it would have left in hand for no good reason. */
+        private SpellAbility endOfTurnPlay() {
+            if (!getGame().getPhaseHandler().is(forge.game.phase.PhaseType.MAIN2, getPlayer()) || !getGame().getStack().isEmpty()) {
+                return null;
+            }
+            try {
+                if (senses.contains(PlaySense.LAND_DROP)) {
+                    final SpellAbility land = LandSense.landDrop(getPlayer());
+                    if (land != null) {
+                        PlaySense.count("land-drop");
+                        return land;
+                    }
+                }
+                if (senses.contains(PlaySense.SPEND_MANA)) {
+                    final SpellAbility spell = SpendSense.choose(getPlayer(), getAi());
+                    final int turn = getGame().getPhaseHandler().getTurn();
+                    if (turn != spentTurn) {
+                        spentTurn = turn;
+                        spent.clear();
+                    }
+                    // once a turn for each card: a cast that fails would come back for ever
+                    if (spell != null && spent.add(spell.getHostCard().getId())) {
+                        PlaySense.count("spend-mana");
+                        return spell;
+                    }
+                }
+            } catch (RuntimeException ex) {
+                System.err.println("[planes] end of turn play failed: " + ex);
+            }
+            return null;
+        }
+
+        private void repairMarkers() {
+            if (senses.contains(PlaySense.MARKER_REPAIR) && !getGame().isSimulationCopy()) {
+                MarkerRepair.repair(getGame());
+            }
+        }
+
+        @Override
+        public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
+            repairMarkers();
+            super.declareAttackers(attacker, combat);
         }
 
         /**

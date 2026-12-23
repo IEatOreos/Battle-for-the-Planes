@@ -104,6 +104,26 @@ public final class FreedCards {
         return !freed.contains(name);
     }
 
+    /** Checked cards that keep the careful play they were checked with (resources/planes/ai/careful-cards.txt). */
+    static final String CAREFUL = "/planes/ai/careful-cards.txt";
+    private static volatile java.util.Set<String> carefulSet;
+
+    /**
+     * A flagged card played only when a longer look ahead ({@link LongLook}) says so: every usable-only card, and the
+     * checked cards of careful-cards.txt.
+     */
+    static boolean careful(final forge.game.card.Card c) {
+        if (!forgeFlagged(c)) {
+            return false;
+        }
+        java.util.Set<String> set = carefulSet;
+        if (set == null) {
+            carefulSet = set = new java.util.HashSet<>(names(CAREFUL));
+        }
+        final String name = c.isFaceDown() ? c.getState(forge.card.CardStateName.Original).getName() : c.getName();
+        return set.contains(name) || usableOnly(c);
+    }
+
     static void apply() {
         int freed = 0;
         for (String name : names()) {

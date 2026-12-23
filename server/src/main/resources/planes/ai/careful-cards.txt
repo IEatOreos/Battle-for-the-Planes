@@ -1,0 +1,1 @@
+# Checked cards (also in freed-cards.txt) the bots play only after a longer look ahead, as they were checked.

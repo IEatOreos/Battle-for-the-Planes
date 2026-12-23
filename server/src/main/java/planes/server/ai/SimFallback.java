@@ -124,10 +124,10 @@ public final class SimFallback {
             // Replication), not a pump or anything that comes back later
             // (and creatures with flash, in the same windows: Dawnfluke's prevention as the Shock comes)
             // (and a usable-only instant at their end step whatever it does, when the copy finds it worth it)
-            final boolean fitsWindow = theirEarly ? c.isInstant() && FreedCards.usableOnly(c) && opponentTurnOnly(c)
+            final boolean fitsWindow = theirEarly ? c.isInstant() && FreedCards.careful(c) && opponentTurnOnly(c)
                     : combat || respond ? c.isInstant() || c.isPermanent() && !c.isLand()
                     && c.hasKeyword(forge.game.keyword.Keyword.FLASH)
-                    : theirEnd ? c.isInstant() && (lasting(c) || FreedCards.usableOnly(c))
+                    : theirEnd ? c.isInstant() && (lasting(c) || FreedCards.careful(c))
                     : c.isSorcery() || c.isPermanent() && !c.isLand() || c.isInstant() && hasRitual(c);
             if (!fitsWindow || !FreedCards.forgeFlagged(c) || tried.contains(c.getId())) {
                 continue;
@@ -180,6 +180,7 @@ public final class SimFallback {
             return null;
         }
         SpellAbility best = null;
+        final List<Option> careful = new ArrayList<>();
         int bestIndex = -1;
         Integer bestX = null;
         GameEntity bestSingle = null;
@@ -209,6 +210,12 @@ public final class SimFallback {
                         final int score = playOut(game, ai, sa);
                         if (DEBUG) {
                             System.out.println("[sim] " + sa.getHostCard() + " -> " + top + ": " + score + " vs " + base);
+                        }
+                        if (LongLook.ON && FreedCards.careful(sa.getHostCard())) {
+                            if (score != Integer.MIN_VALUE) {
+                                careful.add(new Option(sa, x, null, -1, top, score));
+                            }
+                            continue;
                         }
                         if (score != Integer.MIN_VALUE && score - MARGIN > Math.max(bestScore, bar)) {
                             bestScore = score - MARGIN;
@@ -272,8 +279,15 @@ public final class SimFallback {
                     }
                     // (not for a usable-only card, which only has to leave the bot no worse off: Abandon Hope's X
                     // is cards from both hands, Restless Dreams' a land for a creature the playout can't value)
-                    final int worth = score - (x != null && !FreedCards.usableOnly(sa.getHostCard()) ? 10 * x : 0) - (respond ? MARGIN : 0);
-                    if (worth > bestScore && (worth > bar || FreedCards.usableOnly(sa.getHostCard()) && worth >= base - USABLE_SLACK)) {
+                    if (LongLook.ON && FreedCards.careful(sa.getHostCard())) {
+                        careful.add(new Option(sa, x, singles != null ? singles.get(i) : null, selector != null ? i : -1, null, score));
+                        if (selector == null && singles == null) {
+                            break;
+                        }
+                        continue;
+                    }
+                    final int worth = score - (x != null && !FreedCards.careful(sa.getHostCard()) ? 10 * x : 0) - (respond ? MARGIN : 0);
+                    if (worth > bestScore && (worth > bar || FreedCards.careful(sa.getHostCard()) && worth >= base - USABLE_SLACK)) {
                         bestScore = worth;
                         best = sa;
                         bestIndex = selector != null ? i : -1;
@@ -289,6 +303,16 @@ public final class SimFallback {
                 sa.setXManaCostPaid(null);
             }
             resetAllTargets(sa);
+        }
+        if (best == null && !careful.isEmpty()) {
+            final Option o = lookAhead(ai, careful);
+            if (o != null) {
+                best = o.sa;
+                bestX = o.x;
+                bestSingle = o.single;
+                bestStack = o.stack;
+                bestIndex = o.index;
+            }
         }
         if (best != null) {
             if (bestX != null) {
@@ -317,6 +341,60 @@ public final class SimFallback {
             return drawWith(ai, tried, true);
         }
         return best != null || phase != PhaseType.MAIN2 || !main || respond ? best : crackForCard(ai, tried);
+    }
+
+    /** One way to play a careful card, and how the copy of this turn scored it. */
+    private record Option(SpellAbility sa, Integer x, GameEntity single, int index, SpellAbility stack, int score) {
+        boolean aim() {
+            if (x != null) {
+                sa.setXManaCostPaid(x);
+            }
+            if (single != null || stack != null) {
+                sa.resetTargets();
+                if (single != null) {
+                    sa.getTargets().add(single);
+                } else {
+                    sa.getTargets().add(stack);
+                }
+            }
+            return index < 0 || new MultiTargetSelector(sa, null).selectTargetsByIndex(index);
+        }
+    }
+
+    /** At most this many ways to play the careful cards are looked at further, the best of this turn first. */
+    private static final int LOOKS = 10;
+
+    /** The way to play a careful card that gains the most by the end of the bot's next turn, if any gains enough. */
+    private static Option lookAhead(final Player ai, final List<Option> options) {
+        options.sort((a, b) -> Integer.compare(b.score, a.score));
+        final Map<Option, Integer> first = new java.util.LinkedHashMap<>();
+        for (Option o : options.subList(0, Math.min(LOOKS, options.size()))) {
+            first.put(o, o.aim() ? LongLook.gain(ai, o.sa, 1) : Integer.MIN_VALUE);
+            reset(o);
+        }
+        final List<Option> order = new ArrayList<>(first.keySet());
+        order.sort((a, b) -> Integer.compare(first.get(b), first.get(a)));
+        Option best = null;
+        int bestGain = LongLook.GAIN - 1;
+        for (Option o : order.subList(0, Math.min(3, order.size()))) {
+            if (first.get(o) == Integer.MIN_VALUE || !o.aim()) {
+                continue;
+            }
+            final int gain = LongLook.gain(ai, o.sa, LongLook.DEALS);
+            if (gain > bestGain) {
+                best = o;
+                bestGain = gain;
+            }
+            reset(o);
+        }
+        return best;
+    }
+
+    private static void reset(final Option o) {
+        if (o.x != null) {
+            o.sa.setXManaCostPaid(null);
+        }
+        resetAllTargets(o.sa);
     }
 
     /**
@@ -1038,7 +1116,7 @@ public final class SimFallback {
      * Who attacked whom this combat, which the copy leaves out: spells cast "only if you've been attacked this step"
      * (Warrior's Stand, Defiant Stand) could not be cast in it.
      */
-    private static void carryAttacked(final Game game, final Game copy) {
+    static void carryAttacked(final Game game, final Game copy) {
         for (Player p : game.getRegisteredPlayers()) {
             final Player cp = byId(copy, p);
             if (cp == null) {

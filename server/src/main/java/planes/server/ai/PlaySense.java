@@ -22,7 +22,8 @@ public enum PlaySense {
     LAND_DROP,
     /**
      * Keep the lookahead working after the monarchy or the initiative has changed hands. The old holder keeps the marker
-     * card, Forge can't find it when it copies the game, and every lookahead failed for the rest of that game.
+     * card, Forge can't find it when it copies the game, and every lookahead failed for the rest of that game. The same
+     * happened with a permanent that remembers a token which is gone (see {@link GhostMemory}).
      */
     MARKER_REPAIR,
     /**

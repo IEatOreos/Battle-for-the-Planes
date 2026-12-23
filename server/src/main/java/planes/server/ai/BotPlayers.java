@@ -68,7 +68,10 @@ public final class BotPlayers {
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             repairMarkers();
-            java.util.List<SpellAbility> chosen = super.chooseSpellAbilityToPlay();
+            java.util.List<SpellAbility> chosen;
+            try (GhostMemory aside = putGhostsAside()) {
+                chosen = super.chooseSpellAbilityToPlay();
+            }
             if (chosen != null && UpkeepGate.blocks(chosen)) {
                 chosen = null;
             }
@@ -125,6 +128,11 @@ public final class BotPlayers {
             return null;
         }
 
+        private GhostMemory putGhostsAside() {
+            return senses.contains(PlaySense.MARKER_REPAIR) && !getGame().isSimulationCopy()
+                    ? GhostMemory.putAside(getGame()) : null;
+        }
+
         private void repairMarkers() {
             if (senses.contains(PlaySense.MARKER_REPAIR) && !getGame().isSimulationCopy()) {
                 MarkerRepair.repair(getGame());
@@ -134,7 +142,9 @@ public final class BotPlayers {
         @Override
         public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
             repairMarkers();
-            super.declareAttackers(attacker, combat);
+            try (GhostMemory aside = putGhostsAside()) {
+                super.declareAttackers(attacker, combat);
+            }
             finishAttack(attacker, combat);
         }
 

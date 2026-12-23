@@ -50,6 +50,10 @@ public class TypeLogic extends ChooseTypeAi {
         if (valid.size() <= 12) {
             return new ArrayList<>(valid);
         }
+        if (valid.contains("Creature") && valid.contains("Land")) {
+            return java.util.stream.Stream.of("Creature", "Land", "Artifact", "Enchantment", "Instant", "Sorcery", "Planeswalker")
+                    .filter(valid::contains).toList();
+        }
         final Map<String, Integer> count = new java.util.HashMap<>();
         for (Player p : ai.getGame().getPlayers()) {
             for (ZoneType z : p == ai ? List.of(ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard) : List.of(ZoneType.Battlefield)) {

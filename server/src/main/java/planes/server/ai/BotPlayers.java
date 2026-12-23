@@ -410,6 +410,40 @@ public final class BotPlayers {
             return n < 0 || n >= spells.size() ? given : spells.get(n);
         }
 
+        @Override
+        public forge.game.card.CardCollectionView orderMoveToZoneList(final forge.game.card.CardCollectionView cards,
+                final forge.game.zone.ZoneType destinationZone, final SpellAbility source) {
+            final forge.game.card.CardCollectionView given = super.orderMoveToZoneList(cards, destinationZone, source);
+            if (destinationZone != forge.game.zone.ZoneType.Library || cards.size() < 2 || !Choices.on(player, source)) {
+                return given;
+            }
+            final String how = Choices.ask(player, "order", source, "given", true, () -> Choices.ORDERS);
+            return how.equals("given") ? given : Choices.order(cards, how);
+        }
+
+        @Override
+        public forge.game.card.CounterType chooseCounterType(final java.util.List<forge.game.card.CounterType> options, final SpellAbility sa,
+                final String prompt, final java.util.Map<String, Object> params) {
+            final forge.game.card.CounterType given = super.chooseCounterType(options, sa, prompt, params);
+            final int n = Choices.number(player, "counter", sa, options.indexOf(given), Choices.range(0, options.size() - 1));
+            return n < 0 || n >= options.size() ? given : options.get(n);
+        }
+
+        @Override
+        public Object vote(final SpellAbility sa, final String prompt, final java.util.List<Object> options,
+                final com.google.common.collect.ListMultimap<Object, Player> votes, final Player forPlayer, final boolean optional) {
+            final Object given = super.vote(sa, prompt, options, votes, forPlayer, optional);
+            final int n = Choices.number(player, "vote", sa, options.indexOf(given), Choices.range(0, Math.min(options.size(), 8) - 1));
+            return n < 0 || n >= options.size() ? given : options.get(n);
+        }
+
+        @Override
+        public String chooseKeywordForPump(final java.util.List<String> options, final SpellAbility sa, final String prompt,
+                final forge.game.card.Card tgtCard) {
+            final String given = super.chooseKeywordForPump(options, sa, prompt, tgtCard);
+            return Choices.on(player, sa) ? Choices.ask(player, "keyword", sa, given, true, () -> options) : given;
+        }
+
         /** The targets of a careful card's trigger: Forge's, or the ones the look ahead did better with. */
         private boolean aim(final SpellAbility sa) {
             final SpellAbility real = sa instanceof forge.game.trigger.WrappedAbility w ? w.getWrappedAbility() : sa;

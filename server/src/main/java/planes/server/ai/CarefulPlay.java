@@ -64,6 +64,8 @@ final class CarefulPlay {
         final Integer x;
         final List<AbilitySub> modes;
         final Aim.Targets aim;
+        /** Whether the bot taps all its lands for mana first: the spell untaps them (Early Harvest). */
+        boolean tap;
         int score;
         int gain = Integer.MIN_VALUE;
 
@@ -76,6 +78,9 @@ final class CarefulPlay {
 
         /** Makes the ability this way: X, modes and targets. */
         boolean set() {
+            if (tap) {
+                FLOATS.add(sa);
+            }
             if (x != null) {
                 sa.setXManaCostPaid(x);
             }
@@ -87,6 +92,7 @@ final class CarefulPlay {
         }
 
         void unset() {
+            FLOATS.remove(sa);
             if (x != null) {
                 sa.setXManaCostPaid(null);
             }
@@ -99,9 +105,38 @@ final class CarefulPlay {
 
         @Override
         public String toString() {
-            return sa.getHostCard() + (sa.isSpell() ? "" : " (ability)") + (x == null ? "" : " X=" + x)
+            return (tap ? "all mana, then " : "") + sa.getHostCard() + (sa.isSpell() ? "" : " (ability)") + (x == null ? "" : " X=" + x)
                     + (modes == null ? "" : " modes " + modes.stream().map(m -> m.getSVar("CharmOrder")).toList()) + " " + aim;
         }
+    }
+
+    private static final Set<SpellAbility> FLOATS = Collections.synchronizedSet(Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    static boolean floats(final SpellAbility sa) {
+        return FLOATS.contains(sa);
+    }
+
+    /** Taps the player's lands for mana, the first ability of each. */
+    static void tapLands(final Player p) {
+        for (Card land : new ArrayList<>(p.getCardsIn(ZoneType.Battlefield))) {
+            if (land.isLand() && !land.isTapped() && !land.getManaAbilities().isEmpty()) {
+                final SpellAbility ma = land.getManaAbilities().get(0);
+                ma.setActivatingPlayer(p);
+                if (ma.canPlay()) {
+                    forge.ai.ComputerUtil.playNoStack(p, ma, p.getGame(), true);
+                }
+            }
+        }
+    }
+
+    private static boolean untapsLands(final SpellAbility sa) {
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if (s.getApi() == ApiType.UntapAll && (s.getParamOrDefault("ValidCards", "").contains("Land")
+                    || s.getParamOrDefault("ValidCards", "").contains("Permanent"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void chain(final SpellAbility sa, final List<AbilitySub> modes) {
@@ -273,11 +308,12 @@ final class CarefulPlay {
             } catch (RuntimeException ex) {
                 ok = false;
             }
-            if (!ok) {
+            if (ok) {
+                out.add(sa);
+            } else {
                 sa.setXManaCostPaid(x);
-                continue;
             }
-            out.add(sa);
+            // with an optional cost too, which may be what makes it castable now (Breaking Wave as though it had flash)
             if (sa.isSpell()) {
                 // kicker, buyback, entwine: one at a time
                 for (OptionalCostValue v : GameActionUtil.getOptionalCostValues(sa)) {
@@ -326,6 +362,11 @@ final class CarefulPlay {
             }
             for (Aim.Targets t : Aim.all(sa, ai, 40)) {
                 out.add(new Way(sa, x, null, t));
+                if (untapsLands(sa) && ai.getGame().getPhaseHandler().getPhase().isMain()) {
+                    final Way w = new Way(sa, x, null, t);
+                    w.tap = true;
+                    out.add(w);
+                }
             }
         }
         sa.setXManaCostPaid(null);
@@ -518,7 +559,7 @@ final class CarefulPlay {
                 gain = LongLook.bar(w.sa);
             }
             if (gain >= LongLook.bar(w.sa) && gain > bestGain && firstMain && !ai.getCreaturesInPlay().isEmpty()
-                    && look.later(w.sa) > look.replay(w.sa) + 5) {
+                    && look.betterLater(w.sa)) {
                 // better after combat: it is looked at again then
                 if (DEBUG) {
                     System.out.println("[careful]   " + w + " waits for the second main phase");
@@ -537,6 +578,10 @@ final class CarefulPlay {
         }
         look.answers(answers);
         look.plan(best.sa.getHostCard());
+        if (best.tap) {
+            FLOATS.remove(best.sa);
+            tapLands(ai);
+        }
         if (DEBUG) {
             System.out.println("[careful] plays " + best + " for " + bestGain + " with " + answers);
         }

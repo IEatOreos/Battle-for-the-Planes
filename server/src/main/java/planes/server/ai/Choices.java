@@ -152,7 +152,13 @@ final class Choices {
         return c.isLand() ? c.isTapped() ? 58 : 60 : 80 + 30 * c.getCMC();
     }
 
+    /** What the cards coded so far are worth, by name. */
+    private static final Map<String, Integer> WORTH = Collections.synchronizedMap(new HashMap<>());
+
     static String code(final GameEntity e) {
+        if (e instanceof Card c) {
+            WORTH.put(c.getName(), worth(c));
+        }
         return e == null ? "none" : e instanceof Card c ? "c" + c.getId() + ":" + c.getName() : "p" + e.getId();
     }
 
@@ -170,6 +176,16 @@ final class Choices {
                     return e;
                 }
             }
+            // a plan made on cards the bot couldn't see (the top of a library): the card most like the one it had in mind
+            final Integer worth = WORTH.get(code.substring(at + 1));
+            T near = null;
+            for (T e : list) {
+                if (worth != null && e instanceof Card c && (near == null
+                        || Math.abs(worth(c) - worth) < Math.abs(worth((Card) near) - worth))) {
+                    near = e;
+                }
+            }
+            return near;
         }
         return null;
     }
@@ -273,5 +289,19 @@ final class Choices {
             }
         }
         return out.size() < Math.min(min, from.size()) || out.size() > max ? null : out;
+    }
+
+    /** The ways to order cards worth trying: the best first, the worst first, the lands first. */
+    static final List<String> ORDERS = List.of("best", "worst", "lands");
+
+    static CardCollection order(final CardCollectionView cards, final String how) {
+        final List<Card> out = new ArrayList<>();
+        cards.forEach(out::add);
+        out.sort((a, b) -> switch (how) {
+            case "worst" -> Integer.compare(worth(a), worth(b));
+            case "lands" -> a.isLand() != b.isLand() ? a.isLand() ? -1 : 1 : Integer.compare(worth(b), worth(a));
+            default -> Integer.compare(worth(b), worth(a));
+        });
+        return new CardCollection(out);
     }
 }

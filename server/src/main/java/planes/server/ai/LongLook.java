@@ -193,13 +193,21 @@ final class LongLook {
         return avg;
     }
 
-    /** What the play gains in the first deal with the answers found, now, and in the bot's second main phase instead. */
-    int replay(final SpellAbility sa) {
-        return one(sa, 0, answers, false);
-    }
-
-    int later(final SpellAbility sa) {
-        return one(sa, 0, answers, true);
+    /** Whether the play does better in the bot's second main phase, after its attack, with the answers found. */
+    boolean betterLater(final SpellAbility sa) {
+        int sum = 0;
+        for (int i = 0; i < DEALS; i++) {
+            final int now = one(sa, i, answers, false);
+            final int after = one(sa, i, answers, true);
+            if (now == Integer.MIN_VALUE || after == Integer.MIN_VALUE) {
+                return false;
+            }
+            sum += after - now;
+            if (Math.abs(after - now) > 200) {
+                break;
+            }
+        }
+        return sum > 5;
     }
 
     private static String name(final SpellAbility sa) {
@@ -554,6 +562,9 @@ final class LongLook {
                 HOME.put(g, ids);
                 ph.devDeclareAttackers();
             }
+            if (sa != null && !second && CarefulPlay.floats(sa)) {
+                CarefulPlay.tapLands(me);
+            }
             if (sa != null && !second && !sim.applySpellAbility(sa)) {
                 return null;
             }
@@ -575,6 +586,9 @@ final class LongLook {
                     step.run();
                 }
                 if (ph.getPhase() == PhaseType.MAIN2) {
+                    if (i == 0 && second && sa != null && !g.isGameOver() && CarefulPlay.floats(sa)) {
+                        CarefulPlay.tapLands(me);
+                    }
                     if (i == 0 && second && sa != null && !g.isGameOver() && !sim.applySpellAbility(sa)) {
                         return null;
                     }
@@ -637,13 +651,13 @@ final class LongLook {
         if (g.isGameOver() || !me.isInGame()) {
             return me.hasWon() ? GAME - 1 : 1 - GAME;
         }
-        int v = hand(me) + 2 * me.getLife() + life(me.getLife(), 10, 5) + 3 * draws(me) + mana(me, LAND)
+        int v = hand(me, focus) + 2 * me.getLife() + life(me.getLife(), 11, 6) + 3 * draws(me) + mana(me, LAND)
                 - Math.max(0, LIBRARY - me.getCardsIn(ZoneType.Library).size()) * 90;
         for (Player o : me.getOpponents()) {
             if (!o.isInGame()) {
                 continue;
             }
-            v -= hand(o) * 4 / 5 + 2 * o.getLife() + life(o.getLife(), 6, 3) + 2 * draws(o) + mana(o, THEIR_LAND)
+            v -= hand(o, null) * 4 / 5 + 2 * o.getLife() + life(o.getLife(), 9, 5) + 2 * draws(o) + mana(o, THEIR_LAND)
                     + 15 * o.getPoisonCounters()
                     - Math.max(0, 4 - o.getCardsIn(ZoneType.Library).size()) * 60 - 30 * o.getPoisonCounters();
         }
@@ -654,9 +668,9 @@ final class LongLook {
             v += (c.getController().isOpponentOf(me) ? -1 : 1) * permanent(c, focus);
         }
         if (!TRACE.isEmpty()) {
-            System.out.println("[score] " + v + " = hand " + hand(me) + ", life " + (2 * me.getLife() + life(me.getLife(), 10, 5)) + ", draws "
-                    + 3 * draws(me) + ", mana " + mana(me, LAND) + "; theirs: " + me.getOpponents().stream().map(o -> "hand " + hand(o) * 4 / 5
-                    + ", life " + (2 * o.getLife() + life(o.getLife(), 6, 3)) + ", draws " + 2 * draws(o) + ", mana " + mana(o, THEIR_LAND)).toList()
+            System.out.println("[score] " + v + " = hand " + hand(me, focus) + ", life " + (2 * me.getLife() + life(me.getLife(), 11, 6)) + ", draws "
+                    + 3 * draws(me) + ", mana " + mana(me, LAND) + "; theirs: " + me.getOpponents().stream().map(o -> "hand " + hand(o, null) * 4 / 5
+                    + ", life " + (2 * o.getLife() + life(o.getLife(), 9, 5)) + ", draws " + 2 * draws(o) + ", mana " + mana(o, THEIR_LAND)).toList()
                     + "; board " + g.getCardsIncludePhasingIn(ZoneType.Battlefield).stream().filter(c -> permanent(c, focus) != 0)
                     .map(c -> c + "=" + (c.getController().isOpponentOf(me) ? -1 : 1) * permanent(c, focus)).toList());
         }
@@ -727,6 +741,8 @@ final class LongLook {
     private static final int[] THEIR_LAND = {110, 110, 90, 60, 40, 25, 15};
     private static final int[] LAND = {100, 100, 80, 50, 35, 25, 15};
 
+    private static final int HELD = 31;
+
     private static int lands(final Player p) {
         int n = 0;
         for (Card c : p.getCardsIn(ZoneType.Battlefield)) {
@@ -736,14 +752,15 @@ final class LongLook {
     }
 
     private static int life(final int life, final int low, final int mid) {
-        return life <= 0 ? 0 : low * Math.min(life, 5) + mid * Math.max(0, Math.min(life - 5, 5)) + Math.max(0, Math.min(life - 10, 10));
+        return life <= 0 ? 0 : low * Math.min(life, 5) + mid * Math.max(0, Math.min(life - 5, 5)) + 2 * Math.max(0, Math.min(life - 10, 10));
     }
 
-    private static int hand(final Player p) {
+    private static int hand(final Player p, final Card focus) {
         final List<Integer> all = new ArrayList<>();
         final int lands = lands(p);
         for (Card c : p.getCardsIn(ZoneType.Hand)) {
-            all.add(inHand(c, lands));
+            // the card being weighed waits for its moment: what it costs to cast doesn't make it worth more
+            all.add(focus != null && c.getId() == focus.getId() ? HELD : inHand(c, lands));
         }
         all.sort(Collections.reverseOrder());
         int v = 0;
@@ -760,7 +777,7 @@ final class LongLook {
         }
         final int cost = Math.min(c.getCMC(), 6);
         final int wait = c.getCMC() - lands;
-        return wait <= 0 ? 20 + 5 * cost : wait == 1 ? 20 + 4 * cost : wait <= 3 ? 20 + 2 * cost : 8;
+        return wait <= 0 ? 25 + 8 * cost : wait == 1 ? 25 + 6 * cost : wait <= 3 ? 25 + 3 * cost : c.getCMC() < 9 ? 20 : 10;
     }
 
     /** What the next card drawn is worth, on average. */

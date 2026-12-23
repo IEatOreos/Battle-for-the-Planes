@@ -980,6 +980,9 @@ public final class SimFallback {
             // never there) and an answer looked worse than doing nothing
             final GameSimulator sim = new GameSimulator(game, ai, STACK_COPY && !game.getStack().isEmpty());
             carryAttacked(game, sim.getSimulatedGameState());
+            if (sa != null && CarefulPlay.floats(sa)) {
+                CarefulPlay.tapLands(sim.getSimulatedAiPlayer());
+            }
             if (sa != null && !sim.applySpellAbility(sa)) {
                 return Integer.MIN_VALUE;
             }

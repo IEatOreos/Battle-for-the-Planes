@@ -264,7 +264,13 @@ final class Aim {
                 for (int i = 0; i < all.size(); i++) {
                     for (int j = i + 1; j < all.size(); j++) {
                         add(List.of(all.get(i), all.get(j)), seen, out);
-                        // the order matters to some ("from the first to the second")
+                        if (min == 2 && max == 2) {
+                            // the order matters to some ("from the first to the second")
+                            final Map<GameObject, Integer> m = new LinkedHashMap<>();
+                            m.put(all.get(j), 0);
+                            m.put(all.get(i), 0);
+                            out.add(m);
+                        }
                     }
                 }
             }

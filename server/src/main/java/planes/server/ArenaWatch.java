@@ -114,7 +114,7 @@ final class ArenaWatch {
     private void endOfTurn(final Player me, final AiController ai) {
         final Seat s = seat(me);
         s.turns++;
-        s.manaTotal += me.getLandsInPlay().size();
+        s.manaTotal += ComputerUtilMana.getAvailableManaEstimate(me, false); // the same sum as below, tapped sources too
         final int open = ComputerUtilMana.getAvailableManaEstimate(me);
         s.manaUnspent += open;
         boolean instants = false;
@@ -288,7 +288,7 @@ final class ArenaWatch {
                         all.add(c);
                     }
                 }
-                final int least = CombatMath.leastDamage(attackers, all, me);
+                final int least = CombatMath.heldDamage(attackers, all, me);
                 if (least < me.getLife()) {
                     note("avoidable-death", me, null, "life " + me.getLife() + ", took " + (me.getLife() - left) + " and could have held it to " + least
                             + "; attackers " + attackers + ", spare " + spare + ", blocks " + combat.getAllBlockers());

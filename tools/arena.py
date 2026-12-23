@@ -5,8 +5,10 @@
     python tools/arena.py run GAMES OUT [--workers 4] [--minutes 15]
     python tools/arena.py report OUT [OUT...] [--examples KIND]
 
-A pair is two games with the same deck on both sides: arm A goes first in one, arm B in the other. An arm is a list of
-"senses" (planes.server.ai.PlaySense): none, all, on, or names joined with +.
+A pair is one deal played twice with the same deck on both sides: the second time the arms trade seats, so each arm gets
+the other's cards and the other's place in the turn order. The luck of the draw mostly cancels out, which makes 100 games
+tell about as much as 250 unrelated ones. An arm is a list of "senses" (planes.server.ai.PlaySense): none, all, on, or
+names joined with +. The report always calls the first arm A and the second B, whatever seat they had.
 """
 import argparse, collections, glob, json, math, os, random, subprocess, sys
 
@@ -38,10 +40,11 @@ def make(a):
                 continue
             deck = pools[kind][(i // len(kinds)) % len(pools[kind])]
             seed = rnd.randrange(1 << 30)
-            for first in (0, 1):
-                arm = lambda senses, skill, extra: {"senses": senses, "skill": skill, "style": a.style, **json.loads(extra)}
-                f.write(json.dumps({"id": f"{a.prefix}{i:04d}-{first}", "kind": kind, "deckA": deck, "deckB": deck, "first": first,
-                                    "seed": seed + first, "armA": arm(a.a, a.skill, a.extra_a), "armB": arm(a.b, a.skill_b or a.skill, a.extra_b)}) + "\n")
+            arm = lambda senses, skill, extra: {"senses": senses, "skill": skill, "style": a.style, **json.loads(extra)}
+            arms = [arm(a.a, a.skill, a.extra_a), arm(a.b, a.skill_b or a.skill, a.extra_b)]
+            for swap in (0, 1):
+                f.write(json.dumps({"id": f"{a.prefix}{i:04d}-{swap}", "kind": kind, "deckA": deck, "deckB": deck, "first": (i // len(kinds)) % 2,
+                                    "seed": seed, "swapped": bool(swap), "armA": arms[swap], "armB": arms[1 - swap]}) + "\n")
                 n += 1
     print(n, "games written to", a.games)
 
@@ -61,8 +64,31 @@ def load(outs):
     rows = []
     for o in outs:
         for f in glob.glob(os.path.join(o, "results-*.jsonl")):
-            rows += [json.loads(l) for l in open(f, encoding="utf-8")]
+            rows += [unswap(json.loads(l)) for l in open(f, encoding="utf-8")]
     return rows
+
+
+def unswap(r):
+    """The arms traded seats: name them by arm again."""
+    if r.get("swapped"):
+        other = {"A": "B", "B": "A", "Bot A": "Bot B", "Bot B": "Bot A"}
+        r["result"] = other.get(r["result"], r["result"])
+        r["first"] = 1 - r["first"]
+        for k in ("arm", "end"):
+            r[k + "A"], r[k + "B"] = r.get(k + "B"), r.get(k + "A")
+        r["seats"] = {other[k]: v for k, v in r.get("seats", {}).items()}
+        for m in r.get("misplays", []):
+            m["who"] = other.get(m["who"], m["who"])
+    return r
+
+
+def pairs(rows):
+    """Both games of each mirrored deal, as arm B's wins (0, 1 or 2)."""
+    by = collections.defaultdict(list)
+    for r in rows:
+        if "swapped" in r and r["result"] in "AB":
+            by[r["id"].rsplit("-", 1)[0]].append(r["result"] == "B")
+    return [sum(v) for v in by.values() if len(v) == 2]
 
 
 def wilson(w, n):
@@ -86,6 +112,15 @@ def report(a):
         wins = sum(r["result"] == "B" for r in sub)
         lo, hi = wilson(wins, len(sub))
         print(f"  {kind}: arm B won {wins} of {len(sub)} = {100 * wins / max(1, len(sub)):.0f}% (95% range {100 * lo:.0f}-{100 * hi:.0f}%)")
+    both = pairs(rows)
+    if len(both) > 1:
+        n, mean = len(both), sum(both) / len(both) / 2
+        half = 1.96 * math.sqrt(sum((w / 2 - mean) ** 2 for w in both) / (n - 1) / n)
+        print(f"  mirrored deals: {both.count(2)} won twice by B, {both.count(1)} split, {both.count(0)} won twice by A;"
+              f" arm B {100 * mean:.0f}% (95% range {100 * (mean - half):.0f}-{100 * (mean + half):.0f}%)")
+    acted = [r for r in rows if r["result"] in "AB" and r.get("sensesUsed")]
+    if acted:
+        print(f"  games in which a sense changed something: {len(acted)}, arm B won {sum(r['result'] == 'B' for r in acted)}")
     for side in "AB":
         kinds, games, seats = collections.Counter(), collections.defaultdict(set), collections.Counter()
         unchecked = collections.Counter()

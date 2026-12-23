@@ -68,9 +68,13 @@ public final class BotPlayers {
         @Override
         public java.util.List<SpellAbility> chooseSpellAbilityToPlay() {
             repairMarkers();
-            java.util.List<SpellAbility> chosen;
-            try (GhostMemory aside = putGhostsAside()) {
-                chosen = super.chooseSpellAbilityToPlay();
+            java.util.List<SpellAbility> chosen = forgeChoice();
+            if (!getGame().isSimulationCopy()) {
+                // after a few refusals the bot passes: Forge would try a play it can't make over and over
+                for (int i = 0; refused(chosen); i++) {
+                    chosen = i < 6 ? forgeChoice() : null;
+                }
+                loopGuard.release();
             }
             if (chosen != null && UpkeepGate.blocks(chosen)) {
                 chosen = null;
@@ -78,8 +82,14 @@ public final class BotPlayers {
             if (chosen != null && !chosen.isEmpty() && !untargeted(chosen)) {
                 return chosen;
             }
-            // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback)
-            final SpellAbility sim = SimFallback.choose(getPlayer());
+            // nothing from the heuristics: a combat instant only a simulation can judge (SimFallback). Not inside a
+            // lookahead's own copy: that started simulations within every simulation.
+            SpellAbility sim = null;
+            if (!getGame().isSimulationCopy()) {
+                try (GhostMemory aside = putGhostsAside()) {
+                    sim = SimFallback.choose(getPlayer());
+                }
+            }
             if (sim != null) {
                 forgetFailedCast(sim);
                 return java.util.List.of(sim);
@@ -91,6 +101,65 @@ public final class BotPlayers {
                 }
             }
             return chosen;
+        }
+
+        private java.util.List<SpellAbility> forgeChoice() {
+            try (GhostMemory aside = putGhostsAside()) {
+                return super.chooseSpellAbilityToPlay();
+            }
+        }
+
+        private final LoopGuard loopGuard = new LoopGuard();
+
+        /** The chosen play is a mistake one of the senses knows: it is barred, and the AI chooses again. */
+        private boolean refused(final java.util.List<SpellAbility> chosen) {
+            if (chosen == null || chosen.isEmpty() || chosen.get(0) == null) {
+                return false;
+            }
+            final SpellAbility sa = chosen.get(0);
+            try {
+                if (senses.contains(PlaySense.LOOP_GUARD) && loopGuard.refuses(sa, getPlayer(), getAi())) {
+                    PlaySense.count("loop-guard");
+                    return true;
+                }
+                if (senses.contains(PlaySense.HOLD_X) && XSense.tooSmall(sa, getPlayer(), getAi())) {
+                    getAi().noteFailedCast(forge.ai.AiController.castKey(sa));
+                    PlaySense.count("hold-x");
+                    return true;
+                }
+            } catch (RuntimeException ex) {
+                System.err.println("[planes] check of the chosen play failed: " + ex);
+            }
+            return false;
+        }
+
+        private final FetchSense fetch = new FetchSense();
+
+        @Override
+        public forge.game.card.Card chooseSingleCardForZoneChange(final forge.game.zone.ZoneType destination,
+                final java.util.List<forge.game.zone.ZoneType> origin, final SpellAbility sa, final forge.game.card.CardCollection fetchList,
+                final forge.game.player.DelayedReveal delayedReveal, final String selectPrompt, final boolean isOptional, final Player decider) {
+            final forge.game.card.Card picked = super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal,
+                    selectPrompt, isOptional, decider);
+            if (picked == null || decider != getPlayer() || !senses.contains(PlaySense.FETCH_COLOR)
+                    || !origin.contains(forge.game.zone.ZoneType.Library)) {
+                return picked;
+            }
+            try {
+                final forge.game.card.Card better = fetch.better(picked, fetchList, sa, getPlayer());
+                if (better != picked && better != null && !getGame().isSimulationCopy()) {
+                    PlaySense.count("fetch-color");
+                }
+                return better == null ? picked : better;
+            } catch (RuntimeException ex) {
+                System.err.println("[planes] land search check failed: " + ex);
+                return picked;
+            }
+        }
+
+        @Override
+        public boolean pilotsNonAggroDeck() {
+            return senses.contains(PlaySense.HOME_GUARD) || super.pilotsNonAggroDeck();
         }
 
         private int spentTurn = -1;
@@ -117,7 +186,7 @@ public final class BotPlayers {
                         spent.clear();
                     }
                     // once a turn for each card: a cast that fails would come back for ever
-                    if (spell != null && spent.add(spell.getHostCard().getId())) {
+                    if (spell != null && !UpkeepGate.blocks(java.util.List.of(spell)) && spent.add(spell.getHostCard().getId())) {
                         PlaySense.count("spend-mana");
                         return spell;
                     }
@@ -150,30 +219,35 @@ public final class BotPlayers {
 
         /** Called again after a personality changed the attack. */
         protected final void finishAttack(final Player attacker, final forge.game.combat.Combat combat) {
-            if (!senses.contains(PlaySense.SURE_KILL) || getGame().isSimulationCopy()) {
+            if (getGame().isSimulationCopy()) {
                 return;
             }
-            try {
-                if (CombatSense.sureKill(attacker, combat)) {
-                    PlaySense.count("sure-kill");
-                }
-            } catch (RuntimeException ex) {
-                System.err.println("[planes] sure kill check failed: " + ex);
-            }
+            sense(PlaySense.HOLD_BACK, () -> CombatSense.holdBack(attacker, combat));
+            sense(PlaySense.SURE_KILL, () -> CombatSense.sureKill(attacker, combat));
         }
 
         @Override
         public void declareBlockers(final Player defender, final forge.game.combat.Combat combat) {
             super.declareBlockers(defender, combat);
-            if (!senses.contains(PlaySense.LAST_STAND) || getGame().isSimulationCopy()) {
+            if (getGame().isSimulationCopy()) {
+                return;
+            }
+            sense(PlaySense.TEAM_BLOCK, () -> BlockSense.teamBlock(defender, combat));
+            sense(PlaySense.LATE_CHUMP, () -> BlockSense.lateChump(defender, combat));
+            sense(PlaySense.LAST_STAND, () -> CombatSense.lastStand(defender, combat));
+        }
+
+        /** Runs one of the combat checks, if this bot has it. */
+        private void sense(final PlaySense which, final java.util.function.BooleanSupplier check) {
+            if (!senses.contains(which)) {
                 return;
             }
             try {
-                if (CombatSense.lastStand(defender, combat)) {
-                    PlaySense.count("last-stand");
+                if (check.getAsBoolean()) {
+                    PlaySense.count(which.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
                 }
             } catch (RuntimeException ex) {
-                System.err.println("[planes] last stand check failed: " + ex);
+                System.err.println("[planes] " + which + " check failed: " + ex);
             }
         }
 

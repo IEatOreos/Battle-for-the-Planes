@@ -76,6 +76,9 @@ public final class FreedCards {
      * plays keep its play.
      */
     public static boolean forgeFlagged(final forge.game.card.Card c) {
+        if (c.getName().isEmpty() && !c.isFaceDown()) {
+            return false; // no card at all: the rules ask with a stand-in (the legend rule), and Forge has no rules for that
+        }
         // a face-down morph goes by its face-up name
         return CLEARED.contains(c.getName()) || c.isFaceDown()
                 && CLEARED.contains(c.getState(forge.card.CardStateName.Original).getName())

@@ -199,3 +199,16 @@ until=human:END_OF_TURN
 expect=cast Breath of Fury
 expect=zone Counterspell Graveyard
 expect=life ai >= 1
+
+[Confiscation Coup: takes the legend it has already, and the game goes on after the legend rule]
+cards=Confiscation Coup
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Gisela, the Broken Blade
+aihand=Confiscation Coup
+ailibrary=Island;Island;Island;Island
+humanbattlefield=Gisela, the Broken Blade;Plains;Plains;Plains
+humanlibrary=Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Confiscation Coup -> Gisela, the Broken Blade
+expect=zone Gisela, the Broken Blade Graveyard

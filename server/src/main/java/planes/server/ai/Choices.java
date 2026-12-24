@@ -57,6 +57,14 @@ final class Choices {
     /** What the play was aimed at, by id. */
     private Set<Integer> aimed = Set.of();
 
+    /** Whether the attack in the plan was weighed against others, and is not just what Forge's logic did in the copy. */
+    private boolean fought;
+
+    static boolean fought(final Player p) {
+        final Choices c = OF.get(p.getGame());
+        return after(p) && c.fought;
+    }
+
     /** The plan this one took the place of the same turn. */
     private Choices before;
 
@@ -76,12 +84,13 @@ final class Choices {
     }
 
     /** What the bot has decided to answer for the rest of this turn of the real game. */
-    static void plan(final Player ai, final int focus, final Map<String, String> answers) {
+    static void plan(final Player ai, final int focus, final Map<String, String> answers, final boolean fought) {
         if (answers == null) {
             OF.remove(ai.getGame());
         } else {
             final Choices c = new Choices(ai, focus, answers, false);
             c.made = true;
+            c.fought = fought;
             final Choices was = OF.put(ai.getGame(), c);
             c.before = was != null && was.made && !was.recording && was.player == c.player && was.turn == c.turn ? was : null;
         }

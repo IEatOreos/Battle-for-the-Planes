@@ -68,7 +68,8 @@ final class CombatSense {
             final int sent = all.size();
             for (Card c : me.getCreaturesInPlay()) {
                 if (!all.contains(c) && !c.isTapped() && CombatMath.damage(c, opp, 0) > 0 && CombatUtil.canAttack(c, opp)
-                        && (combat.isAttacking(c) || !LongLook.caution(c)) // Rotting Giant with an empty graveyard goes as it attacks
+                        // Rotting Giant with an empty graveyard goes as it attacks; and while others play on, all that has a price stays
+                        && (combat.isAttacking(c) || !(opponents.size() > 1 ? LongLook.caution(c) : LongLook.actsAsItAttacks(c)))
                         && CombatUtil.getAttackCost(me.getGame(), c, opp) == null) {
                     all.add(c);
                 }

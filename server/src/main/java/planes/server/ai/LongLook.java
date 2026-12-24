@@ -317,8 +317,11 @@ final class LongLook {
 
     /** The answers of the last play looked at become the bot's for the rest of this turn. */
     void plan(final Card focus) {
-        Choices.plan(ai, focus.getId(), answers);
+        Choices.plan(ai, focus.getId(), answers, fought.contains(focus.getId()));
     }
+
+    /** The cards (by id) for which other attacks than Forge's were played out: the attack in the plan is a choice then. */
+    private final Set<Integer> fought = new HashSet<>();
 
     Map<String, String> answers() {
         return answers;
@@ -733,6 +736,9 @@ final class LongLook {
                         break;
                     }
                     final int g = answered(sa, with, best);
+                    if (g != Integer.MIN_VALUE && next.key().contains("|attack|")) {
+                        fought.add((sa == null ? planning : sa.getHostCard()).getId());
+                    }
                     gains.put(with, g);
                     all.put(with, last);
                     if (g > best) {
@@ -790,6 +796,9 @@ final class LongLook {
                     final Map<String, String> with = new LinkedHashMap<>(sides.get(i));
                     with.put(next.key(), option);
                     final int g = answered(sa, with, best);
+                    if (g != Integer.MIN_VALUE && next.key().contains("|attack|")) {
+                        fought.add((sa == null ? planning : sa.getHostCard()).getId());
+                    }
                     gains.put(with, g);
                     all.put(with, last);
                     if (g > best) {
@@ -1275,14 +1284,14 @@ final class LongLook {
             }
         }
         if (base == null || base.asked.isEmpty()) {
-            Choices.plan(ai, focus.getId(), null);
+            Choices.plan(ai, focus.getId(), null, false);
             return;
         }
         look.without.put("0", base);
         look.last = base;
         look.planning = focus;
         look.explore(null, 0);
-        Choices.plan(ai, focus.getId(), look.answers);
+        look.plan(focus);
     }
 
     private boolean rewind;
@@ -1393,6 +1402,16 @@ final class LongLook {
     private static boolean watches(final Card c) {
         return FreedCards.careful(c) && c.getTriggers().stream().anyMatch(t -> t.getMode() == forge.game.trigger.TriggerType.AttackersDeclared
                 || t.getMode() == forge.game.trigger.TriggerType.AttackersDeclaredOneTarget);
+    }
+
+    /** A creature that may be gone, or deal other damage, once it attacks: it, or a careful card it wears, does something then. */
+    static boolean actsAsItAttacks(final Card c) {
+        return acts(c) || c.getAttachedCards().stream().anyMatch(LongLook::acts);
+    }
+
+    private static boolean acts(final Card c) {
+        return FreedCards.careful(c) && (watches(c) || c.getTriggers().stream().anyMatch(t -> t.getMode() == forge.game.trigger.TriggerType.Attacks)
+                || c.getReplacementEffects().stream().anyMatch(r -> r.getMode() == forge.game.replacement.ReplacementType.DamageDone));
     }
 
     // which careful creatures may block ---------------------------------------------------------------------------------

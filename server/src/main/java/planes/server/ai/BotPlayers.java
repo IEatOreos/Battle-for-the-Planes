@@ -347,17 +347,15 @@ public final class BotPlayers {
 
         /** The land for the turn, where a careful card was picked before it and then not played; null if there is none. */
         protected final java.util.List<SpellAbility> landAlone() {
-            boolean any = false;
-            for (forge.game.card.Card c : getPlayer().getCardsIn(forge.game.zone.ZoneType.Hand)) {
-                any |= c.isLand() && getPlayer().canPlayLand(c, false, null);
-            }
-            if (!any) {
+            final forge.game.card.CardCollection lands = forge.ai.ComputerUtilAbility.getAvailableLandsToPlay(getGame(), getPlayer());
+            if (lands == null || lands.isEmpty()) {
                 return null;
             }
             try (GhostMemory aside = putGhostsAside()) {
                 final java.util.List<SpellAbility> chosen = forgesChoice(); // (two of a land with two faces)
                 if (chosen == null || chosen.isEmpty() || !chosen.get(0).isLandAbility()) {
-                    return null;
+                    final SpellAbility late = lateLand();
+                    return late == null ? null : java.util.List.of(late);
                 }
                 final LongLook look = new LongLook(player);
                 if (!unwise(look, chosen.get(0))) {
@@ -1206,9 +1204,8 @@ public final class BotPlayers {
             try (GhostMemory aside = putGhostsAside()) {
                 super.declareAttackers(attacker, combat);
                 if (CarefulPlay.ON && attacker == player) {
-                    final String forges = describe(combat);
-                    // (a plan to attack just as Forge would may be nothing but its default: there was no time for others)
-                    decided = FollowUp.attack(player, combat) ? !describe(combat).equals(forges) : weigh(combat);
+                    // (the attack in a plan may be nothing but what Forge did in the copy: there was no time for others)
+                    decided = FollowUp.attack(player, combat) ? Choices.fought(player) : weigh(combat);
                 }
             }
             if (!decided) {

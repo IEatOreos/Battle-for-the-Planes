@@ -34,7 +34,7 @@ final class LandSense {
         SpellAbility best = null;
         int bestScore = 0;
         for (Card c : me.getCardsIn(ZoneType.Hand)) {
-            if (!c.isLand() || c.isModal() || c.hasKeyword(Keyword.CYCLING) && !needed || !me.canPlayLand(c, false, null)) {
+            if (!c.isLand() || c.isModal() || FreedCards.careful(c) || c.hasKeyword(Keyword.CYCLING) && !needed || !me.canPlayLand(c, false, null)) {
                 continue;
             }
             if (c.getType().isLegendary() && me.isCardInPlay(c.getName())) {

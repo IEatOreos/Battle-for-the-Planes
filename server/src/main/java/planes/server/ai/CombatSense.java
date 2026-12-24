@@ -68,6 +68,7 @@ final class CombatSense {
             final int sent = all.size();
             for (Card c : me.getCreaturesInPlay()) {
                 if (!all.contains(c) && !c.isTapped() && CombatMath.damage(c, opp, 0) > 0 && CombatUtil.canAttack(c, opp)
+                        && (combat.isAttacking(c) || !LongLook.caution(c)) // Rotting Giant with an empty graveyard goes as it attacks
                         && CombatUtil.getAttackCost(me.getGame(), c, opp) == null) {
                     all.add(c);
                 }

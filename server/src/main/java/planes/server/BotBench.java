@@ -70,6 +70,9 @@ import planes.server.ai.FreedCards;
  */
 public final class BotBench {
 
+    /** The bench as it was before every step had random numbers of its own, to compare. */
+    private static final boolean ONE_STREAM = Boolean.getBoolean("planes.bench.onestream");
+
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
     static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt", "pump.txt", "counter.txt", "edict.txt", "discard.txt", "loselife.txt", "sweep.txt", "gainlife.txt", "dig.txt", "tap.txt", "breakthrough.txt", "sim-combat.txt", "general.txt" };
@@ -233,6 +236,20 @@ public final class BotBench {
     /** What the bots cast or activated during a run. */
     static final class Recorder {
         final List<Play> plays = new ArrayList<>();
+        long seed;
+        Game game;
+
+        /**
+         * Fresh random numbers for every step, the same ones in the game with the card and the game without it. With
+         * one stream for the whole game, casting anything at all shifted every later roll, and a spell that did nothing
+         * (Pale Moon) "won" the bot 164 points because it happened to block well.
+         */
+        @Subscribe
+        public void onPhase(final forge.game.event.GameEventTurnPhase ev) {
+            if (!ONE_STREAM) {
+                MyRandom.setRandom(new Random((seed * 1_000L + game.getPhaseHandler().getTurn()) * 31L + ev.phase().ordinal()));
+            }
+        }
 
         @Subscribe
         public void onCast(final GameEventSpellAbilityCast ev) {
@@ -360,6 +377,8 @@ public final class BotBench {
                 game.getPhaseHandler().resetPriority();
             }
             game.getPhaseHandler().onStackResolved();
+            rec.seed = seed;
+            rec.game = game;
             game.subscribeToEvents(rec);
             if (verbose && res.log.isEmpty()) {
                 res.log.add("decisions at the start: " + explain(game, s));
@@ -369,6 +388,11 @@ public final class BotBench {
             final Player opp = game.getPlayers().get(0);
             out.ai = ai;
             out.opp = opp;
+            if (opp.getController() instanceof planes.server.ai.BotPlayers.Controller c) {
+                // the boards were drawn up against an opponent that plays as Forge does: one that keeps its Hill Giant at
+                // home at 4 life is not there to be beaten (Bronze Tablet)
+                c.setSenses(Set.of());
+            }
             final Player untilPlayer = "human".equals(s.untilPlayer) ? opp : ai;
             final PhaseType untilPhase = PhaseType.smartValueOf(s.untilPhase);
             final PhaseType startPhase = game.getPhaseHandler().getPhase();

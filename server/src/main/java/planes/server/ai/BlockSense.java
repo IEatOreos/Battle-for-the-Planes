@@ -390,7 +390,8 @@ final class BlockSense {
         final List<Card> spare = new ArrayList<>();
         for (Card c : me.getCreaturesInPlay()) {
             if (c.getNetCombatDamage() > 0 && !combat.isBlocking(c) && CombatUtil.canBlock(c, combat)
-                    && !"True".equals(c.getSVar("SacrificeEndCombat")) && !hasTrigger(c, TriggerType.Blocks)) {
+                    && !"True".equals(c.getSVar("SacrificeEndCombat")) && !hasTrigger(c, TriggerType.Blocks)
+                    && !LongLook.pricedBlock(c)) { // Flesh Reaver's own damage, which the look ahead weighs
                 spare.add(c);
             }
         }

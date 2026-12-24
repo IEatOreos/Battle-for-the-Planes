@@ -109,10 +109,25 @@ public class ColorLogic extends ChooseColorAi {
         return true;
     }
 
+    /** The color of most of what the player has in play, by worth; null if it has nothing of a single color. */
+    private static String own(final Player p) {
+        final Map<String, Integer> worth = new HashMap<>();
+        for (Card c : p.getCardsIn(ZoneType.Battlefield)) {
+            if (c.getColor().isMonoColor()) {
+                worth.merge(MagicColor.toLongString(c.getColor().getColor()), Choices.worth(c), Integer::sum);
+            }
+        }
+        return worth.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+    }
+
     /** The color to choose as the card resolves, or null to leave it to Forge. */
     static String chooseColor(final Player ai, final SpellAbility sa) {
         if (sa == null || sa.getApi() != ApiType.ChooseColor) {
             return null;
+        }
+        if (sa.getActivatingPlayer() != null && sa.getActivatingPlayer() != ai
+                && "MostProminentComputerControls".equals(sa.getParam("AILogic"))) {
+            return own(ai); // Forge looks at what the caster has (Selective Obliteration)
         }
         final Plan plan = plan(sa);
         if (plan.kind() == Kind.NONE) {

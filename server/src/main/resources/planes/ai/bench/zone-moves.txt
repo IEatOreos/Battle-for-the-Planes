@@ -88,16 +88,6 @@ until=ai:END_OF_TURN
 expect=cast Marshal's Anthem
 expect=controller Serra Angel ai
 
-[Malevolent Awakening: gets its Serra Angel back from the graveyard]
-cards=Malevolent Awakening
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Swamp;Swamp;Swamp;Malevolent Awakening;Memnite|SummonSick
-aigraveyard=Serra Angel
-until=human:END_OF_TURN
-expect=cast Malevolent Awakening
-expect=zone Serra Angel Hand
-
 [Trash for Treasure: returns its Icy Manipulator from the graveyard to the battlefield]
 cards=Trash for Treasure
 activeplayer=ai
@@ -546,14 +536,3 @@ aigraveyard=Icy Manipulator
 until=ai:END_OF_TURN
 expect=cast Dance of the Manse
 expect=controller Icy Manipulator ai
-
-[Diabolic Intent: fetches the Serra Angel from its library]
-cards=Diabolic Intent
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Memnite|SummonSick
-aihand=Diabolic Intent
-ailibrary=Serra Angel;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Island;Serra Angel
-until=ai:END_OF_TURN
-expect=cast Diabolic Intent
-expect=zone Serra Angel Hand

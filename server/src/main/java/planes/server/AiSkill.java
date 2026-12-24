@@ -389,24 +389,31 @@ final class AiSkill {
 
         @Override
         public List<SpellAbility> chooseSpellAbilityToPlay() {
+            int floating = getPlayer().getManaPool().totalMana();
             List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
             if (copy()) {
                 return plays;
             }
             for (int skips = 0; plays != null && !plays.isEmpty(); skips++) {
                 SpellAbility first = plays.get(0);
+                if (getPlayer().getManaPool().totalMana() > floating) {
+                    return plays; // the mana for it was made as it was chosen: too late to forget it, or to hold it
+                }
                 if (slipPercent > 0 && slips(getGame(), getPlayer(), first)) {
-                    return null;
+                    dropped(first);
+                    return landAlone();
                 }
                 AiPersonality.Hold hold = mind == null ? AiPersonality.Hold.NONE : mind.hold(getGame(), getPlayer(), first);
                 if (hold == AiPersonality.Hold.NONE) {
                     return plays;
                 }
+                held(first);
                 if (hold == AiPersonality.Hold.PASS || skips >= MAX_SKIPS) {
                     return null;
                 }
                 // not this turn: Forge treats it as a play that can't be made this turn, and picks again
                 getAi().noteFailedCast(forge.ai.AiController.castKey(first));
+                floating = getPlayer().getManaPool().totalMana();
                 plays = super.chooseSpellAbilityToPlay();
                 if (plays != null && !plays.isEmpty() && plays.get(0) == first) {
                     return null;

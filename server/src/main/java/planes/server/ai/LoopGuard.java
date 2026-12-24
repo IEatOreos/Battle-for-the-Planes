@@ -51,7 +51,7 @@ final class LoopGuard {
         if (canBeCast(sa, game, ai) || leftToSimulation(sa, ai)) {
             return false;
         }
-        if (!ai.hasFailedToCast(sa)) {
+        if (!failed(ai, sa)) {
             // Chosen in spite of the flag: by a part of Forge that doesn't look at it. And a card only the lookahead may
             // choose is never cast because the normal logic likes it.
             boolean lost = sa.isSkip() || ai.isFlatMcOnlyPlay(sa);
@@ -82,7 +82,7 @@ final class LoopGuard {
         if (sa.isLandAbility() || sa.isCopied() || sa.isTrigger()) {
             return true;
         }
-        if (ai.hasFailedToCast(sa)) {
+        if (failed(ai, sa)) {
             return false;
         }
         for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
@@ -95,7 +95,7 @@ final class LoopGuard {
 
     /** A flagged card without its target goes to the simulation first (BotPlayers.untargeted), until it has failed. */
     private static boolean leftToSimulation(final SpellAbility sa, final AiController ai) {
-        return sa.getHostCard() != null && sa.usesTargeting() && !sa.isTargetNumberValid() && !ai.hasFailedToCast(sa)
+        return sa.getHostCard() != null && sa.usesTargeting() && !sa.isTargetNumberValid() && !failed(ai, sa)
                 && FreedCards.forgeFlagged(sa.getHostCard());
     }
 
@@ -119,6 +119,11 @@ final class LoopGuard {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             return false;
         }
+    }
+
+    /** Whether the cast failed before this turn; just the fact, without what {@link Brains} does when Forge asks. */
+    private static boolean failed(final AiController ai, final SpellAbility sa) {
+        return ai instanceof Brains b ? b.failed(sa) : ai.hasFailedToCast(sa);
     }
 
     private static void resetTargets(final SpellAbility sa) {

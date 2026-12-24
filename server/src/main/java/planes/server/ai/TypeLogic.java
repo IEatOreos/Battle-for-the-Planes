@@ -45,6 +45,40 @@ public class TypeLogic extends ChooseTypeAi {
 
     private static final Map<SpellAbility, String> CHOSEN = new WeakHashMap<>();
 
+    /** The types worth trying: all of a few, else those of the cards the player can see and the ones their text names. */
+    static List<String> some(final Player ai, final Collection<String> valid) {
+        if (valid.size() <= 12) {
+            return new ArrayList<>(valid);
+        }
+        if (valid.contains("Creature") && valid.contains("Land")) {
+            return java.util.stream.Stream.of("Creature", "Land", "Artifact", "Enchantment", "Instant", "Sorcery", "Planeswalker")
+                    .filter(valid::contains).toList();
+        }
+        final Map<String, Integer> count = new java.util.HashMap<>();
+        for (Player p : ai.getGame().getPlayers()) {
+            for (ZoneType z : p == ai ? List.of(ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard) : List.of(ZoneType.Battlefield)) {
+                for (Card c : p.getCardsIn(z)) {
+                    for (String t : c.getType().getSubtypes()) {
+                        if (valid.contains(t)) {
+                            count.merge(t, z == ZoneType.Battlefield ? 3 : 1, Integer::sum);
+                        }
+                    }
+                    if (z == ZoneType.Battlefield) {
+                        for (String word : c.getOracleText().split("[^A-Za-z]+")) {
+                            final String t = word.endsWith("s") && !valid.contains(word) ? word.substring(0, word.length() - 1) : word;
+                            if (valid.contains(t)) {
+                                count.merge(t, 5, Integer::sum);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        final List<String> out = new ArrayList<>(count.keySet());
+        out.sort((a, b) -> Integer.compare(count.get(b), count.get(a)));
+        return out;
+    }
+
     @Override
     protected AiAbilityDecision canPlay(final Player ai, final SpellAbility sa) {
         final Kind kind = kind(sa);
@@ -321,5 +355,15 @@ public class TypeLogic extends ChooseTypeAi {
             default:
                 return 0;
         }
+    }
+
+    /** The type line and the rules text of what the ability (or the one it is part of) targets, where a text-changing spell finds its words. */
+    static String text(final SpellAbility sa) {
+        return WordLogic.text(sa);
+    }
+
+    /** Whether a text has the color word ("red", not "triggered"). */
+    static boolean hasColor(final String text, final String color) {
+        return java.util.regex.Pattern.compile("\\b(non)?" + color + "\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text).find();
     }
 }

@@ -82,6 +82,9 @@ public final class FreedCards {
                 || forge.ai.ComputerUtilCard.isCardRemAIDeck(c);
     }
 
+    /** For the bench: every card plays as it would in freed-cards.txt, without the looser rules of usable-only cards. */
+    private static final boolean AS_FREED = Boolean.getBoolean("planes.ai.asfreed");
+
     /** The names in freed-cards.txt: the cards checked to be good plays. */
     private static volatile java.util.Set<String> freedSet;
 
@@ -90,7 +93,7 @@ public final class FreedCards {
      * is not in freed-cards.txt): the simulation casts it when it leaves the bot no worse off, not only when it gains.
      */
     public static boolean usableOnly(final forge.game.card.Card c) {
-        if (!forgeFlagged(c)) {
+        if (AS_FREED || !forgeFlagged(c)) {
             return false;
         }
         java.util.Set<String> freed = freedSet;
@@ -99,6 +102,26 @@ public final class FreedCards {
         }
         final String name = c.isFaceDown() ? c.getState(forge.card.CardStateName.Original).getName() : c.getName();
         return !freed.contains(name);
+    }
+
+    /** Checked cards that keep the careful play they were checked with (resources/planes/ai/careful-cards.txt). */
+    static final String CAREFUL = "/planes/ai/careful-cards.txt";
+    private static volatile java.util.Set<String> carefulSet;
+
+    /**
+     * A flagged card played only when a longer look ahead ({@link LongLook}) says so: every usable-only card, and the
+     * checked cards of careful-cards.txt.
+     */
+    static boolean careful(final forge.game.card.Card c) {
+        if (!forgeFlagged(c)) {
+            return false;
+        }
+        java.util.Set<String> set = carefulSet;
+        if (set == null) {
+            carefulSet = set = new java.util.HashSet<>(names(CAREFUL));
+        }
+        final String name = c.isFaceDown() ? c.getState(forge.card.CardStateName.Original).getName() : c.getName();
+        return set.contains(name) || usableOnly(c);
     }
 
     static void apply() {
@@ -113,7 +136,7 @@ public final class FreedCards {
             }
         }
         System.out.println("[planes] Bot logic installed; " + freed + " cards freed for the bots"
-                + (usableOn() ? ", and " + usable + " more they can use (not checked as good plays)." : "; the usable-only cards stay flagged."));
+                + (usable > 0 ? ", and " + usable + " more they can use (not checked as good plays)." : "."));
     }
 
     /** Clears the AI:RemoveDeck:All flag of every card with this name; false if there is no such card. */

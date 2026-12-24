@@ -594,9 +594,6 @@ public final class BotPlayers {
             if (!upkeep && !main || planned.equals(step)) {
                 return;
             }
-            if (main && CarefulPlay.played(player) && Choices.after(player)) {
-                return; // the look that chose the card played this turn has the answers, and the attack that goes with them
-            }
             for (forge.game.card.Card c : getPlayer().getCardsIn(forge.game.zone.ZoneType.Battlefield)) {
                 if (!FreedCards.careful(c) || !mine && !waiting(c)) {
                     continue;
@@ -608,7 +605,10 @@ public final class BotPlayers {
                 }
                 if (upkeep ? asks || LongLook.deep(c) : asks) {
                     planned = step;
+                    final Choices was = main && CarefulPlay.played(player) ? Choices.standing(player) : null;
                     LongLook.planTurn(getPlayer(), c, upkeep);
+                    // that look doesn't ask about the attack: the one the card just played was meant for stays (Breath of Fury)
+                    Choices.keepAttack(player, was);
                     return;
                 }
             }

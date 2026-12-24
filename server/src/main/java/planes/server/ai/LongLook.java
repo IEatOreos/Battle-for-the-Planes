@@ -1811,7 +1811,8 @@ final class LongLook {
         if (g.isGameOver() || !me.isInGame()) {
             return me.hasWon() ? GAME - 1 : 1 - GAME;
         }
-        int v = hand(me, focus, true) + 2 * me.getLife() + life(me.getLife(), 11, 6) + 3 * draws(me, true) + mana(me, LAND, focus)
+        // at three life or less the next burn spell ends it (Strongarm Tactics at 6 life, with nothing to discard)
+        int v = hand(me, focus, true) + 2 * me.getLife() + life(me.getLife(), 11, 6) + 8 * Math.min(me.getLife(), 3) + 3 * draws(me, true) + mana(me, LAND, focus)
                 - Math.max(0, LIBRARY - me.getCardsIn(ZoneType.Library).size()) * 90;
         if (reanimates(me)) {
             // the next ones for what brings a creature back every turn (Debtors' Knell)

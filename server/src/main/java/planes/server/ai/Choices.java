@@ -116,6 +116,36 @@ final class Choices {
         }
     }
 
+    /** The plan for the rest of this turn, or null. */
+    static Choices standing(final Player p) {
+        return after(p) ? of(p) : null;
+    }
+
+    /** The attack an earlier plan of this turn asks for goes on in the one that took its place, if that says nothing about it. */
+    static void keepAttack(final Player p, final Choices was) {
+        final Choices now = standing(p);
+        if (was == null || was == now || now != null && now.answers.keySet().stream().anyMatch(k -> k.contains("|attack|"))) {
+            return;
+        }
+        final int focus = now == null ? was.focus : now.focus;
+        final Map<String, String> all = new HashMap<>(now == null ? Map.of() : now.answers);
+        final int before = all.size();
+        was.answers.forEach((k, a) -> {
+            if (k.contains("|attack|")) {
+                all.put(focus + k.substring(k.indexOf('|')), a);
+            }
+        });
+        if (all.size() == before) {
+            return;
+        }
+        final Choices c = new Choices(p, focus, all, false);
+        c.made = true;
+        c.fought = was.fought;
+        c.aimed = was.aimed;
+        c.before = now == null ? was.before : now.before;
+        put(p, c);
+    }
+
     /** The play this was planned for is not made after all: what was planned before it goes on. */
     static void drop(final Player ai) {
         final Choices c = of(ai);

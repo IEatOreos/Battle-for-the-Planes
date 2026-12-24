@@ -79,13 +79,15 @@ final class Choices {
 
     static boolean fought(final Player p) {
         final Choices c = of(p);
-        return after(p) && c.fought;
+        return after(p) && c.fought && !disturbed(p);
     }
 
     /** The plan this one took the place of the same turn. */
     private Choices before;
     /** Whether a card was played for this plan; else it is only what a permanent will be answered this turn. */
     private boolean play;
+    /** How many spells the opponents had cast this turn when the plan was made. */
+    private int casts;
 
     private Choices(final Player p, final int focus, final Map<String, String> answers, final boolean recording) {
         this.player = p.getId();
@@ -110,10 +112,28 @@ final class Choices {
             final Choices c = new Choices(ai, focus, answers, false);
             c.made(sa);
             c.play = sa != null;
+            c.casts = casts(ai);
             c.fought = fought;
             final Choices was = put(ai, c);
             c.before = was != null && was.made && !was.recording && was.turn == c.turn ? was : null;
         }
+    }
+
+    private static int casts(final Player ai) {
+        int n = 0;
+        for (Player p : ai.getOpponents()) {
+            n += p.getSpellsCastThisTurn();
+        }
+        return n;
+    }
+
+    /**
+     * Whether an opponent has cast a spell since the plan was made: it may have countered the play, or killed an attacker.
+     * The attack in the plan counts for nothing then.
+     */
+    static boolean disturbed(final Player p) {
+        final Choices c = of(p);
+        return c != null && !c.recording && casts(p) > c.casts;
     }
 
     /** The plan for the rest of this turn, or null. */
@@ -143,6 +163,7 @@ final class Choices {
         final Choices c = new Choices(p, now.focus, all, false);
         c.made = true;
         c.fought = was.fought;
+        c.casts = was.casts;
         c.aimed = was.aimed;
         c.before = now.before; // the plan of the card played, which knows what that was about
         put(p, c);

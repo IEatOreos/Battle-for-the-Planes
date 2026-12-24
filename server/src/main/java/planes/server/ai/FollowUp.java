@@ -42,7 +42,7 @@ final class FollowUp {
     /** Makes the attack the plan asks for; true if there is a plan for it. */
     static boolean attack(final Player p, final Combat combat) {
         final Game game = p.getGame();
-        if (!game.getPhaseHandler().isPlayerTurn(p) || !Choices.after(p)) {
+        if (!game.getPhaseHandler().isPlayerTurn(p) || !Choices.after(p) || Choices.disturbed(p)) {
             return false;
         }
         final Map<Card, GameEntity> given = new LinkedHashMap<>();

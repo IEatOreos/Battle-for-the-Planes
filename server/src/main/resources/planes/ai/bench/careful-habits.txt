@@ -182,3 +182,20 @@ humanlibrary=Forest;Forest;Forest;Forest
 until=ai:END_OF_TURN
 expect=cast Infernal Plunge
 expect=life human <= 0
+
+[Breath of Fury: when it is countered, the bot thinks again about the attack that goes with it]
+cards=Breath of Fury
+activeplayer=ai
+activephase=MAIN1
+ailife=6
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Giant Spider
+aihand=Breath of Fury
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Tapped;Hill Giant|Tapped;Island;Island;Island
+humanhand=Counterspell
+humanlibrary=Island;Island;Island;Island
+until=human:END_OF_TURN
+expect=cast Breath of Fury
+expect=zone Counterspell Graveyard
+expect=life ai >= 1

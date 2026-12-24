@@ -1,0 +1,3 @@
+# Cards the bots can use but that were not checked to be good plays (see FreedCards): none at present.
+# Their flag is cleared at start-up unless -Dplanes.ai.usable=false or PLANES_AI_USABLE=off.
+# Those that were here are in freed-cards.txt now, or flagged again because the bot still misplays them.

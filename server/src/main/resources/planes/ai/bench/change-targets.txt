@@ -1,0 +1,262 @@
+# Bot card bench: "change the target of target spell" (ApiType ChangeTargets). Format: see tap-or-untap.txt.
+# "humanputonstack=Lightning Bolt->1" puts the opponent's spell on the stack aimed at the card with Id:1 (or
+# "->ai" for the bot itself); the bot gets priority to answer it.
+
+[Misdirection: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Misdirection
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears|Id:1
+aihand=Misdirection
+until=human:END_OF_TURN
+expect=cast Misdirection -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Misdirection: keeps it when the opponent pumps their own creature and it has nothing to steal it with]
+cards=Misdirection
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant|Id:2
+humanputonstack=Giant Growth->2
+aibattlefield=Island;Island;Island;Island;Island
+aihand=Misdirection
+until=human:END_OF_TURN
+expect=nocast Misdirection
+
+[Deflection: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Deflection
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Island;Island;Island;Grizzly Bears|Id:1
+aihand=Deflection
+until=human:END_OF_TURN
+expect=cast Deflection -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Shunt: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Shunt
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears|Id:1
+aihand=Shunt
+until=human:END_OF_TURN
+expect=cast Shunt -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Swerve: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Swerve
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Mountain;Grizzly Bears|Id:1
+aihand=Swerve
+until=human:END_OF_TURN
+expect=cast Swerve -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Divert: sends the Lightning Bolt aimed at its creature to the opponent's creature (they can't pay {2})]
+cards=Divert
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Grizzly Bears|Id:1
+aihand=Divert
+until=human:END_OF_TURN
+expect=cast Divert -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Imp's Mischief: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Imp's Mischief
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Swamp;Swamp;Grizzly Bears|Id:1
+aihand=Imp's Mischief
+until=human:END_OF_TURN
+expect=cast Imp's Mischief -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Bolt Bend: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Bolt Bend
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears|Id:1
+aihand=Bolt Bend
+until=human:END_OF_TURN
+expect=cast Bolt Bend -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Redirect: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Redirect
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Island;Grizzly Bears|Id:1
+aihand=Redirect
+until=human:END_OF_TURN
+expect=cast Redirect -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Meddle: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Meddle
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Island;Grizzly Bears|Id:1
+aihand=Meddle
+until=human:END_OF_TURN
+expect=cast Meddle -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Rebound: sends the burn aimed at it back at the opponent]
+cards=Rebound
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Island;Island
+aihand=Rebound
+until=human:END_OF_TURN
+expect=cast Rebound -> Lightning Bolt
+expect=life ai >= 3
+expect=life human <= 17
+
+[Reflecting Mirror: sends the burn aimed at it back at the opponent]
+cards=Reflecting Mirror
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Island;Island;Island;Reflecting Mirror
+until=human:END_OF_TURN
+expect=cast Reflecting Mirror -> Lightning Bolt
+expect=life ai >= 3
+
+[Goblin Flectomancer: sends the lethal burn aimed at it to the opponent]
+cards=Goblin Flectomancer
+activeplayer=human
+activephase=MAIN1
+ailife=3
+humanputonstack=Lightning Bolt->ai
+aibattlefield=Goblin Flectomancer
+until=human:END_OF_TURN
+expect=cast Goblin Flectomancer -> Lightning Bolt
+expect=life ai >= 3
+
+[Sideswipe: sends the Arcane burn aimed at its creature to the opponent's creature]
+cards=Sideswipe
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Grizzly Bears
+humanputonstack=Glacial Ray->1
+aibattlefield=Mountain;Mountain;Savannah Lions|Id:1
+aihand=Sideswipe
+until=human:END_OF_TURN
+expect=cast Sideswipe -> Glacial Ray
+expect=zone Savannah Lions Battlefield
+expect=zone Grizzly Bears Graveyard
+
+[Quicksilver Dragon: sends the Murder aimed at it to the opponent's creature]
+cards=Quicksilver Dragon
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Murder->1
+aibattlefield=Island;Quicksilver Dragon|Id:1
+until=human:END_OF_TURN
+expect=cast Quicksilver Dragon -> Murder
+expect=zone Quicksilver Dragon Battlefield
+expect=zone Hill Giant Graveyard
+
+[Silver Wyvern: sends the Murder aimed at it to the opponent's creature]
+cards=Silver Wyvern
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Murder->1
+aibattlefield=Island;Silver Wyvern|Id:1
+until=human:END_OF_TURN
+expect=cast Silver Wyvern -> Murder
+expect=zone Silver Wyvern Battlefield
+expect=zone Hill Giant Graveyard
+
+[Torchling: sends the Murder aimed at it to the opponent's creature]
+cards=Torchling
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Murder->1
+aibattlefield=Mountain;Torchling|Id:1
+until=human:END_OF_TURN
+expect=cast Torchling -> Murder
+expect=zone Torchling Battlefield
+expect=zone Hill Giant Graveyard
+
+[Willbender: turned face up, sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Willbender
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Island;Island;Willbender|FaceDown;Grizzly Bears|Id:1
+until=human:END_OF_TURN
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Wild Ricochet: sends the Lightning Bolt aimed at its creature to the opponent's creature]
+cards=Wild Ricochet
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant
+humanputonstack=Lightning Bolt->1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears|Id:1
+aihand=Wild Ricochet
+until=human:END_OF_TURN
+expect=cast Wild Ricochet -> Lightning Bolt
+expect=zone Grizzly Bears Battlefield
+expect=zone Hill Giant Graveyard
+
+[Misdirection: does not touch the opponent's burn aimed at the opponent's own creature]
+cards=Misdirection
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant|Id:2
+humanputonstack=Lightning Bolt->2
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears
+aihand=Misdirection
+until=human:END_OF_TURN
+expect=nocast Misdirection
+expect=zone Grizzly Bears Battlefield
+
+[Shunt: steals the opponent's Giant Growth for its own attacker in combat]
+cards=Shunt
+activeplayer=human
+activephase=MAIN1
+humanbattlefield=Hill Giant|Id:2
+humanputonstack=Giant Growth->2
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears
+aihand=Shunt
+until=human:END_OF_TURN
+expect=cast Shunt -> Giant Growth

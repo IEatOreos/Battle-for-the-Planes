@@ -1,0 +1,134 @@
+# Bot card bench: "choose a creature type" or "choose a card type" (ApiType ChooseType), where the type decides
+# what the rest of the card does. Format: see tap-or-untap.txt.
+
+[Roar of the Crowd: names Goblin, three damage finishes the opponent]
+cards=Roar of the Crowd
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Goblin Piker;Raging Goblin;Goblin Guide;Grizzly Bears
+aihand=Roar of the Crowd
+humanlife=3
+until=ai:END_OF_TURN
+expect=cast Roar of the Crowd
+expect=life human <= 0
+
+[Pack's Disdain: names Elf, four elves kill the Serra Angel]
+cards=Pack's Disdain
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Llanowar Elves;Llanowar Elves;Elvish Mystic;Elvish Warrior
+aihand=Pack's Disdain
+humanbattlefield=Serra Angel
+until=human:END_OF_TURN
+expect=cast Pack's Disdain
+expect=zone Serra Angel Graveyard
+
+[Pact of the Serpent: names Elf, draws three]
+cards=Pact of the Serpent
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Llanowar Elves;Elvish Mystic;Elvish Warrior
+aihand=Pact of the Serpent
+until=ai:END_OF_TURN
+expect=cast Pact of the Serpent
+expect=hand ai >= 3
+
+[Outbreak: names Elf, the opponent's elves die]
+cards=Outbreak
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Grizzly Bears
+aihand=Outbreak
+humanbattlefield=Forest;Llanowar Elves;Elvish Mystic;Fyndhorn Elves
+until=ai:END_OF_TURN
+expect=cast Outbreak
+expect=zone Llanowar Elves Graveyard
+expect=zone Grizzly Bears Battlefield
+
+[Outbreak: kept when the type it could name kills more of its own]
+cards=Outbreak
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Llanowar Elves;Elvish Mystic;Fyndhorn Elves
+aihand=Outbreak
+humanbattlefield=Forest;Llanowar Elves
+until=ai:END_OF_TURN
+expect=nocast Outbreak
+
+[Tsabo's Decree: names Goblin, the opponent's goblins are destroyed]
+cards=Tsabo's Decree
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+aihand=Tsabo's Decree
+humanbattlefield=Mountain;Goblin Piker;Raging Goblin;Goblin Guide
+until=ai:END_OF_TURN
+expect=cast Tsabo's Decree
+expect=zone Goblin Piker Graveyard
+
+[Winding Way: names creature from a creature-heavy library]
+cards=Winding Way
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest
+aihand=Winding Way
+ailibrary=Grizzly Bears;Hill Giant;Serra Angel;Forest;Grizzly Bears;Hill Giant;Serra Angel;Grizzly Bears;Forest;Hill Giant;Serra Angel;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Winding Way
+expect=hand ai >= 2
+
+[Vigean Intuition: at the opponent's end step, names creature from a creature-heavy library]
+cards=Vigean Intuition
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Forest;Forest;Island;Island;Island
+aihand=Vigean Intuition
+ailibrary=Grizzly Bears;Hill Giant;Serra Angel;Forest;Grizzly Bears;Hill Giant;Serra Angel;Grizzly Bears;Forest;Hill Giant;Serra Angel;Grizzly Bears
+until=ai:UPKEEP
+expect=cast Vigean Intuition
+expect=hand ai >= 2
+
+[Peer Pressure: names Elf with more elves than the opponent, takes theirs]
+cards=Peer Pressure
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Llanowar Elves;Elvish Mystic;Fyndhorn Elves
+aihand=Peer Pressure
+humanbattlefield=Forest;Elvish Archdruid;Elvish Champion
+until=ai:END_OF_TURN
+expect=cast Peer Pressure
+expect=controller Elvish Archdruid ai
+
+[Blood Oath: names creature against a creature-heavy hand]
+cards=Blood Oath
+activeplayer=human
+activephase=END_OF_TURN
+aibattlefield=Mountain;Mountain;Mountain;Mountain
+aihand=Blood Oath
+humanhand=Serra Angel;Hill Giant;Grizzly Bears;Mountain
+humanlibrary=Serra Angel;Hill Giant;Grizzly Bears;Mountain;Serra Angel;Hill Giant;Grizzly Bears;Serra Angel;Hill Giant;Grizzly Bears
+until=ai:UPKEEP
+expect=cast Blood Oath
+expect=life human <= 14
+
+[Riptide Shapeshifter: sacrificed to dig up the Serra Angel]
+cards=Riptide Shapeshifter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Riptide Shapeshifter
+ailibrary=Island;Island;Serra Angel;Island;Island;Island;Serra Angel;Island
+until=ai:END_OF_TURN
+expect=cast Riptide Shapeshifter
+expect=zone Serra Angel Battlefield
+
+[Fertile Imagination: names creature against a creature-heavy hand]
+cards=Fertile Imagination
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Forest
+aihand=Fertile Imagination
+humanhand=Serra Angel;Hill Giant;Grizzly Bears;Mountain
+humanlibrary=Serra Angel;Hill Giant;Grizzly Bears;Mountain;Serra Angel;Hill Giant;Grizzly Bears;Serra Angel;Hill Giant;Grizzly Bears
+until=ai:END_OF_TURN
+expect=cast Fertile Imagination
+expect=zone Saproling Token Battlefield

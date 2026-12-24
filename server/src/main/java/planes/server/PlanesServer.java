@@ -68,6 +68,8 @@ public final class PlanesServer {
             return null;
         });
         log("Card database loaded. " + precons().size() + " Commander precon decks available.");
+        // our bot logic for effect types Forge plays badly, and the cards it frees (server/.../planes/server/ai)
+        planes.server.ai.BotLogic.install();
 
         try (ServerSocket server = new ServerSocket(port, 1, InetAddress.getLoopbackAddress())) {
             // The Unity client waits for this exact line when it starts the server itself.
@@ -479,7 +481,8 @@ public final class PlanesServer {
             // The AI opponent as set up in the menu: its name, portrait and difficulty (a Forge AI profile).
             AiOpponent.Choice opp = AiOpponent.Choice.from(msg.has("opponent") && msg.get("opponent").isJsonObject()
                     ? msg.getAsJsonObject("opponent") : null);
-            LobbyPlayer aiPlayer = GamePlayerUtil.createAiPlayer(opp.name, Math.max(0, opp.avatar), opp.profile);
+            // wrapped so that its controller makes the choices our bot logic adds (planes.server.ai.BotPlayers)
+            LobbyPlayer aiPlayer = planes.server.ai.BotPlayers.wrap(GamePlayerUtil.createAiPlayer(opp.name, Math.max(0, opp.avatar), opp.profile));
             ai.setPlayer(aiPlayer);
 
             gui = new BridgeGuiGame(conn);

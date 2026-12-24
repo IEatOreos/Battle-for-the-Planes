@@ -1,0 +1,117 @@
+# Bot card bench: "target creature gains protection from a color" (ApiType Protection): the color chosen earlier, the
+# color of your choice, or a set color. Format: see tap-or-untap.txt. The opponent's Murder (black) or Swords to
+# Plowshares (white) on the stack, aimed at the bot's creature.
+
+[Bathe in Light: protects its Serra Angel from the Murder]
+cards=Bathe in Light
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Serra Angel|Id:1
+aihand=Bathe in Light
+until=human:END_OF_TURN
+expect=cast Bathe in Light
+expect=zone Serra Angel Battlefield
+
+[Wishmonger: protects its Serra Angel from the Murder]
+cards=Wishmonger
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Wishmonger;Serra Angel|Id:1
+until=human:END_OF_TURN
+expect=cast Wishmonger
+expect=zone Serra Angel Battlefield
+
+[Pale Wayfarer: protects its Serra Angel from the Murder]
+cards=Pale Wayfarer
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Plains;Pale Wayfarer|Tapped;Serra Angel|Id:1
+until=human:END_OF_TURN
+expect=cast Pale Wayfarer
+expect=zone Serra Angel Battlefield
+
+[Eight-and-a-Half-Tails: protects its Serra Angel from the Swords to Plowshares]
+cards=Eight-and-a-Half-Tails
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Swords to Plowshares->1
+aibattlefield=Plains;Plains;Eight-and-a-Half-Tails;Serra Angel|Id:1
+until=human:END_OF_TURN
+expect=cast Eight-and-a-Half-Tails
+expect=zone Serra Angel Battlefield
+
+[Jeweled Spirit: sacrifices two of its six lands to survive the Murder]
+cards=Jeweled Spirit
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Jeweled Spirit|Id:1
+until=human:END_OF_TURN
+expect=cast Jeweled Spirit
+expect=zone Jeweled Spirit Battlefield
+
+[Hell-Bent Raider: discards to survive the Swords to Plowshares]
+cards=Hell-Bent Raider
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Swords to Plowshares->1
+aibattlefield=Mountain;Mountain;Mountain;Hell-Bent Raider|Id:1
+aihand=Mountain
+until=human:END_OF_TURN
+expect=cast Hell-Bent Raider
+expect=zone Hell-Bent Raider Battlefield
+
+[Cartel Aristocrat: sacrifices a Memnite to survive the Murder]
+cards=Cartel Aristocrat
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Swamp;Memnite;Cartel Aristocrat|Id:1
+until=human:END_OF_TURN
+expect=cast Cartel Aristocrat
+expect=zone Cartel Aristocrat Battlefield
+
+[Cartel Aristocrat: won't sacrifice its Serra Angel to save itself]
+cards=Cartel Aristocrat
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Swamp;Serra Angel;Cartel Aristocrat|Id:1
+until=human:END_OF_TURN
+expect=nocast Cartel Aristocrat
+expect=zone Serra Angel Battlefield
+
+[Resilient Wanderer: discards to survive the Murder]
+cards=Resilient Wanderer
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Plains;Plains;Resilient Wanderer|Id:1
+aihand=Plains
+until=human:END_OF_TURN
+expect=cast Resilient Wanderer
+expect=zone Resilient Wanderer Battlefield
+
+[Resilient Wanderer: keeps its cards when nothing threatens it]
+cards=Resilient Wanderer
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Resilient Wanderer
+aihand=Plains
+humanbattlefield=Grizzly Bears
+until=human:MAIN2
+expect=nocast Resilient Wanderer
+
+[Faith's Shield: protects its Serra Angel from the Murder]
+cards=Faith's Shield
+activeplayer=human
+activephase=MAIN1
+humanputonstack=Murder->1
+aibattlefield=Plains;Serra Angel|Id:1
+aihand=Faith's Shield
+until=human:END_OF_TURN
+expect=cast Faith's Shield
+expect=zone Serra Angel Battlefield

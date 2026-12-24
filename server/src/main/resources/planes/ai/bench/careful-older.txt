@@ -1,0 +1,552 @@
+[Malevolent Awakening: is worth it when it is under attack]
+cards=Malevolent Awakening
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Malevolent Awakening
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Malevolent Awakening
+expect=improves 30
+
+[Wild Magic Surge: is worth it against a full board]
+cards=Wild Magic Surge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Grizzly Bears;Memnite
+aihand=Wild Magic Surge;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Wild Magic Surge
+expect=improves 30
+
+[Wild Magic Surge: is worth it when it is under attack]
+cards=Wild Magic Surge
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Wild Magic Surge
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wild Magic Surge
+expect=improves 30
+
+[Wild Magic Surge: is worth it when both sides fight]
+cards=Wild Magic Surge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Wild Magic Surge
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wild Magic Surge
+expect=improves 30
+
+[Wild Magic Surge: is worth it when it could win soon]
+cards=Wild Magic Surge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Wild Magic Surge
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Wild Magic Surge
+expect=improves 30
+
+[Wild Magic Surge: is worth it with creatures in its graveyard]
+cards=Wild Magic Surge
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Forest;Plains;Swamp;Grizzly Bears
+aihand=Wild Magic Surge
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Wild Magic Surge
+expect=improves 30
+
+[Bronze Tablet: is worth it and wins the game]
+cards=Bronze Tablet
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Bronze Tablet
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Bronze Tablet
+expect=life human <= 0
+expect=improves 30
+
+[Bronze Tablet: is worth it with other creatures in its hand and wins the game]
+cards=Bronze Tablet
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Bronze Tablet;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Bronze Tablet
+expect=life human <= 0
+expect=improves 30
+
+[Crown of Doom: is worth it and wins the game]
+cards=Crown of Doom
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Crown of Doom
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Crown of Doom
+expect=life human <= 0
+expect=improves 30
+
+[Dawnglare Invoker: is worth it with creatures in its graveyard]
+cards=Dawnglare Invoker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Forest;Plains;Swamp;Grizzly Bears
+aihand=Dawnglare Invoker
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Dawnglare Invoker
+expect=improves 30
+
+[Dawnglare Invoker: is worth it and wins the game]
+cards=Dawnglare Invoker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Dawnglare Invoker
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Dawnglare Invoker
+expect=life human <= 0
+expect=improves 30
+
+[Dawnglare Invoker: is worth it when it is under attack and wins the game]
+cards=Dawnglare Invoker
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Dawnglare Invoker
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Dawnglare Invoker
+expect=life human <= 0
+expect=improves 30
+
+[Dawnglare Invoker: is worth it with other creatures in its hand and wins the game]
+cards=Dawnglare Invoker
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Dawnglare Invoker;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Dawnglare Invoker
+expect=life human <= 0
+expect=improves 30
+
+[Diversionary Tactics: is worth it when it could win soon]
+cards=Diversionary Tactics
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Diversionary Tactics
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Diversionary Tactics
+expect=improves 30
+
+[Diversionary Tactics: is worth it with other creatures in its hand]
+cards=Diversionary Tactics
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Diversionary Tactics;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Diversionary Tactics
+expect=improves 30
+
+[Earthcraft: is worth it when it is under attack]
+cards=Earthcraft
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Earthcraft
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Earthcraft
+expect=improves 30
+
+[Loxodon Lifechanter: is worth it with other creatures in its hand]
+cards=Loxodon Lifechanter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Loxodon Lifechanter;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Loxodon Lifechanter
+expect=improves 30
+
+[Loxodon Lifechanter: is worth it when both sides fight]
+cards=Loxodon Lifechanter
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Loxodon Lifechanter
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Loxodon Lifechanter
+expect=improves 30
+
+[Sword of the Paruns: is worth it when it could win soon]
+cards=Sword of the Paruns
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sword of the Paruns
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Sword of the Paruns
+expect=improves 30
+
+[Chimeric Coils: is worth it with other creatures in its hand]
+cards=Chimeric Coils
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Chimeric Coils;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Chimeric Coils
+expect=improves 30
+
+[Firecat Blitz: is worth it and wins the game]
+cards=Firecat Blitz
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Firecat Blitz
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Firecat Blitz
+expect=life human <= 0
+expect=improves 30
+
+[Firecat Blitz: is worth it with other creatures in its hand]
+cards=Firecat Blitz
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions;Plains;Plains;Mountain
+aihand=Firecat Blitz;Hill Giant;Serra Angel;Plains
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Firecat Blitz
+expect=improves 30
+
+[Sudden Disappearance: is worth it and wins the game]
+cards=Sudden Disappearance
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sudden Disappearance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Sudden Disappearance
+expect=life human <= 0
+expect=improves 30
+
+[Sudden Disappearance: is worth it when it is under attack]
+cards=Sudden Disappearance
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Sudden Disappearance
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Sudden Disappearance
+expect=improves 30
+
+[Soratami Cloudskater: is worth it when it could win soon]
+cards=Soratami Cloudskater
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Soratami Cloudskater
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlife=6
+until=ai:END_OF_TURN:2
+expect=cast Soratami Cloudskater
+expect=improves 30
+
+[Soratami Cloudskater: is worth it against a full board]
+cards=Soratami Cloudskater
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Grizzly Bears;Memnite
+aihand=Soratami Cloudskater;Plains;Forest
+aigraveyard=Serra Angel;Lightning Bolt;Craw Wurm;Hill Giant;Divination
+humanbattlefield=Serra Angel;Air Elemental;Sengir Vampire;Icy Manipulator;Glorious Anthem;Jace Beleren;Island;Island;Island;Island;Island
+humanhand=Lightning Bolt;Divination;Murder;Hill Giant
+humangraveyard=Craw Wurm;Hypnotic Specter;Divination
+until=ai:END_OF_TURN:2
+expect=cast Soratami Cloudskater
+expect=improves 30
+
+[Soratami Cloudskater: is worth it when it is under attack]
+cards=Soratami Cloudskater
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Soratami Cloudskater
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Soratami Cloudskater
+expect=improves 30
+
+[Soratami Cloudskater: is worth it when both sides fight]
+cards=Soratami Cloudskater
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Hill Giant;Grizzly Bears;Savannah Lions
+aihand=Soratami Cloudskater
+aigraveyard=Serra Angel;Lightning Bolt
+humanbattlefield=Hill Giant;Grizzly Bears;Goblin Piker;Mountain;Mountain;Mountain;Mountain
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Soratami Cloudskater
+expect=improves 30
+
+[Soratami Cloudskater: is worth it with creatures in its graveyard]
+cards=Soratami Cloudskater
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Forest;Plains;Swamp;Grizzly Bears
+aihand=Soratami Cloudskater
+aigraveyard=Craw Wurm;Serra Angel;Sengir Vampire;Hill Giant;Lightning Bolt;Divination;Murder
+humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+until=ai:END_OF_TURN:2
+expect=cast Soratami Cloudskater
+expect=improves 30
+
+[Diabolic Intent: gives up its Ornithopter for the Fireball that wins the game]
+cards=Diabolic Intent
+activeplayer=ai
+activephase=MAIN1
+ailife=20
+humanlife=4
+aibattlefield=Swamp;Swamp;Swamp;Mountain;Mountain;Mountain;Mountain;Ornithopter
+aihand=Diabolic Intent
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Fireball;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Wall of Stone;Wall of Stone;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN:2
+expect=cast Diabolic Intent
+expect=life human <= 0
+
+[Diabolic Intent: does not give up its Serra Angel for a card]
+cards=Diabolic Intent
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Plains;Plains;Serra Angel
+aihand=Diabolic Intent
+ailibrary=Swamp;Swamp;Grizzly Bears;Swamp;Swamp;Hill Giant;Swamp;Swamp
+humanbattlefield=Hill Giant;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast Diabolic Intent
+expect=controller Serra Angel ai
+
+[Merciless Resolve: gives up a spare land for two Serra Angels and casts one]
+cards=Merciless Resolve
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Plains;Plains
+aihand=Merciless Resolve
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN:2
+expect=cast Merciless Resolve
+expect=cast Serra Angel
+
+[Arcane Spyglass: turns spare lands into cards with an empty hand]
+cards=Arcane Spyglass
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Arcane Spyglass
+ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN:2
+expect=cast Arcane Spyglass
+expect=cast Serra Angel
+
+[Arcane Spyglass: does not give up the lands it needs for the Angel in its hand]
+cards=Arcane Spyglass
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Arcane Spyglass
+aihand=Serra Angel;Plains
+ailibrary=Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+until=ai:END_OF_TURN
+expect=nocast Arcane Spyglass
+expect=cast Serra Angel
+
+[Raze: destroys the Glacial Chasm that keeps the opponent alive]
+cards=Raze
+activeplayer=ai
+activephase=MAIN1
+humanlife=6
+aibattlefield=Mountain;Mountain;Forest;Forest;Forest;Craw Wurm
+aihand=Raze
+humanbattlefield=Glacial Chasm
+until=ai:END_OF_TURN
+expect=cast Raze -> Glacial Chasm
+expect=life human <= 0
+
+[Raze: does not trade a land it needs for a plain Mountain]
+cards=Raze
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Plains;Plains
+aihand=Raze;Serra Angel;Plains
+humanbattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant
+until=ai:END_OF_TURN
+expect=nocast Raze
+
+[Heroism: casts it and gives up Savannah Lions to live through the red attack]
+cards=Heroism
+activeplayer=ai
+activephase=MAIN1
+ailife=5
+aibattlefield=Plains;Plains;Plains;Savannah Lions
+aihand=Heroism
+ailibrary=Plains;Plains;Plains;Plains
+humanbattlefield=Hill Giant;Hill Giant;Hill Giant;Forest;Forest
+until=human:END_OF_TURN
+expect=cast Heroism
+expect=life ai >= 1
+
+[Heroism: uses it on the battlefield to live through the red attack]
+cards=Heroism
+activeplayer=human
+activephase=MAIN1
+ailife=5
+aibattlefield=Plains;Plains;Plains;Savannah Lions;Heroism
+ailibrary=Plains;Plains;Plains;Plains
+humanbattlefield=Hill Giant;Hill Giant;Hill Giant;Forest;Forest
+until=human:END_OF_TURN
+expect=cast Heroism
+expect=life ai >= 1
+
+[Minions' Murmurs: draws four with an empty hand and a full board]
+cards=Minions' Murmurs
+activeplayer=ai
+activephase=MAIN1
+ailife=20
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Plains;Plains;Plains;Plains;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Minions' Murmurs
+ailibrary=Serra Angel;Plains;Serra Angel;Hill Giant;Serra Angel;Plains;Serra Angel;Plains;Serra Angel
+humanbattlefield=Wall of Stone;Wall of Stone;Plains;Plains;Plains
+until=ai:END_OF_TURN:2
+expect=cast Minions' Murmurs
+expect=improves 30
+
+[Minions' Murmurs: does not draw itself to death]
+cards=Minions' Murmurs
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+aibattlefield=Swamp;Swamp;Swamp;Swamp;Grizzly Bears;Grizzly Bears;Grizzly Bears;Grizzly Bears
+aihand=Minions' Murmurs
+humanbattlefield=Wall of Stone;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=nocast Minions' Murmurs
+expect=life ai >= 1
+
+[Zur's Weirding: locks the opponent out of new cards when it is far ahead]
+cards=Zur's Weirding
+activeplayer=ai
+activephase=MAIN1
+ailife=30
+humanlife=8
+aibattlefield=Island;Island;Island;Island;Grizzly Bears;Grizzly Bears
+aihand=Zur's Weirding
+ailibrary=Island;Island;Island;Island;Island;Island
+humanbattlefield=Plains;Plains;Plains;Plains;Plains;Plains
+humanlibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
+until=ai:END_OF_TURN:2
+expect=cast Zur's Weirding
+expect=life human <= 0
+
+[Zur's Weirding: does not cast it when behind on life]
+cards=Zur's Weirding
+activeplayer=ai
+activephase=MAIN1
+ailife=3
+humanlife=20
+aibattlefield=Island;Island;Island;Island
+aihand=Zur's Weirding
+humanbattlefield=Plains;Plains;Plains;Plains;Hill Giant
+until=ai:END_OF_TURN
+expect=nocast Zur's Weirding

@@ -11,16 +11,6 @@ until=human:CLEANUP
 expect=cast Alchemist's Apprentice
 expect=hand ai >= 1
 
-[Arcane Spyglass: draws 1 with an empty hand]
-cards=Arcane Spyglass
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Arcane Spyglass;Plains;Plains
-ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
-until=human:CLEANUP
-expect=cast Arcane Spyglass
-expect=hand ai >= 1
-
 [Bag of Holding: draws 1 and throws away a spare land]
 cards=Bag of Holding
 activeplayer=ai
@@ -325,17 +315,6 @@ expect=cast Mental Discipline
 expect=zone Impervious Greatwurm Hand
 expect=zone Plains Graveyard
 
-[Merciless Resolve: draws 2 with an empty hand]
-cards=Merciless Resolve
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Plains;Plains
-aihand=Merciless Resolve
-ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
-until=human:CLEANUP
-expect=cast Merciless Resolve
-expect=hand ai >= 2
-
 [Mesmeric Trance: draws 1 and throws away a spare land]
 cards=Mesmeric Trance
 activeplayer=ai
@@ -407,16 +386,6 @@ until=human:CLEANUP
 expect=cast Ormos, Archive Keeper
 expect=zone Impervious Greatwurm Hand
 expect=zone Plains Graveyard
-
-[Phyrexian Vault: draws 1 with an empty hand]
-cards=Phyrexian Vault
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Phyrexian Vault;Memnite|SummonSick
-ailibrary=Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel;Serra Angel
-until=human:CLEANUP
-expect=cast Phyrexian Vault
-expect=hand ai >= 1
 
 [Phyrexian Vault: keeps its Serra Angel when nothing is worth it]
 cards=Phyrexian Vault

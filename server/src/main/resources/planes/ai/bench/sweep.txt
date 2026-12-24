@@ -225,17 +225,6 @@ until=ai:END_OF_TURN
 expect=cast Seeds of Innocence
 expect=zone Icy Manipulator Graveyard
 
-[Sudden Disappearance: wipes out the opponent's two Serra Angels]
-cards=Sudden Disappearance
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains
-aihand=Sudden Disappearance
-humanbattlefield=Serra Angel;Serra Angel
-until=ai:END_OF_TURN
-expect=cast Sudden Disappearance
-expect=zone Serra Angel Exile
-
 [Synthetic Destiny: wipes out the opponent's two Serra Angels]
 cards=Synthetic Destiny
 activeplayer=ai

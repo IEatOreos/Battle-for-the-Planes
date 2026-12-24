@@ -1018,7 +1018,6 @@ Saffi Eriksdotter
 Sage of Hours
 Samite Elder
 Sandsower
-Sandstone Deadfall
 Sandstorm Eidolon
 Saprazzan Outrigger
 Saproling Cluster
@@ -1372,7 +1371,6 @@ Essence Flare
 Firecat Blitz
 Flurry of Wings
 Fresh Meat
-Ib Halfheart, Goblin Tactician
 Jester's Mask
 Judge Unworthy
 Kagemaro, First to Suffer
@@ -1976,7 +1974,6 @@ Disarm
 Firedrinker Satyr
 Illusion of Choice
 Niveous Wisps
-Ovinomancer
 Provoke
 Pteron Ghost
 Quicken
@@ -2019,7 +2016,6 @@ Veil of Secrecy
 Aether Snap
 Brave-Kin Duo
 Burr Grafter
-Civilized Scholar
 Dark Privilege
 Divebomber Griffin
 Esper Sojourners

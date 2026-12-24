@@ -127,22 +127,24 @@ final class Choices {
         if (was == null || was == now || now != null && now.answers.keySet().stream().anyMatch(k -> k.contains("|attack|"))) {
             return;
         }
-        final int focus = now == null ? was.focus : now.focus;
-        final Map<String, String> all = new HashMap<>(now == null ? Map.of() : now.answers);
-        final int before = all.size();
-        was.answers.forEach((k, a) -> {
-            if (k.contains("|attack|")) {
-                all.put(focus + k.substring(k.indexOf('|')), a);
-            }
-        });
-        if (all.size() == before) {
+        if (now == null) {
+            put(p, was); // the later look had nothing to ask: the plan stands
             return;
         }
-        final Choices c = new Choices(p, focus, all, false);
+        final Map<String, String> all = new HashMap<>(now.answers);
+        was.answers.forEach((k, a) -> {
+            if (k.contains("|attack|")) {
+                all.put(now.focus + k.substring(k.indexOf('|')), a);
+            }
+        });
+        if (all.size() == now.answers.size()) {
+            return;
+        }
+        final Choices c = new Choices(p, now.focus, all, false);
         c.made = true;
         c.fought = was.fought;
         c.aimed = was.aimed;
-        c.before = now == null ? was.before : now.before;
+        c.before = now.before; // the plan of the card played, which knows what that was about
         put(p, c);
     }
 

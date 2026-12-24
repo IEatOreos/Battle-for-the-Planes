@@ -11,6 +11,7 @@
 # Bench keys:
 #   cards=Twiddle        the flagged card(s) this scenario covers (unflagged while it runs)
 #   until=ai:MAIN2       play until this step of that player's turn (the next one after the start)
+#   personality=gambler  the bot has this personality's habits (gambler, control-mage, hoarder)
 #   expect=cast Twiddle -> Wall of Wood   the bot cast or activated it (on that target)
 #   expect=nocast Twiddle                 the bot did not use it
 #   expect=tapped Wall of Wood / untapped Hill Giant

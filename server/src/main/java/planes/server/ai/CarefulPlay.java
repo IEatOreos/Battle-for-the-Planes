@@ -188,24 +188,42 @@ final class CarefulPlay {
         CharmEffect.chainAbilities(sa, new ArrayList<>(modes));
     }
 
-    /** Notes in the real game that a careful card was played this turn, so what it gives is looked at as one of them. */
-    static void played(final Game game) {
-        TRIED.computeIfAbsent(game, g -> new HashMap<>()).put("played " + game.getPhaseHandler().getTurn(), 1);
+    /** Notes in the real game that the bot plays a careful card this turn, so what it gives is looked at as one of them. */
+    static void played(final Player ai, final SpellAbility sa) {
+        final Map<String, Integer> notes = TRIED.computeIfAbsent(ai.getGame(), g -> new HashMap<>());
+        notes.merge(turn(ai, "played "), 1, Integer::sum);
+        notes.put(turn(ai, "pick "), System.identityHashCode(sa));
     }
 
-    /** Whether a careful card was played this turn: the spells castable from a graveyard since then may come from it. */
+    /** This play was picked just now and is not made after all; false if it is not the one picked last. */
+    static boolean unplayed(final Player ai, final SpellAbility sa) {
+        final Map<String, Integer> notes = TRIED.get(ai.getGame());
+        if (notes == null || !notes.remove(turn(ai, "pick "), System.identityHashCode(sa))) {
+            return false;
+        }
+        notes.computeIfPresent(turn(ai, "played "), (k, n) -> n > 1 ? n - 1 : null);
+        return true;
+    }
+
+    private static String turn(final Player ai, final String what) {
+        return what + ai.getGame().getPhaseHandler().getTurn() + "/" + ai.getId();
+    }
+
+    /** Whether the bot played a careful card this turn: the spells castable from a graveyard since then may come from it. */
     static boolean played(final Player ai) {
         final Map<String, Integer> notes = TRIED.get(ai.getGame());
-        return notes != null && notes.containsKey("played " + ai.getGame().getPhaseHandler().getTurn());
+        return notes != null && notes.containsKey(turn(ai, "played "));
     }
 
     /**
      * A personality holds this card for later (an instant for the opponent's turn): it is not thought of again in the main
      * phases of this turn, and the others that were weighed against it are.
+     *
+     * @param picked whether the look ahead picked it just now, which may be an ordinary creature for a card that gives it haste
      */
-    static void held(final Player ai, final Card c) {
+    static void held(final Player ai, final Card c, final boolean picked) {
         final Map<String, Integer> tried = TRIED.get(ai.getGame());
-        if (tried == null || !FreedCards.careful(c)) {
+        if (tried == null || !picked && !FreedCards.careful(c)) {
             return;
         }
         tried.put(holding(c), 1);
@@ -318,6 +336,10 @@ final class CarefulPlay {
         if (!ON || game.isGameOver() || game.isSimulationCopy() || !ai.isInGame()) {
             return null;
         }
+        final Map<String, Integer> notes = TRIED.get(game);
+        if (notes != null) {
+            notes.remove(turn(ai, "pick ")); // the last one was made
+        }
         final long began = Clock.begin();
         try {
             return think(ai);
@@ -350,6 +372,7 @@ final class CarefulPlay {
         final Map<String, Integer> tried = TRIED.computeIfAbsent(game, g -> new HashMap<>());
         final List<Way> ways = new ArrayList<>();
         final boolean landFirst = mine && phase == PhaseType.MAIN1 && top == null && land(ai);
+        final BotPlayers.Controller habits = mine && top == null && phase.isMain() && ai.getController() instanceof BotPlayers.Controller b ? b : null;
         for (Card c : cards) {
             // once for each state of the board, and a few times a phase
             if (tried.containsKey(state + "/" + c.getId()) || tried.getOrDefault(when + "/" + c.getId(), 0) >= TIMES
@@ -365,6 +388,9 @@ final class CarefulPlay {
             tried.put(state + "/" + c.getId(), 1);
             tried.merge(when + "/" + c.getId(), 1, Integer::sum);
             for (SpellAbility sa : plays(c, ai)) {
+                if (habits != null && habits.keeps(sa)) {
+                    continue; // no thinking about what its personality keeps in hand anyway
+                }
                 if (mine && endsTurn(sa) && phase == PhaseType.MAIN2 && top == null && !tried.containsKey(LAST + when) && others(null, ai)) {
                     // the rest of the hand first (Obeka)
                     tried.put(HELD + when, 1);
@@ -384,7 +410,7 @@ final class CarefulPlay {
         if (mine && phase == PhaseType.MAIN1 && top == null && !tried.containsKey(state + "/haste")) {
             tried.put(state + "/haste", 1);
             FollowUp.withHaste(ai).forEach((sa, with) -> {
-                for (Way w : ways(sa, ai)) {
+                for (Way w : tried.containsKey(holding(sa.getHostCard())) || habits != null && habits.keeps(sa) ? List.<Way>of() : ways(sa, ai)) {
                     w.with = with;
                     ways.add(w);
                 }
@@ -1186,8 +1212,8 @@ final class CarefulPlay {
         best.aimModes();
         best.mates = best.times == 1 && best.sa.isActivatedAbility() && FollowUp.forTheTurn(best.sa) ? look.after(best.sa, answers) : List.of();
         look.answers(answers);
-        look.plan(best.sa.getHostCard());
-        played(game);
+        look.plan(best.sa.getHostCard(), best.sa);
+        played(ai, best.sa);
         if (best.tap) {
             FLOATS.remove(best.sa);
             tapLands(ai);

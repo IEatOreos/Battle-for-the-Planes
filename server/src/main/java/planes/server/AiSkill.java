@@ -444,7 +444,7 @@ final class AiSkill {
             }
             if (mind != null) {
                 try {
-                    mind.attack(attacker, combat);
+                    mind.attack(attacker, combat, this::sent);
                     finishKill(attacker, combat);
                 } catch (RuntimeException ex) {
                     PlanesServer.log("personality attack failed (Forge's attack stands): " + ex);
@@ -495,6 +495,17 @@ final class AiSkill {
             if (missed > 0) {
                 PlanesServer.log(defender.getName() + " slips: misses " + missed + " block(s)");
             }
+        }
+
+        @Override
+        protected boolean keeps(SpellAbility sa) {
+            if (copy() || sa == null || !sa.isSpell() || sa.getHostCard() == null) {
+                return false;
+            }
+            if (turn == getGame().getPhaseHandler().getTurn() && Boolean.TRUE.equals(rolled.get(sa.getHostCard().getId()))) {
+                return true; // forgotten this turn
+            }
+            return mind != null && mind.keeps(getGame(), getPlayer(), sa);
         }
 
         private boolean slips(Game game, Player me, SpellAbility first) {

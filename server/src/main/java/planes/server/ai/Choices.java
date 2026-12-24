@@ -32,7 +32,24 @@ final class Choices {
     /** One question asked in a copy: the answer it got, and the ones it could have got. */
     record Question(String key, String given, List<String> options, int turn) { }
 
-    private static final Map<Game, Choices> OF = Collections.synchronizedMap(new WeakHashMap<>());
+    /** For each game: what each player (by id) records or has planned. Two bots in one game have a plan each. */
+    private static final Map<Game, Map<Integer, Choices>> OF = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static Choices of(final Player p) {
+        final Map<Integer, Choices> all = OF.get(p.getGame());
+        return all == null ? null : all.get(p.getId());
+    }
+
+    private static Choices put(final Player p, final Choices c) {
+        return OF.computeIfAbsent(p.getGame(), g -> new java.util.concurrent.ConcurrentHashMap<>()).put(p.getId(), c);
+    }
+
+    private static void remove(final Player p) {
+        final Map<Integer, Choices> all = OF.get(p.getGame());
+        if (all != null) {
+            all.remove(p.getId());
+        }
+    }
 
     /** At most this many answers are offered per question. */
     private static final int OPTIONS = 14;
@@ -61,7 +78,7 @@ final class Choices {
     private boolean fought;
 
     static boolean fought(final Player p) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         return after(p) && c.fought;
     }
 
@@ -79,40 +96,58 @@ final class Choices {
     /** Writes down the questions of this copy, answered as given where there is an answer. */
     static Choices record(final Player me, final int focus, final Map<String, String> answers) {
         final Choices c = new Choices(me, focus, answers, true);
-        OF.put(me.getGame(), c);
+        put(me, c);
         return c;
     }
 
     /** What the bot has decided to answer for the rest of this turn of the real game. */
-    static void plan(final Player ai, final int focus, final Map<String, String> answers, final boolean fought) {
+    static void plan(final Player ai, final int focus, final SpellAbility sa, final Map<String, String> answers, final boolean fought) {
         if (answers == null) {
-            OF.remove(ai.getGame());
+            remove(ai);
         } else {
             final Choices c = new Choices(ai, focus, answers, false);
-            c.made = true;
+            c.made(sa);
             c.fought = fought;
-            final Choices was = OF.put(ai.getGame(), c);
-            c.before = was != null && was.made && !was.recording && was.player == c.player && was.turn == c.turn ? was : null;
+            final Choices was = put(ai, c);
+            c.before = was != null && was.made && !was.recording && was.turn == c.turn ? was : null;
         }
     }
 
     /** The play this was planned for is not made after all: what was planned before it goes on. */
     static void drop(final Player ai) {
-        final Choices c = OF.get(ai.getGame());
+        final Choices c = of(ai);
         if (c == null || c.before == null) {
-            OF.remove(ai.getGame());
+            remove(ai);
         } else {
-            OF.put(ai.getGame(), c.before);
+            put(ai, c.before);
         }
     }
 
     /** What the bot has decided to answer this card's questions this turn. */
     static Map<String, String> planned(final Player ai, final int focus) {
-        final Choices c = OF.get(ai.getGame());
+        final Choices c = of(ai);
         return c == null || c.recording || c.focus != focus || c.turn != ai.getGame().getPhaseHandler().getTurn() ? Map.of() : c.answers;
     }
 
-    /** The play has been made in this copy. */
+    /** Whether the plan has something left to pay for in this phase: the next spell, or an ability to use. */
+    static boolean pending(final Player p) {
+        final Choices c = of(p);
+        if (!after(p)) {
+            return false;
+        }
+        for (Map.Entry<String, String> e : c.answers.entrySet()) {
+            final String key = e.getKey();
+            final int n = key.lastIndexOf('|');
+            if ((key.contains("|next " + p.getGame().getPhaseHandler().getPhase() + "|") || key.contains("|use|"))
+                    && !"any".equals(e.getValue()) && !"none".equals(e.getValue())
+                    && c.seen.getOrDefault(key.substring(0, n), 0) <= Integer.parseInt(key.substring(n + 1))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The play has been made, in this copy or in the real game. */
     void made(final SpellAbility sa) {
         made = true;
         aimed = new java.util.HashSet<>();
@@ -127,24 +162,24 @@ final class Choices {
 
     /** Whether the player has made its play and is still in the same turn. */
     static boolean after(final Player p) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         return c != null && c.made && c.player == p.getId() && c.turn == p.getGame().getPhaseHandler().getTurn();
     }
 
     static boolean recording(final Player p) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         return c != null && c.recording;
     }
 
     /** The card whose play is weighed or planned, wherever it is now. */
     static Card focus(final Player p) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         return c == null ? null : p.getGame().findById(c.focus);
     }
 
     /** Whether the play was aimed at this card, or is attached to it, or it is the card played. */
     static boolean touched(final Player p, final Card t) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         if (c == null) {
             return false;
         }
@@ -158,7 +193,7 @@ final class Choices {
 
     /** A question about the turn after the play, not asked by the card itself. Null in the real game if nothing is planned. */
     static String askFocus(final Player p, final String kind, final String given, final Supplier<List<String>> options) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         if (c == null || !after(p)) {
             return null;
         }
@@ -177,7 +212,7 @@ final class Choices {
 
     /** The same for something decided once for the whole turn, however often it comes up. */
     static String askTurn(final Player p, final String kind, final String given, final String other) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         if (c == null || !after(p)) {
             return given;
         }
@@ -200,7 +235,7 @@ final class Choices {
 
     /** Whether questions of this ability are looked at for this player now. */
     static boolean on(final Player p, final SpellAbility sa) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         final Card h = host(sa);
         return c != null && c.player == p.getId() && h != null && (h.getId() == c.focus || FreedCards.careful(h));
     }
@@ -213,7 +248,7 @@ final class Choices {
      */
     static String ask(final Player p, final String kind, final SpellAbility sa, final String forge,
                       final boolean counted, final Supplier<List<String>> options) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         if (c == null || !on(p, sa)) {
             return forge;
         }
@@ -223,7 +258,7 @@ final class Choices {
             given = c.hints.getOrDefault(counted ? asks + "|" + (c.hinted.merge(asks, 1, Integer::sum) - 1) : asks, forge);
         }
         if (!c.recording && c.turn != p.getGame().getPhaseHandler().getTurn()) {
-            OF.remove(p.getGame());
+            remove(p);
             return given;
         }
         final String base = host(sa).getId() + "|" + kind;
@@ -251,7 +286,7 @@ final class Choices {
 
     /** In a copy: what to answer to what comes next, found by trying an ability in a copy of that copy. */
     static void hint(final Player p, final Map<String, String> hints) {
-        final Choices c = OF.get(p.getGame());
+        final Choices c = of(p);
         if (c != null) {
             c.hints = hints;
             c.hinted.clear();

@@ -360,7 +360,7 @@ public final class BotBench {
     private Played play(final Scenario s, final long seed, final List<String> lines, final RunResult res) {
         final Played out = new Played();
         MyRandom.setRandom(new Random(seed));
-        final Game game = newGame();
+        final Game game = newGame(s);
         out.game = game;
         final Recorder rec = out.rec;
         try {
@@ -477,10 +477,22 @@ public final class BotBench {
         return out.toString();
     }
 
-    private Game newGame() {
+    /** The bot under test: the plain one, or one of the personalities players meet (personality=gambler). */
+    private LobbyPlayerAi tested(final Scenario s) {
+        if (baseline || forgeLogic) {
+            return new LobbyPlayerAi("Bot", null);
+        }
+        if (s.personality == null) {
+            return new BotPlayers.Bot("Bot");
+        }
+        final AiSkill.Level level = AiSkill.level(AiSkill.DEFAULT_LEVEL);
+        return AiSkill.player("Bot", 0, AiSkill.ensureProfile(level, s.personality), level, s.personality);
+    }
+
+    private Game newGame(final Scenario s) {
         final List<RegisteredPlayer> players = Lists.newArrayList();
         players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Opponent", null) : new BotPlayers.Bot("Opponent")));
-        players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Bot", null) : new BotPlayers.Bot("Bot")));
+        players.add(new RegisteredPlayer(new Deck()).setPlayer(tested(s)));
         final GameRules rules = new GameRules(GameType.Constructed);
         final Match match = new Match(rules, players, "Bench");
         final Game game = new Game(players, rules, match);
@@ -493,6 +505,8 @@ public final class BotBench {
 
     static final class Scenario {
         String file, title;
+        /** One of {@link AiPersonality}'s, or null. */
+        String personality;
         final Set<String> cards = new LinkedHashSet<>();
         final Map<String, String> board = new LinkedHashMap<>();
         final List<String> expects = new ArrayList<>();
@@ -543,6 +557,7 @@ public final class BotBench {
                             cur.expects.add(value);
                         }
                     }
+                    case "personality" -> cur.personality = value;
                     case "until" -> {
                         final String[] pp = value.split(":");
                         cur.untilPlayer = pp[0].trim().toLowerCase(Locale.ROOT);

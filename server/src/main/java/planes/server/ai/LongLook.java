@@ -310,14 +310,14 @@ final class LongLook {
         if (gain < bar(sa) || sa.isLandAbility() && gain == 0 && winsAnyway()) {
             return false;
         }
-        plan(sa.getHostCard());
-        CarefulPlay.played(ai.getGame());
+        plan(sa.getHostCard(), sa);
+        CarefulPlay.played(ai, sa);
         return true;
     }
 
     /** The answers of the last play looked at become the bot's for the rest of this turn. */
-    void plan(final Card focus) {
-        Choices.plan(ai, focus.getId(), answers, fought.contains(focus.getId()));
+    void plan(final Card focus, final SpellAbility sa) {
+        Choices.plan(ai, focus.getId(), sa, answers, fought.contains(focus.getId()));
     }
 
     /** The cards (by id) for which other attacks than Forge's were played out: the attack in the plan is a choice then. */
@@ -1284,14 +1284,14 @@ final class LongLook {
             }
         }
         if (base == null || base.asked.isEmpty()) {
-            Choices.plan(ai, focus.getId(), null, false);
+            Choices.plan(ai, focus.getId(), null, null, false);
             return;
         }
         look.without.put("0", base);
         look.last = base;
         look.planning = focus;
         look.explore(null, 0);
-        look.plan(focus);
+        look.plan(focus, null);
     }
 
     private boolean rewind;

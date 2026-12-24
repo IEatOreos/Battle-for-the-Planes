@@ -21,6 +21,17 @@ import forge.game.spellability.TargetChoices;
 public final class BotPlayers {
     private BotPlayers() { }
 
+    /** A creature with a price on its attack (Flesh Reaver): only a look ahead sends it in. */
+    public static boolean cautious(final forge.game.card.Card c) {
+        return CarefulPlay.ON && LongLook.caution(c);
+    }
+
+    /** A play only a look ahead decides about: a personality doesn't make it on a whim. */
+    public static boolean careful(final SpellAbility sa) {
+        final forge.game.card.Card c = sa.getHostCard();
+        return CarefulPlay.ON && c != null && (FreedCards.careful(c) || CarefulPlay.gives(c, sa));
+    }
+
     /** The same bot (name, portrait, sleeve, AI profile), with our controller. Anything else is returned as it is. */
     public static LobbyPlayer wrap(final LobbyPlayer player) {
         if (!(player instanceof LobbyPlayerAi ai) || player instanceof Bot) {
@@ -329,19 +340,36 @@ public final class BotPlayers {
         }
 
         /** The play picked is not made after all, a beginner forgets it: what was planned with it goes too. */
-        protected final void dropped(final SpellAbility sa) {
+        protected final boolean dropped(final SpellAbility sa) {
             rest = null;
             final forge.game.card.Card focus = Choices.after(player) ? Choices.focus(player) : null;
             if (focus != null && focus == sa.getHostCard()) {
                 Choices.drop(player);
             }
+            return CarefulPlay.unplayed(player, sa);
+        }
+
+        /**
+         * Whether this bot would keep the spell in hand in its own main phase, however good it looks: a beginner that forgot
+         * it, a personality that waits with it. It is not thought about then.
+         */
+        protected boolean keeps(final SpellAbility sa) {
+            return false;
+        }
+
+        /** The creatures (by id) in this combat that attack because a card was played for it, or because the look ahead chose the attack. */
+        private final java.util.Set<Integer> sent = new java.util.HashSet<>();
+
+        /** Whether this attacker has a card spent on its attack: the habits of a personality leave it alone. */
+        protected final boolean sent(final forge.game.card.Card c) {
+            return sent.contains(c.getId());
         }
 
         /** The same when a personality keeps the card for later: the bot thinks of its other cards now. */
         protected final void held(final SpellAbility sa) {
-            dropped(sa);
+            final boolean picked = dropped(sa);
             if (sa.getHostCard() != null) {
-                CarefulPlay.held(player, sa.getHostCard());
+                CarefulPlay.held(player, sa.getHostCard(), picked);
             }
         }
 
@@ -364,6 +392,9 @@ public final class BotPlayers {
                 stays.add(moment() + chosen.get(0).getHostCard().getId());
                 final SpellAbility land = HeldLand.other(player, chosen.get(0).getHostCard());
                 return land == null || unwise(look, land) ? null : java.util.List.of(land);
+            } catch (RuntimeException | StackOverflowError ex) {
+                System.err.println("[planes] land without the rest failed: " + ex); // no land this time, but the game goes on
+                return null;
             } finally {
                 loopGuard.release();
             }
@@ -403,7 +434,8 @@ public final class BotPlayers {
             }
             // low life even with everybody at home: the careful check would keep the whole team back every turn while a
             // flyer nobody can block wins the game. Forge's own check for a deadly attack decides then, and HOLD_BACK after it
-            return senses.contains(PlaySense.HOME_GUARD) && !LongLook.looking(getGame()) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
+            // (in a copy of the look ahead only for the bot that looks: it must see the attack it will really make)
+            return senses.contains(PlaySense.HOME_GUARD) && (!LongLook.looking(getGame()) || Choices.recording(getPlayer())) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
                     && forge.ai.ComputerUtil.predictNextCombatsRemainingLife(getPlayer(), false, true, 0, null) != Integer.MIN_VALUE;
         }
 
@@ -440,8 +472,8 @@ public final class BotPlayers {
         private SpellAbility lateSpell() {
             // these are the cards Forge has looked at already: they get the time it did not use
             final long left = timeout() - lastTook;
-            // the mana after a careful play belongs to what was planned with it
-            if (!late() || left <= 0 || CarefulPlay.played(player) && Choices.after(player)) {
+            // the mana after a careful play belongs to what was planned with it, if anything was
+            if (!late() || left <= 0 || CarefulPlay.played(player) && Choices.pending(player)) {
                 return null;
             }
             final int turn = getGame().getPhaseHandler().getTurn();
@@ -552,6 +584,9 @@ public final class BotPlayers {
             if (!upkeep && !main || planned.equals(step)) {
                 return;
             }
+            if (main && CarefulPlay.played(player) && Choices.after(player)) {
+                return; // the look that chose the card played this turn has the answers, and the attack that goes with them
+            }
             for (forge.game.card.Card c : getPlayer().getCardsIn(forge.game.zone.ZoneType.Battlefield)) {
                 if (!FreedCards.careful(c) || !mine && !waiting(c)) {
                     continue;
@@ -636,6 +671,10 @@ public final class BotPlayers {
         private boolean unwise(final LongLook look, final SpellAbility sa) {
             if (LongLook.notNow(sa.getHostCard())) {
                 return true;
+            }
+            if (!getGame().isSimulationCopy() && FreedCards.careful(sa.getHostCard()) && getGame().getStack().isEmpty()
+                    && getGame().getPhaseHandler().isPlayerTurn(player) && getGame().getPhaseHandler().getPhase().isMain() && keeps(sa)) {
+                return true; // it would be held whatever the look says
             }
             if (sa.isLandAbility() && sa.getHostCard() != null && stays.contains(moment() + sa.getHostCard().getId())) {
                 return true;
@@ -1176,7 +1215,9 @@ public final class BotPlayers {
                 Bands.block(player, combat);
                 if (!getGame().isSimulationCopy()) {
                     sense(PlaySense.TEAM_BLOCK, combat, () -> BlockSense.teamBlock(defender, combat));
-                    sense(PlaySense.LATE_CHUMP, combat, () -> BlockSense.lateChump(defender, combat));
+                    if (!CarefulPlay.played(player) || !Choices.after(player)) { // else the block may be what the card was played for
+                        sense(PlaySense.LATE_CHUMP, combat, () -> BlockSense.lateChump(defender, combat));
+                    }
                     sense(PlaySense.LAST_STAND, combat, () -> CombatSense.lastStand(defender, combat));
                 }
             } finally {
@@ -1200,12 +1241,19 @@ public final class BotPlayers {
                 return;
             }
             repairMarkers();
+            sent.clear();
             boolean decided = false; // by a look ahead
             try (GhostMemory aside = putGhostsAside()) {
                 super.declareAttackers(attacker, combat);
                 if (CarefulPlay.ON && attacker == player) {
                     // (the attack in a plan may be nothing but what Forge did in the copy: there was no time for others)
-                    decided = FollowUp.attack(player, combat) ? Choices.fought(player) : weigh(combat);
+                    final boolean plan = FollowUp.attack(player, combat);
+                    decided = plan ? Choices.fought(player) : weigh(combat);
+                    for (forge.game.card.Card c : combat.getAttackers()) {
+                        if (plan && CarefulPlay.played(player) && (decided || Choices.touched(player, c))) {
+                            sent.add(c.getId());
+                        }
+                    }
                 }
             }
             if (!decided) {

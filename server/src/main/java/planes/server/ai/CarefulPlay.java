@@ -663,6 +663,40 @@ final class CarefulPlay {
         return attacking && unblockable;
     }
 
+    /** Whether a careful card has a say in the attack to come: a creature that could attack, or a spell for attackers. */
+    static boolean wantsAttack(final Player ai) {
+        return ON && (ai.getCreaturesInPlay().stream().anyMatch(c -> LongLook.caution(c) && forge.game.combat.CombatUtil.canAttack(c))
+                || trick(ai));
+    }
+
+    /** A careful spell in hand that is about the attackers (Tears of Rage), and the mana for it. */
+    static boolean trick(final Player ai) {
+        for (Card c : ai.getCardsIn(ZoneType.Hand)) {
+            if (!FreedCards.careful(c) || c.isPermanent()) {
+                continue;
+            }
+            for (SpellAbility sa : c.getSpellAbilities()) {
+                if (sa.isSpell() && aboutAttackers(sa) && SimFallback.payable(sa, ai)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean aboutAttackers(final SpellAbility sa) {
+        if (sa.getRestrictions() != null && sa.getRestrictions().getPhases() != null
+                && sa.getRestrictions().getPhases().contains(PhaseType.COMBAT_DECLARE_ATTACKERS) || beforeBlocks(sa)) {
+            return true;
+        }
+        for (SpellAbility s = sa; s != null; s = s.getSubAbility()) {
+            if ((s.getParamOrDefault("ValidCards", "") + s.getParamOrDefault("RepeatCards", "")).contains("attacking")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static boolean endsTurn(final SpellAbility sa) {
         return sa.getApi() == ApiType.EndTurn;
     }

@@ -446,7 +446,33 @@ public final class BotPlayers {
             // flyer nobody can block wins the game. Forge's own check for a deadly attack decides then, and HOLD_BACK after it
             // (in a copy of the look ahead only for the bot that looks: it must see the attack it will really make)
             return senses.contains(PlaySense.HOME_GUARD) && (!LongLook.looking(getGame()) || Choices.recording(getPlayer())) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
+                    && (guarded || !CarefulPlay.wantsAttack(getPlayer()))
                     && forge.ai.ComputerUtil.predictNextCombatsRemainingLife(getPlayer(), false, true, 0, null) != Integer.MIN_VALUE;
+        }
+
+        /** Whether HOME_GUARD has its say about this attack even though a careful card would like one. */
+        private boolean guarded;
+
+        /**
+         * Forge's attack. Where a careful card is about attacking (Soul Seizer in play, Tears of Rage in hand) HOME_GUARD
+         * leaves it alone, or it would keep home what the look ahead is there to judge; but an attack that such a card then
+         * has no part in is made with HOME_GUARD after all.
+         */
+        private void forgesAttack(final Player attacker, final forge.game.combat.Combat combat) {
+            super.declareAttackers(attacker, combat);
+            if (attacker != player || combat.getAttackers().isEmpty() || !CarefulPlay.wantsAttack(player) || CarefulPlay.trick(player)
+                    || combat.getAttackers().stream().anyMatch(LongLook::caution)) {
+                return;
+            }
+            guarded = true;
+            try {
+                if (pilotsNonAggroDeck()) {
+                    combat.clearAttackers();
+                    super.declareAttackers(attacker, combat);
+                }
+            } finally {
+                guarded = false;
+            }
         }
 
         private int spentTurn = -1;
@@ -1244,7 +1270,7 @@ public final class BotPlayers {
         @Override
         public void declareAttackers(final Player attacker, final forge.game.combat.Combat combat) {
             if (getGame().isSimulationCopy()) {
-                super.declareAttackers(attacker, combat);
+                forgesAttack(attacker, combat);
                 if (LongLook.looking(getGame()) && attacker == player) {
                     attackInLook(combat);
                 }
@@ -1254,7 +1280,7 @@ public final class BotPlayers {
             sent.clear();
             boolean decided = false; // by a look ahead
             try (GhostMemory aside = putGhostsAside()) {
-                super.declareAttackers(attacker, combat);
+                forgesAttack(attacker, combat);
                 if (CarefulPlay.ON && attacker == player) {
                     // (the attack in a plan may be nothing but what Forge did in the copy: there was no time for others)
                     final boolean plan = FollowUp.attack(player, combat);

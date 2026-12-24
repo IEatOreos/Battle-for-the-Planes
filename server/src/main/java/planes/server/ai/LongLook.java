@@ -1362,7 +1362,7 @@ final class LongLook {
             final Map<Card, GameEntity> all = new LinkedHashMap<>(picked);
             final GameEntity foe = picked.values().iterator().next();
             for (Card c : ai.getCreaturesInPlay()) {
-                if (!all.containsKey(c) && CombatUtil.canAttack(c, foe)) {
+                if (!all.containsKey(c) && BotPlayers.attacksFreely(c, foe)) {
                     all.put(c, foe);
                 }
             }

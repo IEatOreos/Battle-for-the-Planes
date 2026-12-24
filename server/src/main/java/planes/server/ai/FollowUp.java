@@ -58,7 +58,7 @@ final class FollowUp {
         final List<Card> pick = new ArrayList<>();
         for (String one : code.split(";")) {
             for (Card c : p.getCreaturesInPlay()) {
-                if (Choices.code(c).equals(one) && (given.containsKey(c) || CombatUtil.canAttack(c, foe))) {
+                if (Choices.code(c).equals(one) && (given.containsKey(c) || BotPlayers.attacksFreely(c, foe))) {
                     pick.add(c);
                 }
             }
@@ -80,7 +80,7 @@ final class FollowUp {
         final List<String> out = new ArrayList<>();
         final List<Card> all = new ArrayList<>(given);
         for (Card c : p.getCreaturesInPlay()) {
-            if (given.contains(c) || !CombatUtil.canAttack(c, foe) || c.getNetCombatDamage() <= 0 && !Choices.touched(p, c)) {
+            if (given.contains(c) || !BotPlayers.attacksFreely(c, foe) || c.getNetCombatDamage() <= 0 && !Choices.touched(p, c)) {
                 continue;
             }
             all.add(c);

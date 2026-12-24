@@ -21,6 +21,16 @@ import forge.game.spellability.TargetChoices;
 public final class BotPlayers {
     private BotPlayers() { }
 
+    /**
+     * Whether a creature can attack without a price for it (Propaganda, Ghostly Prison). Forge has counted the mana for the
+     * attackers it chose; one more that can't be paid for is taken out again, and when that leaves an illegal attack (Mogg
+     * Flunkies alone) the bot is asked again, without end.
+     */
+    public static boolean attacksFreely(final forge.game.card.Card c, final forge.game.GameEntity target) {
+        return forge.game.combat.CombatUtil.canAttack(c, target)
+                && forge.game.combat.CombatUtil.getAttackCost(c.getGame(), c, target) == null;
+    }
+
     /** A creature with a price on its attack (Flesh Reaver): only a look ahead sends it in. */
     public static boolean cautious(final forge.game.card.Card c) {
         return CarefulPlay.ON && LongLook.caution(c);
@@ -172,8 +182,14 @@ public final class BotPlayers {
                 // whatever goes wrong in a look ahead, the game goes on with Forge's own choice
                 System.out.println("[planes] The bot's look ahead failed; it plays on without: " + ex);
                 ex.printStackTrace();
+                if (getGame().isGameOver()) {
+                    return null; // an opponent conceded in the middle of a thought
+                }
                 try (GhostMemory aside = putGhostsAside()) {
                     return super.chooseSpellAbilityToPlay();
+                } catch (RuntimeException | StackOverflowError again) {
+                    System.out.println("[planes] Forge's own choice failed as well; the bot passes: " + again);
+                    return null;
                 }
             } finally {
                 loopGuard.release();
@@ -445,9 +461,16 @@ public final class BotPlayers {
             // low life even with everybody at home: the careful check would keep the whole team back every turn while a
             // flyer nobody can block wins the game. Forge's own check for a deadly attack decides then, and HOLD_BACK after it
             // (in a copy of the look ahead only for the bot that looks: it must see the attack it will really make)
-            return senses.contains(PlaySense.HOME_GUARD) && (!LongLook.looking(getGame()) || Choices.recording(getPlayer())) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
-                    && (guarded || !CarefulPlay.wantsAttack(getPlayer()))
-                    && forge.ai.ComputerUtil.predictNextCombatsRemainingLife(getPlayer(), false, true, 0, null) != Integer.MIN_VALUE;
+            try {
+                return senses.contains(PlaySense.HOME_GUARD) && (!LongLook.looking(getGame()) || Choices.recording(getPlayer())) && !getAi().getBoolProperty(forge.ai.AiProps.PLAY_AGGRO)
+                        && (guarded || !CarefulPlay.wantsAttack(getPlayer()))
+                        && forge.ai.ComputerUtil.predictNextCombatsRemainingLife(getPlayer(), false, true, 0, null) != Integer.MIN_VALUE;
+            } catch (forge.util.AITimeoutTracker.Expired ex) {
+                throw ex;
+            } catch (RuntimeException ex) { // a face-down card without a card behind it, for one
+                System.err.println("[planes] the check of the attackers needed at home failed: " + ex);
+                return false;
+            }
         }
 
         /** Whether HOME_GUARD has its say about this attack even though a careful card would like one. */
@@ -1028,10 +1051,47 @@ public final class BotPlayers {
             return out;
         }
 
+        /**
+         * Rolls stay as they are (Xenosquirrels, Night Shift of the Living Dead): Forge's AI picks one to change, then never
+         * pays for the change, and is asked again without end.
+         */
+        @Override
+        public Integer chooseRollToModify(final java.util.List<Integer> rolls) {
+            return null;
+        }
+
+        /** Butcher Orgg deals its damage as any other creature when it blocks: Forge's AI can divide only an attacker's. */
+        @Override
+        public boolean confirmStaticApplication(final forge.game.card.Card hostCard, final forge.game.player.PlayerActionConfirmMode mode,
+                final String message, final String logic) {
+            if (mode == forge.game.player.PlayerActionConfirmMode.AlternativeDamageAssignment && getGame().getCombat() != null
+                    && getGame().getCombat().isBlocking(hostCard)) {
+                return false;
+            }
+            return super.confirmStaticApplication(hostCard, mode, message, logic);
+        }
+
+        /** The same for an opponent's Butcher Orgg that blocks beside a creature with banding: then the bot divides its damage. */
+        @Override
+        public java.util.Map<forge.game.card.Card, Integer> assignCombatDamage(final forge.game.card.Card attacker,
+                final forge.game.card.CardCollectionView blockers, final forge.game.card.CardCollectionView remaining, final int damageDealt,
+                final forge.game.GameEntity defender, final boolean overrideOrder) {
+            final boolean blocks = defender != null && getGame().getCombat() != null
+                    && getGame().getCombat().getDefenderPlayerByAttacker(attacker) == null;
+            return super.assignCombatDamage(attacker, blockers, remaining, damageDealt, blocks ? null : defender, overrideOrder);
+        }
+
         @Override
         public <T extends forge.game.GameEntity> T chooseSingleEntityForEffect(final forge.util.collect.FCollectionView<T> optionList,
                 final forge.game.player.DelayedReveal delayedReveal, final SpellAbility sa, final String title, final boolean isOptional,
                 final Player targetedPlayer, final java.util.Map<String, Object> params) {
+            if (sa == null) {
+                // a question of the rules, not of a card (Butcher Orgg's damage as it blocks): Forge's AI has no answer but an error
+                if (delayedReveal != null) {
+                    reveal(delayedReveal);
+                }
+                return optionList.isEmpty() ? null : optionList.get(0);
+            }
             final T given = super.chooseSingleEntityForEffect(optionList, delayedReveal, sa, title, isOptional, targetedPlayer, params);
             if (several || !Choices.on(player, sa)) {
                 return given;
@@ -1235,6 +1295,33 @@ public final class BotPlayers {
             return ok && Aim.set(real, now) || ok;
         }
 
+        /** Forge's blocks; in the real game an error of its own costs the bot blocks, not everybody the game. */
+        private void forgesBlocks(final Player defender, final forge.game.combat.Combat combat) {
+            if (getGame().isSimulationCopy()) {
+                super.declareBlockers(defender, combat);
+                return;
+            }
+            try {
+                super.declareBlockers(defender, combat);
+            } catch (RuntimeException | StackOverflowError ex) {
+                System.out.println("[planes] The bot's blocks failed; the ones it had made stand: " + ex);
+                ex.printStackTrace();
+                if (getGame().isGameOver()) {
+                    return;
+                }
+                try {
+                    // as Forge does when its time runs out: what must block does, and no block is left that isn't legal
+                    new forge.ai.AiBlockController(defender, defender != player).completeRequiredBlocks(combat);
+                } catch (RuntimeException | StackOverflowError again) {
+                    for (forge.game.card.Card c : new java.util.ArrayList<>(combat.getAllBlockers())) {
+                        if (c.getController() == defender) {
+                            combat.undoBlockingAssignment(c);
+                        }
+                    }
+                }
+            }
+        }
+
         @Override
         public void declareBlockers(final Player defender, final forge.game.combat.Combat combat) {
             final java.util.List<forge.game.card.Card> out = new java.util.ArrayList<>();
@@ -1247,7 +1334,7 @@ public final class BotPlayers {
             // as if they were tapped, so that others block in their place
             out.forEach(c -> c.setTapped(true));
             try {
-                super.declareBlockers(defender, combat);
+                forgesBlocks(defender, combat);
                 Bands.block(player, combat);
                 if (!getGame().isSimulationCopy()) {
                     sense(PlaySense.TEAM_BLOCK, combat, () -> BlockSense.teamBlock(defender, combat));
@@ -1278,6 +1365,37 @@ public final class BotPlayers {
             }
             repairMarkers();
             sent.clear();
+            try {
+                realAttack(attacker, combat);
+            } catch (RuntimeException | StackOverflowError ex) {
+                System.out.println("[planes] The bot's attack failed; it attacks with what it had chosen, or what it must: " + ex);
+                ex.printStackTrace();
+                if (getGame().isGameOver()) {
+                    return;
+                }
+                // Forge checks last what it can pay for (Propaganda), and did not come to it
+                for (forge.game.card.Card c : new java.util.ArrayList<>(combat.getAttackers())) {
+                    if (c.getController() == attacker && forge.game.combat.CombatUtil.getAttackCost(getGame(), c, combat.getDefenderByAttacker(c)) != null) {
+                        combat.removeFromCombat(c);
+                    }
+                }
+                if (!forge.game.combat.CombatUtil.validateAttackers(combat)) {
+                    // (as Forge does it: only this player's part of a team's attack)
+                    for (forge.game.card.Card c : new java.util.ArrayList<>(combat.getAttackers())) {
+                        if (c.getController() == attacker) {
+                            combat.removeFromCombat(c);
+                        }
+                    }
+                    combat.getAttackConstraints().getLegalAttackers().getLeft().forEach((c, at) -> {
+                        if (c.getController() == attacker) {
+                            combat.addAttacker(c, at);
+                        }
+                    });
+                }
+            }
+        }
+
+        private void realAttack(final Player attacker, final forge.game.combat.Combat combat) {
             boolean decided = false; // by a look ahead
             try (GhostMemory aside = putGhostsAside()) {
                 forgesAttack(attacker, combat);

@@ -389,11 +389,20 @@ final class AiSkill {
 
         @Override
         public List<SpellAbility> chooseSpellAbilityToPlay() {
-            int floating = getPlayer().getManaPool().totalMana();
-            List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
+            final int floating = getPlayer().getManaPool().totalMana();
+            final List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
             if (copy()) {
                 return plays;
             }
+            try {
+                return slipsAndHabits(plays, floating);
+            } catch (RuntimeException ex) {
+                PlanesServer.log("slips and habits failed (the play stands): " + ex);
+                return plays;
+            }
+        }
+
+        private List<SpellAbility> slipsAndHabits(List<SpellAbility> plays, int floating) {
             for (int skips = 0; plays != null && !plays.isEmpty(); skips++) {
                 SpellAbility first = plays.get(0);
                 int pool = getPlayer().getManaPool().totalMana();

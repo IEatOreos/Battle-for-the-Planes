@@ -1,0 +1,43 @@
+# Boards on which a bot once froze the game or ended it with an error. Each only has to come to its end; one that hangs
+# again never does, so stop the bench by hand if this file takes more than a minute or two.
+
+[Butcher Orgg: blocks, and deals its damage to what it blocks]
+cards=Butcher Orgg
+activeplayer=human
+activephase=MAIN1
+aibattlefield=Butcher Orgg;Mountain;Mountain
+humanbattlefield=Juggernaut;Plains;Plains
+until=human:END_OF_TURN
+expect=zone Juggernaut Graveyard
+expect=life ai >= 20
+
+[Night Shift of the Living Dead: the bot leaves a roll of its own as it is]
+cards=Swarming Goblins
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Night Shift of the Living Dead
+aihand=Swarming Goblins
+humanbattlefield=Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Swarming Goblins
+
+[Night Shift of the Living Dead: an opponent that may change its rolls does not stop the look ahead]
+cards=Flesh Reaver
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp
+aihand=Flesh Reaver
+humanbattlefield=Night Shift of the Living Dead;Hoarding Ogre;Hoarding Ogre;Mountain;Mountain;Mountain;Mountain
+until=human:END_OF_TURN
+expect=life ai >= 1
+
+[Propaganda: a Hoarder does not attack for ever with what it cannot pay for]
+cards=Propaganda
+personality=hoarder
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Air Elemental;Mogg Flunkies;Mountain|Tapped;Mountain|Tapped
+humanbattlefield=Propaganda;Island;Island
+until=ai:END_OF_TURN
+expect=life human >= 20
+

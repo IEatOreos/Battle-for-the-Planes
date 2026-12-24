@@ -451,7 +451,7 @@ final class AiPersonality {
             List<Card> extra = new ArrayList<>();
             for (Card c : me.getCreaturesInPlay()) {
                 // (never one that hurts its own player or dies of the attack, Flesh Reaver: the look ahead kept it home)
-                if (!combat.isAttacking(c) && c.getNetCombatDamage() > 0 && CombatUtil.canAttack(c, target)
+                if (!combat.isAttacking(c) && c.getNetCombatDamage() > 0 && planes.server.ai.BotPlayers.attacksFreely(c, target)
                         && !planes.server.ai.BotPlayers.cautious(c)) {
                     extra.add(c);
                 }
@@ -485,7 +485,7 @@ final class AiPersonality {
                 for (Card c : me.getCreaturesInPlay()) {
                     // (one that attacks somebody else already does nothing to this one)
                     if ((combat.isAttacking(c) ? combat.getDefenderPlayerByAttacker(c) == opp
-                            : CombatUtil.canAttack(c, opp) && !planes.server.ai.BotPlayers.cautious(c)) && c.getNetCombatDamage() > 0) {
+                            : planes.server.ai.BotPlayers.attacksFreely(c, opp) && !planes.server.ai.BotPlayers.cautious(c)) && c.getNetCombatDamage() > 0) {
                         all.add(c);
                     }
                 }
@@ -609,7 +609,7 @@ final class AiPersonality {
     private static boolean add(Combat combat, List<Card> extra, Player target) {
         List<Card> added = new ArrayList<>();
         for (Card c : extra) {
-            if (!combat.isAttacking(c) && CombatUtil.canAttack(c, target)) {
+            if (!combat.isAttacking(c) && planes.server.ai.BotPlayers.attacksFreely(c, target)) {
                 combat.addAttacker(c, target);
                 added.add(c);
             }

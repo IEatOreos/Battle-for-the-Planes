@@ -967,19 +967,6 @@ until=ai:END_OF_TURN:2
 expect=cast Brass-Talon Chimera
 expect=improves 30
 
-[Bronze Tablet: plays it on a full board and is better off two turns later]
-cards=Bronze Tablet
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Bronze Tablet
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Bronze Tablet
-expect=improves 30
-
 [Brutal Deceiver: plays it on a full board and is better off two turns later]
 cards=Brutal Deceiver
 activeplayer=ai
@@ -1812,19 +1799,6 @@ until=ai:END_OF_TURN:2
 expect=cast Crown of Convergence
 expect=improves 30
 
-[Crown of Doom: plays it on a full board and is better off two turns later]
-cards=Crown of Doom
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Crown of Doom
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Crown of Doom
-expect=improves 30
-
 [Crown of Fury: plays it on a full board and is better off two turns later]
 cards=Crown of Fury
 activeplayer=ai
@@ -2096,19 +2070,6 @@ humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Dauntless Escort
-expect=improves 30
-
-[Dawnglare Invoker: plays it on a full board and is better off two turns later]
-cards=Dawnglare Invoker
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Dawnglare Invoker
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Dawnglare Invoker
 expect=improves 30
 
 [Dead Ringers: plays it on a full board and is better off two turns later]
@@ -2384,19 +2345,6 @@ until=ai:END_OF_TURN:2
 expect=cast Distorting Lens
 expect=improves 30
 
-[Diversionary Tactics: plays it on a full board and is better off two turns later]
-cards=Diversionary Tactics
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Diversionary Tactics
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Diversionary Tactics
-expect=improves 30
-
 [Divine Intervention: plays it on a full board and is better off two turns later]
 cards=Divine Intervention
 activeplayer=ai
@@ -2642,19 +2590,6 @@ humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Dwarven Thaumaturgist
-expect=improves 30
-
-[Earthcraft: plays it on a full board and is better off two turns later]
-cards=Earthcraft
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Forest;Forest;Forest;Wall of Stone;Grizzly Bears
-aihand=Earthcraft
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Earthcraft
 expect=improves 30
 
 [Ebony Horse: plays it on a full board and is better off two turns later]
@@ -4321,19 +4256,6 @@ until=ai:END_OF_TURN:2
 expect=cast Heroic Defiance
 expect=improves 30
 
-[Heroism: plays it on a full board and is better off two turns later]
-cards=Heroism
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Heroism
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Heroism
-expect=improves 30
-
 [Hesitation: plays it on a full board and is better off two turns later]
 cards=Hesitation
 activeplayer=ai
@@ -5515,19 +5437,6 @@ humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Lotus Blossom
-expect=improves 30
-
-[Loxodon Lifechanter: plays it on a full board and is better off two turns later]
-cards=Loxodon Lifechanter
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Loxodon Lifechanter
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Loxodon Lifechanter
 expect=improves 30
 
 [Loxodon Peacekeeper: plays it on a full board and is better off two turns later]
@@ -8299,19 +8208,6 @@ until=ai:END_OF_TURN:2
 expect=cast Sandsower
 expect=improves 30
 
-[Sandstone Deadfall: plays it on a full board and is better off two turns later]
-cards=Sandstone Deadfall
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Sandstone Deadfall
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Sandstone Deadfall
-expect=improves 30
-
 [Sandstorm Eidolon: plays it on a full board and is better off two turns later]
 cards=Sandstorm Eidolon
 activeplayer=ai
@@ -9740,19 +9636,6 @@ humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Sword of the Ages
-expect=improves 30
-
-[Sword of the Paruns: plays it on a full board and is better off two turns later]
-cards=Sword of the Paruns
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Wall of Stone;Grizzly Bears
-aihand=Sword of the Paruns
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Sword of the Paruns
 expect=improves 30
 
 [Sworn Defender: plays it on a full board and is better off two turns later]
@@ -11380,19 +11263,6 @@ until=ai:END_OF_TURN:2
 expect=cast Zombie Trailblazer
 expect=improves 30
 
-[Zur's Weirding: plays it on a full board and is better off two turns later]
-cards=Zur's Weirding
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Island;Island;Island;Island;Island;Wall of Stone;Grizzly Bears
-aihand=Zur's Weirding
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Wall of Stone;Hill Giant;Icy Manipulator;Glorious Anthem;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Zur's Weirding
-expect=improves 30
-
 [Alpha Brawl: plays it on a board with combat and is better off two turns later]
 cards=Alpha Brawl
 activeplayer=ai
@@ -12646,19 +12516,6 @@ until=ai:END_OF_TURN
 expect=cast Canopy Claws
 expect=improves 30
 
-[Chimeric Coils: plays it when the opponent attacks first and is better off a turn later]
-cards=Chimeric Coils
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Chimeric Coils
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Chimeric Coils
-expect=improves 30
-
 [Darksteel Mutation: plays it when the opponent attacks first and is better off a turn later]
 cards=Darksteel Mutation
 activeplayer=human
@@ -12724,19 +12581,6 @@ until=ai:END_OF_TURN
 expect=cast Essence Flare
 expect=improves 30
 
-[Firecat Blitz: plays it when the opponent attacks first and is better off a turn later]
-cards=Firecat Blitz
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Firecat Blitz
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Firecat Blitz
-expect=improves 30
-
 [Flurry of Wings: plays it when the opponent attacks first and is better off a turn later]
 cards=Flurry of Wings
 activeplayer=human
@@ -12761,19 +12605,6 @@ humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN
 expect=cast Fresh Meat
-expect=improves 30
-
-[Ib Halfheart, Goblin Tactician: plays it when the opponent attacks first and is better off a turn later]
-cards=Ib Halfheart, Goblin Tactician
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Ib Halfheart, Goblin Tactician
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Ib Halfheart, Goblin Tactician
 expect=improves 30
 
 [Jester's Mask: plays it when the opponent attacks first and is better off a turn later]
@@ -13836,20 +13667,6 @@ until=ai:END_OF_TURN:2
 expect=cast Solar Blaze
 expect=improves 30
 
-[Sudden Disappearance: plays it when the opponent attacks for lethal and is better off a turn later]
-cards=Sudden Disappearance
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Grizzly Bears;Savannah Lions
-aihand=Sudden Disappearance
-aigraveyard=Serra Angel;Lightning Bolt
-ailife=8
-humanbattlefield=Craw Wurm;Hill Giant;Goblin Piker;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Sudden Disappearance
-expect=improves 30
-
 [Ruthless Disposal: plays it on a board with combat and is better off two turns later]
 cards=Ruthless Disposal
 activeplayer=ai
@@ -14267,19 +14084,6 @@ humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN
 expect=cast Order of Succession
-expect=improves 30
-
-[Sudden Disappearance: plays it when the opponent attacks first and is better off a turn later]
-cards=Sudden Disappearance
-activeplayer=human
-activephase=MAIN1
-aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Hill Giant;Grizzly Bears;Savannah Lions
-aihand=Sudden Disappearance
-aigraveyard=Serra Angel;Lightning Bolt
-humanbattlefield=Craw Wurm;Hill Giant;Sengir Vampire;Mountain;Mountain;Mountain;Mountain
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN
-expect=cast Sudden Disappearance
 expect=improves 30
 
 [Erratic Mutation: plays it when far behind and is better off two turns later]
@@ -16865,19 +16669,6 @@ until=ai:END_OF_TURN:2
 expect=cast Brilliant Spectrum
 expect=improves 30
 
-[Minions' Murmurs: finds the creature it needs and is better off two turns later]
-cards=Minions' Murmurs
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Swamp;Swamp;Swamp;Swamp;Swamp;Forest;Forest;Plains;Plains;Grizzly Bears
-aihand=Minions' Murmurs
-ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Swamp;Serra Angel;Craw Wurm;Hill Giant
-humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Minions' Murmurs
-expect=improves 30
-
 [Black Sun's Zenith: finds the creature it needs and is better off two turns later]
 cards=Black Sun's Zenith
 activeplayer=ai
@@ -17800,19 +17591,6 @@ humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
 humanhand=Grizzly Bears
 until=ai:END_OF_TURN:2
 expect=cast Moonlight Bargain
-expect=improves 30
-
-[Soratami Cloudskater: digs past the lands on top and is better off two turns later]
-cards=Soratami Cloudskater
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Island;Island;Island;Island;Island;Forest;Forest;Plains;Plains;Grizzly Bears
-aihand=Soratami Cloudskater
-ailibrary=Island;Island;Island;Island;Serra Angel;Craw Wurm;Hill Giant;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus;Darksteel Colossus
-humanbattlefield=Wall of Stone;Hill Giant;Plains;Plains;Plains;Plains
-humanhand=Grizzly Bears
-until=ai:END_OF_TURN:2
-expect=cast Soratami Cloudskater
 expect=improves 30
 
 [Vanishing: plays it when far behind and is better off two turns later]
@@ -19145,15 +18923,6 @@ aibattlefield=Island;Island;Island;Island;Time Elemental
 humanbattlefield=Serra Angel
 until=ai:END_OF_TURN
 expect=zone Serra Angel Hand
-
-[Ovinomancer: turns the opponent's Serra Angel into a Sheep]
-cards=Ovinomancer
-activeplayer=ai
-activephase=MAIN2
-aibattlefield=Island;Ovinomancer
-humanbattlefield=Serra Angel
-until=ai:END_OF_TURN
-expect=zone Serra Angel Graveyard
 
 [Firedrinker Satyr: pumps for the last 3]
 cards=Firedrinker Satyr

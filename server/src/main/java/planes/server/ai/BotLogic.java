@@ -46,6 +46,8 @@ public final class BotLogic {
         LOGIC.put(ApiType.ChooseCard, new ChooseCardLogic());
         LOGIC.put(ApiType.SkipPhase, new SkipPhaseLogic());
         LOGIC.put(ApiType.Sacrifice, new SacrificeLogic());
+        LOGIC.put(ApiType.RollDice, new RollLogic());
+        LOGIC.put(ApiType.PutCounter, new RollLogic.AsCost());
     }
 
     private static boolean installed;

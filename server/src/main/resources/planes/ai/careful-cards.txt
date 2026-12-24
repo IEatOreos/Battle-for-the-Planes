@@ -1,0 +1,617 @@
+# Checked cards (also in freed-cards.txt) the bots play only after a longer look ahead, as they were checked.
+
+# Wave 65
+Abandon Hope
+Abundant Harvest
+Ad Nauseam
+Aether Tide
+Aggression
+Aggressive Mining
+Aleatory
+Alliance of Arms
+Alter Reality
+Ancestral Knowledge
+Aquitect's Will
+Armageddon Clock
+Armed and Armored
+Artificer's Intuition
+Aura Graft
+Backdraft
+Baki's Curse
+Balancing Act
+Banishing Knack
+Bifurcate
+Biorhythm
+Bioshift
+Bite of the Black Rose
+Blessed Reincarnation
+Blinkmoth Infusion
+Bloodshot Cyclops
+Brain Weevil
+Brand
+Brand of Ill Omen
+Brawl
+Breaking Wave
+Breakthrough
+Breath of Fury
+Brine Shaman
+Bring to Light
+Burden of Guilt
+Cache Raiders
+Camouflage
+Canyon Drake
+Cataclysm
+Cataclysmic Gearhulk
+Celestial Kirin
+Chain Stasis
+Channel
+Chaos Lord
+Chaoslace
+City of Shadows
+City of Traitors
+Cloak of Confusion
+Close Encounter
+Confiscation Coup
+Contamination
+Convincing Mirage
+Cooperation
+Coral Helm
+Crazed Armodon
+Creeping Renaissance
+Crovax the Cursed
+Crown of Suspicion
+Cruel Entertainment
+Cruel Fate
+Culling Mark
+Culling Scales
+Damping Engine
+Dance of the Manse
+Dangerous Wager
+Dark Deal
+Dark Heart of the Wood
+Day's Undoing
+Deathknell Kami
+Deathlace
+Decree of Annihilation
+Delif's Cone
+Demonic Appetite
+Desolation
+Desperate Gambit
+Detritivore
+Devastating Dreams
+Devastating Summons
+Dimir Machinations
+Divergent Equation
+Divergent Growth
+Divine Light
+Divine Reckoning
+Domineering Will
+Drafna's Restoration
+Dragonrage
+Drop of Honey
+Dust of Moments
+Dwarven Song
+Dwell on the Past
+Early Harvest
+Elusive Tormentor
+Embalmed Brawler
+Emberwilde Caliph
+Epiphany Storm
+Ertai, the Corrupted
+Extract
+Eye Spy
+Fade Away
+False Dawn
+Fatal Mutation
+Fate Transfer
+Fatigue
+Festival
+Fiery Gambit
+Fighting Chance
+Flaring Pain
+Flesh Reaver
+Flickerform
+Foresight
+Forgotten Lore
+Forsaken City
+Fossil Find
+Freed from the Real
+Frenetic Ogre
+Frenetic Sliver
+Gaea's Blessing
+Game of Chaos
+Gaze of Pain
+Gibbering Descent
+Glacial Chasm
+Glamerdye
+Glyph of Doom
+Glyph of Life
+Goblin Cadets
+Gravebind
+Grid Monitor
+Grim Reminder
+Grinning Totem
+Gustha's Scepter
+Halls of Mist
+Harmony of Nature
+Harsh Mercy
+Hatred
+Head Games
+Heaven's Gate
+Hecatomb
+Hunter's Insight
+Ice Floe
+Illusionary Terrain
+Imprison
+Imps' Taunt
+Incite
+Incite Rebellion
+Incite War
+Infernal Darkness
+Infernal Harvest
+Infernal Tribute
+Insist
+Into the Fray
+Island of Wak-Wak
+Jester's Cap
+Jinx
+Jinxed Choker
+Jinxed Idol
+Jinxed Ring
+Jolting Merfolk
+Juju Bubble
+Kaboom!
+Kamahl's Summons
+Kami of Ancient Law
+Karplusan Minotaur
+Keldon Battlewagon
+Killing Wave
+Knowledge Exploitation
+Kor Chant
+Kor Dirge
+Krosan Reclamation
+Lake of the Dead
+Landslide
+Last-Ditch Effort
+Leeches
+Leviathan
+Lifelace
+Lightning Volley
+Lim-Dûl's Paladin
+Limited Resources
+Living Destiny
+Long-Term Plans
+Magical Hack
+Make It So
+Mana Clash
+Mana Seism
+Mana Severance
+Mana Vapors
+Mardu Blazebringer
+Marshaling the Troops
+Mask of the Mimic
+Mass Polymorph
+Measure of Wickedness
+Memory Plunder
+Memory's Journey
+Mercadia's Downfall
+Mind Bend
+Mind Extraction
+Mind Swords
+Minion of the Wastes
+Mirror of Fate
+Misinformation
+Mission Briefing
+Mistbreath Elder
+Mistform Mask
+Mnemonic Nexus
+Moonlace
+Morality Shift
+Mythos of Snapdax
+Nahiri's Lithoforming
+Nahiri's Wrath
+Naked Singularity
+Nameless Race
+Narcissism
+Necrodominance
+Neverending Torment
+Nim Replica
+Nova Pentacle
+Nyx Weaver
+Oath of Lim-Dûl
+Obeka, Brute Chronologist
+Oblivion Crown
+Oppressive Will
+Oreskos Explorer
+Overgrown Estate
+Overmaster
+Pack Hunt
+Pale Moon
+Paleontologist's Pick-Axe
+Paradigm Shift
+Parallax Dementia
+Parallax Tide
+Pardic Miner
+Paroxysm
+Past in Flames
+Peacekeeper
+Petals of Insight
+Phantasmal Mount
+Phantasmal Sphere
+Phyrexian Colossus
+Phyrexian Devourer
+Phyrexian Plaguelord
+Phyrexian Soulgorger
+Pillar Tombs of Aku
+Plagiarize
+Plague Reaver
+Planar Overlay
+Plunge into Darkness
+Polymorph
+Praetor's Grasp
+Primal Cocoon
+Primordial Ooze
+Prismatic Lace
+Profane Command
+Prophetic Ravings
+Proteus Staff
+Psychic Possession
+Psychic Theft
+Psychic Trance
+Psychic Vortex
+Psychotic Episode
+Pure Intentions
+Purelace
+Quickchange
+Quiet Speculation
+Ragamuffyn
+Rain of Filth
+Rakdos Riteknife
+Ransack
+Rats' Feast
+Razia's Purification
+Razormane Masticore
+Read the Runes
+Reality Twist
+Realm Razer
+Recall
+Reclusive Wight
+Relic Bind
+Renounce
+Repel Intruders
+Reprocess
+Rescue from the Underworld
+Reshape
+Restless Dreams
+Resuscitate
+Retraction Helix
+Ride the Avalanche
+Ring of Ma'rûf
+Rites of Initiation
+Rites of Refusal
+Rites of Spring
+Ritual of Subdual
+River's Grasp
+Roar of Jukai
+Rogue Skycaptain
+Rotting Giant
+Rude Awakening
+Rumbling Crescendo
+Sacred Mesa
+Sacred Rites
+Safe Haven
+Sapphire Charm
+Savage Summoning
+Scapegoat
+Scapeshift
+Scheming Symmetry
+Scouting Trek
+Scrambleverse
+Sea Kings' Blessing
+Sealed Fate
+Search Warrant
+Search for Survivors
+Second Wind
+Seedtime
+Selective Obliteration
+Serendib Djinn
+Sewers of Estark
+Shade's Breath
+Shaman's Trance
+Shaper Parasite
+Shared Trauma
+Shattered Perception
+Sheltering Ancient
+Shimatsu the Bloodcloaked
+Shimmering Mirage
+Shoving Match
+Shred Memory
+Shriveling Rot
+Sickening Dreams
+Simulacrum
+Single Combat
+Sink into Takenuma
+Siren's Call
+Skulltap
+Sleight of Mind
+Snowfall
+Soramaro, First to Dream
+Sorrow's Path
+Soul Seizer
+Soul Strings
+Soulgorger Orgg
+Specter's Shriek
+Spectral Shift
+Spellweaver Volute
+Sphinx's Decree
+Spoils of the Vault
+Spy Network
+Squee's Revenge
+Standardize
+Steel Golem
+Stream of Consciousness
+Strongarm Tactics
+Stronghold Gambit
+Suffer the Past
+Sunbird Standard
+Suppress
+Sylvan Offering
+Sylvan Paradise
+Synthetic Destiny
+Taigam, Sidisi's Hand
+Takklemaggot
+Tariff
+Taunt
+Tears of Rage
+Tectonic Break
+Telim'Tor's Edict
+Temporal Cascade
+The Enigma Jewel
+Thermal Flux
+Thieves' Auction
+Thought Gorger
+Thoughtlace
+Thoughts of Ruin
+Three Wishes
+Throes of Chaos
+Time and Tide
+Tolarian Winds
+Torture Chamber
+Total War
+Touch of Darkness
+Trading Post
+Trait Doctoring
+Treacherous Link
+Treacherous Vampire
+Trickery Charm
+Tunnel Vision
+Turnabout
+Vampire Lacerator
+Venarian Glimmer
+Venomous Breath
+Viashino Sandswimmer
+Vicious Betrayal
+Visions
+Visions of Duplicity
+Vivisection
+Void
+Volcano Hellion
+Voodoo Doll
+Walk the Aeons
+Ward of Piety
+Warriors' Lesson
+Wave of Indifference
+Wave of Terror
+Wheel of Potential
+Whetwheel
+Whim of Volrath
+Whims of the Fates
+Whirlpool Warrior
+Whirlpool Whelm
+Wild Dogs
+Winds of Change
+Winter Sky
+Winter's Chill
+Winter's Night
+Wistful Thinking
+Witch Engine
+Word of Command
+World Queller
+Wormfang Behemoth
+Worms of the Earth
+Worst Fears
+Zedruu the Greathearted
+
+# Older checked cards that made a hurtful play now and then without it
+Acidic Soil
+Al-abara's Carpet
+Amber Prison
+Ashling the Pilgrim
+Assembly Hall
+Atalya, Samite Master
+Aven Windreader
+Behold the Beyond
+Belbe's Armor
+Bond of Agony
+Bone Flute
+Brilliant Spectrum
+Burn at the Stake
+Cagemail
+Charge Across the Araba
+Chronatog
+Circle of Despair
+Cleansing
+Command the Dreadhorde
+Compulsion
+Coral Trickster
+Cruel Deceiver
+Culling the Weak
+Death-Mask Duplicant
+Decree of Pain
+Descent into Madness
+Descent of the Dragons
+Deserter's Quarters
+Destined Confrontation
+Dispersing Orb
+Elder Druid
+Everythingamajig
+Feral Deceiver
+Flooded Shoreline
+Gaea's Liege
+Gargoyle Sentinel
+General's Regalia
+Ghoulcaller Gisa
+Giant Slug
+Goblin Game
+God-Eternal Bontu
+Grab the Reins
+Hard Cover
+Harsh Deceiver
+Heartwood Shard
+Hew the Entwood
+Ignition Team
+Infernal Plunge
+Kagemaro, First to Suffer
+Kaho, Minamo Historian
+Kindle the Carnage
+Krasis Incubation
+Kylox, Visionary Inventor
+Loxodon Peacekeeper
+Mad Prophet
+Magma Burst
+Magus of the Jar
+Magus of the Wheel
+Mental Discipline
+Mesmeric Trance
+Metamorphosis
+Mind Bomb
+Minds Aglow
+Momentous Fall
+Moonlight Bargain
+Nemata, Grove Guardian
+Orcish Settlers
+Ornate Kanzashi
+Pale Wayfarer
+Phyrexian Delver
+Phyrexian Processor
+Profane Transfusion
+Puppet's Verdict
+Reweave
+Rollick of Abandon
+Rupture
+Sacrifice
+Shield Dancer
+Skirk Volcanist
+Skirsdag Flayer
+Skyscribing
+Slate of Ancestry
+Slaughter the Strong
+Sokenzan Renegade
+Soldevi Sage
+Soratami Seer
+Summoner's Egg
+Swan Song
+Sylvan Awakening
+Thassa's Ire
+Thran Weaponry
+Tragic Arrogance
+Turbulent Dreams
+Vault 21: House Gambit
+Vexing Arcanix
+Voyager Staff
+Winnowing
+Aether Tradewinds
+Anthroplasm
+Archon of Valor's Reach
+Arcum's Whistle
+Banshee
+Barbarian Guides
+Betrayal of Flesh
+Brutal Deceiver
+Burnt Offering
+Champion of Stray Souls
+Chimeric Idol
+Chimeric Staff
+Collective Voyage
+Curfew
+Disaster Radius
+Dragon Mask
+Dryad's Caress
+Elite Arcanist
+Embercleave
+Emrakul, the Promised End
+Eye of Doom
+Falkenrath Torturer
+Firedrinker Satyr
+Flame-Kin War Scout
+Folio of Fancies
+Gargantuan Gorilla
+Goblin Machinist
+Hypochondria
+Jace's Archivist
+Jeweled Spirit
+Kiku, Night's Flower
+Kjeldoran Pride
+Knollspine Dragon
+Latulla, Keldon Overseer
+Loathsome Catoblepas
+Manor Gargoyle
+Mind Games
+Mind Over Matter
+Murderous Betrayal
+Myojin of Seeing Winds
+Nantuko Mentor
+Nihilistic Glee
+Oblivion Stone
+Oread of Mountain's Blaze
+Panacea
+Patriarch's Bidding
+Plague Boiler
+Pyromancy
+Quirion Ranger
+Rakalite
+Rakdos Charm
+Reaping the Rewards
+Ria Ivor, Bane of Bladehold
+Riptide Chronologist
+Riptide Mangler
+Scarecrow
+Scryb Ranger
+Sengir Nosferatu
+Shifty Doppelganger
+Sophic Centaur
+Soratami Cloud Chariot
+Soul Conduit
+Space Beleren
+Strands of Night
+Surge of Strength
+Tidewater Minion
+Treacherous Terrain
+Unspeakable Symbol
+Wall of Limbs
+Wall of Vipers
+Whispering Madness
+Wormfang Crab
+Zombie Boa
+Chimeric Coils
+Crown of Doom
+Cultural Exchange
+Diversionary Tactics
+Earthcraft
+Loxodon Lifechanter
+Minions' Murmurs
+Wild Magic Surge
+Zur's Weirding
+Sudden Disappearance
+Arcane Spyglass
+Firecat Blitz
+Merciless Resolve
+Soratami Cloudskater
+Dawnglare Invoker
+Raze
+Phyrexian Vault
+Diabolic Intent
+Malevolent Awakening
+Bronze Tablet
+Heroism
+Sword of the Paruns

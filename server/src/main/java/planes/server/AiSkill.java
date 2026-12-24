@@ -267,6 +267,25 @@ final class AiSkill {
         return name;
     }
 
+    /** The same profile with some settings changed (the arena tries settings this way), under a name of its own. */
+    static synchronized String variant(String profile, Map<AiProps, String> changes) {
+        Map<String, Map<AiProps, String>> table = table();
+        if (table == null || changes.isEmpty()) {
+            return profile;
+        }
+        String name = profile + " " + changes;
+        if (!table.containsKey(name)) {
+            Map<AiProps, String> made = new EnumMap<>(AiProps.class);
+            Map<AiProps, String> base = table.get(profile);
+            if (base != null) {
+                made.putAll(base);
+            }
+            made.putAll(changes);
+            table.put(name, made);
+        }
+        return name;
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Map<AiProps, String>> table() {
         try {
@@ -340,7 +359,7 @@ final class AiSkill {
      * phase. Land drops, responses and every other decision are Forge's own. The copies of the game the
      * lookahead plays in use Forge's plain controller, so slips only happen in the real game.
      */
-    static final class SkilledController extends planes.server.ai.BotPlayers.Controller {
+    static class SkilledController extends planes.server.ai.BotPlayers.Controller {
         /** Forge's picks the personality may set aside in one decision before it lets the AI pass. */
         private static final int MAX_SKIPS = 6;
         private final int slipPercent;
@@ -355,6 +374,9 @@ final class AiSkill {
             super(game, p, lp);
             this.slipPercent = slipPercent;
             this.mind = mind;
+            if (slipPercent > 0) {
+                repairsOnly();
+            }
         }
 
         /**
@@ -367,24 +389,43 @@ final class AiSkill {
 
         @Override
         public List<SpellAbility> chooseSpellAbilityToPlay() {
-            List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
+            final int floating = getPlayer().getManaPool().totalMana();
+            final List<SpellAbility> plays = super.chooseSpellAbilityToPlay();
             if (copy()) {
                 return plays;
             }
+            try {
+                return slipsAndHabits(plays, floating);
+            } catch (RuntimeException ex) {
+                PlanesServer.log("slips and habits failed (the play stands): " + ex);
+                return plays;
+            }
+        }
+
+        private List<SpellAbility> slipsAndHabits(List<SpellAbility> plays, int floating) {
             for (int skips = 0; plays != null && !plays.isEmpty(); skips++) {
                 SpellAbility first = plays.get(0);
-                if (slipPercent > 0 && slips(getGame(), getPlayer(), first)) {
-                    return null;
+                int pool = getPlayer().getManaPool().totalMana();
+                if (pool > floating || followsUp()) {
+                    // the mana for it was made as it was chosen, or a card was cast for it: too late to forget it, or to hold it
+                    return plays;
+                }
+                // (nor does anybody forget what to do with the mana of a ritual)
+                if (slipPercent > 0 && pool <= 1 && slips(getGame(), getPlayer(), first)) {
+                    dropped(first);
+                    return landAlone();
                 }
                 AiPersonality.Hold hold = mind == null ? AiPersonality.Hold.NONE : mind.hold(getGame(), getPlayer(), first);
                 if (hold == AiPersonality.Hold.NONE) {
                     return plays;
                 }
+                held(first);
                 if (hold == AiPersonality.Hold.PASS || skips >= MAX_SKIPS) {
                     return null;
                 }
                 // not this turn: Forge treats it as a play that can't be made this turn, and picks again
                 getAi().noteFailedCast(forge.ai.AiController.castKey(first));
+                floating = getPlayer().getManaPool().totalMana();
                 plays = super.chooseSpellAbilityToPlay();
                 if (plays != null && !plays.isEmpty() && plays.get(0) == first) {
                     return null;
@@ -415,7 +456,8 @@ final class AiSkill {
             }
             if (mind != null) {
                 try {
-                    mind.attack(attacker, combat);
+                    mind.attack(attacker, combat, this::sent);
+                    finishKill(attacker, combat);
                 } catch (RuntimeException ex) {
                     PlanesServer.log("personality attack failed (Forge's attack stands): " + ex);
                 }
@@ -465,6 +507,17 @@ final class AiSkill {
             if (missed > 0) {
                 PlanesServer.log(defender.getName() + " slips: misses " + missed + " block(s)");
             }
+        }
+
+        @Override
+        protected boolean keeps(SpellAbility sa) {
+            if (copy() || sa == null || !sa.isSpell() || sa.getHostCard() == null) {
+                return false;
+            }
+            if (turn == getGame().getPhaseHandler().getTurn() && Boolean.TRUE.equals(rolled.get(sa.getHostCard().getId()))) {
+                return true; // forgotten this turn
+            }
+            return mind != null && mind.keeps(getGame(), getPlayer(), sa);
         }
 
         private boolean slips(Game game, Player me, SpellAbility first) {

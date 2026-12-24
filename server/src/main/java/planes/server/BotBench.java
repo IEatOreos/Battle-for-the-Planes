@@ -70,9 +70,12 @@ import planes.server.ai.FreedCards;
  */
 public final class BotBench {
 
+    /** The bench as it was before every step had random numbers of its own, to compare. */
+    private static final boolean ONE_STREAM = Boolean.getBoolean("planes.bench.onestream");
+
     private static final String BENCH_DIR = "/planes/ai/bench/";
     /** The bench files in the jar (a jar can't be listed portably, so they are named here). */
-    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt", "pump.txt", "counter.txt", "edict.txt", "discard.txt", "loselife.txt", "sweep.txt", "gainlife.txt", "dig.txt", "tap.txt", "breakthrough.txt", "sim-combat.txt", "general.txt" };
+    static final String[] BENCH_FILES = { "tap-or-untap.txt", "change-targets.txt", "choose-source.txt", "name-card.txt", "exchange-control.txt", "prevent-damage.txt", "regenerate.txt", "choose-color.txt", "protection.txt", "gain-control.txt", "choose-type.txt", "charm.txt", "zone-moves.txt", "damage.txt", "destroy.txt", "draw.txt", "pump.txt", "counter.txt", "edict.txt", "discard.txt", "loselife.txt", "sweep.txt", "gainlife.txt", "dig.txt", "tap.txt", "breakthrough.txt", "sim-combat.txt", "never-stuck.txt", "general.txt" };
 
     private int runs = 5;
     private boolean flatMc;
@@ -233,6 +236,20 @@ public final class BotBench {
     /** What the bots cast or activated during a run. */
     static final class Recorder {
         final List<Play> plays = new ArrayList<>();
+        long seed;
+        Game game;
+
+        /**
+         * Fresh random numbers for every step, the same ones in the game with the card and the game without it. With
+         * one stream for the whole game, casting anything at all shifted every later roll, and a spell that did nothing
+         * (Pale Moon) "won" the bot 164 points because it happened to block well.
+         */
+        @Subscribe
+        public void onPhase(final forge.game.event.GameEventTurnPhase ev) {
+            if (!ONE_STREAM) {
+                MyRandom.setRandom(new Random((seed * 1_000L + game.getPhaseHandler().getTurn()) * 31L + ev.phase().ordinal()));
+            }
+        }
 
         @Subscribe
         public void onCast(final GameEventSpellAbilityCast ev) {
@@ -343,7 +360,7 @@ public final class BotBench {
     private Played play(final Scenario s, final long seed, final List<String> lines, final RunResult res) {
         final Played out = new Played();
         MyRandom.setRandom(new Random(seed));
-        final Game game = newGame();
+        final Game game = newGame(s);
         out.game = game;
         final Recorder rec = out.rec;
         try {
@@ -360,6 +377,8 @@ public final class BotBench {
                 game.getPhaseHandler().resetPriority();
             }
             game.getPhaseHandler().onStackResolved();
+            rec.seed = seed;
+            rec.game = game;
             game.subscribeToEvents(rec);
             if (verbose && res.log.isEmpty()) {
                 res.log.add("decisions at the start: " + explain(game, s));
@@ -369,6 +388,11 @@ public final class BotBench {
             final Player opp = game.getPlayers().get(0);
             out.ai = ai;
             out.opp = opp;
+            if (opp.getController() instanceof planes.server.ai.BotPlayers.Controller c) {
+                // the boards were drawn up against an opponent that plays as Forge does: one that keeps its Hill Giant at
+                // home at 4 life is not there to be beaten (Bronze Tablet)
+                c.setSenses(Set.of());
+            }
             final Player untilPlayer = "human".equals(s.untilPlayer) ? opp : ai;
             final PhaseType untilPhase = PhaseType.smartValueOf(s.untilPhase);
             final PhaseType startPhase = game.getPhaseHandler().getPhase();
@@ -453,10 +477,22 @@ public final class BotBench {
         return out.toString();
     }
 
-    private Game newGame() {
+    /** The bot under test: the plain one, or one of the personalities players meet (personality=gambler). */
+    private LobbyPlayerAi tested(final Scenario s) {
+        if (baseline || forgeLogic) {
+            return new LobbyPlayerAi("Bot", null);
+        }
+        if (s.personality == null) {
+            return new BotPlayers.Bot("Bot");
+        }
+        final AiSkill.Level level = AiSkill.level(AiSkill.DEFAULT_LEVEL);
+        return AiSkill.player("Bot", 0, AiSkill.ensureProfile(level, s.personality), level, s.personality);
+    }
+
+    private Game newGame(final Scenario s) {
         final List<RegisteredPlayer> players = Lists.newArrayList();
         players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Opponent", null) : new BotPlayers.Bot("Opponent")));
-        players.add(new RegisteredPlayer(new Deck()).setPlayer(baseline || forgeLogic ? new LobbyPlayerAi("Bot", null) : new BotPlayers.Bot("Bot")));
+        players.add(new RegisteredPlayer(new Deck()).setPlayer(tested(s)));
         final GameRules rules = new GameRules(GameType.Constructed);
         final Match match = new Match(rules, players, "Bench");
         final Game game = new Game(players, rules, match);
@@ -469,6 +505,8 @@ public final class BotBench {
 
     static final class Scenario {
         String file, title;
+        /** One of {@link AiPersonality}'s, or null. */
+        String personality;
         final Set<String> cards = new LinkedHashSet<>();
         final Map<String, String> board = new LinkedHashMap<>();
         final List<String> expects = new ArrayList<>();
@@ -519,6 +557,7 @@ public final class BotBench {
                             cur.expects.add(value);
                         }
                     }
+                    case "personality" -> cur.personality = value;
                     case "until" -> {
                         final String[] pp = value.split(":");
                         cur.untilPlayer = pp[0].trim().toLowerCase(Locale.ROOT);

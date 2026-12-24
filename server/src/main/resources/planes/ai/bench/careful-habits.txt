@@ -1,0 +1,214 @@
+# How the look ahead (CarefulPlay, LongLook) goes together with a personality's habits and the checks of the attack and
+# the blocks. personality= gives the bot one of the personalities players meet (gambler, control-mage, hoarder).
+
+[Flesh Reaver: a Gambler does not throw it into the attack that would kill it]
+cards=Flesh Reaver
+personality=gambler
+activeplayer=ai
+activephase=MAIN1
+ailife=4
+humanlife=12
+aibattlefield=Swamp;Swamp;Swamp;Flesh Reaver;Grizzly Bears
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=life ai >= 4
+
+[Hunter's Insight: a Hoarder attacks with the creature it was cast on]
+cards=Hunter's Insight
+personality=hoarder
+activeplayer=ai
+activephase=MAIN1
+humanlife=8
+aibattlefield=Forest;Forest;Forest;Craw Wurm;Hill Giant
+aihand=Hunter's Insight
+ailibrary=Forest;Grizzly Bears;Forest;Hill Giant;Forest;Craw Wurm;Forest;Forest;Grizzly Bears;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+humanbattlefield=Wall of Stone;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Hunter's Insight
+expect=hand ai >= 2
+
+[Void: a Control Mage with a land to play counts its mana too, and casts it with Terror in hand]
+cards=Void
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Mountain;Mountain;Mountain
+aihand=Void;Terror;Swamp
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Hill Giant;Craw Wurm;Hill Giant;Craw Wurm;Craw Wurm;Mountain;Forest;Mountain;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Void
+
+[Desperate Gambit: a Gambler does not flip the coin for nothing]
+cards=Desperate Gambit
+personality=gambler
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Mountain;Mountain;Wall of Stone
+aihand=Desperate Gambit
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Wall of Stone;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=nocast Desperate Gambit
+
+[Hunter's Insight: a Control Mage thinks once, and keeps it for the opponent's turn]
+cards=Hunter's Insight
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Forest;Forest;Forest;Craw Wurm
+aihand=Hunter's Insight
+ailibrary=Forest;Forest;Forest;Forest;Forest;Forest;Forest;Forest
+humanbattlefield=Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=nocast Hunter's Insight
+
+[Breath of Fury: attacks with both creatures it needs for the second combat, and wins]
+cards=Breath of Fury
+activeplayer=ai
+activephase=MAIN1
+ailife=20
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Giant Spider
+aihand=Breath of Fury
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Tapped;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Breath of Fury
+expect=life human <= 0
+
+[Venomous Breath: the block it is cast for is made]
+cards=Venomous Breath
+activeplayer=human
+activephase=MAIN1
+ailife=9
+aibattlefield=Forest;Forest;Forest;Forest;Grizzly Bears
+aihand=Venomous Breath
+ailibrary=Forest;Forest;Forest;Forest
+humanbattlefield=Craw Wurm;Forest;Forest
+humanhand=Shivan Dragon
+humanlibrary=Forest;Forest;Forest;Forest
+until=human:END_OF_TURN
+expect=cast Venomous Breath
+expect=zone Craw Wurm Graveyard
+
+[Gargoyle Sentinel: the mana left over still pays for the Aura]
+cards=Gargoyle Sentinel
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Plains;Plains;Plains;Plains;Plains;Plains;Plains;Plains;Gargoyle Sentinel
+aihand=Faith's Fetters
+ailibrary=Plains;Plains;Plains;Plains
+humanbattlefield=Craw Wurm;Forest;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Faith's Fetters
+
+[Burnt Offering: a Control Mage casts the creature it was made for, with Terror in hand]
+cards=Burnt Offering
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Plains;Plains;Plains;Grizzly Bears
+aihand=Burnt Offering;Wurmcoil Engine;Terror
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Wall of Stone;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlibrary=Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Burnt Offering
+expect=cast Wurmcoil Engine
+
+[Past in Flames: a Control Mage doesn't wait with the spells it can only cast this turn]
+cards=Past in Flames
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+humanlife=9
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Past in Flames
+aigraveyard=Lightning Bolt;Lightning Bolt;Lightning Bolt
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=cast Past in Flames
+expect=life human <= 0
+
+[Void: a Control Mage doesn't count on mana from Evolving Wilds]
+cards=Void
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Mountain;Mountain;Mountain
+aihand=Void;Terror;Evolving Wilds
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Hill Giant;Craw Wurm;Hill Giant;Craw Wurm;Craw Wurm;Mountain;Forest;Mountain;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Void
+
+[Breath of Fury: a Gambler near death still makes the attack that wins]
+cards=Breath of Fury
+personality=gambler
+activeplayer=ai
+activephase=MAIN1
+ailife=7
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Giant Spider
+aihand=Breath of Fury
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Tapped;Hill Giant|Tapped;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Breath of Fury
+expect=life human <= 0
+
+[Infernal Plunge: a Control Mage doesn't wait with the instant it made the mana for]
+cards=Infernal Plunge
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+ailife=20
+humanlife=4
+aibattlefield=Mountain;Memnite
+aihand=Infernal Plunge;Char
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Wall of Stone;Forest;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Infernal Plunge
+expect=life human <= 0
+
+[Breath of Fury: when it is countered, the bot thinks again about the attack that goes with it]
+cards=Breath of Fury
+activeplayer=ai
+activephase=MAIN1
+ailife=6
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Giant Spider
+aihand=Breath of Fury
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Tapped;Hill Giant|Tapped;Island;Island;Island
+humanhand=Counterspell
+humanlibrary=Island;Island;Island;Island
+until=human:END_OF_TURN
+expect=cast Breath of Fury
+expect=zone Counterspell Graveyard
+expect=life ai >= 1
+
+[Confiscation Coup: takes the legend it has already, and the game goes on after the legend rule]
+cards=Confiscation Coup
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Island;Island;Island;Island;Island;Gisela, the Broken Blade
+aihand=Confiscation Coup
+ailibrary=Island;Island;Island;Island
+humanbattlefield=Gisela, the Broken Blade;Plains;Plains;Plains
+humanlibrary=Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Confiscation Coup -> Gisela, the Broken Blade
+expect=zone Gisela, the Broken Blade Graveyard

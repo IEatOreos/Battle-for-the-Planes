@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The AI personalities: three play styles with a character of their own, offered beside aggressive, balanced and
@@ -298,7 +299,7 @@ final class AiPersonality {
                 }
                 return Hold.NONE;
             }
-            if (!game.getStack().isEmpty() || !ph.getPhase().isMain()) {
+            if (!game.getStack().isEmpty() || !ph.getPhase().isMain() || onlyNow(host) || ritual(me)) {
                 return Hold.NONE;
             }
             if (answer) {
@@ -310,13 +311,8 @@ final class AiPersonality {
                 return Hold.NONE;
             }
             // a sorcery-speed spell: not if it taps the AI out below the cost of its cheapest answer
-            Card keep = cheapestAnswer(me, host);
-            if (keep == null || me.getLife() <= CONTROL_DESPERATE_LIFE) {
-                return Hold.NONE;
-            }
-            int cost = sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
-            int mana = ComputerUtilMana.getAvailableManaEstimate(me);
-            if (mana - cost >= keep.getCMC() || mana < keep.getCMC()) {
+            Card keep = tapsBelow(me, sa);
+            if (keep == null) {
                 return Hold.NONE; // it can do both, or it can't cast the answer anyway
             }
             if (heldManaOnOwnTurn == ownTurns - 1) {
@@ -326,6 +322,74 @@ final class AiPersonality {
             PlanesServer.log(me.getName() + " (Control Mage) keeps " + keep.getCMC() + " mana open for " + keep.getName()
                     + " instead of casting " + host.getName());
             return Hold.SKIP;
+        }
+
+        /** The answer in the AI's hand it could not cast any more after this spell, with the land it may still play; or null. */
+        private static Card tapsBelow(Player me, SpellAbility sa) {
+            Card keep = cheapestAnswer(me, sa.getHostCard());
+            if (keep == null || me.getLife() <= CONTROL_DESPERATE_LIFE) {
+                return null;
+            }
+            if (sa.getActivatingPlayer() == null) {
+                sa.setActivatingPlayer(me);
+            }
+            // what it really costs: X, and the tax on a commander
+            int cost, mana;
+            try {
+                cost = sa.getPayCosts() == null ? 0
+                        : ComputerUtilMana.calculateManaCost(sa.getPayCosts(), sa, me, true, 0, false).getConvertedManaCost();
+                mana = ComputerUtilMana.getAvailableManaEstimate(me);
+            } finally {
+                forge.game.cost.CostPayment.handleOfferings(sa, true, false); // the creature it would give up for it (emerge) stays usable
+            }
+            for (Card c : me.getCardsIn(forge.game.zone.ZoneType.Hand)) {
+                if (c.isLand() && !c.getManaAbilities().isEmpty() && !c.getOracleText().contains("enters tapped")
+                        && me.canPlayLand(c, false, null)) {
+                    mana++;
+                    break;
+                }
+            }
+            return mana - cost >= keep.getCMC() || mana < keep.getCMC() ? null : keep;
+        }
+
+        private static final Pattern FROM_THERE = Pattern.compile(
+                "(?i)flashback|escape|jump-start|harmonize|retrace|disturb|aftermath|cast [^.]{0,40} from (your graveyard|exile)");
+
+        /** A card some effect lets the AI cast from its graveyard or from exile this turn (Past in Flames): it can't wait. */
+        private static boolean onlyNow(Card host) {
+            return (host.isInZone(forge.game.zone.ZoneType.Graveyard) || host.isInZone(forge.game.zone.ZoneType.Exile))
+                    && !host.isForetold() && !host.isPlotted() && !host.isOnAdventure()
+                    && !FROM_THERE.matcher(host.getOracleText()).find();
+        }
+
+        /** Mana in the pool, of a ritual most likely: it is gone at the end of the phase, and pays for no answer after that. */
+        private static boolean ritual(Player me) {
+            return me.getManaPool().totalMana() > 1;
+        }
+
+        /**
+         * Control Mage: whether {@link #hold} would keep this spell for the opponent's turn, or for the mana, whatever it is
+         * worth. Asked before the AI thinks long about it, and decides nothing anew.
+         */
+        boolean keeps(Game game, Player me, SpellAbility sa) {
+            tick(game, me);
+            PhaseHandler ph = game.getPhaseHandler();
+            if (!controlMage() || sa == null || !sa.isSpell() || sa.isLandAbility() || sa.getHostCard() == null
+                    || ph == null || !ph.isPlayerTurn(me) || ph.getPhase() == null || !ph.getPhase().isMain()
+                    || !game.getStack().isEmpty()) {
+                return false;
+            }
+            Card host = sa.getHostCard();
+            if (onlyNow(host) || ritual(me)) {
+                return false;
+            }
+            if (instantSpeed(host)) {
+                if (isAnswer(sa) && once(game, host)) {
+                    PlanesServer.log(me.getName() + " (Control Mage) keeps " + host.getName() + " for the opponent's turn");
+                }
+                return isAnswer(sa);
+            }
+            return heldManaOnOwnTurn == ownTurns && tapsBelow(me, sa) != null;
         }
 
         /**
@@ -345,6 +409,7 @@ final class AiPersonality {
                 Card host = sa.getHostCard();
                 if (host == null || sa.isManaAbility() || sa.isLandAbility() || !isChance(sa) || anyTargets(sa)
                         || sa.costHasManaX() || !onlyManaOrTap(sa) || ComputerUtilCard.isCardRemAIDeck(host)
+                        || planes.server.ai.BotPlayers.careful(sa) // the look ahead has turned it down
                         || ai.hasFailedToCast(sa) || !once(game, host)) {
                     continue;
                 }
@@ -360,14 +425,18 @@ final class AiPersonality {
 
         // -------------------------------------------------------------- combat
 
-        /** Gambler and Hoarder change the attack Forge declared. */
-        void attack(Player me, Combat combat) {
+        /**
+         * Gambler and Hoarder change the attack Forge declared.
+         *
+         * @param sent the attackers a card was just spent on: they stay in the attack
+         */
+        void attack(Player me, Combat combat, java.util.function.Predicate<Card> sent) {
             Game game = me.getGame();
             tick(game, me);
             if (gambler()) {
                 gamblerAttack(me, combat);
             } else if (hoarder()) {
-                hoarderAttack(me, combat);
+                hoarderAttack(me, combat, sent);
             }
         }
 
@@ -381,7 +450,9 @@ final class AiPersonality {
             }
             List<Card> extra = new ArrayList<>();
             for (Card c : me.getCreaturesInPlay()) {
-                if (!combat.isAttacking(c) && c.getNetCombatDamage() > 0 && CombatUtil.canAttack(c, target)) {
+                // (never one that hurts its own player or dies of the attack, Flesh Reaver: the look ahead kept it home)
+                if (!combat.isAttacking(c) && c.getNetCombatDamage() > 0 && planes.server.ai.BotPlayers.attacksFreely(c, target)
+                        && !planes.server.ai.BotPlayers.cautious(c)) {
                     extra.add(c);
                 }
             }
@@ -394,7 +465,7 @@ final class AiPersonality {
             }
         }
 
-        private void hoarderAttack(Player me, Combat combat) {
+        private void hoarderAttack(Player me, Combat combat, java.util.function.Predicate<Card> sent) {
             List<Card> declared = new ArrayList<>();
             for (Card c : combat.getAttackers()) {
                 if (c.getController() == me) {
@@ -412,12 +483,17 @@ final class AiPersonality {
                 }
                 List<Card> all = new ArrayList<>();
                 for (Card c : me.getCreaturesInPlay()) {
-                    if ((combat.isAttacking(c) || CombatUtil.canAttack(c, opp)) && c.getNetCombatDamage() > 0) {
+                    // (one that attacks somebody else already does nothing to this one)
+                    if ((combat.isAttacking(c) ? combat.getDefenderPlayerByAttacker(c) == opp
+                            : planes.server.ai.BotPlayers.attacksFreely(c, opp) && !planes.server.ai.BotPlayers.cautious(c)) && c.getNetCombatDamage() > 0) {
                         all.add(c);
                     }
                 }
                 int through = throughDamage(all, opp, combat);
-                boolean lethal = canDie(opp) && through >= opp.getLife();
+                // (nor does one that attacks a planeswalker kill its player)
+                List<Card> face = new ArrayList<>(all);
+                face.removeIf(c -> combat.isAttacking(c) && combat.getDefenderByAttacker(c) != opp);
+                boolean lethal = canDie(opp) && (face.size() == all.size() ? through : throughDamage(face, opp, combat)) >= opp.getLife();
                 boolean patient = ownTurns < HOARDER_PATIENCE_TURNS;
                 boolean big = patient
                         ? through >= Math.max(HOARDER_SWING_MIN_DAMAGE, opp.getLife() / HOARDER_SWING_LIFE_DIVISOR)
@@ -469,6 +545,9 @@ final class AiPersonality {
             // to block with (they risk no creature), as long as the ones at home still hold off the crack-back
             List<Card> home = new ArrayList<>(), free = new ArrayList<>();
             for (Card c : declared) {
+                if (sent.test(c)) {
+                    continue;
+                }
                 Player p = combat.getDefenderPlayerByAttacker(c);
                 (p != null && unblockable(c, p) ? free : home).add(c);
             }
@@ -530,7 +609,7 @@ final class AiPersonality {
     private static boolean add(Combat combat, List<Card> extra, Player target) {
         List<Card> added = new ArrayList<>();
         for (Card c : extra) {
-            if (!combat.isAttacking(c) && CombatUtil.canAttack(c, target)) {
+            if (!combat.isAttacking(c) && planes.server.ai.BotPlayers.attacksFreely(c, target)) {
                 combat.addAttacker(c, target);
                 added.add(c);
             }

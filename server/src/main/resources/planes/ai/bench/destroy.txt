@@ -155,17 +155,6 @@ aibattlefield=Forest;Forest;Quagmire Druid;Serra Angel
 until=human:END_OF_TURN
 expect=nocast Quagmire Druid
 
-[Raze: destroys the opponent's Maze of Ith]
-cards=Raze
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Mountain;Mountain;Mountain;Plains;Plains
-aihand=Raze
-humanbattlefield=Maze of Ith
-until=ai:END_OF_TURN
-expect=cast Raze
-expect=zone Maze of Ith Graveyard
-
 [Rumbling Crescendo: destroys the opponent's Maze of Ith]
 cards=Rumbling Crescendo
 activeplayer=ai
@@ -233,17 +222,6 @@ aibattlefield=Forest;Forest;Forest;Forest;Tornado
 humanbattlefield=Serra Angel
 until=human:END_OF_TURN
 expect=cast Tornado
-expect=zone Serra Angel Graveyard
-
-[Wild Magic Surge: destroys the opponent's Serra Angel]
-cards=Wild Magic Surge
-activeplayer=ai
-activephase=MAIN1
-aibattlefield=Mountain;Mountain;Mountain
-aihand=Wild Magic Surge
-humanbattlefield=Serra Angel
-until=human:END_OF_TURN
-expect=cast Wild Magic Surge
 expect=zone Serra Angel Graveyard
 
 [Winnow: destroys the opponent's Serra Angel]

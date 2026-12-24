@@ -108,3 +108,77 @@ humanbattlefield=Craw Wurm;Forest;Forest
 humanlibrary=Forest;Forest;Forest;Forest
 until=ai:END_OF_TURN
 expect=cast Faith's Fetters
+
+[Burnt Offering: a Control Mage casts the creature it was made for, with Terror in hand]
+cards=Burnt Offering
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Plains;Plains;Plains;Grizzly Bears
+aihand=Burnt Offering;Wurmcoil Engine;Terror
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Wall of Stone;Plains;Plains;Plains;Plains
+humanhand=Grizzly Bears
+humanlibrary=Plains;Plains;Plains;Plains
+until=ai:END_OF_TURN
+expect=cast Burnt Offering
+expect=cast Wurmcoil Engine
+
+[Past in Flames: a Control Mage doesn't wait with the spells it can only cast this turn]
+cards=Past in Flames
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+humanlife=9
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Past in Flames
+aigraveyard=Lightning Bolt;Lightning Bolt;Lightning Bolt
+humanbattlefield=Forest
+until=ai:END_OF_TURN
+expect=cast Past in Flames
+expect=life human <= 0
+
+[Void: a Control Mage doesn't count on mana from Evolving Wilds]
+cards=Void
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+aibattlefield=Swamp;Swamp;Swamp;Mountain;Mountain;Mountain
+aihand=Void;Terror;Evolving Wilds
+ailibrary=Swamp;Swamp;Swamp;Swamp;Swamp;Swamp
+humanbattlefield=Hill Giant;Craw Wurm;Hill Giant;Craw Wurm;Craw Wurm;Mountain;Forest;Mountain;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=nocast Void
+
+[Breath of Fury: a Gambler near death still makes the attack that wins]
+cards=Breath of Fury
+personality=gambler
+activeplayer=ai
+activephase=MAIN1
+ailife=7
+humanlife=6
+aibattlefield=Mountain;Mountain;Mountain;Mountain;Grizzly Bears;Giant Spider
+aihand=Breath of Fury
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Hill Giant|Tapped;Hill Giant|Tapped;Mountain;Mountain
+humanlibrary=Mountain;Mountain;Mountain;Mountain
+until=ai:END_OF_TURN
+expect=cast Breath of Fury
+expect=life human <= 0
+
+[Infernal Plunge: a Control Mage doesn't wait with the instant it made the mana for]
+cards=Infernal Plunge
+personality=control-mage
+activeplayer=ai
+activephase=MAIN1
+ailife=20
+humanlife=4
+aibattlefield=Mountain;Memnite
+aihand=Infernal Plunge;Char
+ailibrary=Mountain;Mountain;Mountain;Mountain
+humanbattlefield=Wall of Stone;Forest;Forest
+humanlibrary=Forest;Forest;Forest;Forest
+until=ai:END_OF_TURN
+expect=cast Infernal Plunge
+expect=life human <= 0

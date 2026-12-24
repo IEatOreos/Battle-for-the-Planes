@@ -84,6 +84,8 @@ final class Choices {
 
     /** The plan this one took the place of the same turn. */
     private Choices before;
+    /** Whether a card was played for this plan; else it is only what a permanent will be answered this turn. */
+    private boolean play;
 
     private Choices(final Player p, final int focus, final Map<String, String> answers, final boolean recording) {
         this.player = p.getId();
@@ -107,6 +109,7 @@ final class Choices {
         } else {
             final Choices c = new Choices(ai, focus, answers, false);
             c.made(sa);
+            c.play = sa != null;
             c.fought = fought;
             final Choices was = put(ai, c);
             c.before = was != null && was.made && !was.recording && was.turn == c.turn ? was : null;
@@ -135,10 +138,12 @@ final class Choices {
         if (!after(p)) {
             return false;
         }
+        final Card of = focus(p);
+        final boolean there = of != null && of.isInPlay() && of.getController() == p; // else it is gone, and its ability too
         for (Map.Entry<String, String> e : c.answers.entrySet()) {
             final String key = e.getKey();
             final int n = key.lastIndexOf('|');
-            if ((key.contains("|next " + p.getGame().getPhaseHandler().getPhase() + "|") || key.contains("|use|"))
+            if ((key.contains("|next " + p.getGame().getPhaseHandler().getPhase() + "|") || there && key.contains("|use|"))
                     && !"any".equals(e.getValue()) && !"none".equals(e.getValue())
                     && c.seen.getOrDefault(key.substring(0, n), 0) <= Integer.parseInt(key.substring(n + 1))) {
                 return true;
@@ -179,16 +184,32 @@ final class Choices {
 
     /** Whether the play was aimed at this card, or is attached to it, or it is the card played. */
     static boolean touched(final Player p, final Card t) {
-        final Choices c = of(p);
-        if (c == null) {
-            return false;
-        }
-        for (Card a : t.getAttachedCards()) {
-            if (a.getId() == c.focus) {
+        // (or an earlier one this turn)
+        for (Choices c = of(p); c != null; c = c.before) {
+            if (!c.play && !c.recording) {
+                continue;
+            }
+            for (Card a : t.getAttachedCards()) {
+                if (a.getId() == c.focus) {
+                    return true;
+                }
+            }
+            if (c.aimed.contains(t.getId()) || t.getId() == c.focus) {
                 return true;
             }
         }
-        return c.aimed.contains(t.getId()) || t.getId() == c.focus;
+        return false;
+    }
+
+    /** The same, or an instant without a target was played: it may be about any creature. */
+    static boolean concerns(final Player p, final Card t) {
+        for (Choices c = of(p); c != null; c = c.before) {
+            final Card played = c.play && c.aimed.isEmpty() ? p.getGame().findById(c.focus) : null;
+            if (played != null && !played.isInPlay()) {
+                return true;
+            }
+        }
+        return touched(p, t);
     }
 
     /** A question about the turn after the play, not asked by the card itself. Null in the real game if nothing is planned. */

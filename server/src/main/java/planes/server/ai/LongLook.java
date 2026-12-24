@@ -375,7 +375,9 @@ final class LongLook {
         if (g > plain && plain != Integer.MIN_VALUE && byDefault != null && onlyLuck(sa, with, settled(with, byDefault), g - plain)) {
             answers = settled(with, byDefault);
             g = plain;
+            won = won(byDefault);
         }
+        boolean always = won; // in every deal
         // a play that does harm in the first deal is not looked at in the others, unless what it does depends on a hand
         // the bot can't see (Abandon Hope against two lands)
         if (g == Integer.MIN_VALUE || g < -HARM && !unseen(sa)) {
@@ -412,11 +414,15 @@ final class LongLook {
                 return d;
             }
             sum += d;
+            always &= won(last);
             low = Math.min(low, d);
             high = Math.max(high, d);
             n++;
             idle += both(d) ? 1 : 0;
             each.add(d);
+        }
+        if (always && (n > 1 || CarefulPlay.certain(sa))) {
+            fought.add(sa.getHostCard().getId()); // its attack wins this turn, whatever is drawn: no other is better
         }
         int avg = (int) (sum / n);
         if (avg < 0 && near != null && !late()) {
@@ -703,6 +709,7 @@ final class LongLook {
      */
     private int explore(final SpellAbility sa, final int given) {
         Outcome now = last;
+        won = won(now);
         if (given == Integer.MIN_VALUE || now == null || now.asked.isEmpty()) {
             return given;
         }
@@ -818,6 +825,7 @@ final class LongLook {
             now = all.get(soon);
         }
         answers = settled(chosen, now);
+        won = won(now);
         return best;
     }
 
@@ -846,6 +854,9 @@ final class LongLook {
         }
         return null;
     }
+
+    /** Whether the best answers of the first deal win this very turn. */
+    private boolean won;
 
     /** Whether the bot has won this very turn: no other answer does better, and the time is short. */
     private static boolean won(final Outcome o) {

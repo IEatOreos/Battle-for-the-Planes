@@ -454,7 +454,7 @@ final class BlockSense {
      * combat, and their creatures can't finish the player next turn. One block in a combat, the one that stops the least
      * damage. True if it changed anything.
      */
-    static boolean lateChump(final Player me, final Combat combat) {
+    static boolean lateChump(final Player me, final Combat combat, final Predicate<Card> meant) {
         if (!choosesOwnBlocks(me) || !me.canLoseLife() || me.cantLoseForZeroOrLessLife()
                 || me.isMonarch() || me.hasInitiative()) { // any combat damage would hand those over
             return false;
@@ -463,7 +463,7 @@ final class BlockSense {
         final List<Card> chumped = new ArrayList<>();
         for (Card a : combat.getAttackersOf(me)) {
             final List<Card> blockers = combat.getBlockers(a);
-            if (blockers.size() == 1 && justDies(blockers.get(0), a, me, combat, deaths) && harmless(a, me, combat)) {
+            if (blockers.size() == 1 && !meant.test(a) && !meant.test(blockers.get(0)) && justDies(blockers.get(0), a, me, combat, deaths) && harmless(a, me, combat)) {
                 chumped.add(a);
             }
         }

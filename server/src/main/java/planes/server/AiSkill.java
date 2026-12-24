@@ -396,10 +396,13 @@ final class AiSkill {
             }
             for (int skips = 0; plays != null && !plays.isEmpty(); skips++) {
                 SpellAbility first = plays.get(0);
-                if (getPlayer().getManaPool().totalMana() > floating) {
-                    return plays; // the mana for it was made as it was chosen: too late to forget it, or to hold it
+                int pool = getPlayer().getManaPool().totalMana();
+                if (pool > floating || followsUp()) {
+                    // the mana for it was made as it was chosen, or a card was cast for it: too late to forget it, or to hold it
+                    return plays;
                 }
-                if (slipPercent > 0 && slips(getGame(), getPlayer(), first)) {
+                // (nor does anybody forget what to do with the mana of a ritual)
+                if (slipPercent > 0 && pool <= 1 && slips(getGame(), getPlayer(), first)) {
                     dropped(first);
                     return landAlone();
                 }

@@ -228,6 +228,7 @@ final class CarefulPlay {
         }
         tried.put(holding(c), 1);
         final String when = when(ai.getGame(), null);
+        tried.remove(when + "/" + state(ai) + "/haste");
         for (Card o : cards(ai)) {
             if (o != c && tried.remove(when + "/" + state(ai) + "/" + o.getId()) != null) {
                 tried.computeIfPresent(when + "/" + o.getId(), (k, n) -> n > 1 ? n - 1 : null);
@@ -568,7 +569,7 @@ final class CarefulPlay {
     }
 
     /** Whether one copy of the turn shows what the play does: no coin, no card that is another one in each deal. */
-    private static boolean certain(final SpellAbility sa) {
+    static boolean certain(final SpellAbility sa) {
         return !LongLook.unseen(sa) && !LongLook.draws(sa) && !Luck.repeats(sa) && !sa.getHostCard().hasKeyword(Keyword.CASCADE);
     }
 

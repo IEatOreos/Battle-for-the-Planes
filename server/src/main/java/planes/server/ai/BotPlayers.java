@@ -163,6 +163,7 @@ public final class BotPlayers {
                 return think();
             }
             repairMarkers();
+            following = false;
             refusals = 0;
             forgeTook = 0;
             try (GhostMemory aside = putGhostsAside()) {
@@ -195,6 +196,7 @@ public final class BotPlayers {
             if (real && !mainPhase) {
                 final SpellAbility next = FollowUp.next(getPlayer());
                 if (next != null) {
+                    following = true;
                     return java.util.List.of(next);
                 }
             }
@@ -204,6 +206,7 @@ public final class BotPlayers {
                 final SpellAbility use = LongLook.planned(getPlayer());
                 final SpellAbility next = use != null ? use : FollowUp.next(getPlayer());
                 if (next != null) {
+                    following = true;
                     return java.util.List.of(next);
                 }
                 final java.util.List<SpellAbility> first = careful();
@@ -337,6 +340,13 @@ public final class BotPlayers {
                 System.err.println("[planes] check of the chosen play failed: " + ex);
             }
             return false;
+        }
+
+        /** Whether the play chosen last is the one a card was played for this turn (the creature after a ritual). */
+        private boolean following;
+
+        protected final boolean followsUp() {
+            return following;
         }
 
         /** The play picked is not made after all, a beginner forgets it: what was planned with it goes too. */
@@ -1215,9 +1225,9 @@ public final class BotPlayers {
                 Bands.block(player, combat);
                 if (!getGame().isSimulationCopy()) {
                     sense(PlaySense.TEAM_BLOCK, combat, () -> BlockSense.teamBlock(defender, combat));
-                    if (!CarefulPlay.played(player) || !Choices.after(player)) { // else the block may be what the card was played for
-                        sense(PlaySense.LATE_CHUMP, combat, () -> BlockSense.lateChump(defender, combat));
-                    }
+                    // (not a block a card was played for this turn)
+                    final boolean played = CarefulPlay.played(player) && Choices.after(player);
+                    sense(PlaySense.LATE_CHUMP, combat, () -> BlockSense.lateChump(defender, combat, c -> played && Choices.concerns(player, c)));
                     sense(PlaySense.LAST_STAND, combat, () -> CombatSense.lastStand(defender, combat));
                 }
             } finally {
@@ -1248,9 +1258,13 @@ public final class BotPlayers {
                 if (CarefulPlay.ON && attacker == player) {
                     // (the attack in a plan may be nothing but what Forge did in the copy: there was no time for others)
                     final boolean plan = FollowUp.attack(player, combat);
-                    decided = plan ? Choices.fought(player) : weigh(combat);
+                    final boolean chosen = plan && Choices.fought(player);
+                    decided = chosen || weigh(combat);
+                    // (a creature cast this turn is not in the plan, which was made before it could attack)
+                    final int turn = getGame().getPhaseHandler().getTurn();
                     for (forge.game.card.Card c : combat.getAttackers()) {
-                        if (plan && CarefulPlay.played(player) && (decided || Choices.touched(player, c))) {
+                        if (CarefulPlay.played(player) && Choices.after(player)
+                                && (chosen || (plan || c.getTurnInZone() == turn) && Choices.touched(player, c))) {
                             sent.add(c.getId());
                         }
                     }

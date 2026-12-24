@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The AI personalities: three play styles with a character of their own, offered beside aggressive, balanced and
@@ -298,7 +299,7 @@ final class AiPersonality {
                 }
                 return Hold.NONE;
             }
-            if (!game.getStack().isEmpty() || !ph.getPhase().isMain()) {
+            if (!game.getStack().isEmpty() || !ph.getPhase().isMain() || onlyNow(host) || ritual(me)) {
                 return Hold.NONE;
             }
             if (answer) {
@@ -329,15 +330,41 @@ final class AiPersonality {
             if (keep == null || me.getLife() <= CONTROL_DESPERATE_LIFE) {
                 return null;
             }
-            int cost = sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
-            int mana = ComputerUtilMana.getAvailableManaEstimate(me);
+            if (sa.getActivatingPlayer() == null) {
+                sa.setActivatingPlayer(me);
+            }
+            // what it really costs: X, and the tax on a commander
+            int cost, mana;
+            try {
+                cost = sa.getPayCosts() == null ? 0
+                        : ComputerUtilMana.calculateManaCost(sa.getPayCosts(), sa, me, true, 0, false).getConvertedManaCost();
+                mana = ComputerUtilMana.getAvailableManaEstimate(me);
+            } finally {
+                forge.game.cost.CostPayment.handleOfferings(sa, true, false); // the creature it would give up for it (emerge) stays usable
+            }
             for (Card c : me.getCardsIn(forge.game.zone.ZoneType.Hand)) {
-                if (c.isLand() && !c.getOracleText().contains("enters tapped") && me.canPlayLand(c, false, null)) {
+                if (c.isLand() && !c.getManaAbilities().isEmpty() && !c.getOracleText().contains("enters tapped")
+                        && me.canPlayLand(c, false, null)) {
                     mana++;
                     break;
                 }
             }
             return mana - cost >= keep.getCMC() || mana < keep.getCMC() ? null : keep;
+        }
+
+        private static final Pattern FROM_THERE = Pattern.compile(
+                "(?i)flashback|escape|jump-start|harmonize|retrace|disturb|aftermath|cast [^.]{0,40} from (your graveyard|exile)");
+
+        /** A card some effect lets the AI cast from its graveyard or from exile this turn (Past in Flames): it can't wait. */
+        private static boolean onlyNow(Card host) {
+            return (host.isInZone(forge.game.zone.ZoneType.Graveyard) || host.isInZone(forge.game.zone.ZoneType.Exile))
+                    && !host.isForetold() && !host.isPlotted() && !host.isOnAdventure()
+                    && !FROM_THERE.matcher(host.getOracleText()).find();
+        }
+
+        /** Mana in the pool, of a ritual most likely: it is gone at the end of the phase, and pays for no answer after that. */
+        private static boolean ritual(Player me) {
+            return me.getManaPool().totalMana() > 1;
         }
 
         /**
@@ -353,6 +380,9 @@ final class AiPersonality {
                 return false;
             }
             Card host = sa.getHostCard();
+            if (onlyNow(host) || ritual(me)) {
+                return false;
+            }
             if (instantSpeed(host)) {
                 if (isAnswer(sa) && once(game, host)) {
                     PlanesServer.log(me.getName() + " (Control Mage) keeps " + host.getName() + " for the opponent's turn");
@@ -453,13 +483,17 @@ final class AiPersonality {
                 }
                 List<Card> all = new ArrayList<>();
                 for (Card c : me.getCreaturesInPlay()) {
-                    if ((combat.isAttacking(c) || CombatUtil.canAttack(c, opp) && !planes.server.ai.BotPlayers.cautious(c))
-                            && c.getNetCombatDamage() > 0) {
+                    // (one that attacks somebody else already does nothing to this one)
+                    if ((combat.isAttacking(c) ? combat.getDefenderPlayerByAttacker(c) == opp
+                            : CombatUtil.canAttack(c, opp) && !planes.server.ai.BotPlayers.cautious(c)) && c.getNetCombatDamage() > 0) {
                         all.add(c);
                     }
                 }
                 int through = throughDamage(all, opp, combat);
-                boolean lethal = canDie(opp) && through >= opp.getLife();
+                // (nor does one that attacks a planeswalker kill its player)
+                List<Card> face = new ArrayList<>(all);
+                face.removeIf(c -> combat.isAttacking(c) && combat.getDefenderByAttacker(c) != opp);
+                boolean lethal = canDie(opp) && (face.size() == all.size() ? through : throughDamage(face, opp, combat)) >= opp.getLife();
                 boolean patient = ownTurns < HOARDER_PATIENCE_TURNS;
                 boolean big = patient
                         ? through >= Math.max(HOARDER_SWING_MIN_DAMAGE, opp.getLife() / HOARDER_SWING_LIFE_DIVISOR)

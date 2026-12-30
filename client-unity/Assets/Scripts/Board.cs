@@ -2901,6 +2901,8 @@ namespace Planes
         {
             if (on) hoverCard = w.Id;
             else if (hoverCard == w.Id) hoverCard = -1;
+            // the name over an attacker opens out while the pointer is on it: first that, then a pop-up clear of it
+            if (on) PlaceDefenderTags();
             if (!on) cues.HandUnfocus(w.Id);
             else if (handDrag == null && !blockDragging && IsYourHandCard(w)) cues.HandFocus(w.Id, openerNow, Input.mousePosition);
             if (handDrag == null && !blockDragging)
@@ -2931,6 +2933,9 @@ namespace Planes
         CardWidget inspected, waitingHover;
         Vector2 inspectedAt, waitingFrom;
 
+        /// <summary>Where the pointer is (a recorded route puts its drawn pointer here, so the real mouse cannot act in it).</summary>
+        public static Func<Vector2> PointerPosition = () => Input.mousePosition;
+
         bool OnField(CardWidget w)
         {
             return w != null && w.Data != null && w.Data.Value<string>("zone") == "Battlefield" && !stackItems.ContainsKey(w);
@@ -2948,7 +2953,7 @@ namespace Planes
         void WaitToInspect(CardWidget w)
         {
             waitingHover = w;
-            waitingFrom = Input.mousePosition;
+            waitingFrom = PointerPosition();
         }
 
         /// <summary>Takes the pop-up of a battlefield piece away (a card in hand or on a pile stays up).</summary>
@@ -2970,8 +2975,8 @@ namespace Planes
             }
             if (waitingHover == null) return;
             if (waitingHover.Leaving || !waitingHover.IsHovered) { waitingHover = null; return; }
-            if (((Vector2)Input.mousePosition - waitingFrom).sqrMagnitude < 4f * 4f) return;
-            if (BlowsPending()) { waitingFrom = Input.mousePosition; return; }
+            if ((PointerPosition() - waitingFrom).sqrMagnitude < 4f * 4f) return;
+            if (BlowsPending()) { waitingFrom = PointerPosition(); return; }
             if (handDrag == null && !blockDragging && dialog == null) Inspect(waitingHover);
         }
 

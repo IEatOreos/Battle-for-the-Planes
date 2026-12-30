@@ -372,6 +372,7 @@ namespace Planes.EditorTools
             DeckBuilder.Trace = null;
             DeckBuilder.Intercept = null;
             DeckBuilder.PointerPosition = () => Input.mousePosition;
+            Board.PointerPosition = () => Input.mousePosition;
             Hold = null;
             Held.Clear();
             Pointer.Hide();
@@ -580,6 +581,7 @@ namespace Planes.EditorTools
             canvas.gameObject.SetActive(true);
             Position = position;
             DeckBuilder.PointerPosition = () => position;
+            Board.PointerPosition = () => position;
         }
 
         public static void Hide()
@@ -587,6 +589,7 @@ namespace Planes.EditorTools
             if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject);
             canvas = null;
             arrow = null;
+            Board.PointerPosition = () => Input.mousePosition;
         }
 
         /// <summary>A plain white arrow with a dark edge (drawn here: the project has no cursor art).</summary>

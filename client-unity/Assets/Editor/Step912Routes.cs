@@ -397,7 +397,8 @@ namespace Planes.EditorTools
                  ", turn " + Turn(s) + " " + Phase(s) + "; the opening hand: up to " + maxReturning + " card(s) on their way to the library, " + maxFlights + " travelling at once, a face-down back seen " + sawBack +
                  "; the library pile showed as low as " + (shownLibMin == int.MaxValue ? "?" : shownLibMin.ToString()));
             Check(new HashSet<int>(bottom).SetEquals(chosen), clip + ": the cards at the bottom of the library are the chosen ones (" + string.Join(", ", chosen) + ")");
-            Check(maxReturning == returns && sawBack, clip + ": the chosen card(s) travelled to the library face down");
+            if (Settings.ReducedMotion) Check(maxReturning == returns && !sawBack, clip + ": reduced motion: the chosen card(s) fade where they are, without the trip to the library");
+            else Check(maxReturning == returns && sawBack, clip + ": the chosen card(s) travelled to the library face down");
             Check(dupFrames == 0, clip + ": no card shown twice (table and opening hand) while it was up (" + dupFrames + " frames)");
             Check(shownLibMin >= libBefore, clip + ": the library's count went up only as the cards arrived (it never showed fewer than " + libBefore + ")");
             int hand = Zone(Me(s), "Hand").Count;
@@ -595,6 +596,7 @@ namespace Planes.EditorTools
             Drive.Unhover();
             yield return Drive.Wait(0.3f);
             // a pointer that lies still while a card comes under it opens nothing
+            Vector2 mouse0 = Input.mousePosition;
             Drive.Hover(Mine(St, "Valley Dasher").gameObject, false);
             yield return Drive.Wait(0.6f);
             Check(!PreviewUp, "four: a parked pointer: a card that comes under it opens no preview");
@@ -609,6 +611,7 @@ namespace Planes.EditorTools
             float parkedUntil = Time.realtimeSinceStartup + 1.5f;
             yield return null;
             while (Time.realtimeSinceStartup < parkedUntil) { if (PreviewUp) stale = true; yield return null; }
+            Info("four: the real mouse moved " + ((Vector2)Input.mousePosition - mouse0).magnitude.ToString("0") + " px meanwhile (the game follows the drawn pointer)");
             Check(!stale, "four: the attack is confirmed: the preview goes and stays away with the pointer parked");
             Drive.Unhover();
             yield return End();

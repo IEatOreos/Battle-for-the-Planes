@@ -2080,8 +2080,8 @@ namespace Planes.EditorTools
             if (outCopyAt > 0) Check(outAt > 0 && outCopyAt >= outAt - 0.02f, label + ": \"out of the game\" by the name comes with OUT, not before it (" + (outCopyAt - outAt).ToString("0.000") + " s after)");
             float gap = resultAt - (lastContact - Time.time + Time.realtimeSinceStartup);
             Info(label + ": last contact to result start " + gap.ToString("0.000") + " s (realtime clock; reduced motion " + reduced + "); OUT " + (outAt > 0 ? (resultAt - outAt).ToString("0.000") + " s before the result" : "not seen"));
-            if (!reduced) Check(gap >= 0.30f && gap <= 0.55f, label + ": the result starts about 350 ms after the last damaging contact on our portrait (" + gap.ToString("0.000") + " s)");
-            else Check(gap <= 0.25f, label + ": reduced motion: no extra wait (" + gap.ToString("0.000") + " s)");
+            // with reduced motion too since 9.14: the settled life had been up for a single frame
+            Check(gap >= 0.30f && gap <= 0.55f, label + ": the result starts about 350 ms after the last damaging contact on our portrait (" + gap.ToString("0.000") + " s)");
             Check(outAt > 0 && outAt <= resultAt + 0.05f, label + ": OUT and the settled life show by the time the result starts");
             if (resultFrame >= 0)
                 Info(label + ": in the video the settled life and OUT are first drawn in frame " + (settledFrame < 0 ? "none before the result" : settledFrame.ToString()) + " and the result in frame " + resultFrame +

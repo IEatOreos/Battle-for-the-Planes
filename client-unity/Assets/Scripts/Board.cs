@@ -4065,7 +4065,7 @@ namespace Planes
             {
                 // a lost game with blows still landing on you (9.7, approved): the result waits until the last of them
                 // has landed and the life and OUT have settled, then 350 ms more, so the final hit can be seen. Not for
-                // a loss with nothing on its way, nor with reduced motion. Bounded, in case a blow never lands.
+                // a loss with nothing on its way. Bounded, in case a blow never lands.
                 PlayerAvatar me;
                 if (!Settings.ReducedMotion && youId >= 0 && avatars.TryGetValue(youId, out me) && me.PendingHits > 0)
                 {
@@ -4074,6 +4074,10 @@ namespace Planes
                     me.Settled = () => FireLoss(LossAfterContact);
                     Later.Do(layer.gameObject, due + LossAfterContact + 0.6f, () => FireLoss(0f));
                 }
+                // reduced motion: the blows have just landed in place; the settled life and OUT stay up as long before the
+                // cut, or they would be on screen for a single frame (9.14)
+                else if (Settings.ReducedMotion && youId >= 0 && avatars.TryGetValue(youId, out me))
+                    showIn = Mathf.Clamp(me.LastHit + LossAfterContact - Time.time, 0f, LossAfterContact);
                 return true;
             }
             burstWanted = true;

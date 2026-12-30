@@ -439,9 +439,36 @@ namespace Planes.EditorTools
     /// shown for as many 60ths as it took, as a screen recorder would), with the sound the game really played: a tap on
     /// the AudioListener receives the final mix on the audio thread, scaled by the sound setting. H.264 and AAC in an
     /// MP4 (UnityEditor.Media.MediaEncoder).</summary>
+    /// <remarks>One clock for everything (9.13): a frame's place in the video is its own start time (Time.unscaledTime);
+    /// the sound is laid against the same start by the wall clock, so what the audio thread missed at the start, or
+    /// through a stall, is silence of that length and never shifts the rest; frames a stall skipped show the picture
+    /// that was really on the screen meanwhile (the one before), never the later one. Every rendered frame is in Ledger.</remarks>
     public sealed class Recorder41 : MonoBehaviour
     {
         public int Frames, Unique;
+        /// <summary>Video frames that repeat the picture before (a stall), rendered frames left out (their place was
+        /// taken), and the longest stall between two rendered frames (ms).</summary>
+        public int Repeated, Dropped;
+        public float LongestStall;
+        /// <summary>Every rendered frame since the start, one line each.</summary>
+        public readonly List<string> Ledger = new List<string>
+        { "unity_frame,clip_s,video_frame,what,repeats_before,ms_since_last,sound_samples,sound_ahead_ms" };
+        /// <summary>Seconds since the recording's first frame, on the clock the video and the sound share.</summary>
+        public float Clock { get { return Now; } }
+        /// <summary>The video frame that shows what this frame draws (when its place is taken already: the next).</summary>
+        public int VideoFrame { get { return Mathf.Max(Frames, Mathf.FloorToInt(Now * 60f)); } }
+        /// <summary>Notes an event among the frames: its frame's time, the video frame that shows it, and the wall clock's
+        /// time and the sound recorded at the very moment it was noted (a sound played now begins there in the track).</summary>
+        public void Mark(string what)
+        {
+            if (tap == null) return;
+            double wall = tap.Since;
+            Ledger.Add(Time.frameCount + "," + Now.ToString("0.0000") + "," + VideoFrame + ",\"event at " + (wall < 0 ? "start" : wall.ToString("0.0000")) + ": " +
+                       what.Replace("\"", "'").Replace("\n", " ") + "\",,," + tap.Count + ",");
+        }
+        Texture2D held;
+        float lastNow;
+        readonly List<System.Threading.Tasks.Task> writing = new List<System.Threading.Tasks.Task>();
         int rate, perFrame, emitted;
         MediaEncoder encoder;
         bool running;
@@ -485,7 +512,13 @@ namespace Planes.EditorTools
         /// <summary>Stills asked for and not yet written (a route holds a hover until its still is on disk).</summary>
         public int PendingStills => stills.Count;
 
-        void Update() { if (tap != null) tap.Volume = AudioListener.volume; }
+        void Update()
+        {
+            if (tap == null) return;
+            tap.Volume = AudioListener.volume;
+            // the wall clock at the recording's first frame, from this frame's start: the sound is laid from there
+            if (!tap.Laid && Time.unscaledTime > t0) tap.LayFrom(Tap.Wall - (Time.unscaledTime - t0));
+        }
 
         IEnumerator Loop()
         {
@@ -495,6 +528,13 @@ namespace Planes.EditorTools
                 yield return wait;
                 if (!running) break;
                 int slot = Mathf.FloorToInt(Now * 60f);
+                float ms = (Now - lastNow) * 1000f;
+                lastNow = Now;
+                if (Frames > 0) LongestStall = Mathf.Max(LongestStall, ms);
+                int gap = Mathf.Max(0, slot - Frames);
+                if (slot < Frames) Dropped++; else if (Frames > 0) Repeated += gap;
+                Ledger.Add(Time.frameCount + "," + Now.ToString("0.0000") + "," + (slot < Frames ? "" : slot.ToString()) + "," + (slot < Frames ? "left out" : "shown") + "," +
+                           gap + "," + ms.ToString("0.0") + "," + tap.Count + "," + ((tap.Count / (float)rate - Now) * 1000f).ToString("0.0"));
                 if (slot < Frames && stills.Count == 0) continue;
                 var shot = ScreenCapture.CaptureScreenshotAsTexture();
                 Texture2D frame = shot;
@@ -505,19 +545,33 @@ namespace Planes.EditorTools
                     frame.Apply();
                     Destroy(shot);
                 }
-                foreach (var s in stills) File.WriteAllBytes(s, frame.EncodeToPNG());
-                stills.Clear();
+                if (stills.Count > 0)
+                {
+                    // written on another thread: a still must not stall the clip it is taken from
+                    var pixels = frame.GetRawTextureData();
+                    var names = stills.ToArray();
+                    var format = frame.graphicsFormat;
+                    uint w = (uint)frame.width, h = (uint)frame.height;
+                    writing.Add(System.Threading.Tasks.Task.Run(() =>
+                    {
+                        var png = ImageConversion.EncodeArrayToPNG(pixels, format, w, h);
+                        foreach (var n in names) File.WriteAllBytes(n, png);
+                    }));
+                    stills.Clear();
+                }
                 if (slot >= Frames)
                 {
                     Unique++;
                     while (Frames <= slot)
                     {
-                        encoder.AddFrame(frame);
+                        encoder.AddFrame(Frames < slot && held != null ? held : frame);
                         Frames++;
                     }
                     Emit(false);
+                    if (held != null) Destroy(held);
+                    held = frame;
                 }
-                Destroy(frame);
+                else Destroy(frame);
             }
         }
 
@@ -526,7 +580,7 @@ namespace Planes.EditorTools
         void Emit(bool final)
         {
             int target = Frames * perFrame;
-            int have = tap.Count;
+            int have = tap.Laid || final ? tap.Count : 0;
             int upTo = final ? target : Mathf.Min(target, have);
             int count = upTo - emitted;
             if (count <= 0) return;
@@ -549,9 +603,13 @@ namespace Planes.EditorTools
             Application.targetFrameRate = savedRate;
             QualitySettings.vSyncCount = savedVsync;
             if (encoder != null) { encoder.Dispose(); encoder = null; }
+            if (held != null) Destroy(held);
+            try { System.Threading.Tasks.Task.WaitAll(writing.ToArray(), 20000); } catch (Exception e) { Debug.LogError("a still was not written: " + e); }
             Func<float, string> dB = p => p > 0 ? (20f * Mathf.Log10(p)).ToString("0.0") + " dBFS" : "silence";
             Summary = "recorded directly at " + rate + " Hz, " + tap.Channels + " channels from the listener, " + tap.Count + " samples captured for " +
-                      Frames * perFrame + " in the video, peak " + dB(tap.Peak) + " (before the sound setting: " + dB(tap.RawPeak) + ")";
+                      Frames * perFrame + " in the video, peak " + dB(tap.Peak) + " (before the sound setting: " + dB(tap.RawPeak) + "); " +
+                      Repeated + " video frames repeat the one before, " + Dropped + " rendered frames left out, longest stall " + LongestStall.ToString("0") +
+                      " ms; silence laid in for sound not delivered: " + tap.Fills;
             Destroy(tap);
             if (addedListener != null) Destroy(addedListener.gameObject);
             Destroy(gameObject);
@@ -591,7 +649,39 @@ namespace Planes.EditorTools
             public volatile float Volume = 1f;
             public int Channels;
             readonly List<float> samples = new List<float>();
+            readonly List<string> fills = new List<string>();
             float peak, rawPeak;
+            // the wall clock when the first block came, when the clip began, and the samples a second
+            double firstAt = -1, from = -1;
+            int rate;
+            /// <summary>How far the sound may trail the wall clock before the gap is filled (a few mix blocks: they come in
+            /// bursts).</summary>
+            const double Slack = 0.07;
+
+            public static double Wall => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+            public bool Laid { get { lock (samples) return from >= 0; } }
+            /// <summary>Seconds since the clip began, now, on the wall clock (-1: not known yet).</summary>
+            public double Since { get { lock (samples) return from < 0 ? -1 : Wall - from; } }
+            public string Fills { get { lock (samples) return fills.Count == 0 ? "none" : string.Join("; ", fills); } }
+
+            void Awake() { rate = AudioSettings.outputSampleRate; }
+
+            /// <summary>The clip began at <paramref name="wall"/>: silence for what the audio thread had not heard yet.</summary>
+            public void LayFrom(double wall)
+            {
+                lock (samples)
+                {
+                    from = wall;
+                    if (firstAt >= 0) Fill(0, (int)((firstAt - from) * rate));
+                }
+            }
+
+            void Fill(int at, int count)
+            {
+                if (count <= 0) return;
+                fills.Add((count * 1000f / rate).ToString("0") + " ms at " + (at / (float)rate).ToString("0.000"));
+                samples.InsertRange(at * 2, new float[count * 2]);
+            }
 
             public float RawPeak { get { lock (samples) return rawPeak; } }
             public int Count { get { lock (samples) return samples.Count / 2; } }
@@ -601,9 +691,20 @@ namespace Planes.EditorTools
             {
                 if (!Running) return;
                 float g = Volume;
+                double now = Wall;
                 Channels = channels;
                 lock (samples)
                 {
+                    if (firstAt < 0)
+                    {
+                        firstAt = now;
+                        if (from >= 0) Fill(0, (int)((firstAt - from) * rate));
+                    }
+                    else if (from >= 0)
+                    {
+                        double late = (now - from) - samples.Count / 2 / (double)rate;
+                        if (late > Slack) Fill(samples.Count / 2, (int)(late * rate));
+                    }
                     for (int i = 0; i + channels - 1 < data.Length; i += channels)
                     {
                         float l = data[i] * g, r = (channels > 1 ? data[i + 1] : data[i]) * g;

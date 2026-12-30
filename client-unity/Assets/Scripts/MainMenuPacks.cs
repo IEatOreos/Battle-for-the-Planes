@@ -78,6 +78,23 @@ namespace Planes
             return s != null ? s.Value<string>("name") : code;
         }
 
+        // the line under Open and the number under the middle pack
+        Text packsLeft, middleCount;
+
+        static string PacksLeftLine(string product)
+        {
+            return Profile.PackCount(product) + (PackProducts.HasSeveral(PackProducts.SetOf(product)) ? " of this booster  ·  " : " of this set  ·  ") + Profile.TotalPacks + " in all";
+        }
+
+        /// <summary>A pack was taken, or given back, with the strip still on screen: its counts change with the one in the
+        /// top bar (Step 4.8), not only once the strip is laid out again.</summary>
+        void RefreshPacksLeft()
+        {
+            if (packSet == null) return;
+            if (packsLeft != null) packsLeft.text = PacksLeftLine(packSet);
+            if (middleCount != null) middleCount.text = Profile.PackCount(packSet) > 0 ? "x" + Profile.PackCount(packSet) : "";
+        }
+
         void BuildPacks()
         {
             RequestPackSets();
@@ -147,6 +164,7 @@ namespace Planes
                 count.rectTransform.anchoredPosition = new Vector2(0, -26);
                 count.rectTransform.sizeDelta = new Vector2(200, 40);
                 MenuKit.Shadowed(count, 1f);
+                if (off == 0) middleCount = count;
             }
             if (at > 0)
             {
@@ -165,8 +183,8 @@ namespace Planes
             var open = MenuKit.Btn("OpenPack", content, "Open", () => OpenPack(chosen), 30, null, true);
             open.GetComponent<RectTransform>().Place(0, -350, 300, 80);
             open.GetComponentInChildren<Text>().font = Theme.FontTitle;
-            var left = UIKit.Label("PacksLeft", content, Profile.PackCount(chosen) + (PackProducts.HasSeveral(PackProducts.SetOf(chosen)) ? " of this booster  ·  " : " of this set  ·  ") + Profile.TotalPacks + " in all", 19, Theme.TextDim);
-            left.rectTransform.Place(0, -416, 600, 28);
+            packsLeft = UIKit.Label("PacksLeft", content, PacksLeftLine(chosen), 19, Theme.TextDim);
+            packsLeft.rectTransform.Place(0, -416, 600, 28);
             // what a pack really gives here, apart from the count printed on a wrapper
             var reward = UIKit.Label("PackReward", content, "Each pack adds up to " + CardsPerPack + " cards to your collection", 18, Theme.Brass,
                 TextAnchor.MiddleCenter, FontStyle.Italic);
@@ -404,6 +422,7 @@ namespace Planes
             if (string.IsNullOrEmpty(set)) set = Profile.NewestSet;
             // input is locked from the first press; a pack kept for "the newest set" counts as one of the newest
             if (!Profile.TakePack(set) && !(set == Profile.NewestSet && Profile.TakePack(""))) return;
+            RefreshPacksLeft();
             if (tip != null) tip.Hide();
             packTag++;
             // the opening is accepted: its product and tag are fixed from here, and a summary still on screen goes
@@ -439,6 +458,7 @@ namespace Planes
             {
                 // errors and refunds are said at once: the pack is back, and there is nothing to celebrate later
                 Profile.ReturnPack(set);
+                RefreshPacksLeft();
                 Trace("reply tag " + tag + ": no cards: one " + set + " pack given back (" + Profile.PackCount(set) + " of it now)" + (watching ? ", the opening closes" : ""));
                 toast(msg.Value<string>("error") ?? "That pack could not be opened. It is back with your packs.", Theme.Danger);
                 if (watching) layers.Pop();

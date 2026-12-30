@@ -1109,7 +1109,7 @@ namespace Planes.EditorTools
             Note("FIXTURE cards: " + string.Join(", ", list.OfType<JObject>().Select(c => c.Value<string>("name") + (c["wildcard"] != null ? " (as a common wildcard)" : "") + (c.Value<string>("set") == "ZZZ" ? " (picture source removed)" : ""))));
             ShowPacks("DFT_COLLECTOR");
             yield return Drive.Wait(2.5f);
-            yield return Begin("Step-4.8-Inspect-" + size.y + ".mp4", size, false, false);
+            yield return Begin("Step-4.9-Inspect-" + size.y + ".mp4", size, false, false);
             Trace("frames-inspect-" + size.y + ".csv");
             if (Step46Packs.WantOs) yield return ToFront();
             yield return Drive.Wait(0.8f);
@@ -1376,7 +1376,7 @@ namespace Planes.EditorTools
             Counters(false, 1);
             ShowPacks("DSK");
             yield return Drive.Wait(2.5f);
-            yield return Begin("Step-4.8-Wrapper-" + size.y + ".mp4", size, false, false);
+            yield return Begin("Step-4.9-Wrapper-" + size.y + ".mp4", size, false, false);
             foreach (var set in new[] { "DSK", "BLB", "FDN" })
             {
                 var front = PackFront.For(set);
@@ -1396,8 +1396,29 @@ namespace Planes.EditorTools
             yield return StillWritten();
             ShowPacks("DSK");
             yield return Drive.Wait(1.0f);
+            // the counts on the strip (under Open, and under the pack) against the packs really left, on every frame they show
+            int looks = 0, wrong = 0;
+            string first = "";
+            Canvas.WillRenderCanvases counts = () =>
+            {
+                var line = Content != null ? Find<Text>(Content, "PacksLeft") : null;
+                var middle = Content != null ? Content.GetComponentsInChildren<Text>().FirstOrDefault(t => t.name == "Count" && t.transform.IsChildOf(Find<Button>(Content, "PackDSK")?.transform ?? line?.transform ?? t.transform)) : null;
+                if (line == null || !line.gameObject.activeInHierarchy) return;
+                looks++;
+                int left = Profile.PackCount("DSK");
+                bool ok = line.text.StartsWith(left + " of ") && line.text.EndsWith(" " + Profile.TotalPacks + " in all") && (middle == null || middle.text == (left > 0 ? "x" + left : ""));
+                if (ok) return;
+                wrong++;
+                if (first == "") first = "\"" + line.text + "\", under the pack \"" + middle?.text + "\", really " + left + " and " + Profile.TotalPacks;
+            };
+            int had = Profile.TotalPacks;
+            Canvas.willRenderCanvases += counts;
             yield return OpenOne("DSK", "wrapper", "all", c => Enumerable.Empty<object>());
-            yield return Drive.Wait(1.5f);
+            yield return WatchSummary(closedAt, 0f, null, -1, "wrapper-return");
+            Canvas.willRenderCanvases -= counts;
+            Check(looks > 0 && wrong == 0, "wrapper: the counts on the strip are the packs left on every frame (" + looks + " looks, " + wrong + " wrong" + (first != "" ? ", first " + first : "") + ")");
+            Check(Profile.TotalPacks == had - 1, "wrapper: one pack taken (" + had + " -> " + Profile.TotalPacks + ")");
+            yield return Drive.Wait(1.0f);
             Still("wrapper-return");
             yield return End("route-wrapper-" + size.y + ".txt");
         }

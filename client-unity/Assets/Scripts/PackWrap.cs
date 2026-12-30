@@ -168,7 +168,7 @@ namespace Planes
                     // the body: rounded across, lighter at the top, with a few soft folds; the seals: upright ridges
                     float body = 0.92f - 0.42f * side * side * side + 0.12f * (v - 0.5f)
                                + 0.05f * Mathf.Sin(u * 7f + v * 9f) * Mathf.Sin(v * 13f - u * 4f) + 0.035f * Mathf.Sin(u * 17f - v * 23f);
-                    float ridge = menu ? Mathf.Sin(p * 2f * Mathf.PI / 5.2f) : 0f;      // the pouch has ridges of its own
+                    float ridge = Mathf.Sin(p * 2f * Mathf.PI / 5.2f);                  // the same on the strip and on the pouch
                     float crimp = 0.80f - 0.16f * side * side * side * side + 0.13f * ridge;
                     float shine = 0.32f * Bell(u, -0.52f + 0.10f * (v - 0.5f), 0.13f) + 0.10f * Bell(u, 0.70f, 0.09f)
                                 + 0.08f * Bell(u + 0.7f * (v - 0.5f), 0.15f, 0.24f) * (1f - seal);
@@ -316,7 +316,7 @@ namespace Planes
                         float k = c / (Cols - 1f);
                         float x = side * hw * k, y = (v - 0.5f) * Height;
                         float puff = Bulge * Mathf.Pow(Mathf.Max(0f, 1f - k * k), 0.7f) * Body(v);
-                        float ridge = fine ? Ridge(v) : 0f;
+                        float ridge = fine && !front.Plain ? Ridge(v) : 0f;      // plain foil has its upright ridges in its print
                         float z = back ? puff * 0.85f + ridge * 0.6f + 0.5f : -(puff + ridge) - 0.5f;
                         int i = Index(h, r, c);
                         Rest[i] = new Vector3(x, y, z);

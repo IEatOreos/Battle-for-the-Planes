@@ -406,6 +406,7 @@ namespace Planes.EditorTools
             Check(hand == 7 - returns && ids.Count == 53 + returns, clip + ": " + (7 - returns) + " in hand and " + (53 + returns) + " in the library before any draw (" + hand + ", " + ids.Count + ")");
             yield return Drive.Wait(2.0f);
             yield return Snap(clip.Substring(clip.LastIndexOf('-') + 1) + "-settled");
+            if (handOver) yield return HandOver(clip, t0c);
             yield return End();
             if (B != null) { Note("conceding the opening game"); Drive.Call(B, "Concede"); }
             yield return Drive.Until(() => ResultScreen() != null, 15f);

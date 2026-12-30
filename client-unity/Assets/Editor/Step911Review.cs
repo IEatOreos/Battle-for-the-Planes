@@ -148,6 +148,13 @@ namespace Planes.EditorTools
             R911.Hook();
             yield return R911.Safe("seed", R911.Seed());
             string only = Only;
+            // Step 9.14 (the 9.13 review, Step914Routes.cs). The defeats first: the run's first finished game earns a notice
+            if (Want("defeat914")) yield return R911.Safe("defeat914", R911.Defeat914());
+            if (Want("opening914")) yield return R911.Safe("opening914", R911.Opening914());
+            if (Want("swing914")) yield return R911.Safe("swing914", R911.Swing914());
+            if (Want("labels914")) yield return R911.Safe("labels914", R911.Labels914());
+            if (Want("parked914")) yield return R911.Safe("parked914", R911.Parked914());
+            if (only != null && Want("mouse914")) yield return R911.Safe("mouse914", R911.Mouse914());
             if (Want("table")) yield return R911.Safe("table", R911.TableGame());
             if (Want("clash")) yield return R911.Safe("clash", R911.ClashGame());
             if (Want("flight")) yield return R911.Safe("flight", R911.FlightGame());
@@ -213,7 +220,11 @@ namespace Planes.EditorTools
             if (t0 < 0) t0 = Time.realtimeSinceStartup;
             string clip = rec != null ? "  [" + clipName + " " + ClipAt + "]" : "";
             string line = T + clip + "  " + what;
-            if (rec != null) clipLog.Add(ClipAt + "  " + what);
+            if (rec != null)
+            {
+                clipLog.Add(ClipAt + "  " + what);
+                rec.Mark(what);
+            }
             try { File.AppendAllText(Path.Combine(Step911Review.OutDir, "progress.txt"), line + "\n"); } catch (Exception) { }
         }
 
@@ -242,9 +253,10 @@ namespace Planes.EditorTools
         // ---- the cue trace: every battle sound and impact that starts, with its time
         static readonly List<string> cues = new List<string>();
         static float cueMark;
-        static readonly System.Action<string, float> onCue = (id, gain) => { cues.Add(id); Note("CUE " + id + " gain " + gain.ToString("0.00")); };
+        static readonly System.Action<string, float> onCue = (id, gain) => { cues.Add(id); if (id == "Attack/SwingA") swings.Add(gain); Note("CUE " + id + " gain " + gain.ToString("0.00")); };
         static readonly System.Action<string, int, string> onHit = (clip, amount, why) => { cues.Add("HIT " + clip); hitWhys.Add(why ?? "?"); Note("CUE impact " + clip + " for " + amount + " damage (" + (why ?? "unnamed") + ")"); };
         static readonly List<string> hitWhys = new List<string>();
+        static readonly List<float> swings = new List<float>();        // the gain of each swing's whoosh
 
         public static void Hook() { BattleAudio.Traced = onCue; BattleSounds.Traced = onHit; }
         public static void Unhook() { BattleAudio.Traced = null; BattleSounds.Traced = null; }
@@ -311,10 +323,10 @@ namespace Planes.EditorTools
             Note("Game view " + Screen.width + "x" + Screen.height);
         }
 
-        static IEnumerator Begin(string name)
+        static IEnumerator Begin(string name, int w = 1920, int h = 1080)
         {
             if (rec != null) yield break;
-            yield return Size(1920, 1080);
+            yield return Size(w, h);
             clipLog.Clear();
             clipName = name;
             rec = new GameObject("Step911 recorder").AddComponent<Recorder41>();
@@ -336,10 +348,15 @@ namespace Planes.EditorTools
             lines.Add("");
             lines.Add("sound onsets in the recorded track (seconds, peak dBFS):");
             lines.AddRange(rec.Onsets());
+            var timebase = rec.Ledger;
             Note("stopped " + name + ": " + rec.Frames + " frames (" + (rec.Frames / 60f).ToString("0.0") + " s)" + (keep ? "" : ", discarded"));
             rec = null;
             string mp4 = Path.Combine(Step911Review.OutDir, name + ".mp4");
-            if (keep) File.WriteAllLines(Path.Combine(Step911Review.OutDir, name + ".txt"), lines);
+            if (keep)
+            {
+                File.WriteAllLines(Path.Combine(Step911Review.OutDir, name + ".txt"), lines);
+                File.WriteAllLines(Path.Combine(Step911Review.OutDir, name + "-timebase.csv"), timebase);
+            }
             else try { File.Delete(mp4); } catch (Exception) { }
             yield return Drive.Wait(0.3f);
         }
@@ -747,7 +764,7 @@ namespace Planes.EditorTools
         /// follow it (another window in front): then the route runs SCRIPTED and says so.</summary>
         static IEnumerator OsBegin(Action<bool> ok)
         {
-            if (Step911Review.Only != null && !Step911Review.Only.Split(',').Contains("table")) { ok(false); yield break; }
+            if (Step911Review.Only != null && !Step911Review.Only.Split(',').Any(r => r == "table" || r == "mouse914")) { ok(false); yield break; }
             GetCursorPos(out osHome);
             var gvType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");
             var gv = gvType != null ? EditorWindow.GetWindow(gvType, false, null, false) : null;
@@ -1987,7 +2004,8 @@ namespace Planes.EditorTools
 
         /// <summary>Waits through the blows that end the game, logging each contact, the life and OUT, and when the
         /// result screen starts to fade in.</summary>
-        static IEnumerator LossTiming(string label, bool reduced)
+        /// <remarks><paramref name="early"/>: it stops there, with the result only just up (the caller leaves it).</remarks>
+        static IEnumerator LossTiming(string label, bool reduced, bool early = false)
         {
             float until = Time.realtimeSinceStartup + 30f;
             JObject seen = null;
@@ -1997,6 +2015,7 @@ namespace Planes.EditorTools
             int hitsAtStart = hitWhys.Count;
             PlayerAvatar me = null;
             int lastPending = 0;
+            int settledFrame = -1, resultFrame = -1;
             string lifeShown = null;
             var lifeSteps = new List<string>();
             int cuesAtCut = -1;
@@ -2018,11 +2037,12 @@ namespace Planes.EditorTools
                     {
                         outAt = Time.realtimeSinceStartup;
                         var lifeText = me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life");
+                        settledFrame = rec != null ? rec.VideoFrame : -1;
                         Note(label + ": OUT shows with life " + lifeText?.text);
                         yield return Snap(label + "-out");
                     }
                 }
-                if (ResultScreen() != null) { resultAt = Time.realtimeSinceStartup; Note(label + ": the result screen starts");
+                if (ResultScreen() != null) { resultAt = Time.realtimeSinceStartup; resultFrame = rec != null ? rec.VideoFrame : -1; Note(label + ": the result screen starts");
                     cuesAtCut = cues.Count;
                     // the very frame of the cut: life, OUT and the words by the name are settled together
                     var plate = me != null ? me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text : null;
@@ -2063,6 +2083,10 @@ namespace Planes.EditorTools
             if (!reduced) Check(gap >= 0.30f && gap <= 0.55f, label + ": the result starts about 350 ms after the last damaging contact on our portrait (" + gap.ToString("0.000") + " s)");
             else Check(gap <= 0.25f, label + ": reduced motion: no extra wait (" + gap.ToString("0.000") + " s)");
             Check(outAt > 0 && outAt <= resultAt + 0.05f, label + ": OUT and the settled life show by the time the result starts");
+            if (resultFrame >= 0)
+                Info(label + ": in the video the settled life and OUT are first drawn in frame " + (settledFrame < 0 ? "none before the result" : settledFrame.ToString()) + " and the result in frame " + resultFrame +
+                     (settledFrame >= 0 ? " (" + (resultFrame - settledFrame) + " frames)" : "") + "; longest stall so far " + rec.LongestStall.ToString("0") + " ms");
+            if (early) yield break;
             int hitsAtResult = hitWhys.Count;
             yield return ResultChecks(label, false);
             Check(cuesAtCut < 0 || !cues.Skip(cuesAtCut).Contains("Attack/SwingA"), label + ": no swing starts to sound behind the result");

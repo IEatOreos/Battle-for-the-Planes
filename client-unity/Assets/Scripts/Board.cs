@@ -363,7 +363,7 @@ namespace Planes
                 YouPiles = new Vector2(-749, -378),
                 StackCentre = new Vector2(430, 10), StackCardSize = new Vector2(100, 140), StackPeek = 28,
                 StackSignY = -90, StackSignScale = 0.72f,
-                Banner = new Vector2(-120, 10), FieldLeft = -620, FieldRight = 620,
+                Banner = new Vector2(-120, 28), FieldLeft = -620, FieldRight = 620,
                 Next = new Vector2(815, -409), LogShown = false, LogButton = new Vector2(700, 510),
                 Seats = new[]
                 {
@@ -1831,9 +1831,27 @@ namespace Planes
             return Mathf.Abs(c.x) > Mathf.Abs(c.y) * 1.2f ? (c.x < 0 ? "Left" : "Right") : "Across";
         }
 
+        // the banner keeps clear of the names over the attackers (9.13): it rises as far as the highest of them needs, and
+        // stays there until the choice is over
+        float bannerLift;
+        const float BannerLine = 16f, BannerGap = 6f, TagStep = 38f;
+
+        void LiftBanner(float lift)
+        {
+            if (Mathf.Approximately(lift, bannerLift) && lift > 0f) return;
+            bannerLift = lift;
+            banner.anchoredPosition = L.Banner + new Vector2(0, lift);
+        }
+
+        /// <summary>How wide a tag is with these words on it.</summary>
+        static float TagWidth(Text text, string words)
+        {
+            return text.cachedTextGeneratorForLayout.GetPreferredWidth(words, text.GetGenerationSettings(Vector2.zero)) / text.pixelsPerUnit + 46f;
+        }
+
         void PlaceDefenderTags()
         {
-            if (defenderTags.Count == 0) return;
+            if (defenderTags.Count == 0) { LiftBanner(0f); return; }
             var names = new Dictionary<int, string>();
             if (state != null)
                 foreach (var p in ((JArray)state["game"]["players"]).OfType<JObject>()) names[p.Value<int>("id")] = p.Value<string>("name");
@@ -1860,25 +1878,27 @@ namespace Planes
             bool tooTight = false;
             for (int i = 2; i < order.Count; i++)
                 if (order[i].Value.x - order[i - 2].Value.x < 190f) tooTight = true;
-            int k = 0;
+            float top = float.MinValue;                          // the highest any tag can come, looked at or not
+            var wide = new List<float>();                        // each tag's width with the pointer on its attacker
             foreach (var pair in order)
             {
                 var tagRt = pair.Key;
                 int attacker = defenderTags.First(kv => kv.Value == tagRt).Key;
                 int def;
-                if (!defenderOf.TryGetValue(attacker, out def)) continue;
+                if (!defenderOf.TryGetValue(attacker, out def)) { wide.Add(0f); continue; }
                 tagRt.gameObject.SetActive(true);
                 bool focus = hoverCard == attacker;
                 string name;
                 names.TryGetValue(def, out name);
                 // on focus the name, and its seat with it when another opponent shares the name (9.11)
-                string shown = (sameNames || tooTight) && !focus ? SeatWord(def)
-                             : sameNames ? (name ?? "?") + "  ·  " + SeatWord(def) : name ?? "?";
+                string full = sameNames ? (name ?? "?") + "  ·  " + SeatWord(def) : name ?? "?";
+                string shown = (sameNames || tooTight) && !focus ? SeatWord(def) : full;
                 var text = tagRt.GetComponentInChildren<Text>();
                 if (text.text != shown) text.text = shown;
                 tagRt.sizeDelta = new Vector2(text.preferredWidth + 46f, 32f);
                 tagRt.anchoredPosition = pair.Value;
-                k++;
+                wide.Add(TagWidth(text, full));
+                top = Mathf.Max(top, pair.Value.y + 16f);
             }
             // side by side tags that overlap: every second one steps up, clear of its neighbour
             for (int i = 1; i < order.Count; i++)
@@ -1887,8 +1907,15 @@ namespace Planes
                 var b = order[i].Key;
                 float need = (a.sizeDelta.x + b.sizeDelta.x) / 2f + 6f;
                 if (Mathf.Abs(b.anchoredPosition.x - a.anchoredPosition.x) < need && Mathf.Abs(b.anchoredPosition.y - a.anchoredPosition.y) < 34f)
-                    b.anchoredPosition += new Vector2(0, 38f);
+                    b.anchoredPosition += new Vector2(0, TagStep);
+                // room for the step is kept as soon as a look at either attacker could need it, so the banner never
+                // moves because the pointer does
+                float could = Mathf.Max(a.sizeDelta.x + wide[i], wide[i - 1] + b.sizeDelta.x) / 2f + 6f;
+                if (Mathf.Abs(order[i].Value.x - order[i - 1].Value.x) < Mathf.Max(need, could))
+                    top = Mathf.Max(top, order[i].Value.y + 16f + TagStep);
             }
+            float needs = top + BannerGap + BannerLine - L.Banner.y;
+            if (needs > bannerLift) LiftBanner(needs + 4f);      // (a little over: a creature looked at rises a few units)
             foreach (var pair in order)
             {
                 var tagRt = pair.Key;
@@ -3619,9 +3646,12 @@ namespace Planes
                 start = ApartFromOthers(start + CardWidget.LungeContact) - CardWidget.LungeContact;
                 contact = attacker.Lunge(at, start, impact, step);
                 // the swing's whoosh starts with the lunge and fades as it lands, where the hit takes over
+                float before;
+                bool again = swungAt.TryGetValue(attacker.Id, out before) && start - before < SameFight;
+                swungAt[attacker.Id] = start;
                 whooshes.Add(BattleAudio.After(start - now, () =>
                 {
-                    var whoosh = BattleAudio.Play("Attack/SwingA", BattleAudio.Cast);
+                    var whoosh = BattleAudio.Play("Attack/SwingA", again ? BattleAudio.Cast * AgainGain : BattleAudio.Cast);
                     BattleAudio.FadeAt(whoosh, BattleAudio.Now + CardWidget.LungeContact);
                 }));
             }
@@ -3637,6 +3667,10 @@ namespace Planes
 
         /// <summary>The swings' sounds still to come (their tickets), and when the blows planned so far land.</summary>
         readonly List<int> whooshes = new List<int>();
+        /// <summary>When each creature last swung: a further swing of the same one in the same fight (double strike,
+        /// several blockers) whooshes 3 dB quieter (9.13).</summary>
+        readonly Dictionary<int, float> swungAt = new Dictionary<int, float>();
+        const float SameFight = 4f, AgainGain = 0.708f;
         readonly List<float> contacts = new List<float>();
         /// <summary>Two separate blows never land in one frame, not even at 30 frames a second.</summary>
         const float ContactGap = 0.04f;

@@ -78,6 +78,23 @@ namespace Planes
             return s != null ? s.Value<string>("name") : code;
         }
 
+        // the line under Open and the number under the middle pack
+        Text packsLeft, middleCount;
+
+        static string PacksLeftLine(string product)
+        {
+            return Profile.PackCount(product) + (PackProducts.HasSeveral(PackProducts.SetOf(product)) ? " of this booster  ·  " : " of this set  ·  ") + Profile.TotalPacks + " in all";
+        }
+
+        /// <summary>A pack was taken, or given back, with the strip still on screen: its counts change with the one in the
+        /// top bar (Step 4.8), not only once the strip is laid out again.</summary>
+        void RefreshPacksLeft()
+        {
+            if (packSet == null) return;
+            if (packsLeft != null) packsLeft.text = PacksLeftLine(packSet);
+            if (middleCount != null) middleCount.text = Profile.PackCount(packSet) > 0 ? "x" + Profile.PackCount(packSet) : "";
+        }
+
         void BuildPacks()
         {
             RequestPackSets();
@@ -147,6 +164,7 @@ namespace Planes
                 count.rectTransform.anchoredPosition = new Vector2(0, -26);
                 count.rectTransform.sizeDelta = new Vector2(200, 40);
                 MenuKit.Shadowed(count, 1f);
+                if (off == 0) middleCount = count;
             }
             if (at > 0)
             {
@@ -165,8 +183,8 @@ namespace Planes
             var open = MenuKit.Btn("OpenPack", content, "Open", () => OpenPack(chosen), 30, null, true);
             open.GetComponent<RectTransform>().Place(0, -350, 300, 80);
             open.GetComponentInChildren<Text>().font = Theme.FontTitle;
-            var left = UIKit.Label("PacksLeft", content, Profile.PackCount(chosen) + (PackProducts.HasSeveral(PackProducts.SetOf(chosen)) ? " of this booster  ·  " : " of this set  ·  ") + Profile.TotalPacks + " in all", 19, Theme.TextDim);
-            left.rectTransform.Place(0, -416, 600, 28);
+            packsLeft = UIKit.Label("PacksLeft", content, PacksLeftLine(chosen), 19, Theme.TextDim);
+            packsLeft.rectTransform.Place(0, -416, 600, 28);
             // what a pack really gives here, apart from the count printed on a wrapper
             var reward = UIKit.Label("PackReward", content, "Each pack adds up to " + CardsPerPack + " cards to your collection", 18, Theme.Brass,
                 TextAnchor.MiddleCenter, FontStyle.Italic);
@@ -362,8 +380,9 @@ namespace Planes
             if (t != null) t.text = value;
         }
 
-        /// <summary>A set's pack as the static thumbnail of the Store and the strip. The prepared fronts are shown
-        /// whole, with their own transparent outline: no frame, tint or mask.</summary>
+        /// <summary>A set's pack as the static thumbnail of the Store and the strip. The prepared and plain fronts are
+        /// shown whole, with their own transparent outline: no frame, tint or mask. A set without art shows plain foil in
+        /// its color, with its set code, so packs of different sets can be told apart before the art exists.</summary>
         ArtSlot PackArt(Transform parent, string name, string set, float w, float h)
         {
             var front = PackFront.For(set);
@@ -372,18 +391,16 @@ namespace Planes
                 var shaped = new ArtSlot(name, parent, "pack/" + set, Color.clear, "");
                 shaped.Root.sizeDelta = new Vector2(w, h);
                 shaped.ShowTexture(front.Menu);
+                if (front.Plain)
+                {
+                    var code = UIKit.Title("Code", shaped.TextLayer, PackProducts.SetOf(set), Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.92f));
+                    code.rectTransform.Fill(6);
+                    MenuKit.Shadowed(code, 1f);
+                }
                 return shaped;
             }
-            string key = ArtSlots.FirstWithArt("pack/" + set, "pack/wrapper");
-            var slot = new ArtSlot(name, parent, key, ArtSlots.TintFor(set, 0.55f, 0.55f), key == "pack/wrapper" ? "pack/" + set : null);
+            var slot = new ArtSlot(name, parent, ArtSlots.FirstWithArt("pack/" + set, "pack/wrapper"), ArtSlots.TintFor(set, 0.55f, 0.55f), "");
             slot.Root.sizeDelta = new Vector2(w, h);
-            if (!ArtSlots.Has(key))
-            {
-                // placeholder lettering, so packs of different sets can be told apart before the art exists
-                var code = UIKit.Title("Code", slot.TextLayer, set, Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.9f));
-                code.rectTransform.Fill(6);
-                MenuKit.Shadowed(code, 1f);
-            }
             MenuKit.Frame(slot.Fx);
             return slot;
         }
@@ -405,6 +422,7 @@ namespace Planes
             if (string.IsNullOrEmpty(set)) set = Profile.NewestSet;
             // input is locked from the first press; a pack kept for "the newest set" counts as one of the newest
             if (!Profile.TakePack(set) && !(set == Profile.NewestSet && Profile.TakePack(""))) return;
+            RefreshPacksLeft();
             if (tip != null) tip.Hide();
             packTag++;
             // the opening is accepted: its product and tag are fixed from here, and a summary still on screen goes
@@ -440,6 +458,7 @@ namespace Planes
             {
                 // errors and refunds are said at once: the pack is back, and there is nothing to celebrate later
                 Profile.ReturnPack(set);
+                RefreshPacksLeft();
                 Trace("reply tag " + tag + ": no cards: one " + set + " pack given back (" + Profile.PackCount(set) + " of it now)" + (watching ? ", the opening closes" : ""));
                 toast(msg.Value<string>("error") ?? "That pack could not be opened. It is back with your packs.", Theme.Danger);
                 if (watching) layers.Pop();
@@ -1045,12 +1064,14 @@ namespace Planes
                 b.onClick.AddListener(() => { if (card.Hidden) StartReveal(0f); else Flip(card, 0f); });
                 MenuKit.OnHover(b, () =>
                 {
+                    Trace("pointer onto " + CardName(card));
                     hover = card;
                     hoverSince = real;
                 }, () =>
                 {
+                    Trace("pointer off " + CardName(card));
                     if (hover == card) hover = null;
-                    if (shown == card) HidePreview();
+                    if (shown == card) HidePreview("the pointer left the card");
                 });
                 return c;
             }
@@ -1277,7 +1298,7 @@ namespace Planes
                 if (step != Step.Opening) return;
                 timeline = tearAt + Done;
                 sounds.Cancel();
-                HidePreview();
+                HidePreview("Skip to end");
                 Apply();
             }
 
@@ -1342,7 +1363,7 @@ namespace Planes
                 if (step != Step.Finished) return;
                 step = Step.Leaving;
                 leaveAt = timeline;
-                HidePreview();
+                HidePreview("Continue");
                 menu.tip.Hide();
                 SetAction(null, null, null, false);
                 if (take != null) ReturnSound();        // the recorded return to the strip carries the sweep
@@ -1358,7 +1379,7 @@ namespace Planes
                 closed = true;
                 sounds.Cancel();
                 sounds.Ambience("ambient_chamber", false);
-                HidePreview();
+                HidePreview("the opening closed");
                 if (wrap != null) { wrap.Dispose(); wrap = null; }
             }
 
@@ -2040,7 +2061,7 @@ namespace Planes
                     bool up = hover == c && c.Landed && step >= Step.Opening && step != Step.Leaving && !(c.Hidden && LastActive);
                     c.HoverAmt = Mathf.MoveTowards(c.HoverAmt, up ? 1f : 0f, dt / (up ? HoverIn : HoverOut));
                 }
-                if (hover == null || !CanInspect(hover)) { if (shown != null) HidePreview(); return; }
+                if (hover == null || !CanInspect(hover)) { if (shown != null) HidePreview(hover == null ? "no card under the pointer" : "the pointer is on " + CardName(hover) + ", which cannot be looked at now"); return; }
                 if (shown != hover && real - hoverSince >= PreviewAfter) ShowPreview(hover);
                 if (preview != null)
                 {
@@ -2060,8 +2081,9 @@ namespace Planes
             /// make it taller, within the screen. Nothing in it takes the pointer.</summary>
             void ShowPreview(Card c)
             {
-                HidePreview();
+                HidePreview("the pointer moved to " + CardName(c));
                 shown = c;
+                Trace("preview of " + CardName(c) + " opens, " + (real - hoverSince).ToString("0.000") + " s after the pointer came");
                 InspectTick(c);
                 const float bigW = 360f, bigH = 504f, infoW = 568f, gap = 16f, pad = 25f;
                 var at = (Vector2)inspectLayer.InverseTransformPoint(c.Holder.position);
@@ -2195,8 +2217,11 @@ namespace Planes
                 }
             }
 
-            void HidePreview()
+            static string CardName(Card c) { return c.Data != null ? c.Data.Value<string>("name") : "a card"; }
+
+            void HidePreview(string why)
             {
+                if (shown != null) Trace("preview of " + CardName(shown) + " goes: " + why);
                 shown = null;
                 if (preview != null) UnityEngine.Object.Destroy(preview.gameObject);
                 preview = null;

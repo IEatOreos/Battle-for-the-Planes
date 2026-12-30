@@ -364,7 +364,7 @@ namespace Planes
                         ? "You were knocked out in " + Ordinal(msg.Value<int?>("place") ?? seats) + " place of " + seats
                         : seats > 2 && won ? "You are the last one standing of " + seats : null;
                     float wait = 0f;
-                    if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
+                    if (board != null && !board.OnGameOver(winner, won, out wait, msg.Value<bool?>("eliminated") == true)) break;   // a second copy of the result
                     board?.ClearDecisions();
                     int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
                     // what the game earned is settled now, once, whatever happens to the result screen later; the
@@ -479,13 +479,17 @@ namespace Planes
             MenuKit.Shadowed(w);
             int wins = PlayerPrefs.GetInt("planes.wins"), losses = PlayerPrefs.GetInt("planes.losses");
             string deck = string.IsNullOrEmpty(yourDeckName) ? "" : MainMenu.DisplayName(yourDeckName) + "   ·   ";
-            var rec = UIKit.Label("Record", screenRoot, deck + "Your record: " + wins + (wins == 1 ? " win, " : " wins, ") + losses + (losses == 1 ? " loss" : " losses"), 22, Theme.TextDim);
+            bool earnedAny = rewards != null && rewards.Lines.Count > 0;
+            // a soft dark band behind the small lines: the victory picture is bright there (9.14)
+            var recBand = UIKit.Sliced("RecordBand", screenRoot, "shadow", new Color(0, 0, 0, 0.8f));
+            recBand.raycastTarget = false;
+            var rec = UIKit.Label("Record", screenRoot, deck + "Your record: " + wins + (wins == 1 ? " win, " : " wins, ") + losses + (losses == 1 ? " loss" : " losses"), 22, Theme.Text);
+            recBand.rectTransform.Place(0, earnedAny ? -106 : -84, Mathf.Clamp(rec.preferredWidth + 260f, 620f, 1400f), earnedAny ? 118 : 74);
             rec.rectTransform.Place(0, -84, 1400, 34);
             MenuKit.Shadowed(rec);
 
             // what the game earned: coins, Mastery XP, a new level. It comes up a moment after the title, with the
             // coins' sound, and leaving the screen claims it.
-            bool earnedAny = rewards != null && rewards.Lines.Count > 0;
             if (earnedAny)
             {
                 var earned = UIKit.Label("Earned", screenRoot, string.Join("     ", rewards.Lines), 26, Theme.Brass);

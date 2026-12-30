@@ -17,6 +17,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -28,8 +29,9 @@ namespace Planes.EditorTools
 {
     public static class Step46Packs
     {
-        /// <summary>"-step46only inspect" on the command line runs that one route (both sizes) into Step46-inspect,
-        /// without the OS-cursor part (it moves the real mouse).</summary>
+        /// <summary>"-step46only inspect,wrapper" on the command line runs those routes only (inspect at both sizes) into
+        /// Step46-inspect,wrapper. "os" adds the OS-cursor part to inspect (it moves the real mouse and needs Unity in front).
+        /// Routes: main, inspect, strip, notices, crossset, lifecycle, calm, quick, muted, wrapper, audiooff.</summary>
         public static string Only
         {
             get
@@ -39,6 +41,9 @@ namespace Planes.EditorTools
                 return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
             }
         }
+
+        static bool Want(string route) => Only == null || Only.Split(',').Contains(route);
+        public static bool WantOs => Want("os");
 
         public static string OutDir => Path.Combine(Path.GetTempPath(), "PlanesReviewSandbox", "Step46" + (Only != null ? "-" + Only : ""));
         const string KeyAuto = "planes.step46.auto", KeyQuit = "planes.step46.quit";
@@ -129,29 +134,25 @@ namespace Planes.EditorTools
             Settings.RecordedPackAudio = true;
             R.Hooks(true);
             yield return R.Safe("data", R.FetchFixtureCards());
-            if (Only == "inspect")
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
             {
-                foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) }) yield return R.Safe("inspect " + size.y, R.Inspect(size));
-            }
-            else foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
-            {
-                yield return R.Safe("main " + size.y, R.Main(size));
-                yield return R.Safe("inspect " + size.y, R.Inspect(size));
-                yield return R.Safe("strip " + size.y, R.Strip(size));
-                yield return R.Safe("notices " + size.y, R.Notices(size));
+                if (Want("main")) yield return R.Safe("main " + size.y, R.Main(size));
+                if (Want("inspect")) yield return R.Safe("inspect " + size.y, R.Inspect(size));
+                if (Want("strip")) yield return R.Safe("strip " + size.y, R.Strip(size));
+                if (Want("notices")) yield return R.Safe("notices " + size.y, R.Notices(size));
             }
             var hd = new Vector2Int(1920, 1080);
-            if (Only == null)
-            {
-                yield return R.Safe("crossset", R.CrossSet(hd));
-                yield return R.Safe("lifecycle", R.Lifecycle(hd));
-                yield return R.Safe("calm", R.Calm(hd));
-                yield return R.Safe("quick", R.Quick(hd));
-                yield return R.Safe("muted", R.Muted(hd));
-            }
+            if (Want("crossset")) yield return R.Safe("crossset", R.CrossSet(hd));
+            if (Want("lifecycle")) yield return R.Safe("lifecycle", R.Lifecycle(hd));
+            if (Want("calm")) yield return R.Safe("calm", R.Calm(hd));
+            if (Want("quick")) yield return R.Safe("quick", R.Quick(hd));
+            if (Want("muted")) yield return R.Safe("muted", R.Muted(hd));
+            if (Want("wrapper")) yield return R.Safe("wrapper", R.Wrapper(hd));
+            if (Want("audiooff")) yield return R.Safe("audiooff", R.AudioOff(hd));
             R.Hooks(false);
             Settings.ReducedMotion = false;
             Settings.QuickPacks = false;
+            Settings.RecordedPackAudio = true;
             Settings.SoundVolume = Settings.SoundNames.Length - 1;
             File.WriteAllLines(Path.Combine(OutDir, "results.txt"), R.Results);
             File.WriteAllText(Path.Combine(OutDir, "auto-done.txt"), "all " + DateTime.Now.ToString("HH:mm:ss"));
@@ -166,10 +167,12 @@ namespace Planes.EditorTools
         {
             try
             {
-                string head = File.ReadAllText(Path.Combine(Application.dataPath, "..", "..", ".git", "HEAD")).Trim();
+                string git = Path.Combine(Application.dataPath, "..", "..", ".git");
+                if (File.Exists(git)) git = File.ReadAllText(git).Trim().Substring("gitdir: ".Length);      // a git worktree
+                string head = File.ReadAllText(Path.Combine(git, "HEAD")).Trim();
                 if (!head.StartsWith("ref: ")) return head;
                 string rf = head.Substring(5);
-                string loose = Path.Combine(Application.dataPath, "..", "..", ".git", rf);
+                string loose = Path.Combine(git, rf);
                 return rf + " " + (File.Exists(loose) ? File.ReadAllText(loose).Trim() : "(packed)");
             }
             catch (Exception e) { return "unknown (" + e.Message + ")"; }
@@ -336,6 +339,7 @@ namespace Planes.EditorTools
                 else yield return cur;
             }
             MainMenu.Peek = null;
+            Trace(null);
             for (int i = 0; i < 4 && Menu != null && Drive.Get(Menu, "layers") is LayerStack ls && ls.Count > 0; i++) ls.Pop();
             if (rec != null) { try { rec.End(); } catch (Exception) { } rec = null; File.WriteAllLines(Path.Combine(Step46Packs.OutDir, "route-" + name.Replace(' ', '-') + "-stopped.txt"), Log); }
             Drive.Release();
@@ -372,6 +376,7 @@ namespace Planes.EditorTools
         static IEnumerator End(string logName)
         {
             yield return StillWritten();
+            Trace(null);
             Drive.Unhover();
             if (rec != null)
             {
@@ -384,6 +389,80 @@ namespace Planes.EditorTools
             rec = null;
             Drive.Release();
             yield return Drive.Wait(0.5f);
+        }
+
+        // ---------------------------------------------------------------- the inspection, frame by frame (Step 4.8)
+
+        static StringBuilder trace;
+        static string traceName;
+        static int tracedFrame;
+        static bool osPointer;
+        static readonly List<RaycastResult> hits = new List<RaycastResult>();
+
+        /// <summary>Starts a frame-by-frame record of what the card preview depends on (null: writes it and stops).</summary>
+        static void Trace(string name)
+        {
+            Canvas.willRenderCanvases -= TraceFrame;
+            if (trace != null) File.WriteAllText(Path.Combine(Step46Packs.OutDir, traceName), trace.ToString());
+            trace = null;
+            osPointer = false;
+            osRests = null;
+            if (name == null) return;
+            traceName = name;
+            tracedFrame = -1;
+            trace = new StringBuilder("seconds,clip frame,Unity in front,event system focused,input module,pointer source,pointer x,pointer y,real mouse x,real mouse y," +
+                                      "card hit,hover,shown,turned,last turn done,can be looked at,dwell s,opacity,print,panel\n");
+            Canvas.willRenderCanvases += TraceFrame;
+        }
+
+        static string Quote(string t) { return "\"" + (t ?? "").Replace("\"", "'") + "\""; }
+
+        static void TraceFrame()
+        {
+            var o = Opening;
+            if (trace == null || o == null || Time.frameCount == tracedFrame) return;
+            tracedFrame = Time.frameCount;
+            if (!InFront || osRests != null && ((Vector2)Input.mousePosition - osRests.Value).magnitude > 3f) osLost = true;
+            Vector2 mouse = Input.mousePosition, at = osPointer ? mouse : Pointer.Position;
+            var es = EventSystem.current;
+            object hover = Drive.Get(o, "hover"), shown = Drive.Get(o, "shown");
+            var preview = Drive.Get(o, "preview") as RectTransform;
+            var fade = Drive.Get(o, "previewFade") as CanvasGroup;
+            string hit = "";
+            if (es != null)
+            {
+                hits.Clear();
+                es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+                if (hits.Count > 0)
+                {
+                    var on = Cards(o).Cast<object>().FirstOrDefault(c => F<RectTransform>(c, "Body") is RectTransform b && b != null && hits[0].gameObject.transform.IsChildOf(b));
+                    hit = on != null ? NameOf(on) : "(" + hits[0].gameObject.name + ")";
+                }
+            }
+            string Box(string part) => preview != null && preview.Find(part) is RectTransform rt ? S(Ref(rt)) : "";
+            trace.Append((Time.unscaledTime - t0).ToString("0.000")).Append(',').Append(rec != null ? rec.Frames : -1).Append(',')
+                 .Append(UnityEditorInternal.InternalEditorUtility.isApplicationActive ? "yes" : "no").Append(',').Append(es != null && es.isFocused ? "yes" : "no").Append(',')
+                 .Append(Drive.InputState()).Append(',').Append(osPointer ? "OS cursor" : "scripted").Append(',')
+                 .Append(at.x.ToString("0")).Append(',').Append(at.y.ToString("0")).Append(',').Append(mouse.x.ToString("0")).Append(',').Append(mouse.y.ToString("0")).Append(',')
+                 .Append(Quote(hit)).Append(',').Append(Quote(hover != null ? NameOf(hover) : "")).Append(',').Append(Quote(shown != null ? NameOf(shown) : "")).Append(',')
+                 .Append(hover != null && F<bool>(hover, "Turned") ? "yes" : "no").Append(',').Append((bool)Drive.Get(o, "lastDone") ? "yes" : "no").Append(',')
+                 .Append(hover != null && (bool)Drive.Call(o, "CanInspect", hover) ? "yes" : "no").Append(',')
+                 .Append(hover != null ? ((float)Drive.Get(o, "real") - (float)Drive.Get(o, "hoverSince")).ToString("0.000") : "").Append(',')
+                 .Append(fade != null ? fade.alpha.ToString("0.00") : "").Append(',').Append(Quote(Box("Big"))).Append(',').Append(Quote(Box("Info"))).Append('\n');
+        }
+
+        /// <summary>Holds the pointer on a card and counts the frames its preview is missing.</summary>
+        static IEnumerator Hold(object o, object card, float seconds, Action<int, int> counted)
+        {
+            int frames = 0, lost = 0;
+            float until = Time.unscaledTime + seconds;
+            while (Time.unscaledTime < until)
+            {
+                frames++;
+                if (Drive.Get(o, "shown") != card || !(Drive.Get(o, "previewFade") is CanvasGroup g) || g.alpha < 0.99f) lost++;
+                yield return null;
+            }
+            counted(frames, lost);
         }
 
         // ---------------------------------------------------------------- the opening, read
@@ -611,6 +690,14 @@ namespace Planes.EditorTools
             Note("engine answered at " + ((float)Drive.Get(o, "replyT")).ToString("0.000") + " s on the opening's clock; tear at " + ((float)Drive.Get(o, "tearAt")).ToString("0.000"));
             foreach (var c in Cards(o)) Note("  card " + F<int>(c, "Index") + ": " + Describe(c));
             yield return null;
+            if (PackFront.For(product).Plain)
+            {
+                Still(label + "-pouch");
+                yield return StillWritten();
+                yield return Drive.Until(() => (float)Drive.Get(o, "timeline") >= (float)Drive.Get(o, "tearAt") + 0.3f, 8f, "the tear");
+                Still(label + "-tear");
+                yield return StillWritten();
+            }
             var hf = HeadingFade(o);
             string ht = HeadingText(o);
             Note("heading \"" + ht + "\" alpha " + (hf != null ? hf.alpha.ToString("0.00") : "-") + ", plate alpha " + PlateAlpha().ToString("0.00"));
@@ -774,7 +861,10 @@ namespace Planes.EditorTools
                     else typeof(CardImages).GetField("<Instance>k__BackingField", All)?.SetValue(null, images);
                 }
             }
-            yield return Drive.Wait(afterReveal ? 1.2f : 0.5f);
+            // the pointer stays on the card well past the still, then leaves on purpose
+            int held = 0, gone = 0;
+            yield return Hold(o, card, afterReveal ? 1.2f : 0.5f, (f, l) => { held = f; gone = l; });
+            Check(gone == 0, still + ": print and panel stay up until the pointer leaves (" + held + " frames, " + gone + " without them)");
         }
 
         /// <summary>Step 4.7: Boostbuggy, then the fully turned Pyrewood, print and panel together; exit; re-enter.</summary>
@@ -785,12 +875,14 @@ namespace Planes.EditorTools
             var pyre = cards.FirstOrDefault(c => NameOf(c) == "Pyrewood Gearhulk");
             if (boost == null || pyre == null) { Note("no Boostbuggy/Pyrewood pair in this pack"); yield break; }
             Note("Pyrewood: last turn done " + Drive.Get(o, "lastDone") + ", Pyrewood turned " + F<bool>(pyre, "Turned") + ", landed " + F<bool>(pyre, "Landed"));
+            if (Step46Packs.WantOs) yield return ToFront();
             yield return InspectCard(o, boost, label + "-pyrewood-1-boostbuggy", true);
             yield return InspectCard(o, pyre, label + "-pyrewood-2-pyrewood", true);
             Drive.Unhover();
             yield return Drive.Wait(0.3f);
             Check(Drive.Get(o, "preview") == null, label + ": Pyrewood preview gone on exit");
             yield return InspectCard(o, pyre, label + "-pyrewood-3-reenter", true);
+            Drive.Unhover();
             yield return PhysicalPyrewood(o, boost, pyre, label);
         }
 
@@ -798,41 +890,86 @@ namespace Planes.EditorTools
 
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+
+        /// <summary>Unity has the front window and its event system reads the mouse.</summary>
+        static bool InFront => UnityEditorInternal.InternalEditorUtility.isApplicationActive && EventSystem.current != null && EventSystem.current.isFocused;
+
+        /// <summary>Set once Unity loses the front window while a real-mouse step runs: that step proves nothing.</summary>
+        static bool osLost;
+
+        /// <summary>Where the script left the real mouse (Unity's own place for it); null while it moves it.</summary>
+        static Vector2? osRests;
+
+        /// <summary>Brings Unity's Game view to the front (three tries; Windows only lets a program do it itself after a key).</summary>
+        static IEnumerator ToFront()
+        {
+            var gvType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");
+            for (int i = 0; i < 3 && !InFront; i++)
+            {
+                if (i > 0) keybd_event(0x12, 0, 0, UIntPtr.Zero);
+                SetForegroundWindow(System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle);
+                if (i > 0) keybd_event(0x12, 0, 2, UIntPtr.Zero);
+                if (gvType != null) EditorWindow.GetWindow(gvType, false, null, false).Focus();
+                yield return Drive.Wait(0.4f);
+            }
+            osLost = !InFront;
+            Note("Unity in front: " + (InFront ? "yes" : "no"));
+        }
+
+        /// <summary>A result of a real-mouse step: it counts only if Unity was in front all through it.</summary>
+        static void OsCheck(bool ok, string what)
+        {
+            if (osLost || !InFront) Untested(what + " (Unity was not in front, or something else moved the mouse: no result)");
+            else Check(ok, what);
+        }
         struct POINT { public int X, Y; }
 
         /// <summary>The same Boostbuggy -> Pyrewood -> away -> back, with the Windows cursor (Unity's own input module
-        /// raycasts it), at 1080p only. The cursor is put back where it was.</summary>
+        /// raycasts it), and what a real mouse did to a scripted hover before and after Step 4.8. The cursor is put back
+        /// where it was.</summary>
         static IEnumerator PhysicalPyrewood(object o, object boost, object pyre, string label)
         {
-            if (Screen.height != 1080) { Untested("OS-CURSOR Pyrewood (run at 1080p only)"); yield break; }
-            if (Step46Packs.Only != null) { Untested("OS-CURSOR Pyrewood (not in a single-route rerun: it moves the real mouse)"); yield break; }
+            if (!Step46Packs.WantOs) { Untested("OS-CURSOR Pyrewood (not asked for: it moves the real mouse)"); yield break; }
             POINT home;
             GetCursorPos(out home);
             var gvType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");
             var gv = gvType != null ? EditorWindow.GetWindow(gvType, false, null, false) : null;
             if (gv == null) { Untested("OS-CURSOR: no Game view window"); yield break; }
-            gv.Focus();
+            yield return ToFront();
+            if (osLost) { Untested("OS-CURSOR Pyrewood: Unity could not be brought to the front"); yield break; }
             Drive.InputOn(true);
             Pointer.Hide();
+            osPointer = true;
             Drive.Unhover();
             float ppp = EditorGUIUtility.pixelsPerPoint;
             var win = gv.position;
-            // two probes give the map from Windows pixels to Unity's mouse position
+            // two probes give the map from Windows pixels to Unity's mouse position (again if a hand moved the mouse meanwhile)
             Vector2 a0 = new Vector2(win.x + win.width * 0.4f, win.y + win.height * 0.4f) * ppp, a1 = new Vector2(win.x + win.width * 0.6f, win.y + win.height * 0.6f) * ppp;
-            SetCursorPos((int)a0.x, (int)a0.y);
-            yield return Drive.Wait(0.25f);
-            Vector2 m0 = Input.mousePosition;
-            SetCursorPos((int)a1.x, (int)a1.y);
-            yield return Drive.Wait(0.25f);
-            Vector2 m1 = Input.mousePosition;
-            float sx = (m1.x - m0.x) / (a1.x - a0.x), sy = (m1.y - m0.y) / (a1.y - a0.y);
+            Vector2 m0 = Vector2.zero, m1 = Vector2.zero;
+            float sx = 0f, sy = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                SetCursorPos((int)a0.x, (int)a0.y);
+                yield return Drive.Wait(0.25f);
+                m0 = Input.mousePosition;
+                SetCursorPos((int)a1.x, (int)a1.y);
+                yield return Drive.Wait(0.25f);
+                m1 = Input.mousePosition;
+                sx = (m1.x - m0.x) / (a1.x - a0.x); sy = (m1.y - m0.y) / (a1.y - a0.y);
+                if (sx > 0.05f && sy < -0.05f && Mathf.Abs(sx + sy) < 0.05f * sx) break;       // one scale both ways, y upside down
+                Note("OS-CURSOR: the map does not fit (scale " + sx.ToString("0.000") + ", " + sy.ToString("0.000") + "); measured again");
+                sx = 0f;
+            }
             Note("OS-CURSOR: map " + a0 + " -> " + m0 + ", " + a1 + " -> " + m1 + " (scale " + sx.ToString("0.000") + ", " + sy.ToString("0.000") + ")");
             if (Mathf.Abs(sx) < 0.05f || Mathf.Abs(sy) < 0.05f)
             {
-                Untested("OS-CURSOR Pyrewood: Unity did not follow the Windows cursor (window not in front?)");
+                Untested("OS-CURSOR Pyrewood: Unity did not follow the Windows cursor (window not in front, or the mouse was moved)");
                 SetCursorPos(home.X, home.Y);
                 Drive.InputOn(false);
                 Pointer.Show();
+                osPointer = false;
                 yield break;
             }
             Func<object, Vector2> osAt = c =>
@@ -845,30 +982,66 @@ namespace Planes.EditorTools
             string[] names = { "boostbuggy", "pyrewood", "away", "reenter" };
             for (int i = 0; i < seq.Length; i++)
             {
+                osRests = null;
+                yield return ToFront();
                 Vector2 to = seq[i] != null ? osAt(seq[i]) : new Vector2(a0.x, a0.y - 300f * ppp);
                 Vector2 from;
                 POINT cur; GetCursorPos(out cur); from = new Vector2(cur.X, cur.Y);
                 for (int k = 1; k <= 20; k++) { var p = Vector2.Lerp(from, to, k / 20f); SetCursorPos((int)p.x, (int)p.y); yield return null; }
+                osRests = Input.mousePosition;
                 Note("OS-CURSOR: cursor to " + names[i] + " (Unity mouse " + Input.mousePosition + ")");
                 if (seq[i] == null)
                 {
                     yield return Drive.Wait(0.5f);
-                    Check(Drive.Get(o, "preview") == null, label + ": OS-CURSOR exit takes the preview away");
+                    OsCheck(Drive.Get(o, "preview") == null, label + ": OS-CURSOR exit takes the preview away");
                     continue;
                 }
                 float at = Time.unscaledTime;
                 yield return Drive.Until(() => Drive.Get(o, "shown") == seq[i] && Drive.Get(o, "previewFade") is CanvasGroup g && g.alpha >= 0.99f, 3f, "the OS-cursor preview");
                 var preview = Drive.Get(o, "preview") as RectTransform;
                 var title = preview != null ? preview.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Title") : null;
-                Check(title != null && title.text == NameOf(seq[i]), label + ": OS-CURSOR " + names[i] + ": print and panel of " + NameOf(seq[i]) + " after " + (Time.unscaledTime - at).ToString("0.00") + " s");
+                OsCheck(title != null && title.text == NameOf(seq[i]), label + ": OS-CURSOR " + names[i] + ": print and panel of " + NameOf(seq[i]) + " after " + (Time.unscaledTime - at).ToString("0.00") + " s");
                 Still(label + "-os-cursor-" + names[i]);
                 yield return StillWritten();
-                yield return Drive.Wait(0.6f);
+                int held = 0, gone = 0;
+                yield return Hold(o, seq[i], 1.0f, (f, l) => { held = f; gone = l; });
+                OsCheck(gone == 0, label + ": OS-CURSOR " + names[i] + ": print and panel stay up until the cursor leaves (" + held + " frames, " + gone + " without them)");
             }
+            osRests = null;
+            // the same scripted hover on Pyrewood while the real mouse crosses another card: with the recorders' input as it
+            // was before Step 4.8, then as it is now
+            Pointer.Show();
+            osPointer = false;
+            foreach (bool leaking in new[] { true, false })
+            {
+                SetCursorPos((int)a0.x, (int)(a0.y - 300f * ppp));
+                yield return ToFront();
+                if (leaking) Drive.InputLeaking(); else Drive.InputOn(false);
+                Drive.Unhover();
+                yield return Drive.Wait(0.4f);
+                yield return Drive.MoveTo(F<RectTransform>(pyre, "Body"), 0.45f);
+                Note("SCRIPTED: hover Pyrewood; the real mouse's input is " + Drive.InputState());
+                yield return Drive.Until(() => Drive.Get(o, "shown") == pyre && Drive.Get(o, "previewFade") is CanvasGroup g && g.alpha >= 0.99f, 3f, "Pyrewood under the scripted pointer");
+                bool up = Drive.Get(o, "shown") == pyre;
+                int lost = 0;
+                Vector2 off = new Vector2(a0.x, a0.y - 300f * ppp), over = osAt(boost);
+                for (int k = 1; k <= 60; k++)
+                {
+                    var p = k <= 20 ? Vector2.Lerp(off, over, k / 20f) : k <= 40 ? over : Vector2.Lerp(over, off, (k - 40) / 20f);
+                    SetCursorPos((int)p.x, (int)p.y);
+                    yield return null;
+                    if (Drive.Get(o, "shown") != pyre) lost++;
+                }
+                for (int k = 0; k < 30; k++) { yield return null; if (Drive.Get(o, "shown") != pyre) lost++; }
+                string what = "the real mouse crosses Boostbuggy while the scripted pointer rests on Pyrewood: preview " + (up ? "up" : "not up") + " before, missing on " + lost + " of 90 frames";
+                if (leaking) Note((osLost || !InFront ? "UNTESTED (Unity was not in front) " : "") + "OS-CURSOR, the recorders' input before Step 4.8: " + what + (lost > 0 ? " (the capture fault, reproduced)" : " (not reproduced)"));
+                else OsCheck(up && lost == 0, label + ": OS-CURSOR, the recorders' input now: " + what);
+                Still(label + "-real-mouse-" + (leaking ? "before" : "after"));
+                yield return StillWritten();
+            }
+            Drive.Unhover();
             SetCursorPos(home.X, home.Y);
             yield return Drive.Wait(0.2f);
-            Drive.InputOn(false);
-            Pointer.Show();
         }
 
         // ---------------------------------------------------------------- the routes
@@ -936,7 +1109,9 @@ namespace Planes.EditorTools
             Note("FIXTURE cards: " + string.Join(", ", list.OfType<JObject>().Select(c => c.Value<string>("name") + (c["wildcard"] != null ? " (as a common wildcard)" : "") + (c.Value<string>("set") == "ZZZ" ? " (picture source removed)" : ""))));
             ShowPacks("DFT_COLLECTOR");
             yield return Drive.Wait(2.5f);
-            yield return Begin("Step-4.6-Inspect-" + size.y + ".mp4", size, false, false);
+            yield return Begin("Step-4.9-Inspect-" + size.y + ".mp4", size, false, false);
+            Trace("frames-inspect-" + size.y + ".csv");
+            if (Step46Packs.WantOs) yield return ToFront();
             yield return Drive.Wait(0.8f);
             Func<object, IEnumerable<object>> order = o =>
             {
@@ -998,7 +1173,7 @@ namespace Planes.EditorTools
             }
             else Untested("the Packs credit (no wallpaper credit is showing in the sandbox)");
             Untested("a valid set logo (no set logo art exists; the missing-logo path is the one shown)");
-            Untested("a long or absent wallpaper credit, and the missing wrapper fallback");
+            Untested("a long or absent wallpaper credit");
             // other pages keep their small credit and no fade
             Drive.Call(Menu, "ShowPage", Enum.Parse(typeof(MainMenu).GetNestedType("Page", BindingFlags.NonPublic), "Home"));
             yield return Drive.Wait(1.2f);
@@ -1190,6 +1365,78 @@ namespace Planes.EditorTools
             yield return OpenOne("DFT_COLLECTOR", "calm", "all", null, null, "Aetherdrift / Collector Booster");
             yield return WatchSummary(closedAt, 0f, null, 1, "calm-return");
             yield return End("route-reduced-motion-" + size.y + ".txt");
+        }
+
+        /// <summary>A set with no wrapper of its own, in the strip and through its opening: plain foil in its color, never
+        /// another set's name.</summary>
+        public static IEnumerator Wrapper(Vector2Int size)
+        {
+            sizeTag = size.y.ToString();
+            GivePacks("DSK", "2", "BLB", "1", "FDN", "1", "DFT", "1", "DFT_COLLECTOR", "1");
+            Counters(false, 1);
+            ShowPacks("DSK");
+            yield return Drive.Wait(2.5f);
+            yield return Begin("Step-4.9-Wrapper-" + size.y + ".mp4", size, false, false);
+            foreach (var set in new[] { "DSK", "BLB", "FDN" })
+            {
+                var front = PackFront.For(set);
+                Note("wrapper for " + set + ": print " + (front.Print != null ? front.Print.name : "none (plain foil)") + ", thumbnail " + (front.Menu != null ? front.Menu.name : "none (plain foil)") + ", variant " + front.Variant);
+                Check(front.Variant == 0 && front.Plain, "wrapper " + set + ": no other set's wrapper on it");
+                var pack = Find<Button>(Content, "Pack" + set);
+                var says = pack != null ? pack.GetComponentsInChildren<Text>().Select(t => t.text).Where(t => t.Length > 0).ToList() : new List<string>();
+                Check(pack != null && says.Contains(set) && !says.Any(t => t.Contains("/")), "wrapper " + set + ": it shows its set's code and no art key (" + string.Join(" | ", says) + ")");
+            }
+            foreach (var set in new[] { "DFT", "DFT_COLLECTOR" }) Check(PackFront.For(set).Print != null, "wrapper " + set + ": its own print is still used");
+            Still("wrapper-strip-dsk");
+            yield return StillWritten();
+            yield return Drive.Wait(1.0f);
+            ShowPacks("DFT");
+            yield return Drive.Wait(1.0f);
+            Still("wrapper-strip-dft");
+            yield return StillWritten();
+            ShowPacks("DSK");
+            yield return Drive.Wait(1.0f);
+            // the counts on the strip (under Open, and under the pack) against the packs really left, on every frame they show
+            int looks = 0, wrong = 0;
+            string first = "";
+            Canvas.WillRenderCanvases counts = () =>
+            {
+                var line = Content != null ? Find<Text>(Content, "PacksLeft") : null;
+                var middle = Content != null ? Content.GetComponentsInChildren<Text>().FirstOrDefault(t => t.name == "Count" && t.transform.IsChildOf(Find<Button>(Content, "PackDSK")?.transform ?? line?.transform ?? t.transform)) : null;
+                if (line == null || !line.gameObject.activeInHierarchy) return;
+                looks++;
+                int left = Profile.PackCount("DSK");
+                bool ok = line.text.StartsWith(left + " of ") && line.text.EndsWith(" " + Profile.TotalPacks + " in all") && (middle == null || middle.text == (left > 0 ? "x" + left : ""));
+                if (ok) return;
+                wrong++;
+                if (first == "") first = "\"" + line.text + "\", under the pack \"" + middle?.text + "\", really " + left + " and " + Profile.TotalPacks;
+            };
+            int had = Profile.TotalPacks;
+            Canvas.willRenderCanvases += counts;
+            yield return OpenOne("DSK", "wrapper", "all", c => Enumerable.Empty<object>());
+            yield return WatchSummary(closedAt, 0f, null, -1, "wrapper-return");
+            Canvas.willRenderCanvases -= counts;
+            Check(looks > 0 && wrong == 0, "wrapper: the counts on the strip are the packs left on every frame (" + looks + " looks, " + wrong + " wrong" + (first != "" ? ", first " + first : "") + ")");
+            Check(Profile.TotalPacks == had - 1, "wrapper: one pack taken (" + had + " -> " + Profile.TotalPacks + ")");
+            yield return Drive.Wait(1.0f);
+            Still("wrapper-return");
+            yield return End("route-wrapper-" + size.y + ".txt");
+        }
+
+        /// <summary>Recorded pack audio off with the sound effects on: the earlier cues play.</summary>
+        public static IEnumerator AudioOff(Vector2Int size)
+        {
+            sizeTag = size.y.ToString();
+            GivePacks("DFT", "2");
+            Counters(false, 1);
+            Settings.RecordedPackAudio = false;
+            ShowPacks("DFT");
+            yield return Drive.Wait(2.5f);
+            yield return Begin("Step-4.8-Packs-recorded-audio-off-" + size.y + ".mp4", size, false, false);
+            yield return OpenOne("DFT", "audiooff", "all", null, null, "Aetherdrift / Play Booster");
+            yield return Drive.Wait(1.5f);
+            yield return End("route-recorded-audio-off-" + size.y + ".txt");
+            Settings.RecordedPackAudio = true;
         }
 
         public static IEnumerator Quick(Vector2Int size)

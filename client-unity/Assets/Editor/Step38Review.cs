@@ -372,6 +372,7 @@ namespace Planes.EditorTools
             DeckBuilder.Trace = null;
             DeckBuilder.Intercept = null;
             DeckBuilder.PointerPosition = () => Input.mousePosition;
+            Board.PointerPosition = () => Input.mousePosition;
             Hold = null;
             Held.Clear();
             Pointer.Hide();
@@ -457,11 +458,37 @@ namespace Planes.EditorTools
 
         static readonly List<GameObject> hovered = new List<GameObject>();
 
-        /// <summary>The real mouse stops reaching the game while a route runs (only the drawn pointer acts).</summary>
+        static readonly FieldInfo currentModule = typeof(EventSystem).GetField("m_CurrentInputModule", All);
+
+        /// <summary>The real mouse stops reaching the game while a route runs (only the drawn pointer acts). Switching the
+        /// input module off is not enough: the event system keeps running the module it had in use, so a real mouse over
+        /// the Game view still sent enter and exit to the cards (Step 4.8). It has to let go of it too.</summary>
         public static void InputOn(bool on)
         {
-            if (EventSystem.current == null) return;
-            foreach (var m in EventSystem.current.GetComponents<BaseInputModule>()) m.enabled = on;
+            var es = EventSystem.current;
+            if (es == null) return;
+            foreach (var m in es.GetComponents<BaseInputModule>())
+            {
+                if (!on && m == es.currentInputModule) m.DeactivateModule();     // exits whatever the real mouse was on
+                m.enabled = on;
+            }
+            if (!on) currentModule.SetValue(es, null);
+        }
+
+        /// <summary>The recorders' input before Step 4.8, to show what it did: the module is off, but still in use.</summary>
+        public static void InputLeaking()
+        {
+            InputOn(false);
+            var es = EventSystem.current;
+            if (es != null) currentModule.SetValue(es, es.GetComponents<BaseInputModule>().FirstOrDefault());
+        }
+
+        /// <summary>Whether Unity's own input module runs now, and if so whether it is meant to.</summary>
+        public static string InputState()
+        {
+            var es = EventSystem.current;
+            var m = es != null ? es.currentInputModule : null;
+            return m == null ? "shut out" : m.enabled ? "on" : "leaking";
         }
 
         /// <summary>Moves the drawn pointer onto a control over a time, then sends enter and exit as Unity would
@@ -497,11 +524,14 @@ namespace Planes.EditorTools
             yield return Click(target, button, hold);
         }
 
-        public static void Hover(GameObject go)
+        /// <summary>The scripted pointer comes onto something. <paramref name="moving"/>: it was moved there, as a person's is
+        /// (false: it lay still and the thing came to it, which opens no card preview, 9.12).</summary>
+        public static void Hover(GameObject go, bool moving = true)
         {
             var chain = new List<GameObject>();
             for (var t = go != null ? go.transform : null; t != null; t = t.parent) chain.Add(t.gameObject);
             var ped = Ped();
+            if (moving) ped.delta = new Vector2(3f, 0f);
             foreach (var old in hovered.ToList())
                 if (old == null || !chain.Contains(old)) { if (old != null) ExecuteEvents.Execute(old, ped, ExecuteEvents.pointerExitHandler); hovered.Remove(old); }
             for (int i = chain.Count - 1; i >= 0; i--)
@@ -577,6 +607,7 @@ namespace Planes.EditorTools
             canvas.gameObject.SetActive(true);
             Position = position;
             DeckBuilder.PointerPosition = () => position;
+            Board.PointerPosition = () => position;
         }
 
         public static void Hide()
@@ -584,6 +615,7 @@ namespace Planes.EditorTools
             if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject);
             canvas = null;
             arrow = null;
+            Board.PointerPosition = () => Input.mousePosition;
         }
 
         /// <summary>A plain white arrow with a dark edge (drawn here: the project has no cursor art).</summary>

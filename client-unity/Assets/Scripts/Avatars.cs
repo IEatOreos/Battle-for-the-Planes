@@ -44,7 +44,9 @@ namespace Planes
         /// <summary>Called once each time the last blow on its way has landed (the life on the plate is settled).</summary>
         public Action Settled;
         /// <summary>OUT waits for the life on the plate: both show together once the last blow has landed.</summary>
-        bool outWanted;
+        bool outWanted, outFinal;
+        /// <summary>The life the game has announced since the last state (null: the state's own).</summary>
+        int? announced;
         /// <summary>OUT is on the portrait now.</summary>
         public bool OutShown { get { return outMark.gameObject.activeSelf; } }
         /// <summary>Called when OUT comes up on the portrait (the copy by the name follows it).</summary>
@@ -160,8 +162,9 @@ namespace Planes
         public void Apply(JObject p)
         {
             target = p.Value<int>("life");
+            announced = null;
             if (shown == int.MinValue) { shown = target; life.text = shown.ToString(); }
-            Out = p.Value<bool?>("hasLost") == true;
+            Out = outFinal || p.Value<bool?>("hasLost") == true;
             pickGlow.gameObject.SetActive(!Out && (p.Value<bool?>("selectable") == true || p.Value<bool?>("chosen") == true || ForcePick));
             // a player knocked out by blows still landing: OUT comes up with the settled life, not before it
             outWanted = Out;
@@ -253,9 +256,20 @@ namespace Planes
             threatRing.gameObject.SetActive(on);
         }
 
+        /// <summary>The game says their life is this now; the state that carries it follows.</summary>
+        public void Announce(int newLife) { announced = newLife; }
+
+        /// <summary>The game is over for them (the result says so, ahead of the last state): OUT comes up with the settled life.</summary>
+        public void MarkOut()
+        {
+            Out = outWanted = outFinal = true;
+            if (announced != null) target = announced.Value;
+        }
+
         /// <summary>The life on the plate, and OUT, show the game's word now (the blows have all landed at once).</summary>
         public void SettleNow()
         {
+            if (announced != null) target = announced.Value;
             PendingHits = 0;
             holdUntil = 0;
             Tick();
@@ -271,12 +285,32 @@ namespace Planes
             LastHit = Time.time;
             if (PendingHits > 0) PendingHits--;
             if (PendingHits == 0) holdUntil = 0;
+            // the plate counts down blow by blow (never past where it is going to end), and settles with the last (9.12)
+            if (announced != null) target = announced.Value;
+            if (amount > 0 && shown != int.MinValue && shown - amount >= target) ShowLife(shown - amount);
             if (!Settings.ReducedMotion) Shake.On(body, 9f + Mathf.Min(amount, 10));
             flash.color = new Color(1, 0.2f, 0.1f, 0.75f);
             var at = Center();
             BattleFx.Blast(fx, at, new Color(1f, 0.45f, 0.15f, 0.95f), Size * 1.6f);
             BattleFx.Sparks(fx, at, new Color(1f, 0.7f, 0.3f, 1f), 14);
-            if (amount > 0) BattleFx.FloatNumber(fx, at + new Vector2(Size * 0.85f, 10), "-" + amount, BattleFx.Hurt, 58);
+            if (amount <= 0) return;
+            // blows close together: each number has a place of its own beside the portrait
+            numberSlot = Time.time - numberAt < 0.7f ? (numberSlot + 1) % NumberSlots.Length : 0;
+            numberAt = Time.time;
+            BattleFx.FloatNumber(fx, at + new Vector2(Size * 0.85f, 10) + NumberSlots[numberSlot], "-" + amount, BattleFx.Hurt, 58);
+        }
+
+        static readonly Vector2[] NumberSlots = { Vector2.zero, new Vector2(84, -8), new Vector2(8, -58), new Vector2(92, -66), new Vector2(168, -16), new Vector2(176, -74) };
+        int numberSlot;
+        float numberAt = -10f;
+
+        void ShowLife(int now)
+        {
+            bool lost = now < shown;
+            shown = now;
+            life.text = shown.ToString();
+            plate.localScale = Vector3.one * (Settings.ReducedMotion ? 1.12f : 1.35f);
+            life.color = lost ? BattleFx.Hurt : BattleFx.Healed;
         }
 
         /// <summary>The player gains life: a green glow and the amount floating up.</summary>
@@ -333,13 +367,7 @@ namespace Planes
             // a blow that never landed (its attacker vanished) must not freeze the plate
             if (PendingHits > 0 && Time.time > holdUntil + 1.5f) PendingHits = 0;
             if (shown != target && Time.time >= holdUntil && PendingHits <= 0)
-            {
-                bool lost = target < shown;
-                shown = target;
-                life.text = shown.ToString();
-                plate.localScale = Vector3.one * (Settings.ReducedMotion ? 1.12f : 1.35f);
-                life.color = lost ? BattleFx.Hurt : BattleFx.Healed;
-            }
+                ShowLife(target);
             if (PendingHits <= 0 && Time.time >= holdUntil && shown == target)
             {
                 if (outWanted && !outMark.gameObject.activeSelf)

@@ -50,7 +50,11 @@ namespace Planes
         /// <summary>Where your library lies on screen, in this view's units (the cards sent to the bottom go there).</summary>
         public Func<Vector2?> LibraryPoint;
         /// <summary>Where a card of your hand lies on the table, in this view's units (the kept cards settle there).</summary>
-        public Func<int, Rect?> HandBox;
+        public Func<int, Pose?> HandBox;
+        /// <summary>How a card lies on screen, in this view's units (the hand is a fan: its cards are turned).</summary>
+        public struct Pose { public Vector2 Center, Size; public float Angle; }
+        /// <summary>Called as this view lets go of a kept card: the one in your hand takes its place in the same frame.</summary>
+        public Action<int> HandLanded;
         /// <summary>Called as each card sent to the bottom reaches the library (its count can go up then).</summary>
         public Action ReturnLanded;
         /// <summary>Cards on their way to the library now: the library's count waits for them.</summary>
@@ -72,7 +76,7 @@ namespace Planes
             root.gameObject.AddComponent<Ticker>().Tick = () =>
             {
                 float target = PlanesApp.LoadingShown ? 0f : 1f;
-                if (!exiting) group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
+                group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / 0.25f);
                 Settle();
                 Fly();
             };
@@ -135,8 +139,10 @@ namespace Planes
         public void Show(Stage stage, string key, string headingText, string subText, List<JObject> hand, HashSet<int> chosen,
                          int keepCount, bool canKeep, bool canMulligan, bool confirmOn, bool autoOn, int required)
         {
+            // the game asks again while it was going: it is back at once, not faded in over a hand that has just gone
+            bool back = exiting;
             if (exiting) FinishExit();
-            bool fresh = !root.gameObject.activeSelf;
+            bool fresh = !root.gameObject.activeSelf && !back;
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
             if (fresh) group.alpha = 0f;      // fades in (see the ticker), after any loading screen
@@ -175,6 +181,8 @@ namespace Planes
             pressedFor = null;
             if (instant || kept == null || group.alpha < 0.05f)
             {
+                if (!instant && kept != null)
+                    foreach (var id in cards.Keys.ToList()) if (kept.Contains(id)) letGo.Add(id);
                 FinishExit();
                 return;
             }
@@ -204,7 +212,11 @@ namespace Planes
         void FinishExit()
         {
             exiting = false;
-            foreach (var f in flights) if (f.Rt != null) UnityEngine.Object.Destroy(f.Rt.gameObject);
+            foreach (var f in flights)
+            {
+                if (f.Rt != null) { f.Rt.gameObject.SetActive(false); UnityEngine.Object.Destroy(f.Rt.gameObject); }
+                if (!f.Library) letGo.Add(f.Id);
+            }
             flights.Clear();
             travelling.Clear();
             if (Returning > 0) { Returning = 0; if (ReturnLanded != null) ReturnLanded(); }
@@ -219,7 +231,10 @@ namespace Planes
             foreach (var t in new Graphic[] { caption, heading, sub }) t.color = new Color(t.color.r, t.color.g, t.color.b, 1f);
             foreach (var b in new[] { keep, mulligan, confirm, auto }) { Fade(b, 1f); b.transform.localScale = Vector3.one; }
             root.gameObject.SetActive(false);
+            foreach (int id in letGo) if (HandLanded != null) HandLanded(id);
+            letGo.Clear();
         }
+        readonly List<int> letGo = new List<int>();
 
         // ---- cards leaving the row: to the library (face down) or into the hand
         class Flight
@@ -234,6 +249,8 @@ namespace Planes
             public CanvasGroup Group;
             public GameObject Back;
             public Vector2? LastTo, LastSize;
+            public Func<float?> ToAngle;
+            public float LastAngle;
         }
         readonly List<Flight> flights = new List<Flight>();
         readonly HashSet<int> travelling = new HashSet<int>();
@@ -265,11 +282,14 @@ namespace Planes
         }
 
         /// <summary>A card sent to the bottom goes to your library: it turns face down on the way and sinks into the pile.
-        /// Reduced motion: it fades where it is.</summary>
+        /// Reduced motion: it fades where it is. Several go one after another, so the library's count goes up card by card.</summary>
         void ToLibrary(int id)
         {
             var f = Lift(id, true, Settings.ReducedMotion ? 0.16f : ReturnTime);
             if (f == null) return;
+            float gap = Settings.ReducedMotion ? 0.07f : 0.12f, now = Time.unscaledTime;
+            f.Start = Mathf.Max(now, Mathf.Min(lastReturn + gap, now + 0.36f));
+            lastReturn = f.Start;
             Returning++;
             f.To = LibraryPoint;
             f.ToSize = () => f.FromSize * 0.34f;
@@ -280,13 +300,18 @@ namespace Planes
             f.Back = back.gameObject;
         }
 
-        /// <summary>A kept card goes straight to its place in your hand, once. Reduced motion: it fades as the hand shows.</summary>
+        float lastReturn = -10f;
+
+        /// <summary>A kept card goes straight to its place in your hand, once, and is whole all the way: the real one takes
+        /// over in the frame it arrives (9.12). Reduced motion: it stays where it is while the veil lifts, then the hand
+        /// shows it.</summary>
         void ToHand(int id)
         {
             var f = Lift(id, false, Settings.ReducedMotion ? 0.16f : ExitTime);
             if (f == null) return;
-            f.To = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.center : (Vector2?)null; };
-            f.ToSize = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.size : (Vector2?)null; };
+            f.To = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.Center : (Vector2?)null; };
+            f.ToSize = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.Size : (Vector2?)null; };
+            f.ToAngle = () => { var b = HandBox != null ? HandBox(id) : null; return b != null ? b.Value.Angle : (float?)null; };
         }
 
         void Fly()
@@ -313,10 +338,12 @@ namespace Planes
                 Vector2? size = f.ToSize != null ? f.ToSize() : null;
                 if (to != null) f.LastTo = to;
                 if (size != null) f.LastSize = size;
+                float? angle = f.ToAngle != null ? f.ToAngle() : null;
+                if (angle != null) f.LastAngle = angle.Value;
                 if (reduced || f.LastTo == null)
                 {
-                    // in place: it simply fades
-                    f.Group.alpha = 1f - e;
+                    // in place: a card for the library simply fades; a kept one stays until the hand has it
+                    f.Group.alpha = f.Library ? 1f - e : 1f;
                 }
                 else
                 {
@@ -333,12 +360,14 @@ namespace Planes
                         if (f.Back != null && u >= 0.3f && !f.Back.activeSelf) f.Back.SetActive(true);
                         f.Group.alpha = u < 0.8f ? 1f : 1f - (u - 0.8f) / 0.2f;
                     }
-                    else f.Group.alpha = u < 0.85f ? 1f : 1f - (u - 0.85f) / 0.15f;
+                    else f.Rt.localEulerAngles = new Vector3(0, 0, Mathf.LerpAngle(0f, f.LastAngle, e));
                 }
                 if (u < 1f) continue;
+                f.Rt.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(f.Rt.gameObject);
                 flights.RemoveAt(i);
                 travelling.Remove(f.Id);
+                if (!f.Library && HandLanded != null) HandLanded(f.Id);
                 if (f.Library && Returning > 0)
                 {
                     Returning--;

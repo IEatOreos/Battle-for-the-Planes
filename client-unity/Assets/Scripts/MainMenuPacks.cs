@@ -362,8 +362,9 @@ namespace Planes
             if (t != null) t.text = value;
         }
 
-        /// <summary>A set's pack as the static thumbnail of the Store and the strip. The prepared fronts are shown
-        /// whole, with their own transparent outline: no frame, tint or mask.</summary>
+        /// <summary>A set's pack as the static thumbnail of the Store and the strip. The prepared and plain fronts are
+        /// shown whole, with their own transparent outline: no frame, tint or mask. A set without art shows plain foil in
+        /// its color, with its set code, so packs of different sets can be told apart before the art exists.</summary>
         ArtSlot PackArt(Transform parent, string name, string set, float w, float h)
         {
             var front = PackFront.For(set);
@@ -372,30 +373,16 @@ namespace Planes
                 var shaped = new ArtSlot(name, parent, "pack/" + set, Color.clear, "");
                 shaped.Root.sizeDelta = new Vector2(w, h);
                 shaped.ShowTexture(front.Menu);
+                if (front.Plain)
+                {
+                    var code = UIKit.Title("Code", shaped.TextLayer, PackProducts.SetOf(set), Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.92f));
+                    code.rectTransform.Fill(6);
+                    MenuKit.Shadowed(code, 1f);
+                }
                 return shaped;
             }
-            string key = ArtSlots.FirstWithArt("pack/" + set, "pack/wrapper");
-            var slot = new ArtSlot(name, parent, key, ArtSlots.TintFor(set, 0.55f, 0.55f), ""); // no art key on it, ever
+            var slot = new ArtSlot(name, parent, ArtSlots.FirstWithArt("pack/" + set, "pack/wrapper"), ArtSlots.TintFor(set, 0.55f, 0.55f), "");
             slot.Root.sizeDelta = new Vector2(w, h);
-            if (!ArtSlots.Has(key))
-            {
-                // plain foil in the set's color: a crimped seal at the top and bottom, light from above, and the set's
-                // code, so packs of different sets can be told apart before the art exists
-                var light = UIKit.Panel("Light", slot.Fx, new Color(1, 1, 1, 0.16f), MenuKit.FadeUp);
-                light.raycastTarget = false;
-                light.rectTransform.Fill(3);
-                light.rectTransform.localScale = new Vector3(1f, -1f, 1f);
-                for (int end = 0; end < 2; end++)
-                {
-                    var seal = UIKit.Panel(end == 0 ? "SealTop" : "SealBottom", slot.Fx, new Color(0, 0, 0, 0.20f));
-                    seal.raycastTarget = false;
-                    seal.rectTransform.sizeDelta = new Vector2(w - 6f, h * 0.09f);
-                    seal.rectTransform.anchoredPosition = new Vector2(0, (end == 0 ? 1f : -1f) * (h * 0.455f - 3f));
-                }
-                var code = UIKit.Title("Code", slot.TextLayer, PackProducts.SetOf(set), Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.9f));
-                code.rectTransform.Fill(6);
-                MenuKit.Shadowed(code, 1f);
-            }
             MenuKit.Frame(slot.Fx);
             return slot;
         }

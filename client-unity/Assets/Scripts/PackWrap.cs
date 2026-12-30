@@ -11,8 +11,8 @@
 //   PouchPose   where the pouch is and what it is doing this frame (the opening's timeline sets it).
 //
 // Art: Resources/Art/pack/<SET>.png when the set has its own wrapper (mapped whole, transparent edges kept),
-// otherwise Resources/Art/pack/wrapper, otherwise plain foil in the set's tint: a set never wears another set's
-// wrapper. (The prepared local fronts in client-unity/Builds/PackReference/Prepared are Star Trek's; they are
+// otherwise Resources/Art/pack/wrapper, otherwise a plain foil pack in the set's tint, drawn here (Foil): a set
+// never wears another set's wrapper. (The prepared local fronts in client-unity/Builds/PackReference/Prepared are Star Trek's; they are
 // Git-ignored, for development only, and off: see PreparedForEverySet.)
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,8 @@ namespace Planes
         public readonly int Variant;       // 1 or 2 for the prepared fronts, 0 for anything else
         public readonly Texture Menu;      // the static thumbnail for the Store and the carousel (null: placeholder)
         public readonly Texture Print;     // the print on the pouch's front (null: plain foil in Tint)
-        public readonly bool Shaped;       // the prepared fronts: a crimped 266 x 518 silhouette inside the slot
+        public readonly bool Shaped;       // the prepared and plain fronts: a crimped 266 x 518 silhouette inside the slot
+        public bool Plain { get; private set; }     // no art yet: plain foil, drawn here (the strip writes the set's code on it)
         public readonly Color Tint;
         public readonly Texture Back;      // the back print ("pack/<SET>/back", then "pack/back"; null: dark foil)
         public readonly Texture Inside;    // the inside of the foil ("pack/inside"; null: plain silver)
@@ -108,12 +109,79 @@ namespace Planes
                 else
                 {
                     var wrapper = ArtSlots.Texture("pack/wrapper");
-                    f = new PackFront(set, 0, wrapper, wrapper, false, tint);
+                    if (wrapper != null) f = new PackFront(set, 0, wrapper, wrapper, false, tint);
+                    else f = new PackFront(set, 0, Foil(tint, true), Foil(tint, false), true, tint) { Plain = true };
                 }
             }
             made[set] = f;
             return f;
         }
+
+        // ---- plain foil: a pack without art. The light and the folds are worked out once and tinted per set
+
+        const int FoilW = 450, FoilH = 780;
+        static readonly float[][] foilShade = new float[2][], foilLight = new float[2][], foilAlpha = new float[2][];
+
+        /// <summary>A plain foil front in a color. <paramref name="menu"/>: its picture in the 300 x 520 slot, crimped
+        /// outline and all; otherwise the print, which spans exactly the outline (the pouch cuts it).</summary>
+        static Texture2D Foil(Color tint, bool menu)
+        {
+            int k = menu ? 0 : 1;
+            if (foilShade[k] == null) FoilMap(k, menu);
+            float[] shade = foilShade[k], light = foilLight[k], alpha = foilAlpha[k];
+            var px = new Color32[FoilW * FoilH];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float l = light[i], s = shade[i];
+                float r = tint.r * s, g = tint.g * s, b = tint.b * s;
+                px[i] = new Color(r + (1f - r) * l, g + (0.97f - g) * l, b + (0.92f - b) * l, alpha[i]);
+            }
+            var t = new Texture2D(FoilW, FoilH, TextureFormat.RGBA32, true)
+            {
+                name = menu ? "PlainFoilMenu" : "PlainFoil", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+            };
+            t.SetPixels32(px);
+            t.Apply(true, true);
+            return t;
+        }
+
+        static void FoilMap(int k, bool menu)
+        {
+            var shade = foilShade[k] = new float[FoilW * FoilH];
+            var light = foilLight[k] = new float[FoilW * FoilH];
+            var alpha = foilAlpha[k] = new float[FoilW * FoilH];
+            for (int y = 0; y < FoilH; y++)
+            {
+                float v = (y + 0.5f) / FoilH;                   // from the bottom, as the outline
+                if (menu) v = (v * SlotH - 1f) / 518f;
+                float half = 0f;
+                float at = Mathf.Clamp01(v);
+                for (int i = 2; i < Outline.Length; i += 2)
+                    if (at <= Outline[i]) { half = Mathf.Lerp(Outline[i - 1], Outline[i + 1], (at - Outline[i - 2]) / (Outline[i] - Outline[i - 2])); break; }
+                // the crimped seals at the top and bottom, and the crease where each meets the body
+                float seal = 1f - Step(0.090f, 0.104f, v) + Step(0.890f, 0.904f, v);
+                float crease = 0.20f * (Bell(v, 0.097f, 0.007f) + Bell(v, 0.893f, 0.007f));
+                for (int x = 0; x < FoilW; x++)
+                {
+                    float p = menu ? (x + 0.5f) / FoilW * SlotW - SlotW / 2f : ((x + 0.5f) / FoilW - 0.5f) * 266f;
+                    float u = Mathf.Clamp(p / half, -1f, 1f), side = Mathf.Abs(u);
+                    // the body: rounded across, lighter at the top, with a few soft folds; the seals: upright ridges
+                    float body = 0.92f - 0.42f * side * side * side + 0.12f * (v - 0.5f)
+                               + 0.05f * Mathf.Sin(u * 7f + v * 9f) * Mathf.Sin(v * 13f - u * 4f) + 0.035f * Mathf.Sin(u * 17f - v * 23f);
+                    float ridge = Mathf.Sin(p * 2f * Mathf.PI / 5.2f);
+                    float crimp = 0.80f - 0.16f * side * side * side * side + 0.13f * ridge;
+                    float shine = 0.32f * Bell(u, -0.52f + 0.10f * (v - 0.5f), 0.13f) + 0.10f * Bell(u, 0.70f, 0.09f)
+                                + 0.08f * Bell(u + 0.7f * (v - 0.5f), 0.15f, 0.24f) * (1f - seal);
+                    int n = y * FoilW + x;
+                    shade[n] = Mathf.Max(0f, Mathf.Lerp(body, crimp, seal) - crease);
+                    light[n] = (shine * (1f - 0.55f * seal) + 0.10f * Mathf.Max(0f, ridge) * seal) * (menu ? 1f : 0.5f);   // the pouch adds its own light
+                    alpha[n] = !menu ? 1f : v < 0f || v > 1f ? 0f : Mathf.Clamp01((half - Mathf.Abs(p)) * FoilW / SlotW + 0.5f);
+                }
+            }
+        }
+
+        static float Bell(float x, float at, float width) { x = (x - at) / width; return Mathf.Exp(-x * x); }
+        static float Step(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3f - 2f * x); }
 
         static int Stable(string s)
         {
@@ -398,7 +466,7 @@ namespace Planes
             seam = UIKit.Panel("SeamLight", host, new Color(1f, 0.9f, 0.62f, 0f), ArtSlots.Sprite("pack/seam_light") ?? Skin.Sprite("glow"));
             seam.raycastTarget = false;
             seam.rectTransform.sizeDelta = new Vector2(sheet.Width * 0.95f, 18f);
-            if (front.Print == null)
+            if (front.Print == null || front.Plain)
             {
                 code = UIKit.Title("Code", host, PackProducts.SetOf(front.Set), 56, new Color(1, 1, 1, 0.9f));
                 code.rectTransform.sizeDelta = new Vector2(300, 90);

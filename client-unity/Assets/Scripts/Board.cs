@@ -1217,6 +1217,8 @@ namespace Planes
             bannerText.text = defender != null ? "New attackers face  <color=#FFC25A>" + NameWithSeat(defender, true) + "</color>"
                             : pickFirst ? "You won the coin toss. Click the portrait of the player who goes first."
                             : payCost != null ? "Pay " + payCost + ":  tap your lands" + (okOn ? ", or press Auto" : "") : "";
+            // its dark band is no wider than those words need, clear of the side players' creatures
+            banner.sizeDelta = new Vector2(defender != null ? Mathf.Min(820f, bannerText.preferredWidth + 240f) : 820f, banner.sizeDelta.y);
             banner.gameObject.SetActive(defender != null || payCost != null || pickFirst);
             if (logPanel != null) logPanel.gameObject.SetActive(Settings.ShowLog && L.LogShown && mode != Mode.Target);
 
@@ -1834,13 +1836,25 @@ namespace Planes
         // the banner keeps clear of the names over the attackers (9.13): it rises as far as the highest of them needs, and
         // stays there until the choice is over
         float bannerLift;
-        const float BannerLine = 16f, BannerGap = 6f, TagStep = 38f;
+        const float BannerLine = 16f, BannerGap = 6f, TagStep = 36f;
 
         void LiftBanner(float lift)
         {
             if (Mathf.Approximately(lift, bannerLift) && lift > 0f) return;
             bannerLift = lift;
             banner.anchoredPosition = L.Banner + new Vector2(0, lift);
+        }
+
+        /// <summary>Whether the tag at place <paramref name="i"/> would be clear of every tag before it at this height.</summary>
+        static bool TagFits(List<KeyValuePair<RectTransform, Vector2>> order, int i, float y)
+        {
+            var b = order[i].Key;
+            for (int j = 0; j < i; j++)
+            {
+                var a = order[j].Key;
+                if (Mathf.Abs(b.anchoredPosition.x - a.anchoredPosition.x) < (a.sizeDelta.x + b.sizeDelta.x) / 2f + 6f && Mathf.Abs(y - a.anchoredPosition.y) < TagStep - 0.5f) return false;
+            }
+            return true;
         }
 
         /// <summary>How wide a tag is with these words on it.</summary>
@@ -1900,14 +1914,24 @@ namespace Planes
                 wide.Add(TagWidth(text, full));
                 top = Mathf.Max(top, pair.Value.y + 16f);
             }
-            // side by side tags that overlap: every second one steps up, clear of its neighbour
+            // side by side tags that overlap: every second one steps up, clear of its neighbours (while creatures are still
+            // moving, by whatever little it takes, 9.14)
             for (int i = 1; i < order.Count; i++)
             {
                 var a = order[i - 1].Key;
                 var b = order[i].Key;
                 float need = (a.sizeDelta.x + b.sizeDelta.x) / 2f + 6f;
-                if (Mathf.Abs(b.anchoredPosition.x - a.anchoredPosition.x) < need && Mathf.Abs(b.anchoredPosition.y - a.anchoredPosition.y) < 34f)
-                    b.anchoredPosition += new Vector2(0, TagStep);
+                float own = b.anchoredPosition.y, best = own;
+                if (!TagFits(order, i, own))
+                {
+                    best = float.MaxValue;
+                    for (int j = 0; j < i; j++)
+                        foreach (float y in new[] { order[j].Key.anchoredPosition.y + TagStep, order[j].Key.anchoredPosition.y - TagStep })
+                            if (y > own - 8f && Mathf.Abs(y - own) < Mathf.Abs(best - own) && TagFits(order, i, y)) best = y;
+                    if (best == float.MaxValue) best = own + TagStep;
+                    b.anchoredPosition = new Vector2(b.anchoredPosition.x, best);
+                }
+                top = Mathf.Max(top, best + 16f);
                 // room for the step is kept as soon as a look at either attacker could need it, so the banner never
                 // moves because the pointer does
                 float could = Mathf.Max(a.sizeDelta.x + wide[i], wide[i - 1] + b.sizeDelta.x) / 2f + 6f;
@@ -1930,6 +1954,26 @@ namespace Planes
                     arrow.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
                 }
                 tagRt.SetAsLastSibling();
+            }
+            KeepPreviewClear();
+        }
+
+        /// <summary>The pop-up opened first and a name has come up, or moved, under it since (the creature looked at has just
+        /// been declared): it opens again where it hides nothing (9.14).</summary>
+        void KeepPreviewClear()
+        {
+            if (inspected == null || !previewPanel.gameObject.activeSelf) return;
+            foreach (var tag in defenderTags.Values)
+            {
+                if (tag == null || !tag.gameObject.activeInHierarchy) continue;
+                var name = new List<Rect> { OverlayRect(tag) };
+                if (Hides(previewPanel.anchoredPosition, previewPanel.sizeDelta, name) <= 0f
+                    && (!tipBox.gameObject.activeSelf || Hides(tipBox.anchoredPosition, tipBox.sizeDelta, name) <= 0f)) continue;
+                var beside = (RectTransform)inspected.transform;
+                var clear = KeepClear(beside);
+                previewPanel.anchoredPosition = ClearOf(PreviewPlace(beside), beside, clear);
+                ShowTips(inspected.Data, clear);
+                return;
             }
         }
 

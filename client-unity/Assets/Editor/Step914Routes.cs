@@ -192,10 +192,12 @@ namespace Planes.EditorTools
                 // one taken back, with the pointer left where it is
                 int before = (Drive.Get(B, "defenderTags") as Dictionary<int, RectTransform>).Count;
                 yield return ClickCard(Mine(St, "Hill Giant"), 0.4f, 0.2f);
+                yield return Drive.Wait(0.8f);
+                Info(label + ": Hill Giant clicked with another player chosen: it goes at that player (" + Tags() + ")");
+                yield return ClickCard(Mine(St, "Hill Giant"), 0.2f, 0.2f);
                 yield return Drive.Wait(1.0f);
                 int after = (Drive.Get(B, "defenderTags") as Dictionary<int, RectTransform>).Count;
-                if (after == before - 1) Check(true, label + ": an attacker taken back takes its tag with it (" + before + " -> " + after + ")");
-                else Info(label + ": taking Hill Giant back: tags " + before + " -> " + after + " (" + Tags() + ")");
+                Check(after == before - 1, label + ": an attacker clicked again is taken back and its tag goes (" + before + " -> " + after + "; " + Tags() + ")");
                 yield return Park();
                 yield return Snap("labels-five");
                 yield return HoverCard(Mine(St, "Raging Goblin"), 0.4f, 0.8f, "an attacker");

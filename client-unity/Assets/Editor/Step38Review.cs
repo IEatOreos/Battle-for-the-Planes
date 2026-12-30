@@ -497,11 +497,14 @@ namespace Planes.EditorTools
             yield return Click(target, button, hold);
         }
 
-        public static void Hover(GameObject go)
+        /// <summary>The scripted pointer comes onto something. <paramref name="moving"/>: it was moved there, as a person's is
+        /// (false: it lay still and the thing came to it, which opens no card preview, 9.12).</summary>
+        public static void Hover(GameObject go, bool moving = true)
         {
             var chain = new List<GameObject>();
             for (var t = go != null ? go.transform : null; t != null; t = t.parent) chain.Add(t.gameObject);
             var ped = Ped();
+            if (moving) ped.delta = new Vector2(3f, 0f);
             foreach (var old in hovered.ToList())
                 if (old == null || !chain.Contains(old)) { if (old != null) ExecuteEvents.Execute(old, ped, ExecuteEvents.pointerExitHandler); hovered.Remove(old); }
             for (int i = chain.Count - 1; i >= 0; i--)

@@ -364,7 +364,7 @@ namespace Planes
                         ? "You were knocked out in " + Ordinal(msg.Value<int?>("place") ?? seats) + " place of " + seats
                         : seats > 2 && won ? "You are the last one standing of " + seats : null;
                     float wait = 0f;
-                    if (board != null && !board.OnGameOver(winner, won, out wait)) break;   // a second copy of the result
+                    if (board != null && !board.OnGameOver(winner, won, out wait, msg.Value<bool?>("eliminated") == true)) break;   // a second copy of the result
                     board?.ClearDecisions();
                     int place = msg.Value<bool?>("eliminated") == true ? msg.Value<int?>("place") ?? seats : won ? 1 : 2;
                     // what the game earned is settled now, once, whatever happens to the result screen later; the

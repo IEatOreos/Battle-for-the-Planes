@@ -1997,6 +1997,9 @@ namespace Planes.EditorTools
             int hitsAtStart = hitWhys.Count;
             PlayerAvatar me = null;
             int lastPending = 0;
+            string lifeShown = null;
+            var lifeSteps = new List<string>();
+            int cuesAtCut = -1;
             while (Time.realtimeSinceStartup < until && resultAt < 0)
             {
                 var s = St;
@@ -2006,6 +2009,8 @@ namespace Planes.EditorTools
                 {
                     if (outCopyAt < 0 && Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude).Any(t => t.text.Contains("out of the game")))
                     { outCopyAt = Time.realtimeSinceStartup; Note(label + ": \"out of the game\" by the name now (life on the plate " + me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text + ", blows on their way " + me.PendingHits + ")"); }
+                    var plateNow = me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text;
+                    if (plateNow != lifeShown) { lifeShown = plateNow; lifeSteps.Add(plateNow); Note(label + ": the plate shows " + plateNow); }
                     if (me.LastHit > lastHit + 0.001f && me.LastHit >= routeStart) { lastHit = me.LastHit; Note(label + ": a blow lands on our portrait (pending " + me.PendingHits + ")"); }
                     if (me.PendingHits != lastPending) { lastPending = me.PendingHits; Note(label + ": blows on their way " + lastPending); }
                     var outMark = me.Root.Find("Out");
@@ -2017,7 +2022,20 @@ namespace Planes.EditorTools
                         yield return Snap(label + "-out");
                     }
                 }
-                if (ResultScreen() != null) { resultAt = Time.realtimeSinceStartup; Note(label + ": the result screen starts"); break; }
+                if (ResultScreen() != null) { resultAt = Time.realtimeSinceStartup; Note(label + ": the result screen starts");
+                    cuesAtCut = cues.Count;
+                    // the very frame of the cut: life, OUT and the words by the name are settled together
+                    var plate = me != null ? me.Root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Life")?.text : null;
+                    bool outNow = me != null && me.Root.Find("Out") != null && me.Root.Find("Out").gameObject.activeSelf;
+                    bool copyNow = Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude).Any(t => t.text.Contains("out of the game"));
+                    if (plate != lifeShown) lifeSteps.Add(plate);
+                    if (outNow && outAt < 0) outAt = resultAt;
+                    if (copyNow && outCopyAt < 0) outCopyAt = resultAt;
+                    yield return null;
+                    string final = Me(St)?.Value<int?>("life")?.ToString();
+                    Check(outNow && copyNow && plate == final, label + ": in the first frame of the result the life (" + plate + " of " + final + "), OUT (" + outNow + ") and the words by the name (" + copyNow + ") are settled together");
+                    Info(label + ": the plate counted " + string.Join(" -> ", lifeSteps));
+                    break; }
                 if (s != null && s != seen && B != null && !(bool)Drive.Get(B, "matchOver"))
                 {
                     seen = s;
@@ -2047,6 +2065,7 @@ namespace Planes.EditorTools
             Check(outAt > 0 && outAt <= resultAt + 0.05f, label + ": OUT and the settled life show by the time the result starts");
             int hitsAtResult = hitWhys.Count;
             yield return ResultChecks(label, false);
+            Check(cuesAtCut < 0 || !cues.Skip(cuesAtCut).Contains("Attack/SwingA"), label + ": no swing starts to sound behind the result");
             Check(hitWhys.Count == hitsAtResult, label + ": no blow lands behind the result (" + (hitWhys.Count - hitsAtResult) + " after it started)");
         }
 

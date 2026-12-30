@@ -46,10 +46,81 @@ namespace Planes.EditorTools
                 Canvas.willRenderCanvases += sampler.Update;
                 sampler.Widgets = () => B != null ? Widgets : null;
                 sampler.Lingering = () => B != null ? Drive.Get(B, "lingering") as Dictionary<int, CardWidget> : null;
+                sampler.PileTops = PileTops;
                 sampler.Note = Note;
             }
             foreach (var id in ids) sampler.Ids.Add(id);
         }
+
+        /// <summary>The cards that lie on top of the graveyards and exiles now, as the piles show them.</summary>
+        static HashSet<int> PileTops()
+        {
+            var ids = new HashSet<int>();
+            var huds = B != null ? Drive.Get(B, "huds") as System.Collections.IDictionary : null;
+            if (huds == null) return ids;
+            foreach (var hud in huds.Values)
+                foreach (var zone in new[] { "grave", "exile" })
+                {
+                    var top = Drive.Get(Drive.Get(hud, zone), "topCard") as JObject;
+                    if (top != null) ids.Add(top.Value<int?>("id") ?? -1);
+                }
+            return ids;
+        }
+
+        /// <summary>A block's one contact: both sides are hit in one rendered frame, the one that stood still had not gone
+        /// home, and neither left, nor showed on its pile, before it.</summary>
+        static void ContactEvidence(string label, int a, int b)
+        {
+            if (sampler == null) return;
+            sampler.ContactFrames.TryGetValue(a, out var fa);
+            sampler.ContactFrames.TryGetValue(b, out var fb);
+            string Frames(List<int> f) => f == null ? "none" : string.Join(",", f);
+            float Off(int id) => sampler.Strayed.TryGetValue(id, out var s) ? s : 0f;
+            int Of(Dictionary<int, int> d, int id) => d.TryGetValue(id, out var n) ? n : 0;
+            Check(fa != null && fb != null && fa.Count == 1 && fb.Count == 1 && fa[0] == fb[0], label + ": #" + a + " and #" + b + " are hit in the same frame, once (" + Frames(fa) + " / " + Frames(fb) + ")");
+            Check(Mathf.Max(Off(a), Off(b)) < 12f, label + ": the one that is met stays at the intercept until the contact (off its place by " + Off(a).ToString("0.0") + " / " + Off(b).ToString("0.0") + " units)");
+            int early = Of(sampler.LeftEarly, a) + Of(sampler.LeftEarly, b), pile = Of(sampler.EarlyPile, a) + Of(sampler.EarlyPile, b);
+            Check(early == 0 && pile == 0, label + ": neither leaves with a blow on its way (" + early + " frames), nor shows on its pile while it is on the table (" + pile + " frames)");
+        }
+
+        /// <summary>What the card preview and its tips hide of the names over the attackers and the banner now (square units
+        /// of the screen), or -1 while no preview is up.</summary>
+        static float PreviewHides()
+        {
+            var panel = Drive.Get(B, "previewPanel") as RectTransform;
+            var tips = Drive.Get(B, "tipBox") as RectTransform;
+            if (panel == null || !panel.gameObject.activeInHierarchy) return -1f;
+            var keep = (Drive.Get(B, "defenderTags") as Dictionary<int, RectTransform>).Values.Where(t => t != null && t.gameObject.activeInHierarchy).Select(ScreenBox).ToList();
+            var banner = Drive.Get(B, "bannerText") as Text;
+            if (banner != null && banner.gameObject.activeInHierarchy)
+            {
+                var box = ScreenBox(banner.rectTransform);
+                float w = box.width * Mathf.Min(1f, banner.preferredWidth / Mathf.Max(1f, banner.rectTransform.rect.width));
+                keep.Add(new Rect(box.center.x - w / 2f, box.y, w, box.height));
+            }
+            float sum = 0f;
+            foreach (var over in new[] { panel, tips })
+            {
+                if (over == null || !over.gameObject.activeInHierarchy) continue;
+                var o = ScreenBox(over);
+                foreach (var r in keep)
+                {
+                    float x = Mathf.Min(o.xMax, r.xMax) - Mathf.Max(o.xMin, r.xMin), y = Mathf.Min(o.yMax, r.yMax) - Mathf.Max(o.yMin, r.yMin);
+                    if (x > 0 && y > 0) sum += x * y;
+                }
+            }
+            return sum;
+        }
+
+        static Rect ScreenBox(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            var pts = c.Select(p => RectTransformUtility.WorldToScreenPoint(null, p)).ToList();
+            return Rect.MinMaxRect(pts.Min(p => p.x), pts.Min(p => p.y), pts.Max(p => p.x), pts.Max(p => p.y));
+        }
+
+        static bool PreviewUp => B != null && (Drive.Get(B, "previewPanel") as RectTransform).gameObject.activeInHierarchy;
 
         static void Unwatch()
         {
@@ -116,6 +187,7 @@ namespace Planes.EditorTools
             Check(Hits(whys, "clash") == 1, "deaths: one impact for the Bears and the Spider (" + Hits(whys, "clash") + ")");
             Check(Hits(whys, "blow") == 1, "deaths: a separate impact for the Goblin on the player (" + Hits(whys, "blow") + ")");
             DeathEvidence("deaths (AI block)", bearsId, true);
+            ContactEvidence("deaths (AI block)", bearsId, spiderId);
             yield return Snap("H-aiblock-after");
             yield return End();
 
@@ -183,6 +255,9 @@ namespace Planes.EditorTools
             DeathEvidence(label + ", the blocker's foe lives", aGiant, false);
             DeathEvidence(label + ", both die (attacker)", aBears2, true);
             DeathEvidence(label + ", both die (blocker)", oBears2, true);
+            ContactEvidence(label + ", the attacker dies", aBears1, oGiant);
+            ContactEvidence(label + ", the blocker dies", aGiant, oBears1);
+            ContactEvidence(label + ", both die", aBears2, oBears2);
             yield return Snap(label.Replace(" ", "-") + "-after");
             yield return End();
         }
@@ -197,6 +272,10 @@ namespace Planes.EditorTools
             PlanesApp.DebugReply = listen;
             yield return OpeningRun("Step-9.12-A-TwoReturns", false, 2, () => lib, l => lib = l);
             yield return OpeningRun("Step-9.12-A-OneReturn", true, 1, () => lib, l => lib = l);
+            Settings.ReducedMotion = true;
+            Note("reduced motion ON");
+            yield return OpeningRun("Step-9.12-A-TwoReturns-Reduced", false, 2, () => lib, l => lib = l);
+            Settings.ReducedMotion = false;
             PlanesApp.DebugReply = null;
         }
 
@@ -263,6 +342,26 @@ namespace Planes.EditorTools
             // Confirm, then watch the cards leave: to the library (face down) and, when the game begins, into the hand
             int maxReturning = 0, maxFlights = 0, dupFrames = 0, shownLibMin = int.MaxValue;
             bool sawBack = false;
+            var kept = Zone(Me(s), "Hand").Select(c => c.Value<int>("id")).Where(id => !chosen.Contains(id)).ToList();
+            var gaps = new List<string>();
+            var counts = new List<int>();
+            int handFrames = 0;
+            // every rendered frame: each kept card shows whole exactly once (in this view or on the table)
+            Canvas.WillRenderCanvases eachFrame = () =>
+            {
+                if (B == null || Opening == null) return;
+                handFrames++;
+                int lib0 = LibraryShown();
+                if (lib0 >= 0 && (counts.Count == 0 || counts[counts.Count - 1] != lib0)) counts.Add(lib0);
+                foreach (int id in kept)
+                {
+                    float here = OpeningAlpha(id), there = Widgets.TryGetValue(id, out var kw) && kw != null ? kw.GetComponent<CanvasGroup>().alpha : 0f;
+                    if (Mathf.Max(here, there) < 0.95f || Mathf.Min(here, there) > 0.05f)
+                        gaps.Add("#" + id + " frame " + Time.frameCount + " view " + here.ToString("0.00") + " table " + there.ToString("0.00"));
+                }
+            };
+            yield return Drive.Wait(0.2f);
+            Canvas.willRenderCanvases += eachFrame;
             yield return ClickUi(OpeningButton("Confirm"), "Confirm", 0.5f, 0.3f);
             float t0c = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - t0c < 30f)
@@ -283,6 +382,10 @@ namespace Planes.EditorTools
                 if (St != null && Phase(St) != "" && !OpeningShown) break;
                 yield return null;
             }
+            yield return Drive.Wait(0.4f);
+            Canvas.willRenderCanvases -= eachFrame;
+            Check(gaps.Count == 0, clip + ": every kept card shows whole, once, on every frame from Confirm into the hand (" + handFrames + " frames, " + gaps.Count + " gaps" + (gaps.Count > 0 ? ": " + string.Join("; ", gaps.Take(6)) : "") + ")");
+            Check(counts.Count >= returns + 1 && Enumerable.Range(1, returns).All(i => counts[i] == counts[i - 1] + 1), clip + ": the library's count goes up one card at a time (" + string.Join(", ", counts) + ")");
             s = St;
             // the engine's library, before any draw: the chosen cards at its bottom
             setLib(null);
@@ -339,6 +442,24 @@ namespace Planes.EditorTools
             if (B == null || St == null) return 0;
             var hand = new HashSet<int>(Zone(Me(St), "Hand").Select(c => c.Value<int>("id")));
             return Widgets.Count(kv => kv.Value != null && hand.Contains(kv.Key) && kv.Value.GetComponent<CanvasGroup>() != null && kv.Value.GetComponent<CanvasGroup>().alpha > 0.05f);
+        }
+
+        /// <summary>How strongly the opening hand's own picture of this card shows now (in the row or on its way).</summary>
+        static float OpeningAlpha(int id)
+        {
+            var op = Opening;
+            if (op == null || !op.Shown) return 0f;
+            float view = op.Root.GetComponent<CanvasGroup>().alpha;
+            var row = Drive.Get(op, "cards") as Dictionary<int, RectTransform>;
+            if (row != null && row.TryGetValue(id, out var holder) && holder != null && holder.gameObject.activeInHierarchy) return view;
+            var flights = Drive.Get(op, "flights") as System.Collections.IList;
+            if (flights != null)
+                foreach (var f in flights)
+                {
+                    var rt = Drive.Get(f, "Rt") as RectTransform;
+                    if ((int)Drive.Get(f, "Id") == id && rt != null && rt.gameObject.activeInHierarchy) return view * ((CanvasGroup)Drive.Get(f, "Group")).alpha;
+                }
+            return 0f;
         }
 
         /// <summary>The number on our library pile now.</summary>
@@ -469,11 +590,27 @@ namespace Planes.EditorTools
             yield return HoverCard(Mine(St, "Torch Fiend"), 0.4f, 1.0f, "an attacker");
             Info("four: focus: tags " + Tags());
             Check(Tags().Contains("Vesna  ·  "), "four: on focus the tag gives the name and the seat (" + Tags() + ")");
+            Check(PreviewUp && PreviewHides() <= 0f, "four: looking at an attacker: its preview is up and hides no defender tag and not the banner (" + PreviewHides().ToString("0") + " px)");
             yield return Snap("E-same-names-focus");
             Drive.Unhover();
+            yield return Drive.Wait(0.3f);
+            // a pointer that lies still while a card comes under it opens nothing
+            Drive.Hover(Mine(St, "Valley Dasher").gameObject, false);
+            yield return Drive.Wait(0.6f);
+            Check(!PreviewUp, "four: a parked pointer: a card that comes under it opens no preview");
+            yield return Snap("E-parked-pointer");
+            Drive.Unhover();
+            yield return HoverCard(Mine(St, "Valley Dasher"), 0.3f, 0.6f, "the other attacker");
+            Check(PreviewUp && PreviewHides() <= 0f, "four: the pointer moved onto it: the preview opens, clear of the tags and the banner (" + PreviewHides().ToString("0") + " px)");
             // Valley Dasher must attack each combat, so "No Attacks" only asks again: the two attacks go ahead
-            yield return ClickUi(Btn("bottomPill"), "confirm the attackers", 0.5f, 0.2f);
-            yield return Drive.Wait(1.0f);
+            yield return Drive.Click(Btn("bottomPill"));      // (the pointer stays on the attacker, as with a key press)
+            Note("SCRIPTED confirm the attackers with the pointer parked on an attacker");
+            bool stale = false;
+            float parkedUntil = Time.realtimeSinceStartup + 1.5f;
+            yield return null;
+            while (Time.realtimeSinceStartup < parkedUntil) { if (PreviewUp) stale = true; yield return null; }
+            Check(!stale, "four: the attack is confirmed: the preview goes and stays away with the pointer parked");
+            Drive.Unhover();
             yield return End();
 
             // the block: the AI on our left attacks us with Bears and Courser, the Wurm at the player across (a plan)
@@ -502,6 +639,7 @@ namespace Planes.EditorTools
             yield return Begin("Step-9.12-E-FourBlock");
             float until = Time.realtimeSinceStartup + 60f;
             bool blocked = false;
+            int fourA = -1, fourB = -1;
             JObject seen = null;
             while (Time.realtimeSinceStartup < until && !blocked)
             {
@@ -523,6 +661,7 @@ namespace Planes.EditorTools
                         {
                             var tw = Live(bearsC.Value<int>("attackerId"));
                             Watch(new[] { tw.Id, giant.Id });
+                            fourA = tw.Id; fourB = giant.Id;
                             yield return Drag(giant, () => CardScreen(tw), 0.8f, tw.gameObject, 0.3f);
                             yield return Drive.Wait(1.0f);
                             yield return Park();
@@ -568,6 +707,7 @@ namespace Planes.EditorTools
             var lives1 = Players(St).OfType<JObject>().ToDictionary(p => p.Value<int>("id"), p => p.Value<int>("life"));
             Info("four: impacts " + string.Join("; ", whys) + "; lives " + string.Join(", ", lives1.Select(kv => "#" + kv.Key + " " + lives0[kv.Key] + "->" + kv.Value)) + "; field " + Field(St));
             Check(Hits(whys, "clash") == 1 && Hits(whys, "blow") == 2, "four: one clash for the block, and the Courser's and the Wurm's blows apart (" + Hits(whys, "clash") + " clash, " + Hits(whys, "blow") + " blows)");
+            ContactEvidence("four: the block", fourA, fourB);
             Check(lives1[You] == lives0[You] - 3, "four: the unblocked Courser hits us for 3 (" + lives0[You] + " -> " + lives1[You] + ")");
             yield return Snap("E-four-block-after");
             yield return End();

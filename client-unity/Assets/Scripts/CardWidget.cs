@@ -69,13 +69,25 @@ namespace Planes
         Text sleepMark;
         /// <summary>Not drawn at all (its enlarged copy is showing instead), though it still feels the pointer.</summary>
         public bool Hidden;
-        /// <summary>Out of sight for now: the opening hand shows this card itself (it fades in once that is done).</summary>
-        public bool Veiled;
+        /// <summary>Out of sight for now: the opening hand shows this card itself. Lifted, it is there at once at full
+        /// strength, in the very frame that view lets go of it, so the card is never missing between the two (9.12).</summary>
+        public bool Veiled
+        {
+            get { return veiled; }
+            set
+            {
+                if (veiled == value) return;
+                veiled = value;
+                veilFade = value ? 0f : 1f;
+                if (group != null) group.alpha = value || Hidden ? 0f : Dimmed && Kind == PieceKind.Card ? 0.5f : 1f;
+            }
+        }
+        bool veiled;
         float veilFade = 1f;
         /// <summary>Sits exactly on TargetPos instead of gliding there (it is under the pointer, being dragged).</summary>
         public bool Follow;
-        /// <summary>It left the table while it was swinging: once its blow has landed it leaves (see Depart)
-        /// instead of swinging home as if nothing had happened.</summary>
+        /// <summary>The game took it off the table while blows by it or at it were still to land: it leaves (see Depart)
+        /// once the last of them has landed and it has recoiled, never before (9.12).</summary>
         public bool DestroyWhenStill;
         /// <summary>Where it goes when it leaves after its swing (a pile on the table), and whether it is a token
         /// (it dissipates where it is).</summary>
@@ -84,11 +96,26 @@ namespace Planes
         /// <summary>Blows on their way to this card (an attacker swinging at it): a card that dies waits for them
         /// before it leaves, so the blow that kills it still lands on it.</summary>
         public int PendingContacts;
+        /// <summary>Its place in the fight, kept from the moment a blow by it or at it is on its way until that blow has
+        /// landed and the recoil is over, though the game has already sent it home: a blocker stays at the
+        /// intercept until the contact (9.12).</summary>
+        public Vector2? Held { get; private set; }
+        float heldRotation, heldLift;
+        /// <summary>The permanent this one is attached to (an aura, an equipment): it stays with it while that is held.</summary>
+        public CardWidget Host;
+        /// <summary>It goes with this card, which is still fighting (an aura on a creature that dies in this clash).</summary>
+        public CardWidget LeaveWith;
+        /// <summary>When it is free of the blows planned so far, its own and those at it (Time.time).</summary>
+        public float BusyUntil;
         /// <summary>The game no longer has it on the table, but its last blows are still playing out (it dies in this
         /// clash): it stays drawn above its neighbours until it has gone to its pile (9.11).</summary>
         public bool Leaving;
         /// <summary>It has left the game's table and is only fading away (see Depart): it takes no pointer.</summary>
         public bool Departing { get { return departAt >= 0; } }
+        /// <summary>How strongly it still shows while it leaves (1 = whole): what belongs to it fades with it.</summary>
+        public float Presence { get { return departAt < 0 ? 1f : group.alpha; } }
+        /// <summary>It has all but reached the pile it went to: the pile may show it now, and never both do (9.12).</summary>
+        public bool Arrived { get { return departAt >= 0 && Time.time - departAt >= departSeconds * (Settings.ReducedMotion ? 0.5f : 0.85f); } }
 
         RectTransform rt;
         CanvasGroup group;
@@ -102,10 +129,14 @@ namespace Planes
         System.Action lungeImpact;
         const float LungeWind = 0.16f, LungeHit = 0.30f, LungeEnd = 0.64f;
         /// <summary>Blows at other things that come while it is already swinging (trample through a blocker, two
-        /// blockers): each gets a swing of its own at its own place, one after the other.</summary>
-        readonly List<KeyValuePair<Vector2, System.Action>> nextLunges = new List<KeyValuePair<Vector2, System.Action>>();
-        /// <summary>How long after a lunge starts its blow lands.</summary>
-        public const float LungeContact = LungeHit;
+        /// blockers, a later damage step): each gets a swing of its own at its own place, one after the other.</summary>
+        class Swing { public Vector2 At; public float Start; public System.Action Impact; public string Step; }
+        readonly List<Swing> nextLunges = new List<Swing>();
+        /// <summary>How long after a lunge starts its blow lands, and how long the recoil from it takes.</summary>
+        public const float LungeContact = LungeHit, Recoil = LungeEnd - LungeHit;
+        // the recoil of a card that was hit where it stood
+        float struckAt = -10f, stayUntil;
+        Vector2 struckWay;
         Image frame;
         RawImage art;
         Image back;
@@ -177,7 +208,7 @@ namespace Planes
             if (shadow != null) Destroy(shadow.gameObject);
             // a blow in mid-swing still lands, so the life it takes is not held back for ever
             if (lungeStart >= 0 && !lungeLanded && lungeImpact != null) lungeImpact();
-            foreach (var n in nextLunges) if (n.Value != null) n.Value();
+            foreach (var n in nextLunges) if (n.Impact != null) n.Impact();
             nextLunges.Clear();
         }
 
@@ -403,41 +434,44 @@ namespace Planes
                 BattleFx.Ring(transform, Skin.Sprite("frame_glow"), true, color, -14f, 40f, 0.55f);
         }
 
-        /// <summary>Makes the card lunge at <paramref name="target"/> (in the table's units) after <paramref name="delay"/>
-        /// seconds: it rears back and rises, dashes most of the way there, calls <paramref name="onImpact"/> as it
-        /// lands, and glides back to its place.</summary>
-        public void Lunge(Vector2 target, float delay, System.Action onImpact, string step = null)
+        /// <summary>Makes the card lunge at <paramref name="target"/> (in the table's units), starting at
+        /// <paramref name="start"/> (Time.time): it rears back and rises, dashes most of the way there, calls
+        /// <paramref name="onImpact"/> as it lands, and glides back to its place. Returns when the blow will land.
+        /// While it is already swinging the blow lands with that swing (the same place, see Joins) or gets a swing
+        /// of its own after it.</summary>
+        public float Lunge(Vector2 target, float start, System.Action onImpact, string step = null)
         {
-            // a blow of a later damage step (first strike, then regular damage) is a swing of its own, even at the same place
-            if (lungeStart >= 0 && step != null && lungeStep != null && step != lungeStep)
-            {
-                nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
-                nextSteps.Add(step);
-                return;
-            }
-            if (lungeStart >= 0 && (target - lungeTo).sqrMagnitude > SameTarget * SameTarget)
-            {
-                // already swinging at something else: this blow gets a swing of its own once that one is done
-                nextLunges.Add(new KeyValuePair<Vector2, System.Action>(target, onImpact));
-                nextSteps.Add(step);
-                return;
-            }
-            if (lungeStart >= 0 && !lungeLanded && lungeImpact != null)
+            if (Joins(target, step))
             {
                 // already swinging at the same place: this blow lands with that one
                 var first = lungeImpact;
-                lungeImpact = () => { first(); if (onImpact != null) onImpact(); };
-                return;
+                lungeImpact = () => { if (first != null) first(); if (onImpact != null) onImpact(); };
+                return lungeStart + LungeHit;
             }
-            lungeStart = Time.time + delay;
-            lungeTo = target;
-            lungeLanded = false;
-            lungeImpact = onImpact;
-            lungeStep = step;
+            var swing = new Swing { At = target, Start = Mathf.Max(start, FreeAt), Impact = onImpact, Step = step };
+            if (lungeStart >= 0) nextLunges.Add(swing);
+            else Begin(swing);
+            return swing.Start + LungeHit;
         }
 
         string lungeStep;
-        readonly List<string> nextSteps = new List<string>();
+
+        /// <summary>A blow at <paramref name="target"/> would land together with the swing under way: the same place, not
+        /// landed yet, and not a later damage step (first strike, then regular damage: a swing each).</summary>
+        public bool Joins(Vector2 target, string step)
+        {
+            return lungeStart >= 0 && !lungeLanded && (target - lungeTo).sqrMagnitude <= SameTarget * SameTarget
+                   && (step == null || lungeStep == null || step == lungeStep);
+        }
+
+        /// <summary>When the swing under way lands (Time.time).</summary>
+        public float ContactAt { get { return lungeStart + LungeHit; } }
+
+        /// <summary>When its own swings, under way and waiting, are over (Time.time).</summary>
+        public float FreeAt
+        {
+            get { return nextLunges.Count > 0 ? nextLunges[nextLunges.Count - 1].Start + LungeEnd : lungeStart >= 0 ? lungeStart + LungeEnd : 0f; }
+        }
 
         public bool Lunging { get { return lungeStart >= 0; } }
 
@@ -447,14 +481,50 @@ namespace Planes
         /// <summary>Two targets closer than this (table units) are the same place: one swing hits both.</summary>
         const float SameTarget = 40f;
 
-        /// <summary>How long until a new blow at <paramref name="target"/> would land: at once with the swing under
-        /// way at that place, else after the swings already waiting.</summary>
-        public float ContactIn(Vector2 target, float delay)
+        /// <summary>Where it stands now, by the fight if it is held there, else by the game.</summary>
+        public Vector2 Place
         {
-            if (lungeStart < 0) return delay + LungeHit;
-            float now = Time.time, end = Mathf.Max(now, lungeStart) + (lungeStart > now ? LungeEnd : LungeEnd - (now - lungeStart));
-            if ((target - lungeTo).sqrMagnitude <= SameTarget * SameTarget && !lungeLanded) return Mathf.Max(0f, lungeStart + LungeHit - now);
-            return end - now + nextLunges.Count * LungeEnd + LungeHit;
+            get
+            {
+                if (Held != null) return Held.Value;
+                return Host != null && Host.Held != null ? TargetPos + (Host.Held.Value - Host.TargetPos) : TargetPos;
+            }
+        }
+
+        /// <summary>A blow by it or at it is planned: it keeps its place until <paramref name="until"/> at least.</summary>
+        public void Hold(float until)
+        {
+            BusyUntil = Mathf.Max(BusyUntil, until);
+            if (Held != null) return;
+            Held = Place;
+            heldRotation = TargetRotation;
+            heldLift = TargetLift;
+        }
+
+        /// <summary>Part of a fight that is still playing out: blows by it or at it to come, or its recoil.</summary>
+        public bool InFight { get { return Lunging || PendingContacts > 0 || Held != null; } }
+
+        /// <summary>Blows at it are still on their way (bounded, in case one never lands).</summary>
+        bool Awaiting { get { return PendingContacts > 0 && Time.time <= BusyUntil + 0.6f; } }
+
+        /// <summary>A blow from <paramref name="from"/> has landed on it where it stands: it is knocked back a little and
+        /// settles. In a <paramref name="mutual"/> clash its recoil lasts as long as the other's, so if both die they
+        /// leave together. Reduced motion: no recoil.</summary>
+        public void Struck(Vector2 from, bool mutual)
+        {
+            if (Settings.ReducedMotion) return;
+            stayUntil = Mathf.Max(stayUntil, Time.time + (mutual ? Recoil : 0.2f));
+            if (Lunging) return;
+            struckAt = Time.time;
+            struckWay = (glidePos - from).normalized * 20f;
+        }
+
+        Vector2 StruckOffset()
+        {
+            float t = (Time.time - struckAt) / Recoil;
+            if (t < 0f || t >= 1f || Settings.ReducedMotion) return Vector2.zero;
+            float k = t < 0.18f ? t / 0.18f : 1f - (t - 0.18f) / 0.82f;
+            return struckWay * (k * k * (3f - 2f * k));
         }
 
         /// <summary>Where the lunge has taken the card, and how much higher it is, right now.</summary>
@@ -464,22 +534,12 @@ namespace Planes
             if (lungeStart < 0) return Vector2.zero;
             float t = Time.time - lungeStart;
             if (t < 0) return Vector2.zero;
-            if (DestroyWhenStill && t >= LungeHit && Settings.ReducedMotion)
-            {
-                // reduced motion, and it died in this clash: its blow has landed where it stands. A blow of a later step
-                // still waiting comes first (a double striker's regular blow); then it leaves. (Full motion: it recoils
-                // from the meeting first, and leaves at the end of its swing, below.)
-                Land();
-                lungeStart = -1f;
-                if (nextLunges.Count > 0) NextLunge();
-                else StartDeparture();
-                return Vector2.zero;
-            }
             if (Settings.ReducedMotion)
             {
-                // reduced motion: no travel; the blow still lands at the same moment, where it is aimed
+                // reduced motion: no travel; the blow still lands at the same moment, where it is aimed, and a card that
+                // died in this clash has no recoil to wait for
                 if (t >= LungeHit) Land();
-                if (t >= LungeEnd) { lungeStart = -1f; NextLunge(); }
+                if (t >= (DestroyWhenStill ? LungeHit : LungeEnd)) EndLunge();
                 return Vector2.zero;
             }
             Vector2 way = lungeTo - glidePos;
@@ -507,50 +567,65 @@ namespace Planes
             else
             {
                 Land();
-                lungeStart = -1f;
-                // it died in this clash: it met its foe and recoiled; a later step's swing still waiting goes first,
-                // then it goes to its pile from here (9.11)
-                if (DestroyWhenStill && nextLunges.Count == 0) StartDeparture();
-                else NextLunge();
+                EndLunge();
                 return Vector2.zero;
             }
             return way * k;
         }
 
-        /// <summary>The next blow waiting for a swing of its own (see Lunge) starts now.</summary>
-        void NextLunge()
+        /// <summary>This swing is over; the next one waiting begins.</summary>
+        void EndLunge()
         {
+            lungeStart = -1f;
             if (nextLunges.Count == 0) return;
             var next = nextLunges[0];
             nextLunges.RemoveAt(0);
-            lungeStep = nextSteps.Count > 0 ? nextSteps[0] : null;
-            if (nextSteps.Count > 0) nextSteps.RemoveAt(0);
-            lungeStart = Time.time;
-            lungeTo = next.Key;
+            Begin(next);
+        }
+
+        void Begin(Swing swing)
+        {
+            // on time, unless the game stood still for a while
+            lungeStart = Time.time - swing.Start > 0.1f ? Time.time : swing.Start;
+            lungeTo = swing.At;
             lungeLanded = false;
-            lungeImpact = next.Value;
+            lungeImpact = swing.Impact;
+            lungeStep = swing.Step;
         }
 
         /// <summary>Every blow it still has to land lands now, where it stands (reduced motion at the end of a game: the
-        /// contact and the outcome settle together, at the cut, 9.11); a card that died then leaves.</summary>
+        /// contact and the outcome settle together, at the cut, 9.11). A card that died then leaves (see Update).</summary>
         public void LandAllNow()
         {
             if (lungeStart < 0 && nextLunges.Count == 0) return;
             if (lungeStart >= 0) Land();
-            foreach (var n in nextLunges) if (n.Value != null) n.Value();
+            foreach (var n in nextLunges) if (n.Impact != null) n.Impact();
             nextLunges.Clear();
-            nextSteps.Clear();
             lungeStart = -1f;
-            if (DestroyWhenStill) Depart(LeaveToward, LeaveAsToken);
         }
 
-        void StartDeparture()
+        /// <summary>The game has taken it off the table, though it still shows until its blows have landed: it is only a
+        /// picture now, and takes no pointer (9.12).</summary>
+        public void Retire()
         {
-            // the blows still waiting land now (their numbers and sounds belong to what happened)
-            foreach (var n in nextLunges) if (n.Value != null) n.Value();
-            nextLunges.Clear();
-            nextSteps.Clear();
-            Depart(LeaveToward, LeaveAsToken);
+            Leaving = true;
+            PassThrough = true;
+            RaiseOnHover = false;
+            hovered = false;
+            Clicked = null;
+            Hovered = null;
+            DragBegan = null;
+        }
+
+        /// <summary>Lets go of its place in the fight, or of the table, once the last blow has landed and the recoil is over.</summary>
+        void AfterBlows()
+        {
+            if (Lunging || Awaiting || Time.time < stayUntil) return;
+            if (DestroyWhenStill)
+            {
+                if (LeaveWith == null || LeaveWith.Departing) Depart(LeaveToward, LeaveAsToken);
+            }
+            else if (Held != null && Time.time >= BusyUntil) Held = null;
         }
 
         // ---- leaving the table (death, sacrifice, exile, bounce...)
@@ -569,20 +644,15 @@ namespace Planes
         {
             if (departAt >= 0) return;
             departAt = Time.time;
-            departFrom = glidePos;
-            departTo = toward ?? glidePos;
+            departFrom = placed ? rt.anchoredPosition : glidePos;     // from where it shows, so nothing jumps
+            departTo = toward ?? departFrom;
             departLift = lift;
             departToken = token || toward == null;
             // a card goes all the way to its pile, a little longer for a long way; a token dissipates where it is
             // (reduced motion: a short drift toward the pile, as before)
             departSeconds = departToken || Settings.ReducedMotion ? DepartTime
                           : Mathf.Clamp(DepartTime + (departTo - departFrom).magnitude / 2600f, DepartTime, 0.42f);
-            Leaving = true;
-            PassThrough = true;
-            RaiseOnHover = false;
-            Clicked = null;
-            Hovered = null;
-            DragBegan = null;
+            Retire();
             if (wing != null) wing.gameObject.SetActive(false);
         }
 
@@ -1206,17 +1276,17 @@ namespace Planes
             float kTurn = reduced ? 1f : 1f - Mathf.Exp(-Time.deltaTime * Settings.CardGlide * 1.5f);
             if (!placed)
             {
-                glidePos = TargetPos;
+                glidePos = Place;
                 rt.sizeDelta = TargetSize * 0.6f;
                 placed = true;
             }
-            glidePos = Follow ? TargetPos : Vector2.Lerp(glidePos, TargetPos, k);
+            glidePos = Follow ? TargetPos : Vector2.Lerp(glidePos, Place, k);
             float rise;
-            rt.anchoredPosition = glidePos + LungeOffset(out rise);
+            rt.anchoredPosition = glidePos + LungeOffset(out rise) + StruckOffset();
             if ((Lunging || Leaving) && transform.GetSiblingIndex() != transform.parent.childCount - 1) transform.SetAsLastSibling();
             rt.sizeDelta = Vector2.Lerp(rt.sizeDelta, TargetSize, k);
-            rotation = Mathf.LerpAngle(rotation, TargetRotation, kTurn);
-            lift = Mathf.Lerp(lift, TargetLift + (hovered && !Hidden ? HoverLift * (flightLevel > 0.5f ? 0.5f : 1f) : 0f), k) ;
+            rotation = Mathf.LerpAngle(rotation, Held != null ? heldRotation : TargetRotation, kTurn);
+            lift = Mathf.Lerp(lift, (Held != null ? heldLift : TargetLift) + (hovered && !Hidden ? HoverLift * (flightLevel > 0.5f ? 0.5f : 1f) : 0f), k) ;
             float shownLift = lift + rise + FlightLift(rise, reduced);
             // the two springs of an attack: the sideways swing dies away, the rearing-up stays while it attacks
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
@@ -1259,7 +1329,6 @@ namespace Planes
             // hidden: its enlarged copy shows instead; dimmed whole cards fade back a little (pieces darken)
             float alpha = Hidden ? 0f : Dimmed && !piece ? 0.5f : 1f;
             group.alpha = Hidden || Veiled ? 0f : Mathf.Lerp(group.alpha, alpha, k);
-            veilFade = Veiled ? 0f : Mathf.MoveTowards(veilFade, 1f, Time.deltaTime * 6f);
             if (shadow != null && Hidden) shadow.color = new Color(0, 0, 0, 0);
             if (piece)
             {
@@ -1271,6 +1340,7 @@ namespace Planes
             else nameText.fontSize = Mathf.Max(9, (int)(TargetSize.x / 10f));
             UpdateWing();
             UpdatePulse();
+            AfterBlows();
         }
 
         void UpdateDeparture()
@@ -1479,10 +1549,15 @@ namespace Planes
         public void OnPointerEnter(PointerEventData e)
         {
             hovered = true;
+            // the pointer lay still and the card slid under it: nobody asked to look at it (9.12)
+            SlidUnder = e != null && e.delta.sqrMagnitude < 0.01f;
             // a raised card comes to the front of its neighbours
             if (shadow != null && RaiseOnHover) { siblingBefore = transform.GetSiblingIndex(); transform.SetAsLastSibling(); }
             if (Hovered != null) Hovered(this, true);
         }
+
+        /// <summary>The last time the pointer came onto it, it was the card that moved, not the pointer.</summary>
+        public bool SlidUnder { get; private set; }
 
         public void OnPointerExit(PointerEventData e)
         {

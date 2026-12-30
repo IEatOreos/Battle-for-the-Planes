@@ -11,8 +11,9 @@
 //   PouchPose   where the pouch is and what it is doing this frame (the opening's timeline sets it).
 //
 // Art: Resources/Art/pack/<SET>.png when the set has its own wrapper (mapped whole, transparent edges kept),
-// otherwise the prepared local fronts in client-unity/Builds/PackReference/Prepared (Git-ignored, development
-// only; never in a build), otherwise Resources/Art/pack/wrapper, otherwise plain foil in the set's tint.
+// otherwise Resources/Art/pack/wrapper, otherwise plain foil in the set's tint: a set never wears another set's
+// wrapper. (The prepared local fronts in client-unity/Builds/PackReference/Prepared are Star Trek's; they are
+// Git-ignored, for development only, and off: see PreparedForEverySet.)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,8 +28,9 @@ namespace Planes
     {
         public const float SlotW = 300f, SlotH = 520f;   // the pack's slot at the 1920 x 1080 reference
 
-        /// <summary>Use the prepared local fronts (when they are on this PC) for every set without its own art.</summary>
-        public const bool PreparedForEverySet = true;
+        /// <summary>Use the prepared local fronts (when they are on this PC) for every set without its own art. Off:
+        /// they are Star Trek fronts, and would name the wrong set (Step 4.7). Only for trying the foil out.</summary>
+        public static readonly bool PreparedForEverySet = false;
 
         public readonly string Set;
         public readonly int Variant;       // 1 or 2 for the prepared fronts, 0 for anything else
@@ -398,7 +400,7 @@ namespace Planes
             seam.rectTransform.sizeDelta = new Vector2(sheet.Width * 0.95f, 18f);
             if (front.Print == null)
             {
-                code = UIKit.Title("Code", host, front.Set, 56, new Color(1, 1, 1, 0.9f));
+                code = UIKit.Title("Code", host, PackProducts.SetOf(front.Set), 56, new Color(1, 1, 1, 0.9f));
                 code.rectTransform.sizeDelta = new Vector2(300, 90);
                 MenuKit.Shadowed(code, 1f);
             }

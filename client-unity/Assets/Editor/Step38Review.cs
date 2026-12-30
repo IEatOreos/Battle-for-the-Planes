@@ -458,11 +458,37 @@ namespace Planes.EditorTools
 
         static readonly List<GameObject> hovered = new List<GameObject>();
 
-        /// <summary>The real mouse stops reaching the game while a route runs (only the drawn pointer acts).</summary>
+        static readonly FieldInfo currentModule = typeof(EventSystem).GetField("m_CurrentInputModule", All);
+
+        /// <summary>The real mouse stops reaching the game while a route runs (only the drawn pointer acts). Switching the
+        /// input module off is not enough: the event system keeps running the module it had in use, so a real mouse over
+        /// the Game view still sent enter and exit to the cards (Step 4.8). It has to let go of it too.</summary>
         public static void InputOn(bool on)
         {
-            if (EventSystem.current == null) return;
-            foreach (var m in EventSystem.current.GetComponents<BaseInputModule>()) m.enabled = on;
+            var es = EventSystem.current;
+            if (es == null) return;
+            foreach (var m in es.GetComponents<BaseInputModule>())
+            {
+                if (!on && m == es.currentInputModule) m.DeactivateModule();     // exits whatever the real mouse was on
+                m.enabled = on;
+            }
+            if (!on) currentModule.SetValue(es, null);
+        }
+
+        /// <summary>The recorders' input before Step 4.8, to show what it did: the module is off, but still in use.</summary>
+        public static void InputLeaking()
+        {
+            InputOn(false);
+            var es = EventSystem.current;
+            if (es != null) currentModule.SetValue(es, es.GetComponents<BaseInputModule>().FirstOrDefault());
+        }
+
+        /// <summary>Whether Unity's own input module runs now, and if so whether it is meant to.</summary>
+        public static string InputState()
+        {
+            var es = EventSystem.current;
+            var m = es != null ? es.currentInputModule : null;
+            return m == null ? "shut out" : m.enabled ? "on" : "leaking";
         }
 
         /// <summary>Moves the drawn pointer onto a control over a time, then sends enter and exit as Unity would

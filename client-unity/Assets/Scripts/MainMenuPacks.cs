@@ -375,12 +375,24 @@ namespace Planes
                 return shaped;
             }
             string key = ArtSlots.FirstWithArt("pack/" + set, "pack/wrapper");
-            var slot = new ArtSlot(name, parent, key, ArtSlots.TintFor(set, 0.55f, 0.55f), key == "pack/wrapper" ? "pack/" + set : null);
+            var slot = new ArtSlot(name, parent, key, ArtSlots.TintFor(set, 0.55f, 0.55f), ""); // no art key on it, ever
             slot.Root.sizeDelta = new Vector2(w, h);
             if (!ArtSlots.Has(key))
             {
-                // placeholder lettering, so packs of different sets can be told apart before the art exists
-                var code = UIKit.Title("Code", slot.TextLayer, set, Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.9f));
+                // plain foil in the set's color: a crimped seal at the top and bottom, light from above, and the set's
+                // code, so packs of different sets can be told apart before the art exists
+                var light = UIKit.Panel("Light", slot.Fx, new Color(1, 1, 1, 0.16f), MenuKit.FadeUp);
+                light.raycastTarget = false;
+                light.rectTransform.Fill(3);
+                light.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+                for (int end = 0; end < 2; end++)
+                {
+                    var seal = UIKit.Panel(end == 0 ? "SealTop" : "SealBottom", slot.Fx, new Color(0, 0, 0, 0.20f));
+                    seal.raycastTarget = false;
+                    seal.rectTransform.sizeDelta = new Vector2(w - 6f, h * 0.09f);
+                    seal.rectTransform.anchoredPosition = new Vector2(0, (end == 0 ? 1f : -1f) * (h * 0.455f - 3f));
+                }
+                var code = UIKit.Title("Code", slot.TextLayer, PackProducts.SetOf(set), Mathf.RoundToInt(w * 0.2f), new Color(1, 1, 1, 0.9f));
                 code.rectTransform.Fill(6);
                 MenuKit.Shadowed(code, 1f);
             }
@@ -1045,12 +1057,14 @@ namespace Planes
                 b.onClick.AddListener(() => { if (card.Hidden) StartReveal(0f); else Flip(card, 0f); });
                 MenuKit.OnHover(b, () =>
                 {
+                    Trace("pointer onto " + CardName(card));
                     hover = card;
                     hoverSince = real;
                 }, () =>
                 {
+                    Trace("pointer off " + CardName(card));
                     if (hover == card) hover = null;
-                    if (shown == card) HidePreview();
+                    if (shown == card) HidePreview("the pointer left the card");
                 });
                 return c;
             }
@@ -1277,7 +1291,7 @@ namespace Planes
                 if (step != Step.Opening) return;
                 timeline = tearAt + Done;
                 sounds.Cancel();
-                HidePreview();
+                HidePreview("Skip to end");
                 Apply();
             }
 
@@ -1342,7 +1356,7 @@ namespace Planes
                 if (step != Step.Finished) return;
                 step = Step.Leaving;
                 leaveAt = timeline;
-                HidePreview();
+                HidePreview("Continue");
                 menu.tip.Hide();
                 SetAction(null, null, null, false);
                 if (take != null) ReturnSound();        // the recorded return to the strip carries the sweep
@@ -1358,7 +1372,7 @@ namespace Planes
                 closed = true;
                 sounds.Cancel();
                 sounds.Ambience("ambient_chamber", false);
-                HidePreview();
+                HidePreview("the opening closed");
                 if (wrap != null) { wrap.Dispose(); wrap = null; }
             }
 
@@ -2040,7 +2054,7 @@ namespace Planes
                     bool up = hover == c && c.Landed && step >= Step.Opening && step != Step.Leaving && !(c.Hidden && LastActive);
                     c.HoverAmt = Mathf.MoveTowards(c.HoverAmt, up ? 1f : 0f, dt / (up ? HoverIn : HoverOut));
                 }
-                if (hover == null || !CanInspect(hover)) { if (shown != null) HidePreview(); return; }
+                if (hover == null || !CanInspect(hover)) { if (shown != null) HidePreview(hover == null ? "no card under the pointer" : "the pointer is on " + CardName(hover) + ", which cannot be looked at now"); return; }
                 if (shown != hover && real - hoverSince >= PreviewAfter) ShowPreview(hover);
                 if (preview != null)
                 {
@@ -2060,8 +2074,9 @@ namespace Planes
             /// make it taller, within the screen. Nothing in it takes the pointer.</summary>
             void ShowPreview(Card c)
             {
-                HidePreview();
+                HidePreview("the pointer moved to " + CardName(c));
                 shown = c;
+                Trace("preview of " + CardName(c) + " opens, " + (real - hoverSince).ToString("0.000") + " s after the pointer came");
                 InspectTick(c);
                 const float bigW = 360f, bigH = 504f, infoW = 568f, gap = 16f, pad = 25f;
                 var at = (Vector2)inspectLayer.InverseTransformPoint(c.Holder.position);
@@ -2195,8 +2210,11 @@ namespace Planes
                 }
             }
 
-            void HidePreview()
+            static string CardName(Card c) { return c.Data != null ? c.Data.Value<string>("name") : "a card"; }
+
+            void HidePreview(string why)
             {
+                if (shown != null) Trace("preview of " + CardName(shown) + " goes: " + why);
                 shown = null;
                 if (preview != null) UnityEngine.Object.Destroy(preview.gameObject);
                 preview = null;

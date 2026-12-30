@@ -33,6 +33,7 @@ namespace Planes
         readonly RenderTexture frontRT, backRT;
         readonly RawImage frontImg, backImg;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        readonly Text code;        // a plain pack's set code, as the strip writes it (null: the front has a print)
         bool gone;
         float lastSwell;
         static Texture crinkle;
@@ -79,6 +80,13 @@ namespace Planes
             backRT.Create();
             backImg = Show("FoilBack", backHost, backRT);
             frontImg = Show("FoilFront", frontHost, frontRT);
+            if (front.Plain)
+            {
+                code = UIKit.Title("Code", frontHost, PackProducts.SetOf(front.Set), 60, new Color(1, 1, 1, 0f));
+                code.rectTransform.sizeDelta = new Vector2(300, 90);
+                code.raycastTarget = false;
+                MenuKit.Shadowed(code, 1f);
+            }
 
             rig = new GameObject("PackPouchRig");
             rig.transform.position = new Vector3(0f, -20000f, 0f);
@@ -187,6 +195,14 @@ namespace Planes
             var a = new Color(1f, 1f, 1f, Mathf.Clamp01(pose.Alpha));
             frontImg.color = a;
             backImg.color = a;
+            if (code != null)
+            {
+                // it rides on the front, and goes as the front tears
+                code.rectTransform.anchoredPosition = pose.Center;
+                code.rectTransform.localScale = new Vector3(pose.Scale * Mathf.Cos(pose.Yaw * Mathf.Deg2Rad), pose.Scale, 1f);
+                code.rectTransform.localEulerAngles = new Vector3(0f, 0f, pose.Roll);
+                code.color = new Color(1, 1, 1, 0.92f * a.a * (1f - Mathf.Clamp01(pose.Tear * 4f)));
+            }
             if (pose.Alpha <= 0f) return;
             cam.targetTexture = backRT;
             cam.cullingMask = 1 << BackLayer;
@@ -206,6 +222,7 @@ namespace Planes
             if (backMesh != null) UnityEngine.Object.Destroy(backMesh);
             if (frontImg != null) UnityEngine.Object.Destroy(frontImg.gameObject);
             if (backImg != null) UnityEngine.Object.Destroy(backImg.gameObject);
+            if (code != null) UnityEngine.Object.Destroy(code.gameObject);
             if (frontRT != null) { frontRT.Release(); UnityEngine.Object.Destroy(frontRT); }
             if (backRT != null) { backRT.Release(); UnityEngine.Object.Destroy(backRT); }
         }

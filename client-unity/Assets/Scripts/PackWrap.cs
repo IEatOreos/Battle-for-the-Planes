@@ -168,7 +168,7 @@ namespace Planes
                     // the body: rounded across, lighter at the top, with a few soft folds; the seals: upright ridges
                     float body = 0.92f - 0.42f * side * side * side + 0.12f * (v - 0.5f)
                                + 0.05f * Mathf.Sin(u * 7f + v * 9f) * Mathf.Sin(v * 13f - u * 4f) + 0.035f * Mathf.Sin(u * 17f - v * 23f);
-                    float ridge = Mathf.Sin(p * 2f * Mathf.PI / 5.2f);
+                    float ridge = menu ? Mathf.Sin(p * 2f * Mathf.PI / 5.2f) : 0f;      // the pouch has ridges of its own
                     float crimp = 0.80f - 0.16f * side * side * side * side + 0.13f * ridge;
                     float shine = 0.32f * Bell(u, -0.52f + 0.10f * (v - 0.5f), 0.13f) + 0.10f * Bell(u, 0.70f, 0.09f)
                                 + 0.08f * Bell(u + 0.7f * (v - 0.5f), 0.15f, 0.24f) * (1f - seal);

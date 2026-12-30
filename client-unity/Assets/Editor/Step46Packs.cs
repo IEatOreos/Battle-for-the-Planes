@@ -406,6 +406,7 @@ namespace Planes.EditorTools
             if (trace != null) File.WriteAllText(Path.Combine(Step46Packs.OutDir, traceName), trace.ToString());
             trace = null;
             osPointer = false;
+            osRests = null;
             if (name == null) return;
             traceName = name;
             tracedFrame = -1;
@@ -421,7 +422,7 @@ namespace Planes.EditorTools
             var o = Opening;
             if (trace == null || o == null || Time.frameCount == tracedFrame) return;
             tracedFrame = Time.frameCount;
-            if (!InFront) osLost = true;
+            if (!InFront || osRests != null && ((Vector2)Input.mousePosition - osRests.Value).magnitude > 3f) osLost = true;
             Vector2 mouse = Input.mousePosition, at = osPointer ? mouse : Pointer.Position;
             var es = EventSystem.current;
             object hover = Drive.Get(o, "hover"), shown = Drive.Get(o, "shown");
@@ -898,6 +899,9 @@ namespace Planes.EditorTools
         /// <summary>Set once Unity loses the front window while a real-mouse step runs: that step proves nothing.</summary>
         static bool osLost;
 
+        /// <summary>Where the script left the real mouse (Unity's own place for it); null while it moves it.</summary>
+        static Vector2? osRests;
+
         /// <summary>Brings Unity's Game view to the front (three tries; Windows only lets a program do it itself after a key).</summary>
         static IEnumerator ToFront()
         {
@@ -917,7 +921,7 @@ namespace Planes.EditorTools
         /// <summary>A result of a real-mouse step: it counts only if Unity was in front all through it.</summary>
         static void OsCheck(bool ok, string what)
         {
-            if (osLost || !InFront) Untested(what + " (Unity was not in front: no result)");
+            if (osLost || !InFront) Untested(what + " (Unity was not in front, or something else moved the mouse: no result)");
             else Check(ok, what);
         }
         struct POINT { public int X, Y; }
@@ -978,11 +982,13 @@ namespace Planes.EditorTools
             string[] names = { "boostbuggy", "pyrewood", "away", "reenter" };
             for (int i = 0; i < seq.Length; i++)
             {
+                osRests = null;
                 yield return ToFront();
                 Vector2 to = seq[i] != null ? osAt(seq[i]) : new Vector2(a0.x, a0.y - 300f * ppp);
                 Vector2 from;
                 POINT cur; GetCursorPos(out cur); from = new Vector2(cur.X, cur.Y);
                 for (int k = 1; k <= 20; k++) { var p = Vector2.Lerp(from, to, k / 20f); SetCursorPos((int)p.x, (int)p.y); yield return null; }
+                osRests = Input.mousePosition;
                 Note("OS-CURSOR: cursor to " + names[i] + " (Unity mouse " + Input.mousePosition + ")");
                 if (seq[i] == null)
                 {
@@ -1001,6 +1007,7 @@ namespace Planes.EditorTools
                 yield return Hold(o, seq[i], 1.0f, (f, l) => { held = f; gone = l; });
                 OsCheck(gone == 0, label + ": OS-CURSOR " + names[i] + ": print and panel stay up until the cursor leaves (" + held + " frames, " + gone + " without them)");
             }
+            osRests = null;
             // the same scripted hover on Pyrewood while the real mouse crosses another card: with the recorders' input as it
             // was before Step 4.8, then as it is now
             Pointer.Show();
